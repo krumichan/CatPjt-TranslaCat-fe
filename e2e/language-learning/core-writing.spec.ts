@@ -328,9 +328,10 @@ test.describe("Language Learning Core & Writing", () => {
     });
 
     test("LL-04 학습 설정에서 Admin Min/Max와 Keyword Type을 표시한다", async ({ page }) => {
-        await page.goto("/language-learning/settings");
+        await page.goto("/language-learning/settings#learning-settings");
         await expect(page.getByTestId("language-learning-settings")).toBeVisible();
         await expect(page.getByText("관리자 허용 범위: 1 ~ 20", { exact: true })).toBeVisible();
+        await page.getByRole("link", { name: "학습 키워드 열기" }).click();
         await expect(page.getByRole("option", { name: "주제", exact: true }).first()).toBeAttached();
         await expect(page.getByRole("option", { name: "어휘", exact: true }).first()).toBeAttached();
         await expect(
@@ -382,7 +383,7 @@ test.describe("Language Learning Core & Writing", () => {
             return fulfillApiJson(route, responseDto(initialSetting));
         });
 
-        await page.goto("/language-learning/settings");
+        await page.goto("/language-learning/settings#learning-settings");
         await page.getByRole("button", { name: "설정 저장" }).click();
 
         await expect(
@@ -419,7 +420,7 @@ test.describe("Language Learning Core & Writing", () => {
             );
         });
 
-        await page.goto("/ja/language-learning/settings");
+        await page.goto("/ja/language-learning/settings#learning-keywords");
 
         const keywordLabel = page.getByTestId("system-keyword-primary-3");
         await expect(keywordLabel).toBeVisible();

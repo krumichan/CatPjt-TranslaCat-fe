@@ -9,7 +9,7 @@ import {
     FilePenLine,
     House,
     Plus,
-    Settings,
+    UserRound,
     Trash2,
 } from "lucide-react";
 import { useSession } from "next-auth/react";
@@ -646,7 +646,7 @@ export function WebAiScheduleSettingsPage({ workspace }: { workspace: LearningPl
                             <CalendarDays className="h-5 w-5" aria-hidden="true" />{t("mobileNavSchedule")}
                         </span>
                         <Link href="/language-learning/settings" className="flex min-h-16 flex-col items-center justify-center gap-1 text-xs font-bold text-slate-500 dark:text-slate-400">
-                            <Settings className="h-5 w-5" aria-hidden="true" />{t("mobileNavSettings")}
+                            <UserRound className="h-5 w-5" aria-hidden="true" />{t("mobileNavSettings")}
                         </Link>
                     </nav>
                 )}

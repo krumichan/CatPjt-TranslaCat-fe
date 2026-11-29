@@ -108,7 +108,7 @@ export function SpeakingTopicSelector({
                                 {t("keywordEmptyHelp")}
                             </p>
                             <Link
-                                href="/language-learning/settings"
+                                href="/language-learning/settings#learning-keywords"
                                 className="mt-3 inline-flex rounded-xl bg-blue-600 px-4 py-2 text-xs font-black text-white transition hover:bg-blue-500"
                             >
                                 {t("openSettings")}

@@ -355,6 +355,17 @@ export async function mockLanguageLearningBase(page: Page) {
     await page.route("**/api/v1/language-learning/level-test/history", (route) =>
         fulfillApiJson(route, responseDto([])),
     );
+    await page.route("**/api/v1/language-learning/auto-practice", (route) => {
+        if (route.request().method() !== "GET") return route.fallback();
+        return fulfillApiJson(route, responseDto({
+            timezone: LANGUAGE_LEARNING_SETTING.timezone,
+            plans: [],
+            limits: {},
+            writingLimit: 0,
+            availableAreas: [],
+            jobs: [],
+        }));
+    });
     await page.route("**/api/v1/language-learning/dashboard**", (route) =>
         fulfillApiJson(route, responseDto(LANGUAGE_LEARNING_DASHBOARD)),
     );

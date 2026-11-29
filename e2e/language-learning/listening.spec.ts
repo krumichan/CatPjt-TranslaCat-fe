@@ -374,7 +374,7 @@ test.describe("Language Learning Listening", () => {
     });
 
     test("LLL-16 Learning Settings에서 Listening 목표와 기본 Task 조합을 저장한다", async ({ page }) => {
-        await page.goto("/language-learning/settings");
+        await page.goto("/language-learning/settings#learning-settings");
         const goal = page.getByLabel(/하루 Listening 목표/);
         await expect(goal).toHaveValue("5");
         await goal.fill("7");

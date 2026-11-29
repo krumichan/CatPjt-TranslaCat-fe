@@ -9,7 +9,7 @@ import {
     History,
     Mic2,
     PencilLine,
-    Settings,
+    UserRound,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
 
@@ -53,7 +53,7 @@ const PRIMARY_ITEMS = [
     {
         href: "/language-learning/settings",
         key: "settings",
-        icon: Settings,
+        icon: UserRound,
     },
 ] as const;
 

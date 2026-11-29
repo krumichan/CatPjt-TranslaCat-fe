@@ -214,7 +214,7 @@ test("LIVE-LL dashboards, settings, practice entry and completed real model resu
             await page.screenshot({ path: path.join(configuration.evidenceDirectory, "ll-dashboard-live.png"), fullPage: true });
             completed.push("dashboard");
 
-            await page.goto("/ko/language-learning/settings");
+            await page.goto("/ko/language-learning/settings#learning-settings");
             await expect(page.getByTestId("language-learning-settings")).toBeVisible();
             await expect(page.getByRole("combobox", { name: "원문 언어", exact: true })).toHaveValue("ko");
             await expect(page.getByRole("combobox", { name: "학습 언어", exact: true })).toHaveValue("en");

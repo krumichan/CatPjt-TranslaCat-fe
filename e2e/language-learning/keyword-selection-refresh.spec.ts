@@ -42,7 +42,7 @@ for (const scenario of SCENARIOS) {
             // 저장 응답의 표시명이 달라도 현재 UI 언어의 라벨은 유지해야 한다.
             await fulfillApiJson(route, responseDto({ ...keywords.systemKeywords[1], displayName: "Deployment" }));
         });
-        await page.goto("/ko/language-learning/settings");
+        await page.goto("/ko/language-learning/settings#learning-keywords");
         const settings = page.getByTestId("language-learning-settings");
         await expect(settings).toBeVisible();
         await page.evaluate(() => document.fonts.ready.then(() => undefined));
@@ -85,6 +85,6 @@ for (const scenario of SCENARIOS) {
         if (!scenario.failRefresh) {
             await expect.poll(async () => Math.abs((await scrollArea.evaluate((element) => element.scrollTop)) - scrollTop)).toBeLessThanOrEqual(2);
         }
-        await expect(page).toHaveURL(/\/language-learning\/settings$/);
+        await expect(page).toHaveURL(/\/language-learning\/settings#learning-keywords$/);
     });
 }

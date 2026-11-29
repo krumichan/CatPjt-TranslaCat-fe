@@ -16,7 +16,7 @@ export function LanguageLearningOnboardingCard({
     const isSetting = mode === "SETTING";
     const Icon = isSetting ? Settings2 : ClipboardCheck;
     const href = isSetting
-        ? "/language-learning/settings"
+        ? "/language-learning/settings#learning-settings"
         : "/language-learning/level-test";
 
     return (

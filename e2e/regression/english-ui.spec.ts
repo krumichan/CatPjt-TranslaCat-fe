@@ -142,7 +142,7 @@ test("EN-UI-03 가계부·음성·학습 설정은 영어 UI에서 실제 form l
             displayName: ({ IT: "IT", IT_DEPLOYMENT: "Deployment", SHOPPING: "Shopping", SHOPPING_PRICE: "Price" } as Record<string, string>)[keyword.canonicalKey]
         })),
     })));
-    await page.goto("/en/language-learning/settings");
+    await page.goto("/en/language-learning/settings#learning-settings");
     const form = page.locator("#learning-settings");
     await expect(form.getByRole("heading", { name: learningMessages.LanguageLearning.settings.form.title, exact: true })).toBeVisible();
     await expect(form.locator("select").first().locator('option[value="en"]')).toHaveText("English");

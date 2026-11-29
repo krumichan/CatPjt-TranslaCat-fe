@@ -23,6 +23,10 @@ for (const scenario of SCENARIOS) {
         await expect(page.getByTestId("language-learning-settings")).toBeVisible();
 
         const scrollArea = page.locator("main.overflow-y-auto");
+        const keywords = page.locator("#learning-keywords");
+        await page.getByTestId("learning-my-page-actions").locator('a[href="#learning-keywords"]').click();
+        await expect(keywords).toBeFocused();
+        await scrollArea.evaluate((element) => element.scrollTo(0, 0));
         const tabs = page.getByTestId("language-learning-tabs");
         const appHeader = page.getByTestId("app-header");
         const headerBounds = (await appHeader.boundingBox())!;
@@ -47,7 +51,6 @@ for (const scenario of SCENARIOS) {
         await expect(page.getByTestId("language-learning-tab-settings")).toHaveAttribute("aria-current", "page");
 
         // 실행 / 검증: 설정 바로가기의 제목이 고정 헤더와 메뉴에 가려지지 않는다.
-        const keywords = page.locator("#learning-keywords");
         await keywords.evaluate((element) => element.scrollIntoView({ block: "start" }));
         await expect.poll(async () => Math.round((await keywords.boundingBox())!.y)).toBeGreaterThanOrEqual(Math.round(tabBounds.y + tabBounds.height));
 

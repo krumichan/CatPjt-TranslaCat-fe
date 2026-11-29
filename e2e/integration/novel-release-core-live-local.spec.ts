@@ -58,7 +58,7 @@ test("NOVEL-RELEASE-CORE actual BE profile, LL settings and CHAT persistence", a
         await page.goto(`${releaseAppUrl}/ko/settings/profile`);
         await expect(page.locator("#publicId")).toHaveValue(me.publicId);
         completed.push("actual-profile");
-        await page.goto(`${releaseAppUrl}/ko/language-learning/settings`);
+        await page.goto(`${releaseAppUrl}/ko/language-learning/settings#learning-settings`);
         await expect(page.getByTestId("language-learning-settings")).toBeVisible();
         const saved = page.waitForResponse(response => response.url() === `${releaseApiUrl}/language-learning/settings` && response.request().method() === "PATCH");
         await page.getByRole("button", { name: "설정 저장", exact: true }).click();

@@ -195,7 +195,7 @@ export function WebAiScheduleEditor({
                         </dl>
                         <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                             <p className="text-slate-500 dark:text-slate-400">{t("inheritedLanguagesHelp")}</p>
-                            <Link href="/language-learning/settings" className="font-bold text-blue-700 dark:text-blue-300">{t("manageLanguages")}</Link>
+                            <Link href="/language-learning/settings#learning-settings" className="font-bold text-blue-700 dark:text-blue-300">{t("manageLanguages")}</Link>
                         </div>
                         {baseStatus !== "ready" && (
                             <div role={baseStatus === "error" ? "alert" : "status"} className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-900 dark:bg-amber-400/10 dark:text-amber-200">

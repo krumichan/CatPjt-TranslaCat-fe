@@ -267,7 +267,7 @@ test.describe("Language Learning Speaking", () => {
     });
 
     test("LLS-07 사용자 설정에 Speaking 목표와 Voice를 표시한다", async ({ page }) => {
-        await page.goto("/language-learning/settings");
+        await page.goto("/language-learning/settings#learning-settings");
         await expect(page.getByText("하루 Speaking 목표")).toBeVisible();
         await expect(page.getByText("기본 Speaking Voice")).toBeVisible();
         await expect(page.getByRole("option", { name: "marin" })).toBeAttached();

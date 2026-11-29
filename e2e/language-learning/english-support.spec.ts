@@ -21,7 +21,7 @@ for (const [locale, englishName] of [["ko", "영어"], ["ja", "英語"]] as cons
         });
 
         // 실행: 각 역할에서 영어를 선택할 수 있고 원문·학습 언어는 다르게 저장한다.
-        await page.goto(`/${locale}/language-learning/settings`);
+        await page.goto(`/${locale}/language-learning/settings#learning-settings`);
         const selects = page.locator("#learning-settings select");
         await expect(selects.first()).toBeVisible();
         for (let index = 0; index < 3; index++) {

@@ -1,7 +1,7 @@
 import { apiClient } from "@/lib/apiClient";
 import { parseReaderSnapshot } from "@/features/novel/readerModel";
 import type { NovelAudioPart, NovelLanguage, NovelTransportTiming } from "@/types/novel/reader";
-import type { NovelTargetLanguage } from "@/features/novel/translationLanguage";
+import type { NovelTargetLanguage, NovelVoice } from "@/features/novel/translationLanguage";
 
 export class NovelRequestError extends Error {
     constructor(public code: string, public status: number) { super(code); }
@@ -41,6 +41,34 @@ export async function novelRequest(path: string, signal: AbortSignal, body?: unk
 
 const request = novelRequest;
 
+// BE가 합성을 시작하지 않았다고 명시한 429만 짧게 기다린다.
+async function requestAudio(path: string, signal: AbortSignal, body: object, traceId?: string) {
+    for (let attempt = 0; ; attempt += 1) {
+        signal.throwIfAborted();
+        try {
+            return await request(path, signal, body, traceId);
+        } catch (error) {
+            if (!(error instanceof NovelRequestError) || error.status !== 429 || error.code !== "AUDIO_QUEUE_FULL"
+                || attempt >= 3) throw error;
+        }
+
+        // 재생 의사가 사라지면 보류 중 요청을 다시 보내지 않는다.
+        await new Promise<void>((resolve, reject) => {
+            const finish = () => {
+                signal.removeEventListener("abort", abort);
+                resolve();
+            };
+            const abort = () => {
+                clearTimeout(timer);
+                reject(signal.reason);
+            };
+            const timer = setTimeout(finish, 1000 * (attempt + 1));
+            signal.addEventListener("abort", abort, { once: true });
+            if (signal.aborted) abort();
+        });
+    }
+}
+
 export const novelReaderService = {
     async snapshot(base: string, signal: AbortSignal, traceId?: string, targetLanguage: NovelTargetLanguage = "ko") {
         return parseReaderSnapshot(await request(`${base}/reader${targetLanguage === "en" ? "?targetLanguage=en" : ""}`, signal, undefined, traceId), targetLanguage);
@@ -57,23 +85,37 @@ export const novelReaderService = {
     async cancel(base: string, jobId: string, signal: AbortSignal, traceId: string, targetLanguage: NovelTargetLanguage = "ko") {
         return parseReaderSnapshot(await request(`${base}/translations/${encodeURIComponent(jobId)}/cancel`, signal, {}, traceId), targetLanguage);
     },
-    async audio(base: string, revision: string, segmentId: string, language: NovelLanguage, partIndex: number, signal: AbortSignal, traceId?: string, targetLanguage: NovelTargetLanguage = "ko"): Promise<NovelAudioPart> {
+    async audio(base: string, revision: string, segmentId: string, language: NovelLanguage, partIndex: number, signal: AbortSignal, traceId?: string, targetLanguage: NovelTargetLanguage = "ko", voice: NovelVoice = "marin"): Promise<NovelAudioPart> {
         if (language !== "ja" && language !== targetLanguage) throw new Error("INVALID_TRANSLATION_TARGET");
-        const value = await request(`${base}/audio`, signal, { revision, segmentId, language, partIndex, targetLanguage }, traceId);
-        // 음성은 현재 문장/revision과 OpenAI 제공자를 확인한 뒤에만 디코딩한다.
+        const value = await requestAudio(`${base}/audio`, signal, {
+            revision, segmentId, language, partIndex, targetLanguage, ...(voice !== "marin" ? { voice } : {}),
+        }, traceId);
+        // 보이스에 맞는 제공자와 정책, 현재 문장/revision을 확인한 뒤에만 디코딩한다.
+        const fish = voice.startsWith("fish-audio-");
+        const qwen = voice.startsWith("qwen-prepared-");
+        const expectedProvider = qwen ? "qwen" : fish ? "fish" : "openai";
+        const expectedPolicy = fish ? `${voice}-` : "pronunciation-plain-v1-cedar-normal|";
         if (!value || typeof value !== "object") throw new Error("INVALID_AUDIO_CONTRACT");
         const dto = value as Record<string, unknown>;
+        const validPolicy = qwen
+            ? dto.audioPolicyVersion === `${voice}-v1|qwen3-tts-0.6b-base-int4` && dto.cacheDisposition === "HIT"
+            : voice === "marin" || (typeof dto.audioPolicyVersion === "string"
+                && dto.audioPolicyVersion.startsWith(expectedPolicy));
         if (dto.revision !== revision || dto.segmentId !== segmentId || dto.language !== language || dto.partIndex !== partIndex
+            || !validPolicy
             || (dto.targetLanguage !== undefined && dto.targetLanguage !== targetLanguage)
             || !Number.isInteger(dto.partCount) || Number(dto.partCount) < 1 || Number(dto.partCount) > 32 || partIndex >= Number(dto.partCount)
-            || typeof dto.provider !== "string" || dto.provider.toLowerCase() !== "openai"
-            || typeof dto.contentType !== "string" || !["audio/wav", "audio/x-wav", "audio/mpeg", "audio/mp3"].includes(dto.contentType)
+            || typeof dto.provider !== "string" || dto.provider.toLowerCase() !== expectedProvider
+            || typeof dto.contentType !== "string"
+            || !["audio/wav", "audio/x-wav", "audio/mpeg", "audio/mp3", "audio/ogg"].includes(dto.contentType)
             || typeof dto.audioBase64 !== "string" || dto.audioBase64.length === 0 || dto.audioBase64.length > 12_000_000) {
             throw new Error("INVALID_AUDIO_CONTRACT");
         }
         const bytes = Uint8Array.from(atob(dto.audioBase64), char => char.charCodeAt(0));
         return {
             revision, segmentId, language, partIndex, partCount: Number(dto.partCount), blob: new Blob([bytes], { type: String(dto.contentType) }),
+            durationSeconds: typeof dto.durationSeconds === "number" && Number.isFinite(dto.durationSeconds) && dto.durationSeconds > 0
+                ? dto.durationSeconds : undefined,
             cacheHit: dto.cacheHit === true || dto.cacheDisposition === "HIT", audioPolicyVersion: typeof dto.audioPolicyVersion === "string" ? dto.audioPolicyVersion : undefined,
             transport: dto.transport as NovelTransportTiming
         };

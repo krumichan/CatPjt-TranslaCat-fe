@@ -10,6 +10,9 @@ const limits = Object.fromEntries(WEB_AI_AREA_GROUPS.flatMap(({ areas }) => area
 test("자동 플랜은 0시와 유형별 수량을 저장하고 새로고침 뒤 활성 플랜을 표시한다", async ({ page }) => {
     // 준비: 실제 FE와 인증 경계는 실행하고 저장 API만 합성한다.
     await mockLanguageLearningBase(page);
+    await page.route("**/api/v1/language-learning/web-ai/plans", (route) =>
+        fulfillApiJson(route, responseDto({ plans: [] })),
+    );
     const existing = {
         id: "prior", revision: 1, name: "저녁 플랜", studyTime: "18:00", enabled: true, pauseReason: null,
         originLanguage: "ko", learningLanguage: "ja", areas: { WRITING_TRANSLATION: { standard: 1 } },
@@ -31,19 +34,49 @@ test("자동 플랜은 0시와 유형별 수량을 저장하고 새로고침 뒤
 
     // 실행: 자동 생성 설정만 저장하며 브라우저에서 모델이나 생성 API를 호출하지 않는다.
     await page.goto("/language-learning/settings");
-    const section = page.locator("#automatic-practice");
-    await section.getByRole("button", { name: "새 플랜" }).click();
-    await section.getByLabel("플랜 이름").fill("자정 플랜");
-    await section.locator('input[type="time"]').fill("00:00");
-    await section.getByLabel("번역 작문 쉬움").fill("2");
-    await section.getByLabel("이 플랜 활성화").check();
-    await section.getByRole("button", { name: "저장", exact: true }).click();
+    await page.locator("#automatic-practice").getByRole("link", { name: "계획 관리" }).click();
+    await expect(page).toHaveURL(/\/language-learning\/settings\/plans$/);
+    await page.getByRole("button", { name: "새 계획" }).first().click();
+    await page.getByTestId("learning-plan-method-picker").getByRole("button", { name: /^TranslaCat/ }).click();
+    const editor = page.getByTestId("auto-practice-editor");
+    await editor.getByLabel("플랜 이름").fill("자정 플랜");
+    await editor.locator('input[type="time"]').fill("00:00");
+    await editor.getByRole("checkbox", { name: "번역 작문" }).check();
+    await editor.getByRole("spinbutton", { name: "번역 작문 쉬움" }).fill("2");
+    await editor.getByRole("spinbutton", { name: "번역 작문 적정" }).fill("0");
+    await expect(editor.getByText("전송 프롬프트")).toHaveCount(0);
+    await expect(editor.getByText("자유 말하기")).toHaveCount(0);
+    await editor.getByLabel("이 플랜 활성화").check();
+    await editor.getByRole("button", { name: "저장", exact: true }).click();
 
     // 검증: 서버가 돌려준 단일 활성 플랜과 예약 시각을 새로고침 뒤에도 읽는다.
-    await expect(section.getByText("자정 플랜", { exact: true })).toBeVisible();
+    const list = page.getByTestId("auto-practice-list");
+    await expect(list.getByText("자정 플랜", { exact: true })).toBeVisible();
     await page.reload();
-    await expect(section.getByText("00:00 · ja · 활성", { exact: true })).toBeVisible();
-    await expect(section.getByText("18:00 · ja · 비활성", { exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "TranslaCat", exact: true }).click();
+    await expect(list.getByText(/00:00.*Asia\/Tokyo/)).toBeVisible();
+    await expect(list.getByRole("button", { name: "비활성화 자정 플랜", pressed: true })).toBeVisible();
+    await expect(list.getByRole("button", { name: "활성화 저녁 플랜", pressed: false })).toBeVisible();
+});
+
+test("모바일에서도 공통 준비 조건을 확인하고 키워드가 없으면 새 계획이 잠긴다", async ({ page }) => {
+    // 준비: 기본 언어 설정만 완료하고 유효한 키워드는 비워 둔다.
+    await page.setViewportSize({ width: 390, height: 844 });
+    await mockLanguageLearningBase(page);
+    await page.route("**/api/v1/language-learning/keywords/effective", (route) =>
+        fulfillApiJson(route, responseDto({ candidates: [] })),
+    );
+    await page.route(workspaceRoute, (route) => fulfillApiJson(route, responseDto({
+        timezone: "Asia/Tokyo", plans: [], limits, writingLimit: 8, availableAreas: ["WRITING_TRANSLATION"], jobs: [],
+    })));
+
+    // 검증: 개인 설정과 직접 진입한 관리 페이지가 같은 준비 상태를 사용한다.
+    await page.goto("/language-learning/settings");
+    await expect(page.locator("#automatic-practice").getByRole("button", { name: "계획 관리" })).toBeDisabled();
+    await page.goto("/language-learning/settings/plans?mode=translacat");
+    await expect(page.getByRole("button", { name: "새 계획" })).toBeDisabled();
+    await expect(page.getByTestId("web-ai-plan-prerequisites").getByRole("link"))
+        .toHaveAttribute("href", /#learning-keywords$/);
 });
 
 test("대시보드는 비활성화된 플랜의 이월 문제를 기존 학습 링크로 보여준다", async ({ page }) => {

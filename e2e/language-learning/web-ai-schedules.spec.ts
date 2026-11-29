@@ -1,5 +1,6 @@
 import { mkdirSync } from "node:fs";
 import path from "node:path";
+import type { Locator } from "@playwright/test";
 
 import { expect, test } from "../fixtures/mock-test";
 import { LANGUAGE_LEARNING_SETTING, mockLanguageLearningBase } from "../support/language-learning-mocks";
@@ -13,10 +14,21 @@ const SETUP_QA_DIRECTORY = path.resolve("..", ".codex-workspace", "verification"
 const COPY_QA_DIRECTORY = path.resolve("..", ".codex-workspace", "verification", "fe", "web-ai-copy-transfer-20261016");
 const CARD_COPY_QA_DIRECTORY = path.resolve("..", ".codex-workspace", "verification", "fe", "web-ai-plan-card-copy-20261016");
 
+/** 현재 UI 언어로 표시된 상속 언어를 해당 항목에서 정확히 확인한다. */
+function inheritedLanguage(editor: Locator, label: string) {
+    return editor.getByTestId("web-ai-inherited-languages").getByText(label, { exact: true }).locator("..").locator("dd");
+}
+
+/** 공통 방식 선택기를 거쳐 기존 Web AI 편집기를 연다. */
+async function openWebPlanEditor(page: Parameters<typeof mockLanguageLearningBase>[0]) {
+    await page.getByRole("button", { name: "새 계획" }).first().click();
+    await page.getByTestId("learning-plan-method-picker").getByRole("button", { name: /^웹 AI/ }).click();
+}
+
 async function createReadyPlan(page: Parameters<typeof mockLanguageLearningBase>[0]) {
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto("/language-learning/settings/web-ai");
-    await page.getByRole("button", { name: "새 계획" }).first().click();
+    await openWebPlanEditor(page);
     const editor = page.getByTestId("web-ai-schedule-editor");
     await editor.getByRole("textbox", { name: "계획 이름" }).fill("실무 작문 복사 검증");
     await editor.getByRole("checkbox", { name: "번역 작문" }).check();
@@ -150,7 +162,7 @@ test.describe("웹 AI 학습 계획", () => {
         failed = false;
         await setup.getByRole("button", { name: "준비 상태 다시 확인" }).click();
         await expect(page.getByRole("button", { name: "새 계획" }).first()).toBeEnabled();
-        await page.getByRole("button", { name: "새 계획" }).first().click();
+        await openWebPlanEditor(page);
         const editor = page.getByTestId("web-ai-schedule-editor");
         await expect(editor).toBeVisible();
 
@@ -193,10 +205,10 @@ test.describe("웹 AI 학습 계획", () => {
         await page.setViewportSize({ width: 1280, height: 900 });
         await page.goto("/language-learning/settings");
         await page.getByRole("link", { name: "계획 관리" }).click();
-        await expect(page).toHaveURL(/\/language-learning\/settings\/web-ai$/);
+        await expect(page).toHaveURL(/\/language-learning\/settings\/plans$/);
         await expect(page.getByTestId("web-ai-schedule-settings")).toBeVisible();
         await expectSettingsBelowHeader(page);
-        await page.getByRole("button", { name: "새 계획" }).first().click();
+        await openWebPlanEditor(page);
 
         // 실행: 공통 언어는 읽기 전용으로 확인하고 월·수 일정과 독립적인 두 작문 유형을 정한다.
         const editor = page.getByTestId("web-ai-schedule-editor");
@@ -209,8 +221,9 @@ test.describe("웹 AI 학습 계획", () => {
         expect(listBounds!.x + listBounds!.width).toBeLessThanOrEqual(editorBounds!.x);
         await editor.getByRole("textbox", { name: "계획 이름" }).fill("일본어 실무 작문");
         const inheritedLanguages = editor.getByTestId("web-ai-inherited-languages");
-        await expect(inheritedLanguages).toContainText("한국어 / Korean");
-        await expect(inheritedLanguages).toContainText("日本語 / Japanese");
+        await expect(inheritedLanguage(editor, "원문 언어")).toHaveText("한국어");
+        await expect(inheritedLanguage(editor, "학습 언어")).toHaveText("일본어");
+        await expect(inheritedLanguage(editor, "설명·피드백 언어")).toHaveText("한국어");
         await expect(inheritedLanguages.locator("input, select, textarea")).toHaveCount(0);
         await expect(editor.getByRole("combobox", { name: "원문 언어" })).toHaveCount(0);
         await expect(editor.getByRole("combobox", { name: "학습 언어" })).toHaveCount(0);
@@ -257,8 +270,9 @@ test.describe("웹 AI 학습 계획", () => {
         await page.screenshot({ path: path.join(QA_DIRECTORY, "desktop-plans-top.png") });
         await page.getByRole("button", { name: "수정" }).click();
         await expect(editor.getByRole("textbox", { name: "계획 이름" })).toHaveValue("일본어 실무 작문");
-        await expect(inheritedLanguages).toContainText("한국어 / Korean");
-        await expect(inheritedLanguages).toContainText("日本語 / Japanese");
+        await expect(inheritedLanguage(editor, "원문 언어")).toHaveText("한국어");
+        await expect(inheritedLanguage(editor, "학습 언어")).toHaveText("일본어");
+        await expect(inheritedLanguage(editor, "설명·피드백 언어")).toHaveText("한국어");
         await expect(editor.getByRole("group", { name: "실행 요일" }).getByRole("button", { name: "월", exact: true })).toHaveAttribute("aria-pressed", "true");
         await expect(editor.getByRole("group", { name: "실행 요일" }).getByRole("button", { name: "수", exact: true })).toHaveAttribute("aria-pressed", "true");
 
@@ -352,7 +366,7 @@ test.describe("웹 AI 학습 계획", () => {
         });
         const { editor, footer } = await createReadyPlan(page);
         await editor.getByRole("button", { name: "편집기 닫기" }).click();
-        await page.getByRole("button", { name: "새 계획" }).first().click();
+        await openWebPlanEditor(page);
         await editor.getByRole("textbox", { name: "계획 이름" }).fill("고객 회의 별도 계획");
         await editor.getByRole("checkbox", { name: "번역 작문" }).check();
         await footer.getByRole("button", { name: "학습 계획 저장" }).click();
@@ -457,7 +471,7 @@ test.describe("웹 AI 학습 계획", () => {
         const settingsGate = new Promise<void>((resolve) => { releaseSettings = resolve; });
         await page.route("**/api/v1/language-learning/settings", async (route) => { await settingsGate; await route.fallback(); });
         await page.evaluate(() => window.dispatchEvent(new Event("focus")));
-        await expect(editor.getByTestId("web-ai-inherited-languages")).toContainText("日本語 / Japanese");
+        await expect(inheritedLanguage(editor, "학습 언어")).toHaveText("일본어");
         await expect(editor.getByRole("textbox", { name: "계획 이름" })).toHaveValue("실무 작문 복사 검증");
         await expect(page.getByTestId("web-ai-plan-prerequisites")).toHaveCount(0);
         releaseSettings();
@@ -555,8 +569,8 @@ test.describe("웹 AI 학습 계획", () => {
         await expect.poll(() => runs).toBe(1);
         await page.route("**/api/v1/language-learning/settings", (route) => fulfillApiJson(route, responseDto({ ...LANGUAGE_LEARNING_SETTING, feedbackLanguage: "ja" })));
         await page.evaluate(() => window.dispatchEvent(new Event("focus")));
-        await expect(editor.getByTestId("web-ai-inherited-languages")).not.toContainText("설명·피드백 언어한국어 / Korean");
-        await expect(editor.getByTestId("web-ai-inherited-languages").getByText("日本語 / Japanese")).toHaveCount(2);
+        await expect(inheritedLanguage(editor, "학습 언어")).toHaveText("일본어");
+        await expect(inheritedLanguage(editor, "설명·피드백 언어")).toHaveText("일본어");
         release();
         await expect(footer.getByRole("button", { name: "프롬프트 복사" })).toBeEnabled();
         expect(await page.evaluate(() => (window as unknown as { __webAiCopyAttempts: string[] }).__webAiCopyAttempts)).toEqual([]);
@@ -585,7 +599,7 @@ test.describe("웹 AI 학습 계획", () => {
         await expect(page.getByTestId("web-ai-mobile-list-header")).toBeVisible();
         await expect(page.getByTestId("web-ai-schedule-editor")).toBeHidden();
         await expectSettingsBelowHeader(page);
-        await page.getByRole("button", { name: "새 계획" }).first().click();
+        await openWebPlanEditor(page);
         const editor = page.getByTestId("web-ai-schedule-editor");
         await expect(page.getByTestId("web-ai-mobile-editor-header")).toBeVisible();
         await expect(page.getByTestId("web-ai-mobile-list-header")).toBeHidden();
@@ -649,7 +663,7 @@ test.describe("웹 AI 학습 계획", () => {
         // 준비: 계정에 저장된 계획만 외부 연결과 학습 회차를 만들 수 있다.
         await page.setViewportSize({ width: 1280, height: 900 });
         await page.goto("/language-learning/settings/web-ai");
-        await page.getByRole("button", { name: "새 계획" }).first().click();
+        await openWebPlanEditor(page);
         const editor = page.getByTestId("web-ai-schedule-editor");
         await editor.getByRole("textbox", { name: "계획 이름" }).fill("고객 협의 연습");
         await editor.getByRole("checkbox", { name: "번역 작문" }).check();

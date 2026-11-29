@@ -1,5 +1,5 @@
-import { WebAiScheduleSettingsPage } from "@/components/language-learning/settings/web-ai/WebAiScheduleSettingsPage";
+import { LearningPlanWorkspace } from "@/components/language-learning/settings/LearningPlanWorkspace";
 
 export default function WebAiScheduleSettingsRoutePage() {
-    return <WebAiScheduleSettingsPage />;
+    return <LearningPlanWorkspace />;
 }

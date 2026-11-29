@@ -1,177 +1,203 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState } from "react";
+import { ArrowLeft, FilePenLine, Plus, Trash2 } from "lucide-react";
 import { useSession } from "next-auth/react";
 import { useTranslations } from "next-intl";
 
-import { WEB_AI_AREA_GROUPS } from "@/features/language-learning/web-ai";
+import { LanguageLearningPageLayout } from "@/components/language-learning/layout/LanguageLearningPageLayout";
+import { useWebAiPlanPrerequisites } from "@/hooks/language-learning/useWebAiPlanPrerequisites";
 import { useQuery } from "@/hooks/useQuery";
-import {
-    autoPracticeService, type PracticeArea, type PracticePlan, type PracticePlanInput, type PracticeQuantity,
-} from "@/services/language-learning/autoPracticeService";
+import { Link } from "@/navigation";
+import { autoPracticeService, type PracticePlan, type PracticePlanInput } from "@/services/language-learning/autoPracticeService";
 
-const difficulties = ["easy", "standard", "hard"] as const;
-const blankQuantity: PracticeQuantity = { easy: 0, standard: 0, hard: 0 };
-const inputClass = "rounded-lg border border-slate-300 bg-transparent p-2 text-sm dark:border-slate-600";
-const buttonClass = "rounded-lg border border-slate-300 px-3 py-2 text-sm disabled:opacity-50 dark:border-slate-600";
+import { AutoPracticePlanEditor, quantityTotal } from "./AutoPracticePlanEditor";
+import type { LearningPlanWorkspaceView } from "./LearningPlanWorkspace";
+import { WebAiPlanPrerequisiteChecklist } from "./web-ai/WebAiPlanPrerequisiteChecklist";
 
-/** 領域別の選択と保存済みプランの状態を編集する。生成は予約後にサーバーが行う。 */
-export function AutoPracticePlans() {
+const panel = "rounded-3xl border border-slate-200 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-slate-900/85";
+const button = "inline-flex min-h-9 items-center gap-1.5 rounded-lg border px-3 text-xs font-black disabled:opacity-45";
+const primary = "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 text-sm font-black text-white hover:bg-blue-500 disabled:opacity-45";
+
+type Draft = { id?: string; input: PracticePlanInput };
+
+/** Web AI と同じ管理メニューに、アカウント単位の自動出題プランを表示する。 */
+export function AutoPracticePlans({ workspace }: { workspace: LearningPlanWorkspaceView }) {
+    const session = useSession().data;
+    const owner = session?.user?.publicId;
+    return <AccountPracticePlans key={[owner, session?.loginSessionId].join(":")} owner={owner} view={workspace} />;
+}
+
+/** セッションが切り替わった場合は開いていた編集内容を引き継がない。 */
+function AccountPracticePlans({ owner, view }: { owner?: string; view: LearningPlanWorkspaceView }) {
     const t = useTranslations("LanguageLearning.autoPractice");
-    const owner = useSession().data?.user?.publicId;
-    const areas = useTranslations("LanguageLearning.settings.webAi");
-    const [editId, setEditId] = useState<string | undefined>();
-    const [draft, setDraft] = useState<PracticePlanInput | null>(null);
-    const [pending, setPending] = useState(false);
-    const [error, setError] = useState(false);
-    const workspace = useQuery({
+    const plans = useTranslations("LanguageLearning.learningPlans");
+    const web = useTranslations("LanguageLearning.settings.webAi");
+    const prerequisites = useWebAiPlanPrerequisites();
+    const query = useQuery({
         keys: owner ? ["auto-practice-workspace", owner] as const : null,
         fetcher: autoPracticeService.workspace,
-        config: { shouldRetryOnError: false },
+        config: { shouldRetryOnError: false, revalidateOnMount: true },
     });
+    const [draft, setDraft] = useState<Draft | null>(null);
+    const [pending, setPending] = useState(false);
+    const [error, setError] = useState(false);
+    const pendingAction = useRef(false);
+    const handledRequest = useRef<number | null>(null);
+    const frame = useRef<HTMLDivElement>(null);
+    const editing = draft !== null;
 
-    /** 同時編集を検出できるように、編集の開始時点の revision を保持する。 */
-    function edit(plan?: PracticePlan) {
-        setEditId(plan?.id);
-        setDraft(plan ? {
-            name: plan.name, studyTime: plan.studyTime, enabled: plan.enabled, revision: plan.revision, areas: plan.areas,
-        } : { name: "", studyTime: "18:00", enabled: false, areas: {} });
-        setError(false);
-    }
+    // 種類の選択後、設定と保存済み一覧の両方を確認して一度だけエディターを開く。
+    useEffect(() => {
+        const request = view.creationRequest;
+        if (!query.data || !prerequisites.ready || request === null || handledRequest.current === request) return;
+        let cancelled = false;
+        queueMicrotask(() => {
+            if (cancelled) return;
+            handledRequest.current = request;
+            setError(false);
+            setDraft({ input: { name: "", studyTime: "18:00", enabled: false, areas: {} } });
+        });
+        return () => { cancelled = true; };
+    }, [prerequisites.ready, query.data, view.creationRequest]);
 
-    /** 一つの入力だけを更新して、他のタイプの設定を保持する。 */
-    function update(area: PracticeArea, difficulty: keyof PracticeQuantity, value: number) {
-        setDraft((previous) => previous && ({
-            ...previous,
-            areas: {
-                ...previous.areas,
-                [area]: { ...(previous.areas[area] ?? blankQuantity), [difficulty]: value },
-            },
-        }));
-    }
+    // モバイルは一覧から編集に切り替わるので、先頭の操作を見失わないようにする。
+    useEffect(() => {
+        if (editing && window.matchMedia("(max-width: 1279px)").matches) {
+            frame.current?.scrollIntoView({ block: "start" });
+        }
+    }, [editing]);
 
-    /** 保存が完了した後で他プランの有効状態もサーバーから取得する。 */
-    async function save(event: FormEvent) {
-        event.preventDefault();
-        if (draft == null || pending) return;
+    /** 保存や切り替えの重複クリックを無視し、元の応答後にサーバー状態を取り直す。 */
+    async function mutatePlan(action: () => Promise<unknown>, closeEditor = false) {
+        if (pendingAction.current) return;
+        pendingAction.current = true;
         setPending(true);
         setError(false);
         try {
-            await autoPracticeService.savePlan(draft, editId);
-            await workspace.mutate((current) => current, true);
-            setDraft(null);
+            await action();
+            if (closeEditor) setDraft(null);
+            await query.mutate((current) => current, true);
         } catch {
             setError(true);
         } finally {
+            pendingAction.current = false;
             setPending(false);
         }
     }
 
-    /** 削除の影響を伝え、サーバーで所有するプランだけを削除する。 */
-    async function remove(plan: PracticePlan) {
-        if (pending || !window.confirm(t("confirmDelete", { name: plan.name }))) return;
-        setPending(true);
+    /** 初期表示の revision を保ち、編集リクエストの競合を検出できるようにする。 */
+    function edit(plan: PracticePlan) {
         setError(false);
-        try {
-            await autoPracticeService.deletePlan(plan.id);
-            await workspace.mutate((current) => current, true);
-            if (plan.id === editId) setDraft(null);
-        } catch {
-            setError(true);
-        } finally {
-            setPending(false);
-        }
+        setDraft({
+            id: plan.id,
+            input: { name: plan.name, studyTime: plan.studyTime, enabled: plan.enabled, revision: plan.revision, areas: plan.areas },
+        });
     }
 
-    const data = workspace.data;
-    const included = Object.entries(draft?.areas ?? {}).map(([area, quantity]) => ({
-        area: area as PracticeArea, total: quantity.easy + quantity.standard + quantity.hard,
-    }));
-    const writingCount = included.filter(({ area }) => area.startsWith("WRITING_"))
-        .reduce((total, current) => total + current.total, 0);
-    const overLimit = data != null && (writingCount > data.writingLimit ||
-        included.some(({ area, total }) => total > data.limits[area]));
-    const unavailable = included.some(({ area, total }) => total > 0 && !data?.availableAreas.includes(area));
-    const canSave = draft != null && draft.name.trim().length > 0 &&
-        included.some(({ total }) => total > 0) && !overLimit && !unavailable;
+    /** 準備済みの問題を保つことを伝えたうえで、選択したプランだけを削除する。 */
+    function remove(plan: PracticePlan) {
+        if (!window.confirm(t("confirmDelete", { name: plan.name }))) return;
+        void mutatePlan(() => autoPracticeService.deletePlan(plan.id), draft?.id === plan.id);
+    }
+
+    const data = query.data;
+    const canCreate = !!data && prerequisites.ready && !pending;
 
     return (
-        <section id="automatic-practice" className="space-y-4 rounded-2xl border border-slate-200 p-5 dark:border-slate-700">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-                <div>
-                    <h2 className="text-lg font-bold">{t("title")}</h2>
-                    <p className="mt-1 text-sm text-slate-500 dark:text-slate-300">{t("description")}</p>
-                </div>
-                {data && <button className={buttonClass} type="button" disabled={pending} onClick={() => edit()}>
-                    {t("newPlan")}
-                </button>}
+        <LanguageLearningPageLayout title={plans("title")} description={t("description")} compactOnMobile>
+            <div ref={frame} className="scroll-mt-24 space-y-5 [--color-blue-600:#1677ff]" data-testid="auto-practice-plans">
+                {!draft && view.navigation}
+                {!draft && (
+                    <div className={"xl:hidden " + panel}>
+                        <h1 className="text-2xl font-black text-slate-950 dark:text-white">{plans("title")}</h1>
+                        <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">{t("description")}</p>
+                    </div>
+                )}
+                <Link href="/language-learning/settings"
+                    className="inline-flex min-h-10 items-center gap-2 text-sm font-bold text-blue-700 dark:text-blue-300">
+                    <ArrowLeft className="h-4 w-4" aria-hidden="true" />{web("back")}
+                </Link>
+
+                {owner && !prerequisites.ready && <section className={panel}>
+                    <WebAiPlanPrerequisiteChecklist prerequisites={prerequisites} />
+                </section>}
+                {query.isLoading && <p role="status" className={panel}>{t("loading")}</p>}
+                {!owner && <p className={panel}>{web("authRequired")}</p>}
+                {(query.isError || error) && <div role="alert" className="flex flex-wrap items-center gap-3 rounded-xl bg-rose-50 p-4 text-sm text-rose-800 dark:bg-rose-500/10 dark:text-rose-200">
+                    <p>{t("error")}</p>
+                    {query.isError && <button type="button" onClick={() => void query.mutate()}
+                        className="font-bold underline">{plans("retry")}</button>}
+                </div>}
+                {data && (
+                    <div className={"grid items-start gap-5 " + (draft ? "xl:grid-cols-[18rem_minmax(0,1fr)] 2xl:grid-cols-[20rem_minmax(0,1fr)]" : "")}>
+                        <aside data-testid="auto-practice-list" className={(draft ? "hidden xl:block " : "") + panel}>
+                            <div className="flex flex-wrap items-center justify-between gap-3">
+                                <h2 className="text-xl font-black text-slate-950 dark:text-white">
+                                    {web("planListTitle", { count: data.plans.length })}
+                                </h2>
+                                {!draft && (
+                                    <button type="button" disabled={!canCreate} onClick={view.onNewPlan} className={primary}>
+                                        <Plus className="h-4 w-4" aria-hidden="true" />{web("newPlan")}
+                                    </button>
+                                )}
+                            </div>
+
+                            {data.plans.length === 0 ? (
+                                <p className="mt-4 rounded-2xl border border-dashed border-slate-300 bg-slate-50 px-4 py-6 text-center text-sm dark:border-slate-700 dark:bg-slate-800/35">
+                                    {web("emptyTitle")}
+                                </p>
+                            ) : (
+                                <div className={"mt-4 grid gap-3 " + (!draft ? "sm:grid-cols-2 lg:grid-cols-3" : "")}>
+                                    {data.plans.map((plan) => (
+                                        <article key={plan.id} className={"min-w-0 rounded-2xl border p-4 " +
+                                            (draft?.id === plan.id ? "border-blue-400 bg-blue-50 dark:bg-blue-500/10"
+                                                : "border-slate-200 bg-slate-50/70 dark:border-white/10 dark:bg-slate-800/45")}>
+                                            <div className="flex items-start justify-between gap-2">
+                                                <h3 className="min-w-0 break-words font-black text-slate-950 dark:text-white">{plan.name}</h3>
+                                                <span className="shrink-0 rounded-full bg-blue-50 px-2 py-1 text-xs font-black text-blue-700 dark:bg-blue-500/15 dark:text-blue-200">
+                                                    {web("questionCount", {
+                                                        count: Object.values(plan.areas).reduce((sum, value) => sum + quantityTotal(value), 0),
+                                                    })}
+                                                </span>
+                                            </div>
+                                            <p className="mt-1 text-xs font-semibold text-slate-600 dark:text-slate-300">
+                                                {web("recurrence.DAILY")} · {plan.studyTime} · {data.timezone}
+                                            </p>
+                                            <button type="button" aria-pressed={plan.enabled} aria-label={(plan.enabled ? plans("disable") : plans("enable")) + " " + plan.name}
+                                                disabled={pending || (!plan.enabled && !prerequisites.ready)}
+                                                onClick={() => void mutatePlan(() => autoPracticeService.savePlan({
+                                                    name: plan.name, studyTime: plan.studyTime, enabled: !plan.enabled,
+                                                    revision: plan.revision, areas: plan.areas,
+                                                }, plan.id), draft?.id === plan.id)}
+                                                className="mt-2 min-h-8 rounded-full border border-blue-200 px-2.5 text-xs font-black text-blue-700 disabled:opacity-50 dark:border-blue-400/20 dark:text-blue-200">
+                                                {plan.enabled ? t("active") : t("inactive")}
+                                            </button>
+                                            {plan.pauseReason === "INACTIVITY" && <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">{t("inactiveReason")}</p>}
+                                            <div className="mt-3 flex flex-wrap gap-2">
+                                                <button type="button" disabled={pending || !prerequisites.ready} onClick={() => edit(plan)} className={button + " border-slate-200 dark:border-white/10"}>
+                                                    <FilePenLine className="h-3.5 w-3.5" aria-hidden="true" />{t("edit")}
+                                                </button>
+                                                <button type="button" disabled={pending} onClick={() => remove(plan)}
+                                                    className={button + " border-rose-200 text-rose-700 dark:border-rose-400/20 dark:text-rose-300"}>
+                                                    <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />{t("delete")}
+                                                </button>
+                                            </div>
+                                        </article>
+                                    ))}
+                                </div>
+                            )}
+                        </aside>
+                        {draft && (
+                            <AutoPracticePlanEditor key={draft.id ?? "new"} draft={draft.input} workspace={data}
+                                prerequisites={prerequisites} busy={pending}
+                                onChange={(value) => setDraft({ ...draft, input: value })}
+                                onSave={() => void mutatePlan(() => autoPracticeService.savePlan(draft.input, draft.id), true)}
+                                onClose={() => setDraft(null)} />
+                        )}
+                    </div>
+                )}
             </div>
-            {workspace.isLoading && <p role="status" className="text-sm">{t("loading")}</p>}
-            {(workspace.isError || error) && <p role="alert" className="text-sm text-rose-600 dark:text-rose-300">
-                {t("error")}
-            </p>}
-            {data && <ul className="divide-y divide-slate-200 dark:divide-slate-700">
-                {data.plans.map((plan) => <li key={plan.id} className="flex flex-wrap items-center justify-between gap-3 py-2">
-                    <div>
-                        <p className="font-semibold">{plan.name}</p>
-                        <p className="text-sm text-slate-500 dark:text-slate-300">
-                            {plan.studyTime} · {plan.learningLanguage} · {plan.enabled
-                                ? t("active") : plan.pauseReason === "INACTIVITY" ? t("inactiveReason") : t("inactive")}
-                        </p>
-                    </div>
-                    <div className="flex gap-2">
-                        <button type="button" disabled={pending} className={buttonClass} onClick={() => edit(plan)}>
-                            {t("edit")}
-                        </button>
-                        <button type="button" disabled={pending} className={buttonClass} onClick={() => void remove(plan)}>
-                            {t("delete")}
-                        </button>
-                    </div>
-                </li>)}
-            </ul>}
-            {draft && data && <form onSubmit={save} className="space-y-4">
-                <div className="grid gap-3 sm:grid-cols-[1fr,10rem]">
-                    <label className="grid gap-1 text-sm">{t("name")}
-                        <input className={inputClass} required maxLength={100} value={draft.name}
-                            onChange={(event) => setDraft({ ...draft, name: event.target.value })} />
-                    </label>
-                    <label className="grid gap-1 text-sm">{t("time")}
-                        <input className={inputClass} required type="time" value={draft.studyTime}
-                            onChange={(event) => setDraft({ ...draft, studyTime: event.target.value })} />
-                        <span className="text-slate-500">{data.timezone}</span>
-                    </label>
-                </div>
-                {WEB_AI_AREA_GROUPS.filter((group) => group.areas.some((area) => data.availableAreas.includes(area)))
-                    .map((group) => <fieldset key={group.domain} className="space-y-2 rounded-xl border p-3">
-                    <legend className="px-1 font-semibold">{areas(`domains.${group.domain}`)}</legend>
-                    {group.areas.map((area) => <div key={area} className="grid gap-2 sm:grid-cols-[1fr,repeat(3,4.5rem)]">
-                        <span className="text-sm">{areas(`areas.${area}`)} · {data.availableAreas.includes(area)
-                            ? data.limits[area] : t("areaUnavailable")}</span>
-                        {difficulties.map((difficulty) => <label className="grid text-xs" key={difficulty}>
-                            {t(difficulty)}
-                            <input
-                                type="number" min={0} max={data.limits[area]} step={1} className={inputClass}
-                                disabled={!data.availableAreas.includes(area)}
-                                value={draft.areas[area]?.[difficulty] ?? 0}
-                                aria-label={`${areas(`areas.${area}`)} ${t(difficulty)}`}
-                                onChange={(event) => update(area, difficulty, event.target.valueAsNumber || 0)}
-                            />
-                        </label>)}
-                    </div>)}
-                </fieldset>)}
-                {overLimit && <p role="alert" className="text-sm text-rose-600">{t("overLimit")}</p>}
-                <label className="flex items-center gap-2 text-sm">
-                    <input type="checkbox" checked={draft.enabled}
-                        onChange={(event) => setDraft({ ...draft, enabled: event.target.checked })} />
-                    {t("activate")}
-                </label>
-                <div className="flex gap-2">
-                    <button className={buttonClass} type="submit" disabled={pending || !canSave}>{t("save")}</button>
-                    <button className={buttonClass} type="button" disabled={pending} onClick={() => setDraft(null)}>
-                        {t("cancel")}
-                    </button>
-                </div>
-            </form>}
-        </section>
+        </LanguageLearningPageLayout>
     );
 }

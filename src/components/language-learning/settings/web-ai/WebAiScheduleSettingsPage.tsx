@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
     ArrowLeft,
     BookOpen,
@@ -17,6 +17,7 @@ import { useLocale, useTranslations } from "next-intl";
 
 import { LanguageLearningPageLayout } from "@/components/language-learning/layout/LanguageLearningPageLayout";
 import { GuideHelpLink } from "@/components/common/GuideHelpLink";
+import type { LearningPlanWorkspaceView } from "../LearningPlanWorkspace";
 import { WebAiScheduleEditor } from "@/components/language-learning/settings/web-ai/WebAiScheduleEditor";
 import { WebAiPlanIntegration } from "@/components/language-learning/settings/web-ai/WebAiPlanIntegration";
 import { WebAiPlanCopyButton } from "@/components/language-learning/settings/web-ai/WebAiPlanCopyButton";
@@ -66,7 +67,8 @@ function cloneSchedule(schedule: WebAiSchedule): WebAiSchedule {
     };
 }
 
-export function WebAiScheduleSettingsPage() {
+/** 共通の一覧から Web AI を選んだときも既存の編集・連携処理を使う。 */
+export function WebAiScheduleSettingsPage({ workspace }: { workspace: LearningPlanWorkspaceView }) {
     const t = useTranslations("LanguageLearning.settings.webAi");
     const workflow = useTranslations("LanguageLearning.webAiWorkflow");
     const locale = useLocale();
@@ -91,15 +93,16 @@ export function WebAiScheduleSettingsPage() {
     const activeDraftId = draft?.id;
     const currentOwner = useRef(owner);
     const copying = useRef(false);
+    const handledCreation = useRef<number | null>(null);
     const baseStatus = prerequisites.settingsStatus === "complete" ? "ready" : prerequisites.settingsStatus === "loading" ? "loading" : "error";
     const defaultKeywordStatus = prerequisites.keywordsStatus === "error" ? "error" : prerequisites.keywordsStatus === "loading" ? "loading" : "ready";
     const setting = prerequisites.setting;
-    const defaults = setting ? {
+    const defaults = useMemo(() => setting ? {
         originLanguage: setting.originLanguage ?? FALLBACK_DEFAULTS.originLanguage,
         learningLanguage: setting.learningLanguage ?? FALLBACK_DEFAULTS.learningLanguage,
         feedbackLanguage: setting.feedbackLanguage ?? setting.originLanguage ?? FALLBACK_DEFAULTS.feedbackLanguage,
         timezone: setting.pendingTimezone ?? setting.timezone ?? FALLBACK_DEFAULTS.timezone,
-    } : FALLBACK_DEFAULTS;
+    } : FALLBACK_DEFAULTS, [setting]);
     const defaultKeywords = prerequisites.keywords?.candidates ?? [];
 
     // 브라우저 초안은 로그인 계정별로 읽으며, 다른 계정의 편집 상태를 이어받지 않는다.
@@ -232,12 +235,26 @@ export function WebAiScheduleSettingsPage() {
         )
         : "";
 
-    const startNew = () => {
+    /** 共通ボタンで Web AI が選択された後、現在の基本設定で新しいプランを開く。 */
+    const startNew = useCallback(() => {
         if (working || !prerequisites.ready) return;
         setDraft(createWebAiSchedule(defaults));
         setIssues([]);
         setNotice(null);
-    };
+    }, [defaults, prerequisites.ready, working]);
+
+    useEffect(() => {
+        const request = workspace.creationRequest;
+        if (!owner || loadedOwner !== owner || planStatus !== "ready" || !prerequisites.ready || working ||
+            request === null || handledCreation.current === request) return;
+        let cancelled = false;
+        queueMicrotask(() => {
+            if (cancelled) return;
+            handledCreation.current = request;
+            startNew();
+        });
+        return () => { cancelled = true; };
+    }, [loadedOwner, owner, planStatus, prerequisites.ready, startNew, working, workspace.creationRequest]);
 
     const retryKeywords = () => {
         setKeywordStatus("loading");
@@ -444,6 +461,7 @@ export function WebAiScheduleSettingsPage() {
             compactOnMobile
         >
             <div className="space-y-5 [--color-blue-500:#3188ff] [--color-blue-600:#1677ff]" data-testid="web-ai-schedule-settings">
+                {!draft && workspace.navigation}
                 {draft ? (
                     <div className="flex items-center gap-3 xl:hidden" data-testid="web-ai-mobile-editor-header">
                         <button type="button" onClick={closeDraft} aria-label={t("backToPlans")} className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-700 dark:border-white/10 dark:bg-slate-900 dark:text-slate-100">
@@ -462,7 +480,7 @@ export function WebAiScheduleSettingsPage() {
                         </div>
                         <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">{t("mobileListDescription")}</p>
                         {owner && loadedOwner === owner && (
-                            <button type="button" onClick={startNew} disabled={working || !prerequisites.ready} className="mt-5 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 text-sm font-black text-white hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-45">
+                            <button type="button" onClick={workspace.onNewPlan} disabled={working || !prerequisites.ready || planStatus !== "ready"} className="mt-5 inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 text-sm font-black text-white hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-45">
                                 <Plus className="h-5 w-5" aria-hidden="true" />{t("newPlan")}
                             </button>
                         )}
@@ -608,7 +626,7 @@ export function WebAiScheduleSettingsPage() {
                                 <FilePenLine className="h-10 w-10 text-blue-500" aria-hidden="true" />
                                 <h2 className="mt-4 text-lg font-black text-slate-950 dark:text-white">{t("selectTitle")}</h2>
                                 <p className="mt-2 max-w-md text-sm leading-6 text-slate-500 dark:text-slate-400">{t("selectDescription")}</p>
-                                <button type="button" onClick={startNew} disabled={working || !prerequisites.ready} className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-xl bg-blue-600 px-4 text-sm font-black text-white hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-45">
+                                <button type="button" onClick={workspace.onNewPlan} disabled={working || !prerequisites.ready || planStatus !== "ready"} className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-xl bg-blue-600 px-4 text-sm font-black text-white hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-45">
                                     <Plus className="h-4 w-4" aria-hidden="true" />{t("newPlan")}
                                 </button>
                             </div>

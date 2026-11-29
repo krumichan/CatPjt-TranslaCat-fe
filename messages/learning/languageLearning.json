@@ -1,5 +1,21 @@
 {
   "LanguageLearning": {
+    "learningPlans": {
+      "title": "学習プラン",
+      "description": "基本学習設定とキーワードを準備して、Web AI または TranslaCat のプランを作成します。",
+      "method": "学習プランの方式",
+      "choose": "新しいプランの学習方法を選択",
+      "web": "Web AI",
+      "translacat": "TranslaCat",
+      "webHelp": "外部の Web AI で使うプロンプトを作成します。",
+      "translacatHelp": "学習予定時刻までに TranslaCat が問題を準備します。",
+      "enable": "有効にする",
+      "disable": "無効にする",
+      "retry": "再試行",
+      "keywordsTitle": "出題キーワード",
+      "manageKeywords": "学習キーワードを管理",
+      "unavailableArea": "現在出題できないタイプが含まれています。"
+    },
     "autoPractice": {
       "title": "問題の自動生成",
       "description": "学習予定時刻までにプランの問題を準備します。有効にできるプランは一つです。",

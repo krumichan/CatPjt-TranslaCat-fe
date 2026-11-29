@@ -94,7 +94,7 @@ export function PreparedPracticePanel() {
         <section className="space-y-3 rounded-2xl border border-slate-200 p-5 dark:border-slate-700" data-testid="prepared-practice">
             <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="font-bold">{t("preparedTitle")}</h2>
-                <Link className={actionClass} href="/language-learning/settings#automatic-practice">{t("title")}</Link>
+                <Link className={actionClass} href="/language-learning/settings/plans?mode=translacat">{t("title")}</Link>
             </div>
             {manual && (
                 <div className="space-y-2">

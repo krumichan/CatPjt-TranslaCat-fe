@@ -1,5 +1,21 @@
 {
   "LanguageLearning": {
+    "learningPlans": {
+      "title": "Learning plans",
+      "description": "Set up your languages and keywords, then create a plan for web AI or TranslaCat.",
+      "method": "Learning plan method",
+      "choose": "Choose how to use your new plan",
+      "web": "Web AI",
+      "translacat": "TranslaCat",
+      "webHelp": "Create a prompt for an external web AI.",
+      "translacatHelp": "TranslaCat prepares questions ahead of your study time.",
+      "enable": "Activate",
+      "disable": "Deactivate",
+      "retry": "Retry",
+      "keywordsTitle": "Question keywords",
+      "manageKeywords": "Manage learning keywords",
+      "unavailableArea": "One or more selected types are unavailable."
+    },
     "autoPractice": {
       "title": "Automatic practice",
       "description": "Prepare questions before your study time. You can have one active plan at a time.",

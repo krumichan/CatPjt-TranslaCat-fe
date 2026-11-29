@@ -83,7 +83,10 @@ export function AccountPracticePlans({ owner, view }: { owner?: string; view: Le
         setError(false);
         setDraft({
             id: plan.id,
-            input: { name: plan.name, studyTime: plan.studyTime, enabled: plan.enabled, revision: plan.revision, areas: plan.areas },
+            input: {
+                name: plan.name, studyTime: plan.studyTime, enabled: plan.enabled, revision: plan.revision,
+                areas: plan.areas, schedule: plan.schedule,
+            },
         });
     }
 
@@ -91,6 +94,19 @@ export function AccountPracticePlans({ owner, view }: { owner?: string; view: Le
     function remove(plan: PracticePlan) {
         if (!window.confirm(t("confirmDelete", { name: plan.name }))) return;
         void mutatePlan(() => autoPracticeService.deletePlan(plan.id), draft?.id === plan.id);
+    }
+
+    /** 保存された日付を一覧にも示し、旧プランは毎日のまま表示する。 */
+    function recurrenceLabel(plan: PracticePlan): string {
+        const schedule = plan.schedule;
+        if (!schedule || schedule.repeat === "DAILY") return web("recurrence.DAILY");
+
+        const days = schedule.repeat === "WEEKLY"
+            ? [...schedule.weekdays ?? []].sort((a, b) => a - b).map((day) => web(`weekday.${day}`))
+            : [...schedule.monthDays ?? []].sort((a, b) => a - b).map((day) => web("monthDayValue", { day }));
+        if (schedule.repeat === "MONTHLY" && schedule.includeLastDay) days.push(web("lastDayShort"));
+        const repeat = web(`recurrence.${schedule.repeat}`);
+        return days.length ? `${repeat} (${days.join(", ")})` : repeat;
     }
 
     const data = query.data;
@@ -154,18 +170,23 @@ export function AccountPracticePlans({ owner, view }: { owner?: string; view: Le
                                                 </span>
                                             </div>
                                             <p className="mt-1 text-xs font-semibold text-slate-600 dark:text-slate-300">
-                                                {web("recurrence.DAILY")} · {plan.studyTime} · {data.timezone}
+                                                {recurrenceLabel(plan)} · {plan.studyTime} · {data.timezone}
                                             </p>
                                             <button type="button" aria-pressed={plan.enabled} aria-label={(plan.enabled ? plans("disable") : plans("enable")) + " " + plan.name}
                                                 disabled={pending || (!plan.enabled && !prerequisites.ready)}
                                                 onClick={() => void mutatePlan(() => autoPracticeService.savePlan({
                                                     name: plan.name, studyTime: plan.studyTime, enabled: !plan.enabled,
-                                                    revision: plan.revision, areas: plan.areas,
+                                                    revision: plan.revision, areas: plan.areas, schedule: plan.schedule,
                                                 }, plan.id), draft?.id === plan.id)}
                                                 className="mt-2 min-h-8 rounded-full border border-blue-200 px-2.5 text-xs font-black text-blue-700 disabled:opacity-50 dark:border-blue-400/20 dark:text-blue-200">
                                                 {plan.enabled ? t("active") : t("inactive")}
                                             </button>
-                                            {plan.pauseReason === "INACTIVITY" && <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">{t("inactiveReason")}</p>}
+                                            {plan.pauseReason === "INACTIVITY" && (
+                                                <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">
+                                                    {t(!plan.schedule || plan.schedule.repeat === "DAILY"
+                                                        ? "inactiveReason" : "inactiveScheduledReason")}
+                                                </p>
+                                            )}
                                             <div className="mt-3 flex flex-wrap gap-2">
                                                 <button type="button" disabled={pending || !prerequisites.ready} onClick={() => edit(plan)} className={button + " border-slate-200 dark:border-white/10"}>
                                                     <FilePenLine className="h-3.5 w-3.5" aria-hidden="true" />{t("edit")}

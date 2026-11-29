@@ -1,16 +1,23 @@
 import { apiClient } from "@/lib/apiClient";
 import { parseResponseBody } from "@/services/common/responseParser";
-import type { WebAiSelectableAreaCode } from "@/features/language-learning/web-ai/webAiSchedule";
+import type { WebAiRecurrence, WebAiSelectableAreaCode } from "@/features/language-learning/web-ai/webAiSchedule";
 
 export type PracticeArea = WebAiSelectableAreaCode;
 export type PracticeLimits = Record<PracticeArea, number>;
 export type PracticeQuantity = { easy: number; standard: number; hard: number };
+export type PracticeSchedule = {
+    repeat: WebAiRecurrence;
+    weekdays?: number[];
+    monthDays?: number[];
+    includeLastDay?: boolean;
+};
 export type PracticePlanInput = {
     name: string;
     studyTime: string;
     enabled: boolean;
     revision?: number;
     areas: Partial<Record<PracticeArea, PracticeQuantity>>;
+    schedule?: PracticeSchedule;
 };
 export type PracticePlan = PracticePlanInput & {
     id: string;

@@ -25,6 +25,7 @@
       "active": "활성",
       "inactive": "비활성",
       "inactiveReason": "2일간 풀이 이력이 없어 일시 중지됨",
+      "inactiveScheduledReason": "최근 두 학습 예정일 이후 풀이 이력이 없어 일시 중지됨",
       "edit": "편집",
       "delete": "삭제",
       "confirmDelete": "{name} 플랜을 삭제할까요? 이미 준비한 문제는 보존됩니다.",

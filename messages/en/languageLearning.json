@@ -25,6 +25,7 @@
       "active": "Active",
       "inactive": "Inactive",
       "inactiveReason": "Paused after two days without a submission",
+      "inactiveScheduledReason": "Paused after two scheduled study days without a submission",
       "edit": "Edit",
       "delete": "Delete",
       "confirmDelete": "Delete {name}? Any prepared questions will remain available.",

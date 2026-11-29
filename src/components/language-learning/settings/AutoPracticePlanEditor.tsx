@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { ArrowLeft, BookOpen, CalendarDays, ChevronDown, Clock3, Globe2, Headphones, Languages, PenLine, Save, Tags } from "lucide-react";
+import { ArrowLeft, BookOpen, ChevronDown, Clock3, Globe2, Headphones, Languages, Mic, PenLine, Save, Tags } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { WEB_AI_AREA_GROUPS } from "@/features/language-learning/web-ai";
@@ -7,10 +7,11 @@ import { useLanguageOptions } from "@/hooks/useLanguageOptions";
 import type { WebAiPlanPrerequisites } from "@/hooks/language-learning/useWebAiPlanPrerequisites";
 import { Link } from "@/navigation";
 import type { PracticeArea, PracticePlanInput, PracticeQuantity, PracticeWorkspace } from "@/services/language-learning/autoPracticeService";
+import { AutoPracticeRepeatFields } from "./AutoPracticeRepeatFields";
 
 const difficulties = ["easy", "standard", "hard"] as const;
 const blank: PracticeQuantity = { easy: 0, standard: 0, hard: 0 };
-const groupIcons = { WRITING: PenLine, READING: BookOpen, LISTENING: Headphones, SPEAKING: null } as const;
+const groupIcons = { WRITING: PenLine, READING: BookOpen, LISTENING: Headphones, SPEAKING: Mic } as const;
 const panel = "min-w-0 rounded-2xl border border-slate-200 bg-white p-4 dark:border-blue-300/15 dark:bg-[#172a41] sm:p-5";
 const input = "h-11 min-w-0 rounded-xl border border-slate-200 bg-white px-3 text-sm font-bold text-slate-900 outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-200 dark:border-blue-300/20 dark:bg-[#102135] dark:text-white dark:focus:ring-blue-500/20";
 
@@ -39,8 +40,13 @@ export function AutoPracticePlanEditor({ draft, workspace, prerequisites, busy, 
     const learning = setting?.learningLanguage ?? "";
     const feedback = setting?.feedbackLanguage ?? origin;
     const languages = useLanguageOptions([origin, learning, feedback].filter(Boolean));
-    const groups = WEB_AI_AREA_GROUPS.filter((group) =>
-        group.domain !== "SPEAKING" && group.areas.some((area) => workspace.availableAreas.includes(area) || draft.areas[area]),
+    const schedule = draft.schedule ?? { repeat: "DAILY" as const };
+    const repeatReady = schedule.repeat === "DAILY"
+        || (schedule.repeat === "WEEKLY" ? !!schedule.weekdays?.length : !!schedule.monthDays?.length || schedule.includeLastDay);
+    const groups = WEB_AI_AREA_GROUPS.map((group) => ({
+        ...group, areas: group.areas.filter((area) => area !== "SPEAKING_FREE"),
+    })).filter((group) =>
+        group.areas.some((area) => workspace.availableAreas.includes(area) || draft.areas[area]),
     );
     const [activeDomain, setActiveDomain] = useState(() =>
         groups.find((group) => group.areas.some((area) => draft.areas[area]))?.domain ?? groups[0]?.domain,
@@ -56,7 +62,8 @@ export function AutoPracticePlanEditor({ draft, workspace, prerequisites, busy, 
     const unavailable = WEB_AI_AREA_GROUPS.some((group) => group.areas.some((area) =>
         quantityTotal(draft.areas[area]) > 0 && !workspace.availableAreas.includes(area),
     ));
-    const canSave = ready && !busy && !!draft.name.trim() && !!draft.studyTime && total > 0 && !overLimit && !unavailable;
+    const canSave = ready && !busy && !!draft.name.trim() && !!draft.studyTime
+        && repeatReady && total > 0 && !overLimit && !unavailable;
 
     /** チェックを入れた種類は Web AI と同様に標準 1 問から始める。 */
     function selectArea(area: PracticeArea, checked: boolean) {
@@ -116,12 +123,7 @@ export function AutoPracticePlanEditor({ draft, workspace, prerequisites, busy, 
                 <section className={panel} aria-labelledby="auto-plan-repeat">
                     <h3 id="auto-plan-repeat" className="text-lg font-black text-slate-950 dark:text-white">{web("scheduleTitle")}</h3>
                     <div className="mt-4 grid gap-3 lg:grid-cols-2">
-                        <div className="space-y-2">
-                            <p className="flex min-h-11 items-center gap-2 rounded-lg bg-blue-600 px-3 text-sm font-black text-white">
-                                <CalendarDays className="h-4 w-4" aria-hidden="true" />{web("recurrence.DAILY")}
-                            </p>
-                            <p className="px-1 text-xs text-slate-600 dark:text-slate-300">{web("dailyHelp")}</p>
-                        </div>
+                        <AutoPracticeRepeatFields schedule={schedule} onChange={(value) => onChange({ ...draft, schedule: value })} />
                         <div className="space-y-2 rounded-xl bg-slate-50 p-2.5 dark:bg-[#102135]">
                             <label className="flex min-h-11 flex-wrap items-center gap-2.5 text-sm font-bold">
                                 <Clock3 className="h-4 w-4 text-slate-500" aria-hidden="true" />
@@ -147,7 +149,7 @@ export function AutoPracticePlanEditor({ draft, workspace, prerequisites, busy, 
                             {web("questionCount", { count: total })}
                         </span>
                     </div>
-                    <div className="mt-4 grid grid-cols-3 gap-1.5" role="group" aria-label={web("domainLabel")}>
+                    <div className="mt-4 grid auto-cols-fr grid-flow-col gap-1.5" role="group" aria-label={web("domainLabel")}>
                         {groups.map((group) => {
                             const Icon = groupIcons[group.domain];
                             const selected = currentGroup?.domain === group.domain;
@@ -158,7 +160,7 @@ export function AutoPracticePlanEditor({ draft, workspace, prerequisites, busy, 
                                         + (selected
                                             ? "border-blue-600 bg-blue-600 text-white"
                                             : "border-slate-200 bg-slate-50 text-slate-700 dark:border-blue-300/15 dark:bg-[#20364e] dark:text-slate-200")}>
-                                    {Icon && <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />}
+                                    <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
                                     <span className="truncate">{web("domains." + group.domain)}</span>
                                 </button>
                             );

@@ -3,6 +3,7 @@ import {
     Bookmark,
     Camera,
     ClipboardList,
+    FileText,
     GraduationCap,
     Headset,
     Home,
@@ -18,6 +19,7 @@ import type {
 import { ROUTES } from "@/constants/routes";
 
 import { CAMERA_TRANSLATION_PATH, WORDBOOK_PATH } from "@/features/camera-translation/model";
+import { DOCUMENT_TRANSLATION_PATH } from "@/features/document-translation/model";
 
 const cameraTranslationItem: AppNavigationItem = {
     key: "cameraTranslation",
@@ -70,6 +72,13 @@ export const APP_NAVIGATION_SECTIONS: AppNavigationSection[] = [
             },
             cameraTranslationItem,
             wordbookItem,
+            {
+                key: "documentTranslation",
+                href: DOCUMENT_TRANSLATION_PATH,
+                labelKey: "documentTranslation",
+                icon: FileText,
+                matchPaths: [DOCUMENT_TRANSLATION_PATH],
+            },
             {
                 key: "accountBook",
                 href: ROUTES.ACCOUNT_BOOKS,

@@ -63,17 +63,23 @@ export const novelReaderService = {
         // 음성은 현재 문장/revision과 OpenAI 제공자를 확인한 뒤에만 디코딩한다.
         if (!value || typeof value !== "object") throw new Error("INVALID_AUDIO_CONTRACT");
         const dto = value as Record<string, unknown>;
+        const mime = typeof dto.contentType === "string" ? dto.contentType : "";
+        // 공개된 일본어 준비 음성의 제공자·정책·캐시 상태를 확인한 뒤에만 Opus를 재생한다.
+        const sharedOriginal = language === "ja" && dto.provider === "qwen"
+            && dto.audioPolicyVersion === "qwen-prepared-01-v1|qwen3-tts-0.6b-base-int4"
+            && dto.cacheDisposition === "HIT" && mime === "audio/ogg";
+        const existingAudio = typeof dto.provider === "string" && dto.provider.toLowerCase() === "openai"
+            && ["audio/wav", "audio/x-wav", "audio/mpeg", "audio/mp3"].includes(mime);
         if (dto.revision !== revision || dto.segmentId !== segmentId || dto.language !== language || dto.partIndex !== partIndex
             || (dto.targetLanguage !== undefined && dto.targetLanguage !== targetLanguage)
             || !Number.isInteger(dto.partCount) || Number(dto.partCount) < 1 || Number(dto.partCount) > 32 || partIndex >= Number(dto.partCount)
-            || typeof dto.provider !== "string" || dto.provider.toLowerCase() !== "openai"
-            || typeof dto.contentType !== "string" || !["audio/wav", "audio/x-wav", "audio/mpeg", "audio/mp3"].includes(dto.contentType)
+            || (!sharedOriginal && !existingAudio)
             || typeof dto.audioBase64 !== "string" || dto.audioBase64.length === 0 || dto.audioBase64.length > 12_000_000) {
             throw new Error("INVALID_AUDIO_CONTRACT");
         }
         const bytes = Uint8Array.from(atob(dto.audioBase64), char => char.charCodeAt(0));
         return {
-            revision, segmentId, language, partIndex, partCount: Number(dto.partCount), blob: new Blob([bytes], { type: String(dto.contentType) }),
+            revision, segmentId, language, partIndex, partCount: Number(dto.partCount), blob: new Blob([bytes], { type: mime }),
             cacheHit: dto.cacheHit === true || dto.cacheDisposition === "HIT", audioPolicyVersion: typeof dto.audioPolicyVersion === "string" ? dto.audioPolicyVersion : undefined,
             transport: dto.transport as NovelTransportTiming
         };

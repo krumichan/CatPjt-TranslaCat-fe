@@ -14,6 +14,41 @@ import { notifyAuthUnauthorized } from "@/lib/authEvents";
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
 const ANALYSIS_API_BASE_URL = process.env.NEXT_PUBLIC_ACCOUNT_BOOK_ANALYSIS_API_URL;
 
+const DOCUMENT_API_BASE_URL = process.env.NEXT_PUBLIC_DOCUMENT_TRANSLATION_API_URL;
+const DOCUMENT_API_PATH = "/document-translations";
+const DOCUMENT_JOB_PATH =
+    /^\/document-translations\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(?:\/(cancel|retry|download))?$/i;
+
+// 문서 작업의 허용된 경로와 전용 HTTPS 원점에서만 인증 요청을 구성한다.
+function requestDocumentApiBaseUrl(path: string, method = "GET"): string | undefined {
+    // 생성, 상태 조회, 취소, 재시도 및 다운로드의 경로·메서드 조합을 제한한다.
+    const verb = method.toUpperCase();
+    const job = DOCUMENT_JOB_PATH.exec(path);
+    const action = job?.[1];
+    const allowed = path === DOCUMENT_API_PATH
+        ? verb === "POST"
+        : job && (action === "cancel" || action === "retry" ? verb === "POST" : verb === "GET");
+    if (!allowed) {
+        return undefined;
+    }
+
+    // 주소의 자격 정보, query, fragment 및 일반 서비스 원점을 거부한다.
+    const configured = DOCUMENT_API_BASE_URL?.trim();
+    if (!configured || !/^https:\/\/[^/?#@\\\s]+\/api\/v1\/?$/.test(configured)
+        || !URL.canParse(configured)) {
+        return undefined;
+    }
+    const base = new URL(configured);
+    const browserUrl = globalThis.location?.href;
+    const sharedUrls = [API_BASE_URL, ANALYSIS_API_BASE_URL, browserUrl];
+    if (sharedUrls.some((url) => url && URL.canParse(url, browserUrl)
+        && new URL(url, browserUrl).origin === base.origin)) {
+        return undefined;
+    }
+
+    return base.origin + "/api/v1";
+}
+
 function requestApiBaseUrl(endpoint: string, method = "GET") {
     // 긴 분석과 그 결과 조회만 별도 원점으로 보내고 다른 업무 API는 유지한다.
     const path = endpoint.split("?")[0];
@@ -38,6 +73,17 @@ export const apiClient = async (
     options: RequestInit = {},
     expectedLoginSessionId?: string,
 ) => {
+    // 원점 또는 경로 계약이 준비되지 않은 문서 요청을 로컬에서 종료한다.
+    const path = endpoint.split(/[?#]/, 1)[0];
+    const isDocumentRequest = path === DOCUMENT_API_PATH || path.startsWith(DOCUMENT_API_PATH + "/");
+    const documentApiBaseUrl = isDocumentRequest && !endpoint.includes("#")
+        ? requestDocumentApiBaseUrl(path, options.method)
+        : undefined;
+    if (isDocumentRequest && !documentApiBaseUrl) {
+        return new Response(null, { status: 503 });
+    }
+
+    // 공통 로그인 세션에서 현재 요청에 쓸 인증 상태를 확인한다.
     const session = await requestSession(options.signal);
 
     // 세션 조회 중 계정이 바뀌었다면 이전 화면의 요청을 새 사용자로 전송하지 않는다.
@@ -80,11 +126,14 @@ export const apiClient = async (
 
     headers.Authorization = `Bearer ${session.accessToken}`;
 
-    const apiUrl = `${requestApiBaseUrl(endpoint, options.method)}${endpoint}`;
-    const init = {
-        ...options,
-        headers,
-    };
+    // 문서 본문과 Bearer 토큰은 전용 원점으로 한 번만 전송한다.
+    const apiBaseUrl = documentApiBaseUrl ?? requestApiBaseUrl(endpoint, options.method);
+    const apiUrl = `${apiBaseUrl}${endpoint}`;
+    const init: RequestInit = { ...options, headers };
+    if (documentApiBaseUrl) {
+        init.credentials = "omit";
+        init.redirect = "error";
+    }
 
     const response = await fetch(apiUrl, init);
 

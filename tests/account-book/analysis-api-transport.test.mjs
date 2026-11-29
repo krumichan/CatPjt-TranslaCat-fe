@@ -8,6 +8,7 @@ import * as authErrors from "../../src/lib/authError.ts";
 
 const standardBase = "https://standard-api.example.test/api/v1";
 const analysisBase = "https://analysis-api.example.test/api/v1";
+const documentBase = "https://document-api.example.test:9443/api/v1";
 const root = "/account-books/30001/spending-analysis";
 const analysisId = "9d3c6de9-e843-456f-9f3e-a15ab6740487";
 const routes = [
@@ -31,7 +32,7 @@ function session(overrides = {}) {
 }
 
 function harness(settings = {}) {
-  const { getSession = async () => session(), status = 200 } = settings;
+  const { getSession = async () => session(), status = 200, documentConfigured } = settings;
   const configured = "configured" in settings ? settings.configured : analysisBase;
   // 실제 apiClient를 실행하고 세션과 네트워크 경계만 대체한다.
   const source = fs.readFileSync(new URL("../../src/lib/apiClient.ts", import.meta.url), "utf8");
@@ -48,7 +49,12 @@ function harness(settings = {}) {
   const exports = {};
   vm.runInNewContext(compiled, {
     exports,
-    process: { env: { NEXT_PUBLIC_API_URL: standardBase, NEXT_PUBLIC_ACCOUNT_BOOK_ANALYSIS_API_URL: configured } },
+    process: { env: {
+      NEXT_PUBLIC_API_URL: standardBase,
+      NEXT_PUBLIC_ACCOUNT_BOOK_ANALYSIS_API_URL: configured,
+      NEXT_PUBLIC_DOCUMENT_TRANSLATION_API_URL: documentConfigured,
+    } },
+    location: new URL("https://web.example.test/ko"),
     URL, DOMException, Blob, FormData, Response, Date,
     require(name) {
       assert.ok(name in modules, `Unexpected dependency: ${name}`);
@@ -85,9 +91,9 @@ for (const route of routes) {
   });
 }
 
-test("document uploads preserve the Blob and its explicit MIME on the standard API", async () => {
+test("document uploads preserve the Blob and its explicit MIME on the document API", async () => {
   // 준비: 브라우저 문서 업로드와 같은 바이너리 본문 및 명시적 MIME을 전달한다.
-  const client = harness();
+  const client = harness({ documentConfigured: documentBase });
   const endpoint = "/document-translations?format=docx&sourceLanguage=ja&targetLanguage=en";
   const contentType = "application/octet-stream";
   const body = new Blob(["synthetic document content"], { type: contentType });
@@ -99,13 +105,117 @@ test("document uploads preserve the Blob and its explicit MIME on the standard A
     headers: { "Content-Type": contentType },
   }, "login-current");
 
-  // 검증: 본문 객체, MIME과 기존 인증 헤더가 표준 API 요청까지 유지된다.
+  // 검증: 본문 객체, MIME과 인증 헤더가 전용 API 요청까지 유지된다.
   assert.equal(client.requests.length, 1);
   const [request] = client.requests;
-  assert.equal(request.url, standardBase + endpoint);
+  assert.equal(request.url, documentBase + endpoint);
+  assert.equal(request.options.redirect, "error");
+  assert.equal(request.options.credentials, "omit");
   assert.equal(request.options.body, body);
   assert.equal(request.options.headers["Content-Type"], contentType);
   assert.equal(request.options.headers.Authorization, "Bearer synthetic-test-token");
+});
+
+test("every supported document job request stays on the dedicated HTTPS origin", async () => {
+  // 준비: 전체 문서 작업 경로와 기존 업무 경로를 한 세션에서 사용한다.
+  const client = harness({ documentConfigured: " " + documentBase + "/ " });
+  const jobPath = "/document-translations/9d3c6de9-e843-456f-9f3e-a15ab6740487";
+  const documentRoutes = [
+    [jobPath, "GET"],
+    [jobPath + "/download", "GET"],
+    [jobPath + "/cancel", "POST"],
+    [jobPath + "/retry", "POST"],
+  ];
+
+  // 실행
+  for (const [endpoint, method] of documentRoutes) {
+    await client.apiClient(endpoint, { method, redirect: "follow", credentials: "include" }, "login-current");
+  }
+  await client.apiClient("/users/me");
+  await client.apiClient(root, { method: "POST" });
+
+  // 검증: 명시적 redirect와 쿠키 설정도 문서 전송에서는 허용되지 않는다.
+  assert.deepEqual(client.requests.map(({ url }) => url), [
+    ...documentRoutes.map(([endpoint]) => documentBase + endpoint),
+    standardBase + "/users/me",
+    analysisBase + root,
+  ]);
+  for (const { options } of client.requests.slice(0, documentRoutes.length)) {
+    assert.equal(options.headers.Authorization, "Bearer synthetic-test-token");
+    assert.equal(options.redirect, "error");
+    assert.equal(options.credentials, "omit");
+  }
+  assert.equal(client.requests[documentRoutes.length].options.redirect, undefined);
+  assert.equal(client.requests[documentRoutes.length].options.credentials, undefined);
+});
+
+test("missing, unsafe or shared document origin configuration sends no document request", async () => {
+  // 준비: 운영 설정 누락, 잘못된 형식과 다른 기능의 설정을 모두 검증한다.
+  const configurations = [
+    undefined, "", "   ", "/api/v1",
+    "http://document-api.example.test/api/v1",
+    "https://document-api.example.test/invalid",
+    "https://document-api.example.test/bad/../api/v1",
+    "https://person:password@document-api.example.test/api/v1",
+    "https://@document-api.example.test/api/v1",
+    documentBase + "?secret=value",
+    documentBase + "#fragment",
+    documentBase + "?",
+    documentBase + "#",
+    standardBase,
+    analysisBase,
+    "https://web.example.test/api/v1",
+  ];
+
+  // 실행 및 검증: 문서 파일과 인증은 전송되지 않으며 기존 업무는 사용 가능하다.
+  for (const documentConfigured of configurations) {
+    const client = harness({ documentConfigured });
+    const result = await client.apiClient("/document-translations", {
+      method: "POST",
+      body: new Blob(["synthetic"]),
+    }, "login-current");
+    assert.equal(result.status, 503);
+    assert.equal(client.requests.length, 0);
+    await client.apiClient("/users/me");
+    assert.equal(client.requests[0].url, standardBase + "/users/me");
+  }
+});
+
+test("unsupported document methods and paths cannot fall back to the ordinary API", async () => {
+  // 준비
+  const client = harness({ documentConfigured: documentBase });
+  const jobPath = "/document-translations/9d3c6de9-e843-456f-9f3e-a15ab6740487";
+  const invalidRoutes = [
+    ["/document-translations", "GET"],
+    ["/document-translations/not-a-uuid", "GET"],
+    [jobPath, "POST"],
+    [jobPath + "/download", "POST"],
+    [jobPath + "/cancel", "GET"],
+    [jobPath + "/retry/extra", "POST"],
+    [jobPath + "#fragment", "GET"],
+  ];
+
+  // 실행 및 검증
+  for (const [endpoint, method] of invalidRoutes) {
+    assert.equal((await client.apiClient(endpoint, { method })).status, 503);
+  }
+  assert.equal(client.requests.length, 0);
+});
+
+test("document origin keeps login-session isolation and the existing 401 notification", async () => {
+  // 준비
+  const client = harness({ documentConfigured: documentBase, status: 401 });
+  const options = { method: "POST", body: new Blob(["synthetic"]) };
+
+  // 실행 및 검증: 계정이 바뀐 작업은 전송하지 않고 동일 세션의 401은 전달한다.
+  await assert.rejects(
+    client.apiClient("/document-translations", options, "previous-login"),
+    { name: "AbortError" },
+  );
+  assert.equal(client.requests.length, 0);
+  assert.equal((await client.apiClient("/document-translations", options, "login-current")).status, 401);
+  assert.equal(client.requests.length, 1);
+  assert.equal(client.unauthorized, 1);
 });
 
 test("unset or blank dedicated configuration preserves every original URL", async () => {

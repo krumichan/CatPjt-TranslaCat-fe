@@ -4,6 +4,8 @@ import {
     ArrowRight,
     BookOpen,
     BookOpenText,
+    Bookmark,
+    Camera,
     ClipboardList,
     GraduationCap,
     Headset,
@@ -18,6 +20,8 @@ import { useSession } from "next-auth/react";
 import { cn } from "@/lib/utils";
 import { Link } from "@/navigation";
 import { ROUTES } from "@/constants/routes";
+import { getCameraCopy } from "@/features/camera-translation/messages";
+import { CAMERA_TRANSLATION_PATH, WORDBOOK_PATH } from "@/features/camera-translation/model";
 import { getImageTranslationMessages } from "@/features/image-translation/messages";
 import { IMAGE_TRANSLATION_ENABLED, IMAGE_TRANSLATION_PATH } from "@/features/image-translation/model";
 
@@ -37,6 +41,7 @@ export function ServiceSelectPage() {
     const { data: session } = useSession();
     const isAdmin = session?.user?.role === "ADMIN";
     const imageTranslation = getImageTranslationMessages(locale);
+    const camera = getCameraCopy(locale);
 
     // ホームのカードはナビゲーションと共通のサービス識別子・アクセント色を使う。
     const services = [
@@ -63,6 +68,22 @@ export function ServiceSelectPage() {
             icon: Images,
             href: IMAGE_TRANSLATION_PATH,
             serviceKey: "platform",
+        },
+        {
+            id: "cameraTranslation",
+            title: camera.cameraTitle,
+            description: camera.cameraDescription,
+            icon: Camera,
+            href: CAMERA_TRANSLATION_PATH,
+            serviceKey: "platform",
+        },
+        {
+            id: "wordbook",
+            title: camera.wordbookTitle,
+            description: camera.wordbookDescription,
+            icon: Bookmark,
+            href: WORDBOOK_PATH,
+            serviceKey: "languageLearning",
         },
         {
             id: "accountBook",

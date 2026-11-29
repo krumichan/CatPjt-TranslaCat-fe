@@ -1,5 +1,7 @@
 import {
     BookOpen,
+    Bookmark,
+    Camera,
     ClipboardList,
     GraduationCap,
     Headset,
@@ -14,6 +16,24 @@ import type {
     AppNavigationSection,
 } from "@/components/navigation/app/appNavigationTypes";
 import { ROUTES } from "@/constants/routes";
+
+import { CAMERA_TRANSLATION_PATH, WORDBOOK_PATH } from "@/features/camera-translation/model";
+
+const cameraTranslationItem: AppNavigationItem = {
+    key: "cameraTranslation",
+    href: CAMERA_TRANSLATION_PATH,
+    labelKey: "cameraTranslation",
+    icon: Camera,
+    matchPaths: [CAMERA_TRANSLATION_PATH],
+};
+
+const wordbookItem: AppNavigationItem = {
+    key: "wordbook",
+    href: WORDBOOK_PATH,
+    labelKey: "wordbook",
+    icon: Bookmark,
+    matchPaths: [WORDBOOK_PATH],
+};
 
 export const APP_NAVIGATION_SECTIONS: AppNavigationSection[] = [
     {
@@ -48,6 +68,8 @@ export const APP_NAVIGATION_SECTIONS: AppNavigationSection[] = [
                 icon: Mic,
                 matchPaths: [ROUTES.VOICE_SELECT],
             },
+            cameraTranslationItem,
+            wordbookItem,
             {
                 key: "accountBook",
                 href: ROUTES.ACCOUNT_BOOKS,

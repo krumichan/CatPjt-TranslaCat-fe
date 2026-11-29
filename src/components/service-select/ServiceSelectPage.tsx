@@ -7,6 +7,7 @@ import {
     Bookmark,
     Camera,
     ClipboardList,
+    FileText,
     GraduationCap,
     Headset,
     Images,
@@ -22,6 +23,8 @@ import { Link } from "@/navigation";
 import { ROUTES } from "@/constants/routes";
 import { getCameraCopy } from "@/features/camera-translation/messages";
 import { CAMERA_TRANSLATION_PATH, WORDBOOK_PATH } from "@/features/camera-translation/model";
+import { getDocumentTranslationCopy } from "@/features/document-translation/messages";
+import { DOCUMENT_TRANSLATION_PATH } from "@/features/document-translation/model";
 import { getImageTranslationMessages } from "@/features/image-translation/messages";
 import { IMAGE_TRANSLATION_ENABLED, IMAGE_TRANSLATION_PATH } from "@/features/image-translation/model";
 
@@ -37,6 +40,7 @@ export function ServiceSelectPage() {
     // 表示言語とセッションを各サービスのリンクと表示条件に反映する。
     const t = useTranslations("ServiceSelect");
     const locale = useLocale();
+    const documentCopy = getDocumentTranslationCopy(locale);
     const guideLocale = locale === "learning" ? "ja" : locale;
     const { data: session } = useSession();
     const isAdmin = session?.user?.role === "ADMIN";
@@ -84,6 +88,14 @@ export function ServiceSelectPage() {
             icon: Bookmark,
             href: WORDBOOK_PATH,
             serviceKey: "languageLearning",
+        },
+        {
+            id: "documentTranslation",
+            title: documentCopy.title,
+            description: documentCopy.description,
+            icon: FileText,
+            href: DOCUMENT_TRANSLATION_PATH,
+            serviceKey: "documentTranslation",
         },
         {
             id: "accountBook",

@@ -53,12 +53,13 @@ export function AutoPracticePlanEditor({ draft, workspace, prerequisites, busy, 
     );
     const currentGroup = groups.find((group) => group.domain === activeDomain) ?? groups[0];
 
-    // サーバーの種類別上限と Writing 全体上限は、タブをまたいだ合計で判定する。
+    // 種類別上限と分野全体の上限は、タブを切り替えても全体で判定する。
     const total = Object.values(draft.areas).reduce((sum, value) => sum + quantityTotal(value), 0);
     const writingTotal = WEB_AI_AREA_GROUPS[0].areas.reduce((sum, area) => sum + quantityTotal(draft.areas[area]), 0);
-    const overLimit = writingTotal > workspace.writingLimit || workspace.availableAreas.some((area) =>
-        quantityTotal(draft.areas[area]) > workspace.limits[area],
-    );
+    const speakingTotal = quantityTotal(draft.areas.SPEAKING_GUIDED) + quantityTotal(draft.areas.SPEAKING_READ_ALOUD);
+    const overLimit = writingTotal > workspace.writingLimit
+        || (workspace.speakingLimit !== undefined && speakingTotal > workspace.speakingLimit)
+        || workspace.availableAreas.some((area) => quantityTotal(draft.areas[area]) > workspace.limits[area]);
     const unavailable = WEB_AI_AREA_GROUPS.some((group) => group.areas.some((area) =>
         quantityTotal(draft.areas[area]) > 0 && !workspace.availableAreas.includes(area),
     ));

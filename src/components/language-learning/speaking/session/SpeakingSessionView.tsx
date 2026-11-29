@@ -27,7 +27,7 @@ export function SpeakingSessionView({
 
     return (
         <div className="space-y-5" data-testid="speaking-session-page">
-            <SpeakingSessionHeader detail={detail} />
+            <SpeakingSessionHeader detail={detail} readAloudProblemCount={controller.readAloudProblemCount} />
             <SpeakingPracticePromptPanel controller={controller} />
 
             {controller.actionError && (

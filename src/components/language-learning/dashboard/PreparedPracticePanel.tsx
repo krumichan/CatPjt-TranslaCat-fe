@@ -90,6 +90,20 @@ export function PreparedPracticePanel() {
         }
     }
 
+    /** 保存済みの問題を開き、通常のスピーキング画面で解答する。 */
+    async function openSpeaking(job: PreparedPractice) {
+        if (pending || !Number.isSafeInteger(job.id) || job.id < 1) return;
+        setPending(true);
+        setError(false);
+        try {
+            const { sessionId } = await autoPracticeService.startSpeaking(job.id);
+            router.push(`/language-learning/speaking/${sessionId}`);
+        } catch {
+            setPending(false);
+            setError(true);
+        }
+    }
+
     return (
         <section className="space-y-3 rounded-2xl border border-slate-200 p-5 dark:border-slate-700" data-testid="prepared-practice">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -138,6 +152,12 @@ export function PreparedPracticePanel() {
                                 className={actionClass} disabled={pending} onClick={() => void openListening(job)}>
                                 {t("open")}
                             </button>}
+                            {canPlay && (job.area === "SPEAKING_GUIDED" || job.area === "SPEAKING_READ_ALOUD") && (
+                                <button type="button" className={actionClass} disabled={pending}
+                                    onClick={() => void openSpeaking(job)}>
+                                    {t("open")}
+                                </button>
+                            )}
                         </li>
                     );
                 })}

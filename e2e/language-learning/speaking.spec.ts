@@ -617,7 +617,7 @@ test.describe("Language Learning Speaking", () => {
         await expect(maxGoal).toHaveValue("20");
         await maxGoal.fill("50");
         await expect(page.getByText(/각 기간\/개수 설정을 확인해 주세요/)).toBeVisible();
-        await expect(page.getByRole("button", { name: "저장" })).toBeDisabled();
+        await expect(page.getByRole("button", { name: "설정 저장", exact: true })).toBeDisabled();
     });
 
     test("LLS-19 Mobile viewport에서도 Speaking 핵심 조작을 제공한다", async ({ page }) => {

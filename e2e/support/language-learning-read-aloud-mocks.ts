@@ -26,6 +26,7 @@ export function createReadAloudDetail(attemptCount: 0 | 1 | 2 | 3 = 2): Speaking
         session: {
             ...detail.session,
             practiceMode: "READ_ALOUD",
+            maxTurns: 15,
             goal: null,
             persona: null,
             completedTurns: attemptCount,

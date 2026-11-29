@@ -5,10 +5,13 @@ import type { SpeakingSessionDetail } from "@/types/language-learning/speaking";
 import { Clock3, MessageCircleMore, Target } from "lucide-react";
 import { useTranslations } from "next-intl";
 
+/** 音読では録音回数ではなく、完了した問題数を表示する。 */
 export function SpeakingSessionHeader({
     detail,
+    readAloudProblemCount,
 }: {
     detail: SpeakingSessionDetail;
+    readAloudProblemCount: number;
 }) {
     const t = useTranslations("LanguageLearning.speaking.session.header");
     const { session, dailyUsage } = detail;
@@ -46,7 +49,7 @@ export function SpeakingSessionHeader({
                         }
                         value={
                             session.practiceMode === "READ_ALOUD"
-                                ? `${readAloudCompletedProblems} / 5`
+                                ? `${readAloudCompletedProblems} / ${readAloudProblemCount}`
                                 : `${session.completedTurns} / ${session.maxTurns}`
                         }
                     />

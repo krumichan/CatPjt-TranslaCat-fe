@@ -29,7 +29,6 @@ import type {
     SttErrorReportCreateRequest,
 } from "@/types/language-learning/speaking";
 
-const READ_ALOUD_PROBLEM_COUNT = 5;
 const READ_ALOUD_REQUIRED_ATTEMPTS = 2;
 const READ_ALOUD_MAX_ATTEMPTS = 3;
 
@@ -117,6 +116,10 @@ export function useSpeakingSessionController(sessionId: number) {
     const detail = sessionQuery.data ?? null;
     const eligibility = detail?.evaluationEligibility ?? null;
     const isReadAloud = detail?.session.practiceMode === "READ_ALOUD";
+    // サーバーは音読の上限を問題数×録音試行上限で返す。
+    const readAloudProblemCount = isReadAloud
+        ? Math.max(1, Math.floor(detail.session.maxTurns / READ_ALOUD_MAX_ATTEMPTS))
+        : 0;
 
     const readAloudProblemEvaluations = useMemo(
         () => detail?.readAloudProblemEvaluations ?? [],
@@ -131,7 +134,7 @@ export function useSpeakingSessionController(sessionId: number) {
     );
     const readAloudActiveProblemIndex = Math.min(
         readAloudSubmittedProblemCount + 1,
-        READ_ALOUD_PROBLEM_COUNT,
+        readAloudProblemCount,
     );
     const readAloudActiveTurns = useMemo(
         () =>
@@ -172,7 +175,7 @@ export function useSpeakingSessionController(sessionId: number) {
         (item) => item.problemIndex === readAloudActiveProblemIndex,
     );
     const readAloudNextProblemPrepared =
-        readAloudActiveProblemIndex >= READ_ALOUD_PROBLEM_COUNT ||
+        readAloudActiveProblemIndex >= readAloudProblemCount ||
         readAloudActiveTurns.some((turn) => Boolean(turn.assistantText?.trim()));
     const readAloudCanEvaluate =
         isReadAloud &&
@@ -382,7 +385,7 @@ export function useSpeakingSessionController(sessionId: number) {
             setRerecordTargetTurnId(null);
             recorder.reset();
             await sessionQuery.mutate(undefined, true);
-            if (readAloudActiveProblemIndex === READ_ALOUD_PROBLEM_COUNT) {
+            if (readAloudActiveProblemIndex === readAloudProblemCount) {
                 router.push(
                     `/language-learning/speaking/${sessionId}/evaluation`,
                 );
@@ -401,6 +404,7 @@ export function useSpeakingSessionController(sessionId: number) {
         isBusy,
         readAloudActiveProblemIndex,
         readAloudCanEvaluate,
+        readAloudProblemCount,
         recorder,
         router,
         sessionId,
@@ -582,7 +586,7 @@ export function useSpeakingSessionController(sessionId: number) {
         localAudioUrls,
         canRecord,
         isReadAloud,
-        readAloudProblemCount: READ_ALOUD_PROBLEM_COUNT,
+        readAloudProblemCount,
         readAloudRequiredAttempts: READ_ALOUD_REQUIRED_ATTEMPTS,
         readAloudMaxAttempts: READ_ALOUD_MAX_ATTEMPTS,
         readAloudSubmittedProblemCount,

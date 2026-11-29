@@ -41,6 +41,7 @@ export type PracticeWorkspace = {
     plans: PracticePlan[];
     limits: PracticeLimits;
     writingLimit: number;
+    speakingLimit?: number;
     availableAreas: PracticeArea[];
     jobs: PreparedPractice[];
     manual?: { learningDate: string; rolloverAt: string | null } | null;
@@ -60,6 +61,7 @@ async function request<T>(path: string, method: string = "GET", body?: unknown):
 export const autoPracticeService = {
     workspace: () => request<PracticeWorkspace>(""),
     prepareManually: () => request<PracticeWorkspace>("/manual", "POST"),
+    startSpeaking: (jobId: number) => request<{ sessionId: number }>(`/jobs/${encodeURIComponent(jobId)}/start`, "POST"),
     savePlan: (plan: PracticePlanInput, id?: string) => id
         ? request<PracticePlan>(`/plans/${encodeURIComponent(id)}`, "PUT", plan)
         : request<PracticePlan>("/plans", "POST", plan),

@@ -47,7 +47,7 @@ export function LevelTestSessionSmartPage({ sessionId }: LevelTestSessionSmartPa
             title={t("session.title")}
             description={t("session.description")}
         >
-            <div className="mx-auto w-full max-w-5xl">{content}</div>
+            {content}
         </LanguageLearningPageLayout>
     );
 }

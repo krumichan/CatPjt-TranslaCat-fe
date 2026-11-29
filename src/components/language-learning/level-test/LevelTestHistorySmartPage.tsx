@@ -32,7 +32,7 @@ export function LevelTestHistorySmartPage() {
 
     return (
         <LanguageLearningPageLayout guideTopic="language-learning/level-test" title={t("title")} description={t("description")}>
-            <div className="mx-auto w-full max-w-5xl">{content}</div>
+            {content}
         </LanguageLearningPageLayout>
     );
 }

@@ -39,7 +39,7 @@ export function LevelTestHistoryDetailSmartPage({ sessionId }: LevelTestHistoryD
             title={t("detailTitle")}
             description={t("detailDescription")}
         >
-            <div className="mx-auto w-full max-w-5xl">{content}</div>
+            {content}
         </LanguageLearningPageLayout>
     );
 }

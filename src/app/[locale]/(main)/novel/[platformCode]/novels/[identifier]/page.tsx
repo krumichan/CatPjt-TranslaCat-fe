@@ -18,14 +18,16 @@ import { RECENT_VIEW_TYPE } from "@/types/common";
 import { useAppRouter } from "@/hooks/useAppRouter";
 import { ROUTES, to } from "@/constants/routes";
 import { useSession } from "next-auth/react";
-import NovelTranslationLanguageSelect from "@/components/novel/NovelTranslationLanguageSelect";
-import { novelTargetLanguage, supportsNovelTranslation, withNovelTarget, type NovelTargetLanguage } from "@/features/novel/translationLanguage";
+import { useNovelPreferences } from "@/hooks/novel/useNovelPreferences";
+import { supportsNovelTranslation, withNovelTarget, type NovelTargetLanguage } from "@/features/novel/translationLanguage";
 
 export default function NovelPage() {
     const params = useParams();
     const query = useSearchParams();
     const { data: session } = useSession();
-    const targetLanguage = supportsNovelTranslation(String(params.platformCode)) ? novelTargetLanguage(query.get("novelTarget")) : "ko";
+    const preferences = useNovelPreferences(query.get("novelTarget"));
+    if (!preferences.ready) return null;
+    const targetLanguage = supportsNovelTranslation(String(params.platformCode)) ? preferences.targetLanguage : "ko";
     const ownerScope = session?.user.publicId ?? session?.user.email ?? "";
     // 목차 페이지 캐시는 같은 작품·계정·번역 언어 안에서만 이어간다.
     const scope = `${params.platformCode}:${params.identifier}:${targetLanguage}:${ownerScope}`;
@@ -121,11 +123,6 @@ function ScopedNovelPage({ targetLanguage, ownerScope }: { targetLanguage: Novel
 
     return (
         <div className="max-w-5xl mx-auto px-4 pt-24 py-10 flex flex-col gap-10">
-            {supportsNovelTranslation(platformCode) && <NovelTranslationLanguageSelect locale={locale} value={targetLanguage} onChange={target => {
-                const query = new URLSearchParams(searchParams.toString());
-                router.replace(withNovelTarget(`${to(ROUTES.NOVEL_DETAIL, platformCode, novelIdentifier)}?${query}`, target));
-            }} />}
-
             {/* 1. 상단 카드 영역 */}
             <section className="relative min-h-50">
                 <SpinLoader isLoading={isLoading && !displayNovelInfo} size="lg" />

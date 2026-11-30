@@ -1,4 +1,17 @@
 export type NovelTargetLanguage = "ko" | "en";
+export const NOVEL_VOICES = ["marin", "cedar", "fish-audio-01", "fish-audio-02", "qwen-prepared-01", "qwen-prepared-02"] as const;
+export type NovelVoice = typeof NOVEL_VOICES[number];
+
+/** 브라우저 설정과 재생 요청에서 허용하는 소설 보이스를 판별한다. */
+export function novelVoice(value: string | null | undefined): NovelVoice {
+    return value === "qwen-prepared-01" || value === "qwen-prepared-02" ? value : "marin";
+}
+
+/** 일본어 전용 보이스를 고른 경우 번역문에는 기존 Marin을 적용한다. */
+export function narrationVoice(voice: NovelVoice, language: string): NovelVoice {
+    return language !== "ja" && (voice.startsWith("fish-audio-") || voice.startsWith("qwen-prepared-"))
+        ? "marin" : voice;
+}
 
 export interface NovelTranslationValue {
     ko: string | null;

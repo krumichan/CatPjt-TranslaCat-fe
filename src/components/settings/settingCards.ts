@@ -46,10 +46,9 @@ export const settingCards: SettingCard[] = [
         href: "/settings/novel",
         titleKey: "novel.title",
         descriptionKey: "novel.description",
-        statusKey: "status.preparing",
+        statusKey: "status.available",
         icon: BookOpen,
-        adminOnly: true,
-        enabled: false,
+        enabled: true,
     },
     {
         href: "/settings/chat",

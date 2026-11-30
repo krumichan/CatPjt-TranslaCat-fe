@@ -2,6 +2,8 @@ import type { PageNumber } from "@/types/common";
 import type { NovelTargetLanguage } from "@/features/novel/translationLanguage";
 export interface CatalogText { rawJa: string; ja: string; ko: string | null; translatedText?: string | null; targetLanguage?: NovelTargetLanguage }
 
+export type NovelCatalogOrder = "arrival" | "source";
+
 export interface CatalogSelector {
     kind: "RANKING" | "SEARCH";
     period?: string;

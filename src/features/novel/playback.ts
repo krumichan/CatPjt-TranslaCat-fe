@@ -14,6 +14,9 @@ export interface PlaybackState {
     firstAudioDecodeMs: number | null;
     firstAudioCacheHit: boolean | null;
     gapsMs: number[];
+    positionSeconds: number;
+    bufferedSeconds: number;
+    bufferedSegments: number;
 }
 
 interface Dependencies {
@@ -28,11 +31,12 @@ interface Dependencies {
 export const initialPlayback: PlaybackState = {
     status: "idle", segmentId: null, index: 0, count: 0, error: null,
     firstAudioPlayableMs: null, firstAudioPlayingMs: null, firstAudioResponseMs: null, firstAudioHeadersMs: null,
-    firstAudioDecodeMs: null, firstAudioCacheHit: null, gapsMs: [],
+    firstAudioDecodeMs: null, firstAudioCacheHit: null, gapsMs: [], positionSeconds: 0, bufferedSeconds: 0, bufferedSegments: 0,
 };
 const CACHE_TTL_MS = 60_000;
 const CACHE_BYTES = 8 * 1024 * 1024;
 type Position = { index: number; part: number };
+type TimelinePart = Position & { start: number; duration: number; partCount: number };
 
 function audioKey(segment: NovelSegment, language: NovelLanguage, part: number) {
     return JSON.stringify([segment.id, language, language === "ja" ? segment.plainJa : novelTranslation(segment, language), part]);
@@ -51,12 +55,15 @@ export class NovelPlayback {
     private endedAt: number | null = null;
     private intent = false;
     private awaitingMore = false;
+    private offset = 0;
+    private timeline: TimelinePart[] = [];
+    private timelineParts = new Map<string, TimelinePart>();
     private identity = "";
     private lookaheadAttempted: string | null = null;
     private state = { ...initialPlayback };
     private cache = new Map<string, { value: NovelAudioPart; expires: number }>();
     private pending = new Map<string, { controller: AbortController; promise: Promise<NovelAudioPart> }>();
-    private failedLookahead = new Set<string>();
+    private failedLookahead = new Map<string, string>();
 
     constructor(private dependencies: Dependencies) { }
 
@@ -110,6 +117,9 @@ export class NovelPlayback {
         this.identity = "";
         this.endedAt = null;
         this.failedLookahead.clear();
+        this.offset = 0;
+        this.timeline = [];
+        this.timelineParts.clear();
         this.emit({ ...initialPlayback });
     }
 
@@ -169,7 +179,9 @@ export class NovelPlayback {
         this.emit({ status: "paused", segmentId: null });
     }
 
+    /** 일시정지 지점에서 재생하며, 끝까지 읽었으면 같은 회차를 처음부터 재생한다. */
     async resume() {
+        if (this.state.status === "ended") this.seek(0);
         if (this.state.status !== "paused") return;
         this.intent = true;
         if (!this.audio) { await this.load(); return; }
@@ -186,6 +198,7 @@ export class NovelPlayback {
         if (index < 0 || index >= this.queue.length) return;
         this.index = index;
         this.part = 0;
+        this.offset = 0;
         this.endedAt = null;
         if (this.intent) void this.load();
         else {
@@ -196,8 +209,63 @@ export class NovelPlayback {
         }
     }
 
+    /** 생성된 연속 구간으로 이동한다. 일시정지 중에는 새로운 오디오 요청을 보내지 않는다. */
+    seek(seconds: number) {
+        if (!Number.isFinite(seconds) || this.timeline.length === 0) return;
+        const target = Math.max(0, Math.min(seconds, this.state.bufferedSeconds));
+        const part = this.timeline.find(item => target < item.start + item.duration) ?? this.timeline.at(-1);
+        if (!part) return;
+        const offset = Math.min(target - part.start, Math.max(0, part.duration - 0.01));
+
+        // 같은 미디어에서는 URL이나 재생 의사를 교체하지 않고 재생 시각만 바꾼다.
+        if (this.audio && this.index === part.index && this.part === part.part) {
+            this.audio.currentTime = offset;
+            this.emit({ positionSeconds: part.start + offset });
+            return;
+        }
+
+        // 멀리 이동할 때는 이전 요청과 DOM 이벤트를 무효화하고 목표 위치만 남긴다.
+        this.index = part.index;
+        this.part = part.part;
+        this.offset = offset;
+        this.endedAt = null;
+        this.emit({ positionSeconds: part.start + offset });
+        if (this.intent) {
+            void this.load();
+        } else {
+            this.generation += 1;
+            this.abortPending();
+            this.releaseMedia();
+            this.emit({ status: "paused", index: this.index, segmentId: null });
+        }
+    }
+
+    /** 이미 생성된 구간 안에서 현재 위치를 기준으로 이동한다. */
+    seekBy(seconds: number) {
+        this.seek(this.state.positionSeconds + seconds);
+    }
+
+    // 실제 지속 시간을 아는 연속 조각의 메타데이터만 쌓고 오디오 바이트의 기존 용량 제한은 유지한다.
+    private rememberPart(position: Position, duration: number | null | undefined, partCount: number) {
+        const id = `${position.index}:${position.part}`;
+        const known = this.timelineParts.get(id);
+        if (known || duration == null || !Number.isFinite(duration) || duration <= 0) return known;
+        const last = this.timeline.at(-1);
+        const expected = !last ? { index: 0, part: 0 } : last.part + 1 < last.partCount
+            ? { index: last.index, part: last.part + 1 } : { index: last.index + 1, part: 0 };
+        if (position.index !== expected.index || position.part !== expected.part) return undefined;
+
+        const start = last ? last.start + last.duration : 0;
+        const entry = { ...position, start, duration, partCount };
+        this.timeline.push(entry);
+        this.timelineParts.set(id, entry);
+        const completedSegments = position.part + 1 === partCount ? position.index + 1 : position.index;
+        this.emit({ bufferedSeconds: start + duration, bufferedSegments: completedSegments });
+        return entry;
+    }
+
     retry() {
-        if (this.state.status !== "error") return;
+        if (this.state.status !== "error" || !this.queue[this.index]) return;
         this.failedLookahead.delete(this.key({ index: this.index, part: this.part }));
         this.intent = true;
         void this.load();
@@ -251,23 +319,27 @@ export class NovelPlayback {
         return this.index + 1 < this.queue.length ? { index: this.index + 1, part: 0 } : null;
     }
 
-    // 실제 재생 중에 현재 위치 바로 다음의 한 조각을 준비한다.
+    // 실제로 재생하는 동안 현재 위치 바로 다음의 한 조각만 준비한다.
     private prepareNext(partCount: number) {
         if (!this.intent || this.state.status !== "playing" || this.queue.length <= 1) return;
         const next = this.nextPosition(partCount);
         if (!next) return;
 
-        // 갱신 이벤트나 일시정지·재개로 같은 실패를 자동 재요청하지 않는다.
+        // 같은 조각의 재생 이벤트나 일시정지·재개로 실패한 합성을 다시 요청하지 않는다.
         const key = this.key(next);
         if (this.lookaheadAttempted === key || this.failedLookahead.has(key)) return;
         this.lookaheadAttempted = key;
         const generation = this.generation;
         const preparation = this.obtain(next);
         const signal = this.pending.get(key)?.controller.signal;
-        void preparation.catch(error => {
+        void preparation.then(value => {
+            if (generation === this.generation && this.intent && !signal?.aborted) {
+                this.rememberPart(next, value.durationSeconds, value.partCount);
+            }
+        }).catch(error => {
             // 준비 실패를 도달 시 자동 재전송하지 않는다. 현재 재생 뒤 오류를 표시하고 사용자가 재시도한다.
             if (generation === this.generation && this.intent && !signal?.aborted
-                && !(error instanceof DOMException && error.name === "AbortError")) this.failedLookahead.add(key);
+                && !(error instanceof DOMException && error.name === "AbortError")) this.failedLookahead.set(key, error instanceof Error ? error.message : "LOOKAHEAD_FAILED");
         });
     }
 
@@ -293,7 +365,8 @@ export class NovelPlayback {
         const localCacheHit = !!this.cached(key);
         this.emit({ status: "loading", segmentId: null, index: this.index, count: this.queue.length, error: null });
         try {
-            if (this.failedLookahead.has(key)) throw new Error("LOOKAHEAD_FAILED");
+            const lookaheadFailure = this.failedLookahead.get(key);
+            if (lookaheadFailure) throw new Error(lookaheadFailure);
             const result = await this.obtain(position);
             if (generation !== this.generation || !this.intent) return;
             const responseAt = this.dependencies.now();
@@ -301,13 +374,20 @@ export class NovelPlayback {
                 firstAudioResponseMs: responseAt - this.started,
                 firstAudioHeadersMs: localCacheHit ? null : result.transport?.requestToHeadersMs ?? null, firstAudioCacheHit: localCacheHit || result.cacheHit === true
             });
+            this.rememberPart(position, result.durationSeconds, result.partCount);
+            const seekOffset = this.offset;
+            this.offset = 0;
             this.url = this.dependencies.createUrl(result.blob);
             const audio = this.dependencies.createAudio(this.url);
             this.audio = audio;
             audio.playbackRate = this.rate;
             const current = () => generation === this.generation;
+            // 메타데이터가 오기 전의 currentTime 설정은 기본 시작 위치로 보존된다.
+            if (seekOffset > 0) audio.currentTime = seekOffset;
             audio.oncanplay = () => {
-                if (!current() || this.state.firstAudioPlayableMs !== null) return;
+                if (!current()) return;
+                this.rememberPart(position, audio.duration, result.partCount);
+                if (this.state.firstAudioPlayableMs !== null) return;
                 // response→canplay는 디코드/버퍼 준비를 포함한다. 순수 decoder CPU나 provider TTFT로 해석하지 않는다.
                 const ready = this.dependencies.now();
                 this.emit({ firstAudioPlayableMs: ready - this.started, firstAudioDecodeMs: ready - responseAt });
@@ -329,10 +409,20 @@ export class NovelPlayback {
                 this.emit({ status: "paused", segmentId: null });
             };
             audio.onerror = () => { if (current()) this.fail("AUDIO_DECODE_FAILED"); };
-            // 재생 도중 번역이 보충되면 현재 위치의 다음 조각을 준비한다.
-            audio.ontimeupdate = () => { if (current()) this.prepareNext(result.partCount); };
+            audio.ontimeupdate = () => {
+                if (!current()) return;
+                const currentPart = this.rememberPart(position, audio.duration, result.partCount);
+                if (currentPart) {
+                    const seconds = currentPart.start + Math.min(currentPart.duration, audio.currentTime);
+                    if (seconds !== this.state.positionSeconds) this.emit({ positionSeconds: seconds });
+                }
+                // 재생 중 번역이 보충된 경우 같은 위치의 다음 조각을 준비한다.
+                this.prepareNext(result.partCount);
+            };
             audio.onended = () => {
                 if (!current() || !this.intent) return;
+                const finished = this.rememberPart(position, audio.duration, result.partCount);
+                if (finished) this.emit({ positionSeconds: finished.start + finished.duration });
                 this.endedAt = this.dependencies.now();
                 const next = this.nextPosition(result.partCount);
                 this.index = next?.index ?? this.queue.length;
@@ -340,8 +430,12 @@ export class NovelPlayback {
                 void this.load();
             };
             await audio.play();
-        } catch {
-            if (generation === this.generation && this.intent) this.fail("AUDIO_REQUEST_OR_PLAYBACK_FAILED");
+        } catch (error) {
+            if (generation === this.generation && this.intent) {
+                const code = error instanceof Error && /^[A-Z][A-Z0-9_]{3,80}$/.test(error.message)
+                    ? error.message : "AUDIO_REQUEST_OR_PLAYBACK_FAILED";
+                this.fail(code);
+            }
         }
     }
 }

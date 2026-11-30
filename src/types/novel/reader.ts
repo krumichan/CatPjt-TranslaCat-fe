@@ -68,6 +68,7 @@ export interface NovelAudioPart {
     partIndex: number;
     partCount: number;
     blob: Blob;
+    durationSeconds?: number;
     cacheHit?: boolean;
     audioPolicyVersion?: string;
     transport?: NovelTransportTiming;

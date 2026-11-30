@@ -13,8 +13,7 @@ import { paintedReaderTimings, readerPollingBudget, sameReaderPresentation } fro
 import { novelReaderService } from "@/services/novel/novelReaderService";
 import { ROUTES, to } from "@/constants/routes";
 import { scrollToTop } from "@/utils/scroll";
-import { supportsNovelTranslation, withNovelTarget, type NovelTargetLanguage } from "@/features/novel/translationLanguage";
-import { usePathname, useSearchParams } from "next/navigation";
+import { withNovelTarget, type NovelTargetLanguage, type NovelVoice } from "@/features/novel/translationLanguage";
 import type { ReaderSnapshot, ReaderTimings, RepairTimings } from "@/types/novel/reader";
 
 function waitForPoll(signal: AbortSignal) {
@@ -49,13 +48,12 @@ async function pollReader(base: string, initial: ReaderSnapshot, signal: AbortSi
     }
 }
 
-export function useNovelReaderController(platform: string, novel: string, episode: string, targetLanguage: NovelTargetLanguage = "ko") {
+/** 회차에 들어오면 저장된 결과를 먼저 읽고 신규 번역만 한 번 요청한다. */
+export function useNovelReaderController(platform: string, novel: string, episode: string, targetLanguage: NovelTargetLanguage = "ko", voice: NovelVoice = "marin") {
     const locale = useLocale();
     const { status: authStatus, data: session } = useSession();
     const ownerScope = session?.user.publicId ?? session?.user.email ?? "";
     const router = useAppRouter();
-    const pathname = usePathname();
-    const query = useSearchParams();
     const base = novelReaderBasePath(platform, novel, episode);
     const menu = useMenuControl({ hasBottomBar: true });
     const [snapshot, setSnapshot] = useState<ReaderSnapshot | null>(null);
@@ -73,10 +71,10 @@ export function useNovelReaderController(platform: string, novel: string, episod
     const appliedAt = useRef(0);
     const sourceReadTraceId = useRef("");
     const translationRequest = useRef<AbortController | null>(null);
-    const startingTranslation = useRef(false);
+    const entryTranslation = useRef<{ key: string; revision: string; attempted: boolean } | null>(null);
     const repairing = useRef(false);
     const repairOperation = useRef<RepairTimings | null>(null);
-    const audio = useNovelReadAloud(base, snapshot, locale, authStatus === "authenticated", timings.traceId, ownerScope, targetLanguage);
+    const audio = useNovelReadAloud(base, snapshot, locale, authStatus === "authenticated", timings.traceId, ownerScope, targetLanguage, voice);
     const publishSnapshot = useCallback((value: ReaderSnapshot, sourceRead = false) => {
         appliedAt.current = performance.now();
         setSnapshot(value);
@@ -110,7 +108,6 @@ export function useNovelReaderController(platform: string, novel: string, episod
         const generation = ++operation.current;
         translationRequest.current?.abort();
         translationRequest.current = request;
-        startingTranslation.current = false;
         setBusy(false);
         repairing.current = false;
         repairOperation.current = null;
@@ -129,10 +126,35 @@ export function useNovelReaderController(platform: string, novel: string, episod
             if (generation !== operation.current || request.signal.aborted) return;
             publishSnapshot(value, true);
             setLoading(false);
-            // 재진입 시 이미 실행 중인 작업은 조회만 이어간다. 유료 POST를 다시 보내지 않는다.
-            if (["QUEUED", "RUNNING"].includes(value.state)) {
+            // 저장 완료·진행·실패·중지 이력이 있으면 기존 작업만 표시한다.
+            let current = value;
+            if (value.state === "SOURCE_READY" && !value.jobId
+                && value.segments.some(segment => segment.plainJa.trim()) && !entryTranslation.current?.attempted) {
+                const savedAttempt = entryTranslation.current;
+                const attempt = savedAttempt?.revision === value.revision ? savedAttempt
+                    : { key: crypto.randomUUID(), revision: value.revision, attempted: false };
+                attempt.attempted = true;
+                entryTranslation.current = attempt;
                 setBusy(true);
-                await pollReader(base, value, request.signal, performance.now() + readerPollingBudget(value, true), next => {
+
+                // 재시도 버튼도 기존 키를 사용한다. 시작 응답이 유실돼도 같은 유료 작업을 재사용한다.
+                try {
+                    current = await novelReaderService.translate(
+                        base, value.revision, attempt.key, false, request.signal, traceId, targetLanguage,
+                    );
+                    if (generation !== operation.current || request.signal.aborted) return;
+                    if (!acceptSnapshot(value, current, true)) throw new Error("STALE_READER_RESULT");
+                    publishSnapshot(current);
+                } catch {
+                    if (generation === operation.current && !request.signal.aborted) setError("TRANSLATION_REQUEST_FAILED");
+                    return;
+                }
+            }
+
+            // 대기 중인 작업은 다시 시작하지 않고 같은 ID를 조회한다.
+            if (["QUEUED", "RUNNING"].includes(current.state)) {
+                setBusy(true);
+                await pollReader(base, current, request.signal, performance.now() + readerPollingBudget(current, true), next => {
                     if (generation === operation.current && !request.signal.aborted) publishSnapshot(next);
                 }, traceId);
             }
@@ -183,35 +205,6 @@ export function useNovelReaderController(platform: string, novel: string, episod
         }, Math.max(0, 5000 - (performance.now() - repairTimings.startedAt)));
         return () => clearTimeout(timer);
     }, [repairTimings]);
-
-    const translate = useCallback(async (retryFailed = false) => {
-        if (!snapshot || busy || startingTranslation.current || authStatus !== "authenticated") return;
-        startingTranslation.current = true;
-        const request = new AbortController();
-        translationRequest.current?.abort();
-        translationRequest.current = request;
-        const generation = ++operation.current;
-        started.current = performance.now();
-        const traceId = crypto.randomUUID();
-        // 명시적 번역 클릭 시 원문은 이미 화면에 있다. 이 작업의 원문 표시 지연은 0이다.
-        setTimings({ firstSource: 0, traceId, sourceReadTraceId: sourceReadTraceId.current, sourceRequestIncluded: false, sourceFetchIncluded: false, sourceCached: true, origin: "translation-click", originDocumentTimeMs: started.current });
-        setBusy(true);
-        setError(null);
-        try {
-            // 업무 재시도는 Novel이 소유한다. FE는 시작 요청을 자동 재전송하지 않는다.
-            const current = await novelReaderService.translate(base, snapshot.revision, crypto.randomUUID(), retryFailed, request.signal, traceId, targetLanguage);
-            if (request.signal.aborted || generation !== operation.current) return;
-            if (!acceptSnapshot(snapshot, current, true)) throw new Error("STALE_READER_RESULT");
-            publishSnapshot(current);
-            await pollReader(base, current, request.signal, started.current + readerPollingBudget(current), next => {
-                if (!request.signal.aborted && generation === operation.current) publishSnapshot(next);
-            }, traceId);
-        } catch {
-            if (!request.signal.aborted && generation === operation.current) setError("TRANSLATION_REQUEST_FAILED");
-        } finally {
-            if (!request.signal.aborted && generation === operation.current) { setBusy(false); startingTranslation.current = false; }
-        }
-    }, [snapshot, busy, authStatus, base, publishSnapshot, targetLanguage]);
 
     const repair = useCallback(async (segmentId?: string, clickedAt = performance.now()) => {
         if (!snapshot?.jobId || repairing.current || authStatus !== "authenticated") return;
@@ -266,7 +259,7 @@ export function useNovelReaderController(platform: string, novel: string, episod
         if (!snapshot?.jobId) return;
         audio.stop(); translationRequest.current?.abort();
         const generation = ++operation.current;
-        repairing.current = false; startingTranslation.current = false; setBusy(false);
+        repairing.current = false; setBusy(false);
         if (repairOperation.current) { repairOperation.current.state = "CANCELLED"; setRepairTimings({ ...repairOperation.current }); }
         try {
             const next = await novelReaderService.cancel(base, snapshot.jobId, AbortSignal.timeout(90_000), crypto.randomUUID(), targetLanguage);
@@ -283,19 +276,13 @@ export function useNovelReaderController(platform: string, novel: string, episod
 
     return {
         snapshot, loading, error, busy, fontSize, changeFont, timings, repairTimings, repair, cancel, view,
-        locale, platform, episode, menu, audio, translate, targetLanguage, supportsTargetSelection: supportsNovelTranslation(platform),
-        changeTargetLanguage: (target: NovelTargetLanguage) => {
-            if (target === targetLanguage) return;
-            // 이동 의사 시점에 중단해 라우터 응답을 기다리는 동안에도 이전 언어를 합성하지 않는다.
-            audio.stop();
-            translationRequest.current?.abort();
-            operation.current += 1;
-            setSnapshot(null);
-            setLoading(true);
-            const path = pathname.startsWith(`/${locale}/`) ? pathname.slice(locale.length + 1) : pathname;
-            router.replace(withNovelTarget(`${path}?${query}`, target));
+        locale, platform, episode, menu, audio, targetLanguage,
+        retryLoad: () => {
+            if (error === "TRANSLATION_REQUEST_FAILED" && entryTranslation.current) {
+                entryTranslation.current.attempted = false;
+            }
+            setReload(value => value + 1);
         },
-        retryLoad: () => setReload(value => value + 1),
         onPrev: () => navigate(snapshot?.pagerInfo?.prevIdentifier),
         onNext: () => navigate(snapshot?.pagerInfo?.nextIdentifier),
         onList: () => {

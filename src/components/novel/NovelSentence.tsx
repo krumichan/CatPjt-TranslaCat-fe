@@ -12,12 +12,14 @@ interface Props {
     locale: string;
     targetLanguage?: NovelTargetLanguage;
     active: boolean;
+    onJump?: (id: string) => void;
+    listening?: boolean;
     repair?: (id: string, clickedAt: number) => void;
     repairing?: boolean;
     repairRequested?: boolean;
 }
 
-export default function NovelSentence({ segment, view, locale, targetLanguage = "ko", active, repair, repairing, repairRequested }: Props) {
+export default function NovelSentence({ segment, view, locale, targetLanguage = "ko", active, onJump, listening, repair, repairing, repairRequested }: Props) {
     const labels = readerLabels(locale, targetLanguage);
     const translation = novelTranslation(segment, targetLanguage);
     const translated = segment.status === "SUCCEEDED" && translation !== null;
@@ -36,8 +38,25 @@ export default function NovelSentence({ segment, view, locale, targetLanguage = 
     }, [repairRequested, segment.status]);
 
     return <div id={`novel-segment-${segment.id}`} data-testid="novel-sentence" data-segment-id={segment.id}
-        data-active={active} data-status={segment.status} className={`relative rounded-xl p-3 scroll-mt-36 ${active ? "bg-orange-100 dark:bg-orange-950 ring-2 ring-orange-400" : ""}`}>
-        <div className="whitespace-pre-wrap">
+        data-active={active} data-status={segment.status} className={`relative rounded-xl p-3 scroll-mt-36 ${
+            listening ? active
+                ? "bg-indigo-100 font-semibold text-indigo-950 ring-1 ring-indigo-300 dark:bg-indigo-950 dark:text-indigo-50 dark:ring-indigo-700"
+                : "text-slate-600 dark:text-slate-300"
+                : active ? "bg-orange-100 dark:bg-orange-950 ring-2 ring-orange-400" : ""
+        }`}>
+        <div className={`whitespace-pre-wrap ${onJump && hasSourceText ? "cursor-pointer rounded hover:bg-indigo-50 focus-visible:outline-2 focus-visible:outline-indigo-500 dark:hover:bg-indigo-950/50" : ""}`}
+            role={onJump && hasSourceText ? "button" : undefined}
+            tabIndex={onJump && hasSourceText ? 0 : undefined}
+            title={onJump && hasSourceText ? labels.jumpToSentence : undefined}
+            onClick={onJump && hasSourceText ? () => {
+                if (window.getSelection()?.isCollapsed === false) return;
+                onJump(segment.id);
+            } : undefined}
+            onKeyDown={onJump && hasSourceText ? event => {
+                if (event.key !== "Enter" && event.key !== " ") return;
+                event.preventDefault();
+                onJump(segment.id);
+            } : undefined}>
             {(!hasSourceText || view !== "ko" || !translated) && <p lang="ja" className="font-ja"><NovelSourceText segment={segment} /></p>}
             {hasSourceText && view !== "ja" && translated && <p lang={targetLanguage} className={`${targetLanguage === "ko" ? "font-novel-ko" : ""} ${view === "parallel" ? "text-zinc-700 dark:text-zinc-300" : ""}`}>{translation}</p>}
             {hasSourceText && view !== "ja" && !translated && <span className="block text-xs text-amber-700 dark:text-amber-300">{segment.status === "FAILED" ? labels.failed : labels.sourceOnly}</span>}

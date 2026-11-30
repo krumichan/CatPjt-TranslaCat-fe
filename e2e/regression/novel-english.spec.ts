@@ -72,7 +72,13 @@ test("NOVEL-EN-01 목록 영어 선택과 목차·회차·이전다음 이동에
     // 실행: UI는 KRJP를 유지하면서 영어를 골라 실제 링크를 따라간다.
     await page.goto("/learning/novel/syosyetu/search/novels?keyword=cat");
     await expect(page.getByTestId("novel-catalog-card")).toBeVisible();
-    await page.getByLabel("번역 언어", { exact: true }).selectOption("en");
+    await expect(page.getByLabel("번역 언어", { exact: true })).toHaveCount(0);
+    const settings = await page.context().newPage();
+    await mockCommonPageDependencies(settings, TEST_USERS.A, "ADMIN");
+    await mockIdleWebSocket(settings);
+    await settings.goto("/learning/settings/novel");
+    await settings.getByLabel("번역 언어", { exact: true }).selectOption("en");
+    await settings.close();
     const title = page.getByTestId("novel-card-title");
     await expect(title.locator('[lang="en"]')).toHaveText("The cat's day");
     await expect(title.locator("ruby rt")).toHaveText("ねこ");
@@ -81,7 +87,7 @@ test("NOVEL-EN-01 목록 영어 선택과 목차·회차·이전다음 이동에
 
     // 검증: 번역이 없는 목차는 일본어를 표시하며 영어 target은 그대로 전달한다.
     await expect(page).toHaveURL(/novels\/n-english\?novelTarget=en$/);
-    await expect(page.getByLabel("번역 언어", { exact: true })).toHaveValue("en");
+    await expect(page.getByLabel("번역 언어", { exact: true })).toHaveCount(0);
     await expect(page.getByRole("heading", { level: 1 }).locator('[lang="ko"]')).toHaveCount(0);
     await expect(page.getByRole("heading", { level: 1 }).locator("ruby rt")).toHaveText("ねこ");
     await page.locator("#episode-list").getByText("猫ねこの一日", { exact: true }).click();

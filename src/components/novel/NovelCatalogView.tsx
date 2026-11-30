@@ -1,11 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowDownWideNarrow, ChevronDown } from "lucide-react";
+import NovelLoadingPanels from "@/components/novel/NovelLoadingPanels";
 import NovelCatalogRetryButton from "@/components/novel/NovelCatalogRetryButton";
 import NovelBilingualField from "@/components/novel/NovelBilingualField";
 import { catalogWorkPath, orderedCatalogItems } from "@/features/novel/catalog";
-import type { CatalogSnapshot } from "@/types/novel/catalog";
+import type { CatalogSnapshot, NovelCatalogOrder } from "@/types/novel/catalog";
 import { withNovelTarget, type NovelTargetLanguage } from "@/features/novel/translationLanguage";
 import { novelUiText } from "@/features/novel/uiText";
 
@@ -16,37 +16,27 @@ interface Props {
     targetLanguage?: NovelTargetLanguage;
     loading: boolean;
     error: string | null;
-    sort: "arrival" | "source";
-    setSort: (value: "arrival" | "source") => void;
+    sort: NovelCatalogOrder;
     retrying: string[];
     retry: (identifier: string) => void;
     reconnect: () => void;
 }
-export default function NovelCatalogView({ snapshot, platform, locale, targetLanguage = "ko", loading, error, sort, setSort, retrying, retry, reconnect }: Props) {
+/** 준비된 카드는 바로 보여주고, 남은 요청의 상태는 목록 끝에 표시한다. */
+export default function NovelCatalogView({
+    snapshot, platform, locale, targetLanguage = "ko", loading, error, sort, retrying, retry, reconnect,
+}: Props) {
     const ja = locale === "ja";
     const labels = novelUiText(locale);
+    const hasCards = Boolean(snapshot?.items.length);
+    const loadingList = !error && (loading || snapshot?.state === "RUNNING");
+
     return <section aria-label={labels.workList} className="space-y-5">
-        {loading && <p role="status">{labels.loadingList}</p>}
+        {loadingList && !hasCards && <NovelLoadingPanels label={labels.loadingList} variant="catalog" />}
         {error && <div role="alert">{labels.listError} ({error}) <button onClick={reconnect}>{labels.reloadList}</button></div>}
         {snapshot && <>
-            {/* 진행 수치는 검증용 속성에만 남기고 목록 조작은 정렬 선택 하나로 모은다. */}
+            {/* 진행 수치는 검증에 사용하고 화면은 준비된 작품과 로딩 상태를 표시한다. */}
             <span hidden data-testid="novel-catalog-state" data-snapshot-id={snapshot.snapshotId} data-event-sequence={snapshot.eventSequence}
                 data-ready={snapshot.ready} data-failed={snapshot.failed} data-total={snapshot.total} />
-            <div className="flex justify-end">
-                <label data-testid="novel-catalog-sort" className="flex min-h-12 w-full items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50 px-4 shadow-sm transition focus-within:border-blue-500 focus-within:ring-2 focus-within:ring-blue-500/20 dark:border-slate-700 dark:bg-slate-800/70 dark:focus-within:border-blue-400 sm:w-auto">
-                    <ArrowDownWideNarrow size={16} aria-hidden="true" className="shrink-0 text-slate-500 dark:text-slate-400" />
-                    <span className="shrink-0 text-xs font-semibold text-slate-500 dark:text-slate-400">{labels.order}</span>
-                    <span className="relative ml-auto min-w-0">
-                        <select aria-label={labels.order} value={sort}
-                            onChange={event => setSort(event.target.value as "arrival" | "source")}
-                            className="min-h-12 max-w-full cursor-pointer appearance-none bg-transparent py-2 pl-1 pr-7 text-sm font-semibold text-slate-900 focus-visible:outline-none dark:text-slate-100 dark:[color-scheme:dark]">
-                            <option value="arrival">{labels.arrivalOrder}</option>
-                            <option value="source">{labels.sourceOrder}</option>
-                        </select>
-                        <ChevronDown size={16} aria-hidden="true" className="pointer-events-none absolute right-0 top-1/2 -translate-y-1/2 text-slate-500 dark:text-slate-400" />
-                    </span>
-                </label>
-            </div>
             <div className="grid gap-6">
                 {orderedCatalogItems(snapshot, sort).map(item => <article key={`${snapshot.snapshotId}:${item.itemId}`} data-testid="novel-catalog-card" data-item-id={item.itemId} data-identifier={item.identifier}
                     data-rank={item.rank ?? undefined} data-source-position={item.sourcePosition} data-arrival-sequence={item.arrivalSequence} data-status={item.status} data-cached={item.cached}
@@ -93,5 +83,7 @@ export default function NovelCatalogView({ snapshot, platform, locale, targetLan
                 </article>)}
             </div>
         </>}
+        {loadingList && hasCards && <NovelLoadingPanels label={labels.moreResults} variant="more" />}
+        {snapshot && !loadingList && !error && !hasCards && <p role="status">{labels.noResults}</p>}
     </section>;
 }

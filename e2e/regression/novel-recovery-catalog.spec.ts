@@ -94,7 +94,7 @@ for (const unavailable of ["error", "empty"] as const) {
     });
 }
 
-test("NOVEL-CATALOG-01 50카드의 준비 순 append, 원rank·focus·스크롤·음성0", async ({ page }) => {
+test("NOVEL-CATALOG-01 50카드의 준비 순과 개인 정렬 변경은 작업을 재시작하지 않는다", async ({ page }, info) => {
     // 준비: 첫4개의 완성 순서는 실제 rank와 다르며 나머지46개는 아직 대기한다.
     const order = [1, 7, 15, 3, ...Array.from({ length: 50 }, (_, i) => i + 1).filter(rank => ![1, 7, 15, 3].includes(rank))];
     let count = 1, posts = 0, audio = 0;
@@ -108,7 +108,7 @@ test("NOVEL-CATALOG-01 50카드의 준비 순 append, 원rank·focus·스크롤�
     await expect(cards).toHaveCount(1);
     await expect(page.getByTestId("novel-catalog-state")).toBeHidden();
     await expect(page.getByText(/준비 \d+ · 실패 \d+ · 확보한 전체/)).toHaveCount(0);
-    await expect(page.getByRole("combobox", { name: "표시 순서", exact: true })).toBeVisible();
+    await expect(page.getByRole("combobox", { name: "표시 순서", exact: true })).toHaveCount(0);
     await cards.first().getByRole("link").focus();
     count = 4;
     // 실행 / 검증: 전부50준비 이전에도1,7,15,3이 보이며 현재 링크의 DOM과 focus가 유지된다.
@@ -120,12 +120,27 @@ test("NOVEL-CATALOG-01 50카드의 준비 순 append, 원rank·focus·스크롤�
     count = 50;
     await expect(cards).toHaveCount(50);
     expect(await page.evaluate(() => window.scrollY)).toBe(scroll);
-    const sort = page.getByRole("combobox", { name: "표시 순서", exact: true });
-    await sort.focus();
-    await expect(sort).toBeFocused();
+    // 같은 계정의 다른 탭에서 설정해도 열린 랭킹의 번역 요청은 유지된다.
+    const settings = await page.context().newPage();
+    await mockCommonPageDependencies(settings, TEST_USERS.A, "USER");
+    await mockIdleWebSocket(settings);
+    await settings.emulateMedia({ colorScheme: "dark" });
+    await settings.goto("/ko/settings");
+    const novelCard = settings.locator('a[href="/settings/novel"]');
+    await expect(novelCard.getByRole("heading", { name: "소설 설정", exact: true })).toBeVisible();
+    await novelCard.click();
+    await expect(settings).toHaveURL(/\/settings\/novel$/);
+    const sort = settings.getByRole("combobox", { name: "표시 순서", exact: true });
+    await expect(sort).toHaveValue("arrival");
     await sort.selectOption("source");
     await expect(cards.nth(2)).toHaveAttribute("data-rank", "3");
-    expect(posts).toBe(1); expect(audio).toBe(0);
+    await settings.reload();
+    await expect(sort).toHaveValue("source");
+    await settings.getByRole("button", { name: "뒤로가기", exact: true }).click({ trial: true });
+    await settings.screenshot({ path: info.outputPath("novel-personal-settings.png") });
+    await settings.close();
+    expect(posts).toBe(1);
+    expect(audio).toBe(0);
 });
 
 test("NOVEL-CATALOG-02 failed card retry keeps prior ready card and arrival position", async ({ page }) => {
@@ -150,12 +165,15 @@ test("NOVEL-CATALOG-02 failed card retry keeps prior ready card and arrival posi
     expect(retries).toBe(1);
 });
 
-test("NOVEL-CATALOG-03 search generation rejects late old-list response and retains query/page", async ({ page }) => {
+test("NOVEL-CATALOG-03 search shows progress and rejects a delayed old result", async ({ page }, info) => {
     // 준비: old 검색의 진행 조회를 늦게 보내는 실제 SPA 경쟁을 재현한다.
     let release: (() => void) | undefined;
+    let completeNew = () => {};
+    const newResponse = new Promise<void>(resolve => { completeNew = resolve; });
     const search = (keyword: string) => ({ ...selector, kind: "SEARCH", period: "", genreId: "", keyword });
-    await page.route("**/novels/catalog", route => {
+    await page.route("**/novels/catalog", async route => {
         const body = route.request().postDataJSON();
+        if (body.keyword === "new") await newResponse;
         return fulfillJson(route, responseDto(catalog([card(body.keyword === "old" ? 1 : 7, 0)], search(body.keyword), body.keyword)));
     });
     await page.route("**/novels/catalog/old", async route => {
@@ -164,12 +182,37 @@ test("NOVEL-CATALOG-03 search generation rejects late old-list response and reta
     });
     await page.route("**/novels/catalog/new", route => fulfillJson(route, responseDto(catalog([card(7, 0)], search("new"), "new"))));
     await page.route("**/novels/catalog/*/cancel", route => fulfillJson(route, responseDto({})));
+    await page.emulateMedia({ colorScheme: "dark" });
     await page.goto("/novel/syosyetu/search/novels?keyword=old&page=1");
     await expect(page.getByTestId("novel-catalog-card")).toHaveAttribute("data-identifier", "n1");
     await expect.poll(() => !!release).toBe(true);
     await page.getByRole("textbox").fill("new");
     await page.getByRole("button", { name: "검색", exact: true }).click();
-    await expect(page.getByTestId("novel-catalog-card")).toHaveAttribute("data-identifier", "n7");
+    const loading = page.getByTestId("novel-loading");
+    await expect(loading).toHaveAttribute("data-variant", "catalog");
+    await expect(loading.locator("[aria-hidden=true]")).toHaveCount(2);
+    const searchBar = page.getByRole("search").getByRole("textbox").locator("..");
+    const panel = loading.locator("[aria-hidden=true]").first();
+    // 모바일과 데스크톱에서 검색창과 결과 영역의 양쪽 끝이 맞는지 확인한다.
+    for (const width of [390, 1280]) {
+        await page.setViewportSize({ width, height: 844 });
+        // 레이아웃의 반응형 전환이 끝난 뒤 실제 양쪽 끝의 픽셀 좌표를 비교한다.
+        await expect.poll(async () => {
+            const bar = await searchBar.boundingBox();
+            const result = await panel.boundingBox();
+            if (!bar || !result) return Infinity;
+            return Math.max(Math.abs(bar.x - result.x), Math.abs(bar.width - result.width));
+        }).toBeLessThan(0.5);
+    }
+    await page.screenshot({ path: info.outputPath("novel-search-loading.png") });
+    completeNew();
+    const resultCard = page.getByTestId("novel-catalog-card");
+    await expect(resultCard).toHaveAttribute("data-identifier", "n7");
+    const barBox = await searchBar.boundingBox();
+    const cardBox = await resultCard.boundingBox();
+    expect(barBox?.x).toBeCloseTo(cardBox!.x, 0);
+    expect(barBox?.width).toBeCloseTo(cardBox!.width, 0);
+    await expect(loading).toHaveAttribute("data-variant", "more");
     release?.();
     await page.waitForTimeout(800);
     await expect(page.getByTestId("novel-catalog-card")).toHaveCount(1);

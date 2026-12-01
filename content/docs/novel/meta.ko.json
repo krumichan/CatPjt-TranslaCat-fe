@@ -2,6 +2,7 @@
   "title": "소설 번역과 낭독",
   "pages": [
     "index",
+    "preferences",
     "explore",
     "read-listen"
   ]

@@ -1,0 +1,8 @@
+{
+  "title": "Boards",
+  "pages": [
+    "index",
+    "read",
+    "write"
+  ]
+}

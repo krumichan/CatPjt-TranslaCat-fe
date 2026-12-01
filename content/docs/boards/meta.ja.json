@@ -1,0 +1,8 @@
+{
+  "title": "掲示板",
+  "pages": [
+    "index",
+    "read",
+    "write"
+  ]
+}

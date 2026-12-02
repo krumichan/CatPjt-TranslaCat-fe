@@ -63,7 +63,9 @@ export function ListeningLandingPage() {
                         {MODES.map(([mode, Icon]) => {
                             const status = controller.statusByMode[mode];
                             const liveSet = controller.selectedMode === mode ? controller.currentSet : null;
-                            const activeForMode = controller.activeSession && status?.dailySetId === controller.activeSession.dailySetId;
+                            const activeForMode = status?.dailySetId === controller.activeSession?.dailySetId
+                                ? controller.activeSession?.sessionId
+                                : status?.latestSessionStatus === "IN_PROGRESS" ? status.latestSessionId : null;
                             const completed = status?.completed === true;
                             const evaluating = status?.latestSessionStatus === "EVALUATING";
                             const failed = status?.status === "FAILED" || Boolean(status?.failureReason || liveSet?.failureReason);
@@ -104,8 +106,8 @@ export function ListeningLandingPage() {
                                                 : t("modeSelector.start");
                             const href = (completed || evaluating) && status?.latestSessionId
                                 ? `/language-learning/listening/session/${status.latestSessionId}/result`
-                                : activeForMode && controller.activeSession
-                                    ? `/language-learning/listening/session/${controller.activeSession.sessionId}`
+                                : activeForMode && !failed
+                                    ? `/language-learning/listening/session/${activeForMode}`
                                     : null;
 
                             return (
@@ -190,7 +192,7 @@ export function ListeningLandingPage() {
                                             <button
                                                 type="button"
                                                 onClick={() => void controller.selectMode(mode)}
-                                                disabled={controller.isStarting || Boolean(controller.activeSession) || ((preparing || durationFailed) && readyCount === 0)}
+                                                disabled={controller.isStarting || (preparing && readyCount === 0)}
                                                 className="inline-flex w-full items-center justify-center rounded-xl bg-blue-600 px-4 py-3 text-base font-black text-white transition hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-50"
                                             >
                                                 {preparing && readyCount === 0 ? t("modeSelector.preparing") : actionLabel}

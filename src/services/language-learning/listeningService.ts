@@ -67,7 +67,8 @@ export const listeningService = {
     retryPreparation: async (dailySetId: number): Promise<ListeningDailySet> => {
         let set = await listeningService.getDailySet(dailySetId);
         const targets = listeningPreparationRetryTargets(set);
-        if (targets.missingItems) set = await listeningService.retryGeneration(dailySetId);
+        const failedDuration = set.failureReason === "AUDIO_TOO_SHORT" || set.failureReason === "AUDIO_TOO_LONG";
+        if (targets.missingItems || failedDuration) set = await listeningService.retryGeneration(dailySetId);
         for (const itemId of targets.ttsItemIds) set = await listeningService.retryTts(itemId);
         return set;
     },

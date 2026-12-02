@@ -32,7 +32,7 @@ export function useListeningLandingController() {
     const [isStarting, setIsStarting] = useState(false);
     const [actionErrorCode, setActionErrorCode] = useState<string | null>(null);
     const [preparationDelayedByMode, setPreparationDelayedByMode] = useState<Partial<Record<ListeningLearningMode, boolean>>>({});
-    const sessionKeyRef = useRef<string | null>(null);
+    const sessionKeyRef = useRef<{ setId: number; key: string } | null>(null);
     const startInFlightRef = useRef(false);
 
     const statusQuery = useQuery({
@@ -108,14 +108,26 @@ export function useListeningLandingController() {
         return () => window.clearInterval(timer);
     }, [hasLiveMode, statusQuery]);
 
+    /** 選んだセットだけを再開または開始し、他のリスニング形式には遷移しない。 */
     const beginSession = useCallback(async (set: ListeningDailySet) => {
-        if (startInFlightRef.current || activeSession) return false;
-        if (set.readyItemCount <= 0 || set.status === "FAILED") return false;
+        if (startInFlightRef.current || set.readyItemCount <= 0 || set.status === "FAILED") return false;
+        const saved = statuses.find((entry) => entry.dailySetId === set.dailySetId);
+        const resumeId = activeSession?.dailySetId === set.dailySetId
+            ? activeSession.sessionId
+            : saved?.latestSessionStatus === "IN_PROGRESS" ? saved.latestSessionId : null;
+        if (resumeId) {
+            router.push(`/language-learning/listening/session/${resumeId}`);
+            return true;
+        }
+
+        // Portal 재전송이 다른 세트에 같은 idempotency key를 쓰지 않게 한다.
         startInFlightRef.current = true;
         setIsStarting(true);
         setActionErrorCode(null);
-        const key = sessionKeyRef.current ?? createIdempotencyKey(`listening-${set.learningMode.toLowerCase()}`);
-        sessionKeyRef.current = key;
+        const key = sessionKeyRef.current?.setId === set.dailySetId
+            ? sessionKeyRef.current.key
+            : createIdempotencyKey(`listening-${set.learningMode.toLowerCase()}`);
+        sessionKeyRef.current = { setId: set.dailySetId, key };
         try {
             const session = await listeningService.createSession({
                 dailySetId: set.dailySetId,
@@ -129,9 +141,11 @@ export function useListeningLandingController() {
             const code = error instanceof ApiResponseError ? error.errorCode : "UNKNOWN";
             setActionErrorCode(code);
             if (code === "LISTENING_ACTIVE_SESSION_EXISTS") {
-                const active = await listeningService.getActiveSession().catch(() => null);
-                if (active?.active && active.session) {
-                    router.push(`/language-learning/listening/session/${active.session.sessionId}`);
+                const current = await listeningService.getTodayStatus().catch(() => []);
+                const match = current.find((entry) => entry.dailySetId === set.dailySetId && entry.latestSessionStatus === "IN_PROGRESS");
+                if (match?.latestSessionId) {
+                    setActionErrorCode(null);
+                    router.push(`/language-learning/listening/session/${match.latestSessionId}`);
                     return true;
                 }
             }
@@ -140,25 +154,24 @@ export function useListeningLandingController() {
             startInFlightRef.current = false;
             setIsStarting(false);
         }
-    }, [activeSession, router]);
+    }, [activeSession, router, statuses]);
 
+    /** 選んだ形式の保存済みセットを優先し、失敗があればそのセットだけを再準備する。 */
     const selectMode = useCallback(async (mode: ListeningLearningMode) => {
         setSelectedMode(mode);
         setCurrentSet(null);
         setActionErrorCode(null);
-        if (activeSession) {
-            router.push(`/language-learning/listening/session/${activeSession.sessionId}`);
-            return true;
-        }
         setIsStarting(true);
         try {
             const existing = statuses.find((value) => value.learningMode === mode);
             const set = (existing?.status === "FAILED" || existing?.failureReason || (currentSet?.learningMode === mode && currentSet.failureReason)) && existing?.dailySetId
                 ? await listeningService.retryPreparation(existing.dailySetId)
-                : await listeningService.createDailySet({
-                    learningMode: mode,
-                    idempotencyKey: createIdempotencyKey(`listening-set-${mode.toLowerCase()}`),
-                });
+                : existing?.dailySetId
+                    ? await listeningService.getDailySet(existing.dailySetId)
+                    : await listeningService.createDailySet({
+                        learningMode: mode,
+                        idempotencyKey: createIdempotencyKey(`listening-set-${mode.toLowerCase()}`),
+                    });
             setCurrentSet(set);
             await statusQuery.mutate((current) => current, true);
             if (set.readyItemCount > 0) {
@@ -171,7 +184,7 @@ export function useListeningLandingController() {
         } finally {
             setIsStarting(false);
         }
-    }, [activeSession, beginSession, currentSet, router, statusQuery, statuses]);
+    }, [beginSession, currentSet, statusQuery, statuses]);
 
     useEffect(() => {
         if (!selectedMode || !currentSet || currentSet.readyItemCount > 0 || currentSet.status === "FAILED") return;

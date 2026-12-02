@@ -3,6 +3,7 @@ import { expect, test } from "../fixtures/mock-test";
 import { fulfillApiJson } from "../support/api-mocks";
 import {
     LANGUAGE_LEARNING_DASHBOARD,
+    LANGUAGE_LEARNING_LISTENING_DAILY_SET,
     LANGUAGE_LEARNING_LISTENING_HISTORY_DETAIL,
     LANGUAGE_LEARNING_LISTENING_RESULT,
     LANGUAGE_LEARNING_LISTENING_SESSION,
@@ -71,6 +72,73 @@ test.describe("Language Learning Listening", () => {
         const card = page.getByTestId("listening-mode-DICTATION");
         await expect(card).toContainText(/진행 중/);
         await expect(card.getByRole("link")).toHaveAttribute("href", /listening\/session\/702/);
+    });
+
+    test("LLL-03C 받아쓰기가 진행 중이어도 준비된 핵심 정리를 시작한다", async ({ page }) => {
+        const savedSet = { ...LANGUAGE_LEARNING_LISTENING_DAILY_SET, dailySetId: 704, learningMode: "SUMMARY", readyItemCount: 2 };
+        await page.route("**/api/v1/language-learning/listening/today/status", (route) =>
+            fulfillApiJson(route, responseDto([
+                { learningMode: "DICTATION", dailySetId: 701, latestSessionId: 702, status: "PARTIAL", latestSessionStatus: "IN_PROGRESS", physicalItemCount: 1, readyItemCount: 1, targetItemCount: 2, completed: false },
+                { learningMode: "SUMMARY", dailySetId: 704, latestSessionId: null, status: "READY", latestSessionStatus: null, physicalItemCount: 2, readyItemCount: 2, targetItemCount: 2, completed: false },
+            ])),
+        );
+        await page.route("**/api/v1/language-learning/listening/sessions/active", (route) =>
+            fulfillApiJson(route, responseDto({ active: true, session: LANGUAGE_LEARNING_LISTENING_SESSION })),
+        );
+        await page.route("**/api/v1/language-learning/listening/daily-sets/704", (route) =>
+            fulfillApiJson(route, responseDto(savedSet)),
+        );
+        await page.route("**/api/v1/language-learning/listening/sessions", (route) =>
+            fulfillApiJson(route, responseDto({ ...LANGUAGE_LEARNING_LISTENING_SESSION, sessionId: 705, dailySetId: 704 })),
+        );
+
+        await page.goto("/language-learning/listening");
+        await expect(page.getByTestId("listening-mode-DICTATION").getByRole("link")).toHaveAttribute("href", /\/702$/);
+        const summary = page.getByTestId("listening-mode-SUMMARY").getByRole("button", { name: "이어서 학습하기" });
+        await expect(summary).toBeEnabled();
+        const [request] = await Promise.all([
+            page.waitForRequest((req) => req.url().endsWith("/listening/sessions") && req.method() === "POST"),
+            summary.click(),
+        ]);
+        expect(request.postDataJSON()).toMatchObject({ dailySetId: 704, selectedTaskTypes: ["SUMMARY"] });
+        await expect(page).toHaveURL(/\/listening\/session\/705$/);
+    });
+
+    test("LLL-03D 음성 길이 실패는 기존 세트에서 문항 다시 준비를 요청한다", async ({ page }) => {
+        const savedSet = {
+            ...LANGUAGE_LEARNING_LISTENING_DAILY_SET,
+            status: "FAILED",
+            failureReason: "AUDIO_TOO_LONG",
+            readyItemCount: 0,
+            targetItemCount: 1,
+            items: [{
+                ...LANGUAGE_LEARNING_LISTENING_DAILY_SET.items[0],
+                itemIndex: 1, status: "NOT_EVALUABLE", ttsRetryAllowed: false,
+            }],
+        };
+        await page.route("**/api/v1/language-learning/listening/today/status", (route) =>
+            fulfillApiJson(route, responseDto([{
+                learningMode: "DICTATION", dailySetId: 701, latestSessionId: null, status: "FAILED",
+                latestSessionStatus: null, readyItemCount: 0, targetItemCount: 1, completed: false,
+                failureReason: "AUDIO_TOO_LONG",
+            }])),
+        );
+        await page.route("**/api/v1/language-learning/listening/daily-sets/701", (route) =>
+            fulfillApiJson(route, responseDto(savedSet)),
+        );
+        await page.route("**/api/v1/language-learning/listening/daily-sets/701/retry-generation", (route) =>
+            fulfillApiJson(route, responseDto({ ...savedSet, status: "PARTIAL", failureReason: null })),
+        );
+
+        await page.goto("/language-learning/listening");
+        const retry = page.getByTestId("listening-mode-DICTATION").getByRole("button", { name: "다시 준비하기" });
+        await expect(retry).toBeEnabled();
+        const [response] = await Promise.all([
+            page.waitForResponse("**/api/v1/language-learning/listening/daily-sets/701/retry-generation"),
+            retry.click(),
+        ]);
+        expect(response.request().method()).toBe("POST");
+        expect(response.ok()).toBe(true);
     });
 
     test("LLL-03A 준비 중 카드에서 문제 생성 수와 Audio 준비 수를 분리해 표시한다", async ({ page }) => {

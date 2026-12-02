@@ -17,6 +17,9 @@
       "unavailableArea": "One or more selected types are unavailable."
     },
     "autoPractice": {
+      "retryFailedSet": "Try generating again",
+      "evaluationInProgress": "AI evaluation in progress",
+      "partial": "Partially prepared",
       "title": "Automatic practice",
       "description": "Prepare questions before your study time. You can have one active plan at a time.",
       "newPlan": "New plan",

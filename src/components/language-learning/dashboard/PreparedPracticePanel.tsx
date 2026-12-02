@@ -8,7 +8,9 @@ import { createIdempotencyKey } from "@/features/language-learning/listening/ide
 import { useQuery } from "@/hooks/useQuery";
 import { Link, useRouter } from "@/navigation";
 import { autoPracticeService, type PreparedPractice } from "@/services/language-learning/autoPracticeService";
+import { dailyWritingService } from "@/services/language-learning/dailyWritingService";
 import { listeningService } from "@/services/language-learning/listeningService";
+import { readingVocabularyService } from "@/services/language-learning/readingVocabularyService";
 import type { ListeningLearningMode, ListeningTaskType } from "@/types/language-learning/listening";
 
 const tasksByMode: Record<ListeningLearningMode, ListeningTaskType[]> = {
@@ -18,7 +20,20 @@ const tasksByMode: Record<ListeningLearningMode, ListeningTaskType[]> = {
 };
 const preparing = new Set(["PENDING", "CLAIMED", "QUEUED", "GENERATING"]);
 const playable = new Set(["READY", "PARTIAL"]);
+const failed = new Set(["FAILED", "PARTIAL"]);
 const actionClass = "rounded-lg border border-slate-300 px-3 py-1.5 text-sm dark:border-slate-600";
+
+/** 失敗した既存セットだけを、該当する学習領域の生成 API に戻す。 */
+function retryGenerationFor(job: PreparedPractice) {
+    if (!failed.has(job.state) || job.resourceId == null) return null;
+
+    // LL の公開 ID は負の値を含むため、ゼロと不正な値だけを拒否する。
+    const setId = Number(job.resourceId);
+    if (!Number.isSafeInteger(setId) || setId === 0) return null;
+    if (job.area.startsWith("READING_")) return () => readingVocabularyService.retryGeneration(setId);
+    if (job.area.startsWith("WRITING_")) return () => dailyWritingService.retryGeneration(setId);
+    return null;
+}
 
 /** UTC の公開・繰越時刻を学習者が設定した時間帯で表示する。 */
 function localTime(value: string, timezone: string) {
@@ -35,6 +50,8 @@ export function PreparedPracticePanel() {
     const [pending, setPending] = useState(false);
     const [manualPending, setManualPending] = useState(false);
     const [error, setError] = useState(false);
+    const [retryingJob, setRetryingJob] = useState<number | null>(null);
+    const retryRequest = useRef<number | null>(null);
     const start = useRef<{ setId: number; key: string } | null>(null);
     const query = useQuery({
         keys: owner ? ["auto-practice-workspace", owner] as const : null,
@@ -42,8 +59,9 @@ export function PreparedPracticePanel() {
         config: {
             shouldRetryOnError: false,
             revalidateOnMount: true,
-            refreshInterval: (data) => data?.jobs.some((job) => preparing.has(job.state) || job.state === "LOCKED")
-                ? 15_000 : data?.plans.some((plan) => plan.enabled) ? 60_000 : 0,
+            refreshInterval: (data) => data?.jobs.some(
+                (job) => preparing.has(job.state) || job.state === "LOCKED" || job.state === "EVALUATING",
+            ) ? 15_000 : data?.plans.some((plan) => plan.enabled) ? 60_000 : 0,
         },
     });
     const jobs = query.data?.jobs.filter((job) => job.state !== "COMPLETED") ?? [];
@@ -63,6 +81,26 @@ export function PreparedPracticePanel() {
             setError(true);
         } finally {
             setManualPending(false);
+        }
+    }
+
+    /** 同じクリックを重ねず、既存セットの再開後にサーバーの一覧を読み直す。 */
+    async function retryFailedSet(job: PreparedPractice) {
+        const retry = retryGenerationFor(job);
+        if (!retry || retryRequest.current !== null) return;
+
+        retryRequest.current = job.id;
+        setRetryingJob(job.id);
+        setError(false);
+
+        try {
+            await retry();
+            await query.mutate();
+        } catch {
+            setError(true);
+        } finally {
+            retryRequest.current = null;
+            setRetryingJob(null);
         }
     }
 
@@ -125,7 +163,10 @@ export function PreparedPracticePanel() {
             {jobs.length === 0 && <p className="text-sm text-slate-500">{t("empty")}</p>}
             <ul className="divide-y divide-slate-200 dark:divide-slate-700">
                 {jobs.map((job) => {
-                    const canPlay = playable.has(job.state) && job.resourceId != null;
+                    const evaluating = job.state === "EVALUATING";
+                    const retrying = retryingJob === job.id;
+                    const canPlay = !retrying && playable.has(job.state) && job.resourceId != null;
+                    const canRetry = retryGenerationFor(job) !== null;
                     const writingType = job.area.replace("WRITING_", "");
                     return (
                         <li key={job.id} className="flex flex-wrap items-center justify-between gap-3 py-2">
@@ -134,7 +175,10 @@ export function PreparedPracticePanel() {
                                 <p className="text-sm text-slate-500">
                                     {job.learningDate} · {job.state === "LOCKED" && job.availableAt
                                         ? t("opensAt", { time: localTime(job.availableAt, timezone) })
-                                        : preparing.has(job.state) ? t("preparing") : canPlay ? t("ready") : t("unavailable")}
+                                        : evaluating ? t("evaluationInProgress")
+                                            : retrying || preparing.has(job.state) ? t("preparing")
+                                                : job.state === "PARTIAL" && canPlay ? t("partial")
+                                                    : canPlay ? t("ready") : t("unavailable")}
                                 </p>
                                 {job.requestedDate && job.requestedDate !== job.learningDate && (
                                     <p className="text-sm text-slate-500">{t("movedToNextDay")}</p>
@@ -151,6 +195,10 @@ export function PreparedPracticePanel() {
                             {canPlay && job.area.startsWith("LISTENING_") && <button type="button"
                                 className={actionClass} disabled={pending} onClick={() => void openListening(job)}>
                                 {t("open")}
+                            </button>}
+                            {canRetry && <button type="button" className={actionClass} disabled={retryingJob !== null}
+                                onClick={() => void retryFailedSet(job)}>
+                                {t(retrying ? "preparing" : "retryFailedSet")}
                             </button>}
                             {canPlay && (job.area === "SPEAKING_GUIDED" || job.area === "SPEAKING_READ_ALOUD") && (
                                 <button type="button" className={actionClass} disabled={pending}

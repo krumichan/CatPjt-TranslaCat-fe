@@ -145,3 +145,64 @@ test("수동 요청 뒤 같은 회차를 사용하고 자정 전에는 학습 �
         .toHaveAttribute("href", /\/language-learning\/reading\/session\/-25$/);
     expect(posts).toBe(1);
 });
+
+test("대시보드는 독해·작문 세트만 재시도하고 평가 중에는 시작 링크를 가린다", async ({ page }) => {
+    // 준비: 유효한 공개 ID와 원본 세트를 유지한 채 서버 상태만 바뀐다.
+    await mockLanguageLearningBase(page);
+    const reading = { id: 21, area: "READING_CONTEXT_INFERENCE", resourceId: "-21", state: "FAILED" };
+    const writing = { id: 22, area: "WRITING_TRANSLATION", resourceId: "-22", state: "PARTIAL" };
+    const guided = { id: 23, area: "WRITING_GUIDED", resourceId: "-23", state: "EVALUATING" };
+    const blocked = { id: 24, area: "READING_STRUCTURE", resourceId: null, state: "BLOCKED" };
+    const posts: string[] = [];
+    await page.route(workspaceRoute, (route) => fulfillApiJson(route, responseDto({
+        timezone: "Asia/Tokyo", plans: [], limits, writingLimit: 8,
+        jobs: [reading, writing, guided, blocked].map((job) => ({ ...job, learningDate: "2026-12-02", reason: null })),
+    })));
+    await page.route("**/api/v1/language-learning/practice/sets/-21/retry-generation", (route) => {
+        expect(route.request().method()).toBe("POST");
+        posts.push("reading");
+        reading.state = "PENDING";
+        return fulfillApiJson(route, responseDto({}));
+    });
+    await page.route("**/api/v1/language-learning/writing/daily/-22/retry-generation", (route) => {
+        expect(route.request().method()).toBe("POST");
+        posts.push("writing");
+        writing.state = "GENERATING";
+        return fulfillApiJson(route, responseDto({}));
+    });
+
+    // 실행·검증: 부분 준비 분량은 열 수 있고 평가 중인 분량에는 시작 링크가 없다.
+    await page.goto("/language-learning");
+    const card = page.getByTestId("prepared-practice");
+    const readingRow = card.getByRole("listitem").filter({ hasText: "문맥 추론" });
+    const writingRow = card.getByRole("listitem").filter({ hasText: "번역 작문" });
+    const evaluatingRow = card.getByRole("listitem").filter({ hasText: "가이드 작문" });
+    await expect(evaluatingRow.getByText("AI 평가 진행 중")).toBeVisible();
+    await expect(evaluatingRow.getByRole("link", { name: "문제 풀기" })).toHaveCount(0);
+    await expect(writingRow.getByRole("link", { name: "문제 풀기" })).toBeVisible();
+    await expect(card.getByRole("button", { name: "다시 만들기" })).toHaveCount(2);
+
+    // 각 실패 세트의 기존 재시도 API를 한 번씩 호출하고 서버 상태를 다시 읽는다.
+    const [readingRetry] = await Promise.all([
+        page.waitForResponse("**/api/v1/language-learning/practice/sets/-21/retry-generation"),
+        readingRow.getByRole("button", { name: "다시 만들기" }).click(),
+    ]);
+    expect(readingRetry.ok()).toBe(true);
+    await expect(readingRow).toContainText("준비 중");
+    await expect(readingRow.getByRole("button")).toHaveCount(0);
+
+    const [writingRetry] = await Promise.all([
+        page.waitForResponse("**/api/v1/language-learning/writing/daily/-22/retry-generation"),
+        writingRow.getByRole("button", { name: "다시 만들기" }).click(),
+    ]);
+    expect(writingRetry.ok()).toBe(true);
+    await expect(writingRow).toContainText("준비 중");
+    await expect(writingRow.getByRole("button")).toHaveCount(0);
+    expect(posts).toEqual(["reading", "writing"]);
+
+    // 평가가 끝나면 대시보드를 새로고침하지 않아도 학습 링크가 돌아온다.
+    guided.state = "READY";
+    await expect(evaluatingRow.getByRole("link", { name: "문제 풀기" })).toBeVisible({ timeout: 20_000 });
+    await expect(evaluatingRow.getByText("AI 평가 진행 중")).toHaveCount(0);
+    expect(posts).toEqual(["reading", "writing"]);
+});

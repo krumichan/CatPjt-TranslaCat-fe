@@ -17,6 +17,9 @@
       "unavailableArea": "現在出題できないタイプが含まれています。"
     },
     "autoPractice": {
+      "retryFailedSet": "作り直す",
+      "evaluationInProgress": "AI評価中",
+      "partial": "一部準備済み",
       "title": "問題の自動生成",
       "description": "学習予定時刻までにプランの問題を準備します。有効にできるプランは一つです。",
       "newPlan": "新しいプラン",

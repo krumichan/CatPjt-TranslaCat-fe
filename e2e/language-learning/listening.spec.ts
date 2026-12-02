@@ -42,6 +42,10 @@ test.describe("Language Learning Listening", () => {
         ["SUMMARY", ["SUMMARY"]],
     ] as const) {
         test(`LLL-02-${mode} 선택한 유형만 Daily Set과 Session으로 시작한다`, async ({ page }) => {
+            // 初回開始の契約を確認するため、保存済みセットがない利用者を用意する。
+            await page.route("**/api/v1/language-learning/listening/today/status", (route) =>
+                fulfillApiJson(route, responseDto([])),
+            );
             await page.goto("/language-learning/listening");
 
             const setRequestPromise = page.waitForRequest((request) =>

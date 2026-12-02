@@ -167,6 +167,7 @@ export function PreparedPracticePanel() {
                     const retrying = retryingJob === job.id;
                     const canPlay = !retrying && playable.has(job.state) && job.resourceId != null;
                     const canRetry = retryGenerationFor(job) !== null;
+                    const blockedStructure = job.state === "BLOCKED" && job.reason === "READING_B5_STRUCTURE_DEFERRED";
                     const writingType = job.area.replace("WRITING_", "");
                     return (
                         <li key={job.id} className="flex flex-wrap items-center justify-between gap-3 py-2">
@@ -178,7 +179,8 @@ export function PreparedPracticePanel() {
                                         : evaluating ? t("evaluationInProgress")
                                             : retrying || preparing.has(job.state) ? t("preparing")
                                                 : job.state === "PARTIAL" && canPlay ? t("partial")
-                                                    : canPlay ? t("ready") : t("unavailable")}
+                                                    : canPlay ? t("ready")
+                                                        : blockedStructure ? t("structureB5Unavailable") : t("unavailable")}
                                 </p>
                                 {job.requestedDate && job.requestedDate !== job.learningDate && (
                                     <p className="text-sm text-slate-500">{t("movedToNextDay")}</p>

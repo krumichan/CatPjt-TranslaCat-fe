@@ -152,11 +152,13 @@ test("대시보드는 독해·작문 세트만 재시도하고 평가 중에는 
     const reading = { id: 21, area: "READING_CONTEXT_INFERENCE", resourceId: "-21", state: "FAILED" };
     const writing = { id: 22, area: "WRITING_TRANSLATION", resourceId: "-22", state: "PARTIAL" };
     const guided = { id: 23, area: "WRITING_GUIDED", resourceId: "-23", state: "EVALUATING" };
-    const blocked = { id: 24, area: "READING_STRUCTURE", resourceId: null, state: "BLOCKED" };
+    const blocked = {
+        id: 24, area: "READING_STRUCTURE", resourceId: null, state: "BLOCKED", reason: "READING_B5_STRUCTURE_DEFERRED",
+    };
     const posts: string[] = [];
     await page.route(workspaceRoute, (route) => fulfillApiJson(route, responseDto({
         timezone: "Asia/Tokyo", plans: [], limits, writingLimit: 8,
-        jobs: [reading, writing, guided, blocked].map((job) => ({ ...job, learningDate: "2026-12-02", reason: null })),
+        jobs: [reading, writing, guided, blocked].map((job) => ({ reason: null, ...job, learningDate: "2026-12-02" })),
     })));
     await page.route("**/api/v1/language-learning/practice/sets/-21/retry-generation", (route) => {
         expect(route.request().method()).toBe("POST");
@@ -181,6 +183,9 @@ test("대시보드는 독해·작문 세트만 재시도하고 평가 중에는 
     await expect(evaluatingRow.getByRole("link", { name: "문제 풀기" })).toHaveCount(0);
     await expect(writingRow.getByRole("link", { name: "문제 풀기" })).toBeVisible();
     await expect(card.getByRole("button", { name: "다시 만들기" })).toHaveCount(2);
+    const blockedRow = card.getByRole("listitem").filter({ hasText: "요점·구조 파악" });
+    await expect(blockedRow.getByText("B5 요점·구조 문제는 아직 지원하지 않아요.", { exact: false })).toBeVisible();
+    await expect(blockedRow.getByRole("button")).toHaveCount(0);
 
     // 각 실패 세트의 기존 재시도 API를 한 번씩 호출하고 서버 상태를 다시 읽는다.
     const [readingRetry] = await Promise.all([

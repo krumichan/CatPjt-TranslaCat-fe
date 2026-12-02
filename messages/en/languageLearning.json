@@ -20,6 +20,7 @@
       "retryFailedSet": "Try generating again",
       "evaluationInProgress": "AI evaluation in progress",
       "partial": "Partially prepared",
+      "structureB5Unavailable": "B5 main idea and structure questions aren’t available yet. Adjust the difficulty mix for this type in your plan.",
       "title": "Automatic practice",
       "description": "Prepare questions before your study time. You can have one active plan at a time.",
       "newPlan": "New plan",

@@ -20,6 +20,7 @@
       "retryFailedSet": "作り直す",
       "evaluationInProgress": "AI評価中",
       "partial": "一部準備済み",
+      "structureB5Unavailable": "B5の要点・構成問題にはまだ対応していません。学習プランでこの形式の難易度の内訳を調整してください。",
       "title": "問題の自動生成",
       "description": "学習予定時刻までにプランの問題を準備します。有効にできるプランは一つです。",
       "newPlan": "新しいプラン",

@@ -25,7 +25,10 @@ const actionClass = "rounded-lg border border-slate-300 px-3 py-1.5 text-sm dark
 
 /** 失敗した既存セットだけを、該当する学習領域の生成 API に戻す。 */
 function retryGenerationFor(job: PreparedPractice) {
-    if (!failed.has(job.state) || job.resourceId == null) return null;
+    if (!failed.has(job.state)) return null;
+    if (job.resourceId == null) {
+        return job.canRetryReservation ? () => autoPracticeService.retryReservation(job.id) : null;
+    }
 
     // LL の公開 ID は負の値を含むため、ゼロと不正な値だけを拒否する。
     const setId = Number(job.resourceId);

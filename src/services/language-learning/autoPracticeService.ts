@@ -35,6 +35,7 @@ export type PreparedPractice = {
     reason: string | null;
     requestedDate?: string | null;
     availableAt?: string | null;
+    canRetryReservation?: boolean;
 };
 export type PracticeWorkspace = {
     timezone: string;
@@ -58,10 +59,17 @@ async function request<T>(path: string, method: string = "GET", body?: unknown):
     return parseResponseBody<T>(response, "AutomaticPractice");
 }
 
+/** 同じ予約の再準備を要求し、LL が受理した 204 を処理する。 */
+async function retryReservation(jobId: number): Promise<void> {
+    const response = await apiClient(root + "/jobs/" + encodeURIComponent(jobId) + "/retry", { method: "POST" });
+    if (response.status !== 204) await parseResponseBody<never>(response, "AutomaticPractice");
+}
+
 export const autoPracticeService = {
     workspace: () => request<PracticeWorkspace>(""),
     prepareManually: () => request<PracticeWorkspace>("/manual", "POST"),
     startSpeaking: (jobId: number) => request<{ sessionId: number }>(`/jobs/${encodeURIComponent(jobId)}/start`, "POST"),
+    retryReservation,
     savePlan: (plan: PracticePlanInput, id?: string) => id
         ? request<PracticePlan>(`/plans/${encodeURIComponent(id)}`, "PUT", plan)
         : request<PracticePlan>("/plans", "POST", plan),

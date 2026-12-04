@@ -211,3 +211,41 @@ test("대시보드는 독해·작문 세트만 재시도하고 평가 중에는 
     await expect(evaluatingRow.getByText("AI 평가 진행 중")).toHaveCount(0);
     expect(posts).toEqual(["reading", "writing"]);
 });
+
+test("대시보드에서 세트가 없는 실패 예약도 기존 회차에 한 번만 다시 요청한다", async ({ page }) => {
+    await mockLanguageLearningBase(page);
+    const failed = { id: 41, area: "READING_CONTEXT_INFERENCE", resourceId: null, state: "FAILED", canRetryReservation: true };
+    const exhausted = { id: 42, area: "READING_STRUCTURE", resourceId: null, state: "FAILED", canRetryReservation: false };
+    let retries = 0;
+    await page.route(workspaceRoute, (route) => fulfillApiJson(route, responseDto({
+        timezone: "Asia/Tokyo", plans: [], limits, writingLimit: 8,
+        jobs: [failed, exhausted].map((job) => ({ ...job, reason: null, learningDate: "2026-12-04" })),
+    })));
+    const retryRoute = workspaceRoute + "/jobs/41/retry";
+    await page.route(retryRoute, (route) => {
+        expect(route.request().method()).toBe("POST");
+        retries++;
+        failed.state = "PENDING";
+        failed.canRetryReservation = false;
+        return route.fulfill({ status: 204 });
+    });
+
+    // 세트 링크 없이 실패한 회차에서만 재요청을 시작하고 저장된 상태로 화면을 갱신한다.
+    await page.goto("/language-learning");
+    const card = page.getByTestId("prepared-practice");
+    const row = card.getByRole("listitem").filter({ hasText: "문맥 추론" });
+    const expiredRow = card.getByRole("listitem").filter({ hasText: "요점·구조 파악" });
+    const retry = row.getByRole("button", { name: "다시 만들기" });
+    await expect(row.getByRole("link")).toHaveCount(0);
+    await expect(expiredRow.getByRole("button")).toHaveCount(0);
+    const [response] = await Promise.all([page.waitForResponse(retryRoute), retry.click()]);
+    expect(response.status()).toBe(204);
+    await expect(row).toContainText("준비 중");
+    await expect(retry).toHaveCount(0);
+
+    // 새로고침은 예약을 다시 읽고 같은 생성 요청을 보내지 않는다.
+    await page.reload();
+    await expect(row).toContainText("준비 중");
+    await expect(retry).toHaveCount(0);
+    expect(retries).toBe(1);
+});

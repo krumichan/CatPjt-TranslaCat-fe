@@ -95,7 +95,10 @@ test("대시보드는 비활성화된 플랜의 이월 문제를 기존 학습 �
     // 실행·검증: 읽기 요청으로 기존 세트 위치가 표시된다.
     await page.goto("/language-learning");
     const card = page.getByTestId("prepared-practice");
-    await expect(card.getByText("2026-11-24 · 준비 완료")).toBeVisible();
+    const previous = card.getByRole("region", { name: "이전 미완료 문제" });
+    await expect(card.getByRole("region", { name: "오늘 문제" }))
+        .toContainText("아직 준비된 문제가 없습니다.");
+    await expect(previous.getByText("2026-11-24 · 준비 완료")).toBeVisible();
     await expect(card.getByRole("link", { name: "문제 풀기" }))
         .toHaveAttribute("href", /\/language-learning\/reading\/session\/125$/);
     expect(requests.length).toBeGreaterThan(0);
@@ -104,6 +107,7 @@ test("대시보드는 비활성화된 플랜의 이월 문제를 기존 학습 �
 
 test("수동 요청 뒤 같은 회차를 사용하고 자정 전에는 학습 링크를 숨긴다", async ({ page }) => {
     await mockLanguageLearningBase(page);
+    await page.clock.setFixedTime(new Date("2026-11-24T11:20:00Z"));
     const base = {
         timezone: "Asia/Tokyo", limits, writingLimit: 8, availableAreas: ["READING_COMPREHENSION"],
         plans: [{
@@ -140,6 +144,7 @@ test("수동 요청 뒤 같은 회차를 사용하고 자정 전에는 학습 �
 
     // 翌日の公開状態を読み直すだけで、同じセットを再生成せず開ける。
     unlocked = true;
+    await page.clock.setFixedTime(new Date("2026-11-24T15:01:00Z"));
     await page.reload();
     await expect(card.getByRole("link", { name: "문제 풀기" }))
         .toHaveAttribute("href", /\/language-learning\/reading\/session\/-25$/);
@@ -248,4 +253,53 @@ test("대시보드에서 세트가 없는 실패 예약도 기존 회차에 한 
     await expect(row).toContainText("준비 중");
     await expect(retry).toHaveCount(0);
     expect(retries).toBe(1);
+});
+
+test("대시보드가 학습 시간대 기준으로 오늘·이전·예정 문제를 나누고 자정에 갱신한다", async ({ page }) => {
+    // 준비: UTC로는 3일이고 학습자 시간대로는 4일인 시점에 모바일 화면을 연다.
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.clock.install({ time: new Date("2026-12-03T15:05:00Z") });
+    await mockLanguageLearningBase(page);
+    const requests: string[] = [];
+    const jobs = [
+        { id: 90, area: "READING_CONTEXT_INFERENCE", learningDate: "2026-12-03",
+            resourceId: "-90", state: "PARTIAL", reason: null },
+        { id: 91, area: "WRITING_TRANSLATION", learningDate: "2026-12-04",
+            resourceId: "-91", state: "READY", reason: null },
+        { id: 92, area: "READING_COMPREHENSION", learningDate: "2026-12-05",
+            resourceId: null, state: "LOCKED", reason: null, availableAt: "2026-12-04T15:00:00Z" },
+        { id: 93, area: "WRITING_GUIDED", learningDate: "2026-12-03",
+            resourceId: "-93", state: "COMPLETED", reason: null },
+    ];
+    await page.route(workspaceRoute, (route) => {
+        requests.push(route.request().method());
+        return fulfillApiJson(route, responseDto({
+            timezone: "Asia/Tokyo", plans: [], limits, writingLimit: 8, jobs,
+        }));
+    });
+
+    // 검증: 현재·이전·공개 전 회차의 구분과 기존 학습 링크를 확인한다.
+    await page.goto("/language-learning");
+    const card = page.getByTestId("prepared-practice");
+    const today = card.getByRole("region", { name: "오늘 문제" });
+    const previous = card.getByRole("region", { name: "이전 미완료 문제" });
+    const upcoming = card.getByRole("region", { name: "예정된 문제" });
+    await expect(card.getByRole("heading", { level: 3 })).toHaveText([
+        "오늘 문제", "이전 미완료 문제", "예정된 문제",
+    ]);
+    await expect(today.getByText("번역 작문")).toBeVisible();
+    await expect(previous.getByRole("link", { name: "문제 풀기" }))
+        .toHaveAttribute("href", /\/language-learning\/reading\/session\/-90$/);
+    await expect(card.getByText("가이드 작문")).toHaveCount(0);
+    await expect(upcoming.getByText("독해 문제")).toBeVisible();
+    await expect(upcoming.getByRole("link", { name: "문제 풀기" })).toHaveCount(0);
+
+    // 자정을 지나면 새로고침 없이 날짜별 위치만 바뀌고 새 준비 요청은 보내지 않는다.
+    await page.clock.setSystemTime(new Date("2026-12-04T15:00:00Z"));
+    await page.clock.fastForward(30_000);
+    await expect(today.getByText("독해 문제")).toBeVisible();
+    await expect(previous.getByText("번역 작문")).toBeVisible();
+    await expect(upcoming).toHaveCount(0);
+    expect(requests.length).toBeGreaterThan(0);
+    expect(requests.every((method) => method === "GET")).toBe(true);
 });

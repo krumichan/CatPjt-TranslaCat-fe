@@ -1,9 +1,10 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useSession } from "next-auth/react";
 import { useTranslations } from "next-intl";
 
+import { resolveLearningDate } from "@/features/language-learning/common/learningDate";
 import { createIdempotencyKey } from "@/features/language-learning/listening/idempotency";
 import { useQuery } from "@/hooks/useQuery";
 import { Link, useRouter } from "@/navigation";
@@ -53,6 +54,7 @@ export function PreparedPracticePanel() {
     const [pending, setPending] = useState(false);
     const [manualPending, setManualPending] = useState(false);
     const [error, setError] = useState(false);
+    const [now, setNow] = useState(() => new Date());
     const [retryingJob, setRetryingJob] = useState<number | null>(null);
     const retryRequest = useRef<number | null>(null);
     const start = useRef<{ setId: number; key: string } | null>(null);
@@ -67,10 +69,28 @@ export function PreparedPracticePanel() {
             ) ? 15_000 : data?.plans.some((plan) => plan.enabled) ? 60_000 : 0,
         },
     });
+    // 日付をまたいだ画面でも、学習者の時間帯で表示を切り替える。
+    useEffect(() => {
+        const refreshDate = () => setNow(new Date());
+        const timer = window.setInterval(refreshDate, 30_000);
+        window.addEventListener("focus", refreshDate);
+        return () => {
+            window.clearInterval(timer);
+            window.removeEventListener("focus", refreshDate);
+        };
+    }, []);
+
     const jobs = query.data?.jobs.filter((job) => job.state !== "COMPLETED") ?? [];
     if (!jobs.length && !query.data?.plans.some((plan) => plan.enabled)) return null;
-    const manual = query.data?.manual;
+
     const timezone = query.data?.timezone ?? "UTC";
+    const today = resolveLearningDate(timezone, now);
+    const manual = query.data?.manual?.learningDate === today ? query.data.manual : null;
+    const groups = [
+        { key: "today", title: t("todayTitle"), jobs: jobs.filter((job) => job.learningDate === today) },
+        { key: "previous", title: t("previousTitle"), jobs: jobs.filter((job) => job.learningDate < today) },
+        { key: "upcoming", title: t("upcomingTitle"), jobs: jobs.filter((job) => job.learningDate > today) },
+    ];
 
     /** サーバーが確定した回で表示を更新し、再読込だけで追加予約を送らない。 */
     async function prepareManually() {
@@ -145,76 +165,93 @@ export function PreparedPracticePanel() {
         }
     }
 
+    /** 各回に保存された状態と、同じ回を開く操作を表示する。 */
+    function renderJob(job: PreparedPractice) {
+        const evaluating = job.state === "EVALUATING";
+        const retrying = retryingJob === job.id;
+        const canPlay = !retrying && playable.has(job.state) && job.resourceId != null;
+        const canRetry = retryGenerationFor(job) !== null;
+        const blockedStructure = job.state === "BLOCKED" && job.reason === "READING_B5_STRUCTURE_DEFERRED";
+        const writingType = job.area.replace("WRITING_", "");
+        return (
+            <li key={job.id} className="flex flex-wrap items-center justify-between gap-3 py-2">
+                <div>
+                    <p className="font-semibold">{labels(`areas.${job.area}`)}</p>
+                    <p className="text-sm text-slate-500">
+                        {job.learningDate} · {job.state === "LOCKED" && job.availableAt
+                            ? t("opensAt", { time: localTime(job.availableAt, timezone) })
+                            : evaluating ? t("evaluationInProgress")
+                                : retrying || preparing.has(job.state) ? t("preparing")
+                                    : job.state === "PARTIAL" && canPlay ? t("partial")
+                                        : canPlay ? t("ready")
+                                            : blockedStructure ? t("structureB5Unavailable") : t("unavailable")}
+                    </p>
+                    {job.requestedDate && job.requestedDate !== job.learningDate && (
+                        <p className="text-sm text-slate-500">{t("movedToNextDay")}</p>
+                    )}
+                </div>
+                {canPlay && job.area.startsWith("WRITING_") && <Link className={actionClass}
+                    href={`/language-learning/writing?preparedDate=${job.learningDate}&preparedType=${writingType}`}>
+                    {t("open")}
+                </Link>}
+                {canPlay && job.area.startsWith("READING_") && <Link className={actionClass}
+                    href={`/language-learning/reading/session/${job.resourceId}`}>
+                    {t("open")}
+                </Link>}
+                {canPlay && job.area.startsWith("LISTENING_") && <button type="button"
+                    className={actionClass} disabled={pending} onClick={() => void openListening(job)}>
+                    {t("open")}
+                </button>}
+                {canRetry && <button type="button" className={actionClass} disabled={retryingJob !== null}
+                    onClick={() => void retryFailedSet(job)}>
+                    {t(retrying ? "preparing" : "retryFailedSet")}
+                </button>}
+                {canPlay && (job.area === "SPEAKING_GUIDED" || job.area === "SPEAKING_READ_ALOUD") && (
+                    <button type="button" className={actionClass} disabled={pending}
+                        onClick={() => void openSpeaking(job)}>
+                        {t("open")}
+                    </button>
+                )}
+            </li>
+        );
+    }
+
     return (
         <section className="space-y-3 rounded-2xl border border-slate-200 p-5 dark:border-slate-700" data-testid="prepared-practice">
             <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="font-bold">{t("preparedTitle")}</h2>
                 <Link className={actionClass} href="/language-learning/settings/plans?mode=translacat">{t("title")}</Link>
             </div>
-            {manual && (
-                <div className="space-y-2">
-                    <button type="button" className={actionClass} disabled={manualPending}
-                        onClick={() => void prepareManually()}>
-                        {t(manualPending ? "preparing" : "manualStart")}
-                    </button>
-                    {manual.rolloverAt && <p className="text-sm text-slate-500">
-                        {t("manualCutoff", { time: localTime(manual.rolloverAt, timezone) })}
-                    </p>}
-                </div>
-            )}
             {error && <p role="alert" className="text-sm text-rose-600">{t("error")}</p>}
-            {jobs.length === 0 && <p className="text-sm text-slate-500">{t("empty")}</p>}
-            <ul className="divide-y divide-slate-200 dark:divide-slate-700">
-                {jobs.map((job) => {
-                    const evaluating = job.state === "EVALUATING";
-                    const retrying = retryingJob === job.id;
-                    const canPlay = !retrying && playable.has(job.state) && job.resourceId != null;
-                    const canRetry = retryGenerationFor(job) !== null;
-                    const blockedStructure = job.state === "BLOCKED" && job.reason === "READING_B5_STRUCTURE_DEFERRED";
-                    const writingType = job.area.replace("WRITING_", "");
-                    return (
-                        <li key={job.id} className="flex flex-wrap items-center justify-between gap-3 py-2">
-                            <div>
-                                <p className="font-semibold">{labels(`areas.${job.area}`)}</p>
-                                <p className="text-sm text-slate-500">
-                                    {job.learningDate} · {job.state === "LOCKED" && job.availableAt
-                                        ? t("opensAt", { time: localTime(job.availableAt, timezone) })
-                                        : evaluating ? t("evaluationInProgress")
-                                            : retrying || preparing.has(job.state) ? t("preparing")
-                                                : job.state === "PARTIAL" && canPlay ? t("partial")
-                                                    : canPlay ? t("ready")
-                                                        : blockedStructure ? t("structureB5Unavailable") : t("unavailable")}
-                                </p>
-                                {job.requestedDate && job.requestedDate !== job.learningDate && (
-                                    <p className="text-sm text-slate-500">{t("movedToNextDay")}</p>
-                                )}
-                            </div>
-                            {canPlay && job.area.startsWith("WRITING_") && <Link className={actionClass}
-                                href={`/language-learning/writing?preparedDate=${job.learningDate}&preparedType=${writingType}`}>
-                                {t("open")}
-                            </Link>}
-                            {canPlay && job.area.startsWith("READING_") && <Link className={actionClass}
-                                href={`/language-learning/reading/session/${job.resourceId}`}>
-                                {t("open")}
-                            </Link>}
-                            {canPlay && job.area.startsWith("LISTENING_") && <button type="button"
-                                className={actionClass} disabled={pending} onClick={() => void openListening(job)}>
-                                {t("open")}
-                            </button>}
-                            {canRetry && <button type="button" className={actionClass} disabled={retryingJob !== null}
-                                onClick={() => void retryFailedSet(job)}>
-                                {t(retrying ? "preparing" : "retryFailedSet")}
-                            </button>}
-                            {canPlay && (job.area === "SPEAKING_GUIDED" || job.area === "SPEAKING_READ_ALOUD") && (
-                                <button type="button" className={actionClass} disabled={pending}
-                                    onClick={() => void openSpeaking(job)}>
-                                    {t("open")}
+            {groups.map(({ key, title, jobs: groupJobs }) => {
+                if (key !== "today" && groupJobs.length === 0) return null;
+                return (
+                    <section key={key} aria-label={title}
+                        className="space-y-2 border-t border-slate-200 pt-3 dark:border-slate-700">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                            <h3 className="font-semibold">{title}</h3>
+                            {key === "today" && manual && (
+                                <button type="button" className={actionClass} disabled={manualPending}
+                                    onClick={() => void prepareManually()}>
+                                    {t(manualPending ? "preparing" : "manualStart")}
                                 </button>
                             )}
-                        </li>
-                    );
-                })}
-            </ul>
+                        </div>
+                        {key === "today" && manual?.rolloverAt && (
+                            <p className="text-sm text-slate-500">
+                                {t("manualCutoff", { time: localTime(manual.rolloverAt, timezone) })}
+                            </p>
+                        )}
+                        {groupJobs.length === 0 ? (
+                            <p className="text-sm text-slate-500">{t("empty")}</p>
+                        ) : (
+                            <ul className="divide-y divide-slate-200 dark:divide-slate-700">
+                                {groupJobs.map(renderJob)}
+                            </ul>
+                        )}
+                    </section>
+                );
+            })}
         </section>
     );
 }

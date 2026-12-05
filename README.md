@@ -375,3 +375,9 @@ npm run build
 
 화면 기능은 `src/app`, API 계약은 `src/services`, 의존성과 실행 명령은 `package.json`, 실시간 프로토콜은 각 WebSocket Hook을 함께 확인합니다. README는 주요 경로를 설명하며 모든 API·화면 상태·테스트 케이스의 전체 목록을 대신하지 않습니다.  
 画面機能は`src/app`、API契約は`src/services`、依存関係と実行コマンドは`package.json`、リアルタイムprotocolは各WebSocket Hookを併せて確認します。READMEは主要経路を説明するもので、すべてのAPI・画面状態・テストケース一覧の代わりではありません。
+
+## 서버 이전 준비
+
+Next.js 웹 앱은 기존 공개 경로와 세션을 사용합니다. 문서 번역은 전용 HTTPS 입구를 지원하며, 소설 낭독은 다음 오디오 구간을 선행 요청합니다. 맥미니에서 기존 Chrome 플레이어의 재생·탐색과 세션 갱신을 확인했습니다.
+
+[서비스 저장소와 공통 개발 문서](https://github.com/KrumiChan/CatPjt-TranslaCat-docs)

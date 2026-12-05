@@ -28,9 +28,10 @@ type Translation = {
     segments: (CameraTranslationLine & { status: "TRANSLATED" | "FAILED" })[];
 };
 
+/** HTTP 상태와 단어장 오류 코드를 노출하고 응답 원문을 담지 않는다. */
 export class CameraRequestError extends Error {
-    /** HTTP 상태는 화면에서 요청 실패와 동시 수정 충돌을 구분하는 데 사용한다. */
-    constructor(readonly status: number) {
+    /** 상태는 동시 수정 충돌을, 선택 코드는 목록 커서 재설정을 판정한다. */
+    constructor(readonly status: number, readonly code?: string) {
         super(String(status));
     }
 }
@@ -48,7 +49,14 @@ export function newCameraRequestId(): string {
 async function send(path: string, init: RequestInit, scope: CameraRequestScope): Promise<Response> {
     const signal = AbortSignal.any([scope.signal, AbortSignal.timeout(30_000)]);
     const response = await apiClient(path, { ...init, signal, cache: "no-store" }, scope.sessionId);
-    if (!response.ok) throw new CameraRequestError(response.status);
+    if (!response.ok) {
+        const wordbookInputError = response.status === 400 && path.split("?")[0] === WORDS;
+        const error = wordbookInputError
+            ? await response.json().catch(() => null) as { body?: { errorCode?: unknown } } | null
+            : null;
+        const code = typeof error?.body?.errorCode === "string" ? error.body.errorCode : undefined;
+        throw new CameraRequestError(response.status, code);
+    }
     return response;
 }
 

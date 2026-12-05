@@ -1,5 +1,6 @@
 import { apiClient } from "@/lib/apiClient";
 import type { CreateImageJob, ImageJob, ImagePage, ImageUpload } from "@/features/image-translation/model";
+import { signedImageAssetUrl } from "@/features/image-translation/signedImageAsset";
 
 const JOBS_PATH = "/image-translation/jobs";
 const UPLOAD_SLOTS = 4;
@@ -26,7 +27,11 @@ type PageActionBody = { pageIds: string[]; revision: number };
 // 공용 인증을 통해 같은 세션의 BE 응답만 받고 화면에는 서버의 내부 오류 본문을 전달하지 않는다.
 async function readImageResponse<T>(path: string, init: RequestInit, request: ImageRequest): Promise<T> {
     const signal = AbortSignal.any([request.signal, AbortSignal.timeout(30_000)]);
-    const response = await apiClient(path, { ...init, signal, cache: "no-store" }, request.sessionId);
+    const response = await apiClient(
+        path,
+        { ...init, signal, cache: "no-store", credentials: "omit", redirect: "error" },
+        request.sessionId,
+    );
     const envelope = await response.json().catch(() => null) as { body?: (T & { errorCode?: string }) | null } | null;
 
     if (!response.ok || !envelope?.body) {
@@ -70,25 +75,30 @@ export function changeImageJob(
 }
 
 /** 원본 열람 주소와 OCR·번역 결과를 조회한다. */
-export function getImagePage(jobId: string, pageId: string, request: ImageRequest): Promise<ImagePage> {
-    return readImageResponse(`${JOBS_PATH}/${jobId}/pages/${pageId}`, {}, request);
+export async function getImagePage(jobId: string, pageId: string, request: ImageRequest): Promise<ImagePage> {
+    const page = await readImageResponse<ImagePage>(`${JOBS_PATH}/${jobId}/pages/${pageId}`, {}, request);
+    const originalURL = signedImageAssetUrl(page.originalURL, "original")?.href;
+    return { ...page, originalURL };
 }
 
 // 서명된 객체 주소에는 사용자 세션의 헤더나 쿠키를 사용하지 않는다.
 async function putImageUpload(ticket: ImageUpload, file: File, signal: AbortSignal): Promise<void> {
-    const url = new URL(ticket.url);
-    const loopback = ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
-    if (url.username || url.password || (url.protocol !== "https:" && !(url.protocol === "http:" && loopback))) {
+    const url = signedImageAssetUrl(ticket.url, "upload");
+    if (!url || ticket.method !== "PUT") {
         throw new ImageTranslationRequestError(400, "INVALID_UPLOAD_URL");
     }
     if (Date.parse(ticket.expiresAt) <= Date.now()) {
         throw new ImageTranslationRequestError(410, "UPLOAD_EXPIRED");
     }
 
-    // 서명된 요청 헤더를 그대로 전달하되 사용자 세션이나 리퍼러는 전송하지 않는다.
+    // 두 서버의 업로드 티켓에서 정의한 Content-Type만 보낸다.
+    const contentType = new Headers(ticket.headers).get("Content-Type");
+    if (!contentType || !["application/zip", "image/jpeg", "image/png", "image/webp"].includes(contentType)) {
+        throw new ImageTranslationRequestError(400, "INVALID_UPLOAD_URL");
+    }
     const response = await fetch(url, {
         method: "PUT",
-        headers: ticket.headers,
+        headers: { "Content-Type": contentType },
         body: file,
         credentials: "omit",
         redirect: "error",

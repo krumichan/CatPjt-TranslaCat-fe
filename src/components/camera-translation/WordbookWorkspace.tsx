@@ -57,12 +57,25 @@ export function WordbookWorkspace({ sessionId }: { sessionId: string }) {
         }
     }
 
-    /** 더 보기는 기존 항목에 이어 붙이고 다시 불러오기는 첫 페이지로 돌아간다. */
+    /** 다음 페이지의 커서가 거절되면 한 번 첫 페이지를 읽어 목록 전체를 교체한다. */
     function load(cursor: string | null) {
         return run(async (signal) => {
-            const next = await readWordbook(cursor, { sessionId, signal });
+            let append = Boolean(cursor);
+            let next: WordbookPage;
+            try {
+                next = await readWordbook(cursor, { sessionId, signal });
+            } catch (failure) {
+                // 구버전 커서가 전환 뒤 거절되는 경우에만 원점부터 다시 읽는다.
+                if (!cursor || !(failure instanceof CameraRequestError)
+                    || failure.status !== 400 || failure.code !== "INVALID_INPUT") {
+                    throw failure;
+                }
+                append = false;
+                next = await readWordbook(null, { sessionId, signal });
+            }
+
             signal.throwIfAborted();
-            setPage((previous) => cursor && previous
+            setPage((previous) => append && previous
                 ? { ...next, items: [...previous.items, ...next.items] }
                 : next);
         });

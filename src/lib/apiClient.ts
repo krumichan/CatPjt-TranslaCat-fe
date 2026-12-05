@@ -13,6 +13,29 @@ import { notifyAuthUnauthorized } from "@/lib/authEvents";
 // 따라서, CodeBuild 환경 변수를 사용해서 Build 단계에 구울 필요가 있음.
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
 const ANALYSIS_API_BASE_URL = process.env.NEXT_PUBLIC_ACCOUNT_BOOK_ANALYSIS_API_URL;
+const DOCUMENT_API_BASE_URL = process.env.NEXT_PUBLIC_DOCUMENT_TRANSLATION_API_URL;
+
+/** 문서 전용 HTTPS API base를 검증한다. 미설정이면 기존 Core 입구를 사용한다. */
+export function documentTranslationApiBaseUrl(): string | undefined {
+    const configured = DOCUMENT_API_BASE_URL?.trim();
+    if (!configured) return undefined;
+
+    const base = new URL(configured);
+    if (base.protocol !== "https:" || base.username || base.password || base.search || base.hash
+        || base.pathname.replace(/\/+$/, "") !== "/api/v1") {
+        throw new Error("Invalid document translation API base URL");
+    }
+    return base.href.replace(/\/+$/, "");
+}
+
+// 닮은 prefix의 다른 API에는 인증된 문서 요청의 origin을 적용하지 않는다.
+function isDocumentApiRequest(path: string, method = "GET"): boolean {
+    const uuid = "[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}";
+    const verb = method.toUpperCase();
+    return verb === "GET" && new RegExp(`^/document-translations/${uuid}(?:/download)?$`, "i").test(path)
+        || verb === "POST" && (path === "/document-translations"
+            || new RegExp(`^/document-translations/${uuid}/(?:cancel|retry)$`, "i").test(path));
+}
 
 function requestApiBaseUrl(endpoint: string, method = "GET") {
     // 긴 분석과 그 결과 조회만 별도 원점으로 보내고 다른 업무 API는 유지한다.
@@ -33,6 +56,7 @@ function requestApiBaseUrl(endpoint: string, method = "GET") {
     return base.href.replace(/\/+$/, "");
 }
 
+/** 현재 로그인 세션의 Bearer로 계약된 공개 API에 요청하고 401을 세션 관리자에 전달한다. */
 export const apiClient = async (
     endpoint: string,
     options: RequestInit = {},
@@ -72,17 +96,23 @@ export const apiClient = async (
         ...(options.headers as Record<string, string>),
     };
 
-    if (!(options.body instanceof FormData)) {
+    // 문서 전용 경로에서는 Office 파일의 명시적 octet-stream 타입을 보존한다.
+    const path = endpoint.split("?")[0];
+    const documentBase = isDocumentApiRequest(path, options.method) ? documentTranslationApiBaseUrl() : undefined;
+    if (!(options.body instanceof FormData) && !(documentBase && headers["Content-Type"])) {
         headers["Content-Type"] = "application/json";
     }
 
     headers.Authorization = `Bearer ${session.accessToken}`;
 
-    const apiUrl = `${requestApiBaseUrl(endpoint, options.method)}${endpoint}`;
+    const apiUrl = `${documentBase ?? requestApiBaseUrl(endpoint, options.method)}${endpoint}`;
     const init = {
         ...options,
         headers,
     };
+    if (documentBase) {
+        init.redirect = "error";
+    }
 
     const response = await fetch(apiUrl, init);
 

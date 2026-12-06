@@ -44,8 +44,8 @@ export default function NovelSettingsPage() {
                     <AppSelect accent="orange" aria-describedby="novel-voice-note" value={preferences.voice} onChange={event => preferences.setVoice(novelVoice(event.target.value))}
                         className="mt-2 min-h-11">
                         <option value="marin">Marin</option>
-                        <option value="qwen-prepared-01">Qwen 1</option>
-                        <option value="qwen-prepared-02">Qwen 2</option>
+                        <option value="qwen-prepared-01">Qwen 1 (Fish 1)</option>
+                        <option value="qwen-prepared-02">Qwen 2 (Fish 2)</option>
                     </AppSelect>
                 </label>
                 <p id="novel-voice-note" className="mt-2 text-xs leading-relaxed text-slate-500 dark:text-slate-400">

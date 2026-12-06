@@ -7,8 +7,14 @@ export class NovelRequestError extends Error {
     constructor(public code: string, public status: number) { super(code); }
 }
 
+/**
+ * 공개 BE 경계에서 소설 요청을 실행한다. 본문이 있으면 POST로 보내고, 호출자의 취소와 요청 전체 기한을 적용한다.
+ * 성공 시 envelope 본문과 관측 시간을 반환하고 HTTP 오류는 NovelRequestError로 전달한다.
+ */
 export async function novelRequest(path: string, signal: AbortSignal, body?: unknown, traceId?: string): Promise<unknown> {
     if (traceId && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(traceId)) throw new Error("INVALID_TRACE_ID");
+
+    // 전송 전에 화면 취소와 자체 기한을 같은 요청에 묶는다. 응답 본문까지 읽은 뒤 두 등록을 모두 정리한다.
     const request = new AbortController();
     const cancel = () => request.abort();
     signal.addEventListener("abort", cancel, { once: true });
@@ -16,11 +22,17 @@ export async function novelRequest(path: string, signal: AbortSignal, body?: unk
     const timer = setTimeout(cancel, 90_000);
     try {
         const started = performance.now();
-        const response = await apiClient(path, { signal: request.signal, method: body ? "POST" : "GET", headers: traceId ? { "X-Novel-Trace-Id": traceId } : {}, ...(body ? { body: JSON.stringify(body) } : {}) });
+        const response = await apiClient(path, {
+            signal: request.signal,
+            method: body ? "POST" : "GET",
+            headers: traceId ? { "X-Novel-Trace-Id": traceId } : {},
+            ...(body ? { body: JSON.stringify(body) } : {})
+        });
         const headersAt = performance.now();
         // 세션 만료의 빈401도 인증 오류로 유지한다. 성공 응답의 잘못된 JSON은 그대로 실패시킨다.
         const envelope = response.ok ? await response.json() : await response.json().catch(() => null);
         if (!response.ok) throw new NovelRequestError(typeof envelope?.body?.code === "string" ? envelope.body.code : `NOVEL_HTTP_${response.status}`, response.status);
+
         const duration = (header: string) => {
             const value = response.headers.get(header);
             return value !== null && Number.isFinite(Number(value)) && Number(value) >= 0 ? Number(value) : undefined;
@@ -48,8 +60,12 @@ async function requestAudio(path: string, signal: AbortSignal, body: object, tra
         try {
             return await request(path, signal, body, traceId);
         } catch (error) {
-            if (!(error instanceof NovelRequestError) || error.status !== 429 || error.code !== "AUDIO_QUEUE_FULL"
-                || attempt >= 3) throw error;
+            if (
+                !(error instanceof NovelRequestError) ||
+                error.status !== 429 ||
+                error.code !== "AUDIO_QUEUE_FULL" ||
+                attempt >= 3
+            ) throw error;
         }
 
         // 재생 의사가 사라지면 보류 중 요청을 다시 보내지 않는다.
@@ -79,30 +95,68 @@ export const novelReaderService = {
     async status(base: string, jobId: string, signal: AbortSignal, traceId?: string, targetLanguage: NovelTargetLanguage = "ko") {
         return parseReaderSnapshot(await request(`${base}/translations/${encodeURIComponent(jobId)}`, signal, undefined, traceId), targetLanguage);
     },
-    async repair(base: string, jobId: string, revision: string, idempotencyKey: string, segmentId: string | undefined, signal: AbortSignal, traceId: string, targetLanguage: NovelTargetLanguage = "ko") {
-        return parseReaderSnapshot(await request(`${base}/translations/${encodeURIComponent(jobId)}/repair`, signal, { revision, idempotencyKey, ...(segmentId ? { segmentId } : {}) }, traceId), targetLanguage);
+    /** 원래 작업과 문서 revision으로 재시도를 요청한다. 조각 지정이 있을 때만 본문에 넣고 수정된 리더 상태를 반환한다. */
+    async repair(
+        base: string,
+        jobId: string,
+        revision: string,
+        idempotencyKey: string,
+        segmentId: string | undefined,
+        signal: AbortSignal,
+        traceId: string,
+        targetLanguage: NovelTargetLanguage = "ko"
+    ) {
+        return parseReaderSnapshot(
+            await request(
+                `${base}/translations/${encodeURIComponent(jobId)}/repair`,
+                signal,
+                { revision, idempotencyKey, ...(segmentId ? { segmentId } : {}) },
+                traceId
+            ),
+            targetLanguage
+        );
     },
     async cancel(base: string, jobId: string, signal: AbortSignal, traceId: string, targetLanguage: NovelTargetLanguage = "ko") {
         return parseReaderSnapshot(await request(`${base}/translations/${encodeURIComponent(jobId)}/cancel`, signal, {}, traceId), targetLanguage);
     },
-    async audio(base: string, revision: string, segmentId: string, language: NovelLanguage, partIndex: number, signal: AbortSignal, traceId?: string, targetLanguage: NovelTargetLanguage = "ko", voice: NovelVoice = "marin"): Promise<NovelAudioPart> {
+    /** 검증한 음성 자산 한 조각을 Blob으로 반환한다. 요청한 문장이나 정책이 달라지면 재생에 넘기지 않는다. */
+    async audio(
+        base: string,
+        revision: string,
+        segmentId: string,
+        language: NovelLanguage,
+        partIndex: number,
+        signal: AbortSignal,
+        traceId?: string,
+        targetLanguage: NovelTargetLanguage = "ko",
+        voice: NovelVoice = "marin",
+        bufferMs?: number,
+    ): Promise<NovelAudioPart> {
         if (language !== "ja" && language !== targetLanguage) throw new Error("INVALID_TRANSLATION_TARGET");
-        const value = await requestAudio(`${base}/audio`, signal, {
-            revision, segmentId, language, partIndex, targetLanguage, ...(voice !== "marin" ? { voice } : {}),
-        }, traceId);
-        // 보이스에 맞는 제공자와 정책, 현재 문장/revision을 확인한 뒤에만 디코딩한다.
+
         const fish = voice.startsWith("fish-audio-");
         const qwen = voice.startsWith("qwen-prepared-");
+        const value = await requestAudio(`${base}/audio`, signal, {
+            revision, segmentId, language, partIndex, targetLanguage, ...(voice !== "marin" ? { voice } : {}),
+            ...(qwen && bufferMs !== undefined ? { bufferMs: Math.min(3_600_000, bufferMs) } : {}),
+        }, traceId);
+
+        // 보이스에 맞는 제공자와 정책, 현재 문장과 원문 버전을 확인한 뒤에만 디코딩한다.
         const expectedProvider = qwen ? "qwen" : fish ? "fish" : "openai";
         const expectedPolicy = fish ? `${voice}-` : "pronunciation-plain-v1-cedar-normal|";
         if (!value || typeof value !== "object") throw new Error("INVALID_AUDIO_CONTRACT");
+
         const dto = value as Record<string, unknown>;
         // 기본 보이스 요청에는 서버가 공개된 일본어 Opus를 우선 반환할 수 있다.
         const publishedOriginal = voice === "marin" && language === "ja" && dto.provider === "qwen"
             && dto.audioPolicyVersion === "qwen-prepared-01-v1|qwen3-tts-0.6b-base-int4"
             && dto.cacheDisposition === "HIT" && dto.contentType === "audio/ogg";
+        // 신규 합성은 명시적으로 선택한 일본어 Qwen Opus에만 허용한다. 기존 개인 WAV 캐시도 재생한다.
+        const generatedOriginal = language === "ja" && dto.contentType === "audio/ogg"
+            && dto.cacheDisposition === "GENERATED";
         const validPolicy = qwen
-            ? dto.audioPolicyVersion === `${voice}-v1|qwen3-tts-0.6b-base-int4` && dto.cacheDisposition === "HIT"
+            ? dto.audioPolicyVersion === `${voice}-v1|qwen3-tts-0.6b-base-int4`
+                && (dto.cacheDisposition === "HIT" || generatedOriginal)
             : voice === "marin" || (typeof dto.audioPolicyVersion === "string"
                 && dto.audioPolicyVersion.startsWith(expectedPolicy));
         const providerMatches = publishedOriginal
@@ -117,6 +171,8 @@ export const novelReaderService = {
             || typeof dto.audioBase64 !== "string" || dto.audioBase64.length === 0 || dto.audioBase64.length > 12_000_000) {
             throw new Error("INVALID_AUDIO_CONTRACT");
         }
+
+        // 현재 요청과 일치하는 계약을 확인한 뒤에만 바이트 버퍼와 Blob을 만든다.
         const bytes = Uint8Array.from(atob(dto.audioBase64), char => char.charCodeAt(0));
         return {
             revision, segmentId, language, partIndex, partCount: Number(dto.partCount), blob: new Blob([bytes], { type: String(dto.contentType) }),

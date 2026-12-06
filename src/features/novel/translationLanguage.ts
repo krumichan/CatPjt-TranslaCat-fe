@@ -4,6 +4,8 @@ export type NovelVoice = typeof NOVEL_VOICES[number];
 
 /** 브라우저 설정과 재생 요청에서 허용하는 소설 보이스를 판별한다. */
 export function novelVoice(value: string | null | undefined): NovelVoice {
+    if (value === "fish-audio-01") return "qwen-prepared-01";
+    if (value === "fish-audio-02") return "qwen-prepared-02";
     return value === "qwen-prepared-01" || value === "qwen-prepared-02" ? value : "marin";
 }
 

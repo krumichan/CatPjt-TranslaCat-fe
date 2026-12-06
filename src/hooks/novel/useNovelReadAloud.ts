@@ -10,12 +10,14 @@ import { leavesReaderInCurrentTab } from "@/features/novel/navigationIntent";
 import type { NovelLanguage, ReaderSnapshot, ReadingMode } from "@/types/novel/reader";
 import { narrationVoice, type NovelTargetLanguage, type NovelVoice } from "@/features/novel/translationLanguage";
 
-/** 요청한 전체 낭독을 관리하고 현재 위치의 다음 조각만 준비한다. */
+/** 낭독 범위와 사용자 의사를 유지하고 선택한 음성의 재생 준비를 관리한다. */
 export function useNovelReadAloud(base: string, snapshot: ReaderSnapshot | null, locale: string, authenticated: boolean, traceId?: string, ownerScope?: string, targetLanguage: NovelTargetLanguage = "ko", voice: NovelVoice = "marin") {
     const [state, setState] = useState(initialPlayback);
     const languageScope = `${locale}:${targetLanguage}`;
     const [languageChoice, setLanguageChoice] = useState<{ locale: string; value: NovelLanguage } | null>(null);
-    const language: NovelLanguage = languageChoice?.locale === languageScope ? languageChoice.value : locale === "ja" && targetLanguage === "ko" ? "ja" : targetLanguage;
+    const originalVoice = voice.startsWith("qwen-prepared-");
+    const defaultLanguage = originalVoice || (locale === "ja" && targetLanguage === "ko") ? "ja" : targetLanguage;
+    const language: NovelLanguage = languageChoice?.locale === languageScope ? languageChoice.value : defaultLanguage;
     const [rate, setRateState] = useState(1);
     const [follow, setFollow] = useState(false);
     const [repeat, setRepeat] = useState(false);
@@ -70,8 +72,11 @@ export function useNovelReadAloud(base: string, snapshot: ReaderSnapshot | null,
 
     useEffect(() => {
         if (!revision || !authenticated) return;
+
         const instance = new NovelPlayback({
-            fetchAudio: (id, lang, part, signal) => novelReaderService.audio(base, revision, id, lang, part, signal, traceId, targetLanguage, narrationVoice(voice, lang)),
+            fetchAudio: (id, lang, part, signal, bufferMs) => novelReaderService.audio(
+                base, revision, id, lang, part, signal, traceId, targetLanguage, narrationVoice(voice, lang), bufferMs,
+            ),
             createAudio: url => new Audio(url),
             createUrl: blob => URL.createObjectURL(blob),
             revokeUrl: url => URL.revokeObjectURL(url),
@@ -92,7 +97,12 @@ export function useNovelReadAloud(base: string, snapshot: ReaderSnapshot | null,
 
     useEffect(() => {
         const intent = readingIntent.current;
-        if (!snapshot || !intent || intent.revision !== snapshot.revision || !authenticated || sessionEnding.current) return;
+        if (!snapshot
+            || !intent
+            || intent.revision !== snapshot.revision
+            || !authenticated
+            || sessionEnding.current) return;
+
         try {
             const plan = continuousReadingPlan(snapshot, intent.mode, intent.language, intent.selectedId);
             player.current?.appendReady(plan.queue, intent.language, plan.awaitingMore);
@@ -102,6 +112,7 @@ export function useNovelReadAloud(base: string, snapshot: ReaderSnapshot | null,
     // 수동 스크롤 중에는 자동 이동만 보류한다. 같은 모드에서 다른 문장을 계속 선택할 수 있다.
     useEffect(() => {
         if (!follow) return;
+
         holdScroll.current = false;
         const cancelFollow = () => { holdScroll.current = true; };
         window.addEventListener("wheel", cancelFollow, { passive: true });
@@ -118,8 +129,17 @@ export function useNovelReadAloud(base: string, snapshot: ReaderSnapshot | null,
         }
     }, [follow, state.segmentId, state.status]);
 
+    // 열려는 창의 기본 재생 범위에서 Qwen 원문 첫 조각만 요청한다. 재생 의사는 설정하지 않는다.
+    const prepareOpeningAudio = () => {
+        if (!snapshot || !authenticated || sessionEnding.current || language !== "ja" || !originalVoice) return;
+
+        const first = snapshot.segments.find(segment => segment.plainJa.trim());
+        if (first) player.current?.prepareFirst(first, language);
+    };
+
     const read = useCallback((mode: ReadingMode, selectedId?: string, requestedLanguage = language) => {
         if (!snapshot || !authenticated || sessionEnding.current) return;
+
         try {
             const plan = continuousReadingPlan(snapshot, mode, requestedLanguage, selectedId);
             readingIntent.current = { mode, selectedId, language: requestedLanguage, revision: snapshot.revision };
@@ -153,7 +173,7 @@ export function useNovelReadAloud(base: string, snapshot: ReaderSnapshot | null,
     }, [segments, selectedStart]);
 
     return {
-        ...state, ...chapter, language, rate, follow, repeat, read, setFollow, setRepeat,
+        ...state, ...chapter, language, rate, follow, repeat, read, prepareOpeningAudio, setFollow, setRepeat,
         jumpToSentence: (id: string) => read("from", id, language),
         setLanguage: (value: NovelLanguage) => { readingIntent.current = null; player.current?.stop(); setLanguageChoice({ locale: languageScope, value }); },
         setRate: (value: number) => setRateState(Number.isFinite(value) ? Math.max(0.5, Math.min(2, value)) : 1),

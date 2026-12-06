@@ -18,9 +18,10 @@ export default function NovelReaderView({ controller: c }: { controller: NovelRe
     const snapshot = c.snapshot;
     const [listening, setListening] = useState(false);
 
-    // 열기만 해서는 합성하지 않는다. 모드 종료는 다음 조각과 대기 요청을 중지한다.
+    // 창을 열면 첫 조각을 준비하고, 창을 닫으면 재생과 진행 중인 요청을 중지한다.
     const openListening = () => {
         c.audio.setFollow(true);
+        c.audio.prepareOpeningAudio();
         setListening(true);
     };
     const closeListening = () => {

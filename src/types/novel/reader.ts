@@ -72,6 +72,8 @@ export interface NovelAudioPart {
     cacheHit?: boolean;
     /** 현재 오디오를 공용 TTS가 새로 실행했음을 소설 서비스가 확인한 경우에만 참이다. */
     freshSynthesis?: boolean;
+    /** 재생 클릭 시 미리 접수한 조각이 Go에서 앞 조각을 기다린 시간이다. */
+    predecessorWaitMs?: number;
     audioPolicyVersion?: string;
     transport?: NovelTransportTiming;
 }

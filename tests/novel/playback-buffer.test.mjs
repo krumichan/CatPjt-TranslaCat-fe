@@ -5,7 +5,7 @@ import { NovelPlayback } from "../../src/features/novel/playback.ts";
 const flush = () => new Promise(resolve => setImmediate(resolve));
 
 /** 실제 길이와 공유 Qwen 정책이 있는 응답으로 앞쪽 조각의 준비 순서를 재현한다. */
-function setup(responses = {}) {
+function setup(responses = {}, allowOpeningLookahead = false) {
     const queue = Array.from("abcdefghij", id => ({ id, plainJa: `${id}。` }));
     const clip = {
         blob: new Blob(["opus"], { type: "audio/ogg" }),
@@ -19,9 +19,11 @@ function setup(responses = {}) {
     const states = [];
     let nowMs = 0;
     const player = new NovelPlayback({
-        fetchAudio: (id, _language, _part, signal) => {
-            calls.push({ id, signal });
-            return responses[id]?.promise ?? Promise.resolve(clip);
+        allowOpeningLookahead,
+        fetchAudio: (id, _language, _part, signal, _bufferMs, afterSegmentId) => {
+            calls.push({ id, signal, afterSegmentId });
+            const response = responses[id];
+            return (typeof response === "function" ? response(afterSegmentId) : response?.promise) ?? Promise.resolve(clip);
         },
         createAudio: () => {
             const audio = {
@@ -244,6 +246,72 @@ test("Qwen opening prepares a single part without playing and shares it with pla
     assert.equal(h.calls.filter(call => call.id === "a").length, 1);
     assert.equal(h.states.at(-1).status, "playing");
     h.player.dispose();
+});
+
+test("starting an opening request prepares one follow-up and excludes its dependency wait from the startup estimate", async () => {
+    // 창을 열 때는 첫 조각만 접수한다. 나머지는 사용자가 재생을 누를 때까지 대기한다.
+    const first = Promise.withResolvers();
+    const second = Promise.withResolvers();
+    const third = Promise.withResolvers();
+    const h = setup({ a: first, b: second, c: third }, true);
+    h.player.prepareFirst(h.queue[0], "ja");
+    assert.deepEqual(h.calls.map(call => call.id), ["a"]);
+
+    // 첫 HTTP 요청을 유지하면서 선행 문단 조건을 건 다음 요청 한 건을 보낸다.
+    h.player.start(h.queue, "ja");
+    assert.deepEqual(h.calls.map(call => [call.id, call.afterSegmentId]), [["a", undefined], ["b", "a"]]);
+    assert.equal(h.plays.length, 0);
+    first.resolve({ ...h.clip, durationSeconds: 4, cacheHit: false });
+    await flush();
+    assert.equal(h.plays.length, 0);
+
+    // 별도 집계된 4초를 따뜻한 워커의 생성 시간에 더하지 않는다. 7초 연속 분량이 준비되면 재생 가능하다.
+    second.resolve({
+        ...h.clip, durationSeconds: 3, cacheHit: false, predecessorWaitMs: 4000,
+        transport: { requestToHeadersMs: 5000, bodyReadMs: 10 },
+    });
+    await flush();
+    assert.equal(h.states.at(-1).status, "playing");
+    assert.equal(h.calls.filter(call => call.id === "b").length, 1);
+    assert.equal(h.calls.at(-1).id, "c");
+    h.player.dispose();
+    third.resolve(h.clip);
+});
+
+test("a declined follow-up uses the normal path once after the first clip", async () => {
+    // 선행 조각을 찾지 못한 서버는 두 번째 합성을 접수하지 않았다는 계약 오류를 반환한다.
+    const first = Promise.withResolvers();
+    const early = Promise.withResolvers();
+    const h = setup({ a: first, b: after => after ? early.promise : Promise.resolve(h.clip) }, true);
+    h.player.prepareFirst(h.queue[0], "ja");
+    h.player.start(h.queue, "ja");
+    first.resolve(h.clip);
+    await flush();
+    early.reject(new Error("NOVEL_AUDIO_READ_AHEAD_UNAVAILABLE"));
+    await flush();
+
+    // 첫 조각을 받은 뒤 일반 요청 한 건으로 이어받고 적용 불가 응답은 재생 오류로 남기지 않는다.
+    assert.deepEqual(h.calls.filter(call => call.id === "b").map(call => call.afterSegmentId), ["a", undefined]);
+    assert.equal(h.states.at(-1).status, "playing");
+    h.player.dispose();
+});
+
+test("closing while the opening follow-up is pending cancels only the follow-up", async () => {
+    // 첫 조각을 기다리며 사용자가 누른 재생에는 다음 조각 한 건이 연결돼 있다.
+    const first = Promise.withResolvers();
+    const second = Promise.withResolvers();
+    const h = setup({ a: first, b: second }, true);
+    h.player.prepareFirst(h.queue[0], "ja");
+    h.player.start(h.queue, "ja");
+    h.player.closeReader();
+    first.resolve(h.clip);
+    second.resolve(h.clip);
+    await flush();
+
+    // 다시 열 때 첫 합성을 공유할 수 있지만 닫힌 화면은 어떤 음성도 재생하지 않는다.
+    assert.deepEqual(h.calls.map(call => [call.id, call.signal.aborted]), [["a", false], ["b", true]]);
+    assert.equal(h.plays.length, 0);
+    assert.equal(h.states.at(-1).status, "idle");
 });
 
 test("closing and reopening shares the first pending synthesis without playing or fetching more", async () => {

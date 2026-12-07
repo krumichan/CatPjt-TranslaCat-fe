@@ -77,8 +77,11 @@ export function useNovelReadAloud(base: string, snapshot: ReaderSnapshot | null,
         if (!revision || !authenticated) return;
 
         const instance = new NovelPlayback({
-            fetchAudio: (id, lang, part, signal, bufferMs) => novelReaderService.audio(
-                base, revision, id, lang, part, signal, traceId, targetLanguage, narrationVoice(voice, lang), bufferMs,
+            // Core와 Go 양쪽의 순서 검증 계약이 준비된 환경에서만 두 번째 요청을 앞당긴다.
+            allowOpeningLookahead: originalVoice && process.env.NEXT_PUBLIC_NOVEL_OPENING_READ_AHEAD === "1",
+            fetchAudio: (id, lang, part, signal, bufferMs, afterSegmentId) => novelReaderService.audio(
+                base, revision, id, lang, part, signal, traceId, targetLanguage, narrationVoice(voice, lang),
+                bufferMs, afterSegmentId,
             ),
             createAudio: url => new Audio(url),
             createUrl: blob => URL.createObjectURL(blob),

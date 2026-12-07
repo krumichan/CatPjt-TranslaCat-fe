@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { ChevronDown } from "lucide-react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useSession } from "next-auth/react";
 import { useTranslations } from "next-intl";
 
@@ -8,6 +9,7 @@ import { resolveLearningDate } from "@/features/language-learning/common/learnin
 import { createIdempotencyKey } from "@/features/language-learning/listening/idempotency";
 import { useQuery } from "@/hooks/useQuery";
 import { Link, useRouter } from "@/navigation";
+import { getApiErrorCode } from "@/services/common/responseParser";
 import { autoPracticeService, type PreparedPractice } from "@/services/language-learning/autoPracticeService";
 import { dailyWritingService } from "@/services/language-learning/dailyWritingService";
 import { listeningService } from "@/services/language-learning/listeningService";
@@ -22,6 +24,12 @@ const tasksByMode: Record<ListeningLearningMode, ListeningTaskType[]> = {
 const preparing = new Set(["PENDING", "CLAIMED", "QUEUED", "GENERATING"]);
 const playable = new Set(["READY", "PARTIAL"]);
 const failed = new Set(["FAILED", "PARTIAL"]);
+type ListeningOpenError = {
+    jobId: number;
+    message: "listeningActiveConflict" | "listeningNotOpen" | "listeningOpenFailed";
+    resumeSessionId?: number;
+};
+
 const actionClass = "rounded-lg border border-slate-300 px-3 py-1.5 text-sm dark:border-slate-600";
 
 /** 失敗した既存セットだけを、該当する学習領域の生成 API に戻す。 */
@@ -49,9 +57,15 @@ function localTime(value: string, timezone: string) {
 export function PreparedPracticePanel() {
     const t = useTranslations("LanguageLearning.autoPractice");
     const labels = useTranslations("LanguageLearning.settings.webAi");
+    const listening = useTranslations("LanguageLearning.listening.modeSelector");
     const owner = useSession().data?.user?.publicId;
     const router = useRouter();
+    const archiveGroup = useId();
+    const [archiveOpen, setArchiveOpen] = useState(false);
+    const [archiveDate, setArchiveDate] = useState<string | null>(null);
     const [pending, setPending] = useState(false);
+    const [listeningError, setListeningError] = useState<ListeningOpenError | null>(null);
+    const openingListening = useRef(false);
     const [manualPending, setManualPending] = useState(false);
     const [error, setError] = useState(false);
     const [now, setNow] = useState(() => new Date());
@@ -127,12 +141,59 @@ export function PreparedPracticePanel() {
         }
     }
 
-    /** 音源まで準備済みのセットだけを使い、同じ開始操作を安全に再送できるようにする。 */
+    /** セッション開始が衝突したら再開先を取得する。別の日のセットにはリンクだけを表示する。 */
+    async function recoverListeningStart(job: PreparedPractice, setId: number, failure: unknown) {
+        const code = getApiErrorCode(failure);
+        if (code !== "LISTENING_ACTIVE_SESSION_EXISTS") {
+            if (code === "AUTO_PRACTICE_NOT_OPEN") {
+                await query.mutate().catch(() => undefined);
+            }
+            setListeningError({
+                jobId: job.id,
+                message: code === "AUTO_PRACTICE_NOT_OPEN" ? "listeningNotOpen" : "listeningOpenFailed",
+            });
+            return;
+        }
+
+        // 他の画面で同じセットを開始していれば、そのセッションを開く。
+        const [statuses, active] = await Promise.all([
+            listeningService.getTodayStatus().catch(() => []),
+            listeningService.getActiveSession().catch(() => null),
+        ]);
+        const activeSession = active?.session?.status === "IN_PROGRESS" ? active.session : null;
+        const todaySession = statuses.find((status) =>
+            status.dailySetId === setId && status.latestSessionStatus === "IN_PROGRESS",
+        );
+        const sessionId = todaySession?.latestSessionId
+            ?? (activeSession?.dailySetId === setId ? activeSession.sessionId : null);
+        if (sessionId != null) {
+            router.push(`/language-learning/listening/session/${sessionId}`);
+            return;
+        }
+
+        // 別日のセッションは同じ形式の場合だけ再開先として表示する。
+        const otherSet = activeSession
+            ? await listeningService.getDailySet(activeSession.dailySetId).catch(() => null)
+            : null;
+        setListeningError({
+            jobId: job.id,
+            message: "listeningActiveConflict",
+            resumeSessionId: otherSet && job.area === `LISTENING_${otherSet.learningMode}`
+                ? activeSession?.sessionId : undefined,
+        });
+    }
+
+    /** 準備済みのセットを開始する。同じセットを再送する場合は開始キーを使い回す。 */
     async function openListening(job: PreparedPractice) {
         const setId = Number(job.resourceId);
-        if (pending || job.resourceId == null || !Number.isSafeInteger(setId) || setId === 0) return;
+        if (pending || openingListening.current || job.resourceId == null || !Number.isSafeInteger(setId) || setId === 0) {
+            return;
+        }
+
+        openingListening.current = true;
         setPending(true);
         setError(false);
+        setListeningError(null);
         try {
             const set = await listeningService.getDailySet(setId);
             if (set.readyItemCount < 1) throw new Error("Listening set is unavailable.");
@@ -145,9 +206,11 @@ export function PreparedPracticePanel() {
                 idempotencyKey: start.current.key,
             });
             router.push(`/language-learning/listening/session/${session.sessionId}`);
-        } catch {
+        } catch (failure) {
+            await recoverListeningStart(job, setId, failure);
             setPending(false);
-            setError(true);
+        } finally {
+            openingListening.current = false;
         }
     }
 
@@ -166,7 +229,7 @@ export function PreparedPracticePanel() {
     }
 
     /** 各回に保存された状態と、同じ回を開く操作を表示する。 */
-    function renderJob(job: PreparedPractice) {
+    function renderJob(job: PreparedPractice, showDate = true) {
         const evaluating = job.state === "EVALUATING";
         const retrying = retryingJob === job.id;
         const canPlay = !retrying && playable.has(job.state) && job.resourceId != null;
@@ -178,7 +241,7 @@ export function PreparedPracticePanel() {
                 <div>
                     <p className="font-semibold">{labels(`areas.${job.area}`)}</p>
                     <p className="text-sm text-slate-500">
-                        {job.learningDate} · {job.state === "LOCKED" && job.availableAt
+                        {showDate && `${job.learningDate} · `}{job.state === "LOCKED" && job.availableAt
                             ? t("opensAt", { time: localTime(job.availableAt, timezone) })
                             : evaluating ? t("evaluationInProgress")
                                 : retrying || preparing.has(job.state) ? t("preparing")
@@ -206,6 +269,19 @@ export function PreparedPracticePanel() {
                     onClick={() => void retryFailedSet(job)}>
                     {t(retrying ? "preparing" : "retryFailedSet")}
                 </button>}
+                {listeningError?.jobId === job.id && (
+                    <div role="alert" className="basis-full text-sm text-rose-600 dark:text-rose-300">
+                        <p>{t(listeningError.message)}</p>
+                        {listeningError.message !== "listeningNotOpen" && (
+                            <Link className="mt-1 inline-block font-semibold underline"
+                                href={listeningError.resumeSessionId != null
+                                    ? `/language-learning/listening/session/${listeningError.resumeSessionId}`
+                                    : "/language-learning/listening"}>
+                                {listeningError.resumeSessionId != null ? listening("resume") : t("listeningOpenPage")}
+                            </Link>
+                        )}
+                    </div>
+                )}
                 {canPlay && (job.area === "SPEAKING_GUIDED" || job.area === "SPEAKING_READ_ALOUD") && (
                     <button type="button" className={actionClass} disabled={pending}
                         onClick={() => void openSpeaking(job)}>
@@ -225,6 +301,54 @@ export function PreparedPracticePanel() {
             {error && <p role="alert" className="text-sm text-rose-600">{t("error")}</p>}
             {groups.map(({ key, title, jobs: groupJobs }) => {
                 if (key !== "today" && groupJobs.length === 0) return null;
+                if (key === "previous") {
+                    // 日付ごとにまとめ、一度に開ける日を一つに制限する。
+                    const byDate = new Map<string, PreparedPractice[]>();
+                    for (const job of groupJobs) {
+                        const day = byDate.get(job.learningDate);
+                        if (day) day.push(job);
+                        else byDate.set(job.learningDate, [job]);
+                    }
+
+                    return (
+                        <section key={key} aria-label={title}
+                            className="border-t border-slate-200 pt-3 dark:border-slate-700">
+                            <div className="flex items-center gap-3">
+                                <h3 className="flex-1 font-semibold">
+                                    <button type="button" aria-expanded={archiveOpen} aria-controls={archiveGroup}
+                                        onClick={() => setArchiveOpen((open) => !open)}
+                                        className="flex w-full items-center gap-2 rounded-lg py-1 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-500">
+                                        {title}
+                                        <ChevronDown aria-hidden="true" className={archiveOpen ? "h-4 w-4 rotate-180" : "h-4 w-4"} />
+                                    </button>
+                                </h3>
+                                <span className="shrink-0 text-sm text-slate-500 dark:text-slate-400">
+                                    {t("previousCount", { count: groupJobs.length })}
+                                </span>
+                            </div>
+                            <div id={archiveGroup} hidden={!archiveOpen} className="mt-2 max-h-96 space-y-1 overflow-y-auto overscroll-contain">
+                                {Array.from(byDate.entries()).sort(([first], [second]) => second.localeCompare(first)).map(([date, day]) => (
+                                    <div key={date} className="rounded-lg bg-slate-100 px-3 dark:bg-white/5">
+                                        <button type="button" aria-expanded={archiveDate === date}
+                                            aria-controls={`${archiveGroup}-${date}`}
+                                            onClick={() => setArchiveDate((current) => current === date ? null : date)}
+                                            className="flex w-full items-center gap-2 py-2 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-500">
+                                            <ChevronDown aria-hidden="true" className={archiveDate === date ? "h-4 w-4" : "h-4 w-4 -rotate-90"} />
+                                            <time dateTime={date} className="font-medium">{date}</time>
+                                            <span className="ml-auto text-slate-500 dark:text-slate-400">
+                                                {t("previousCount", { count: day.length })}
+                                            </span>
+                                        </button>
+                                        <ul id={`${archiveGroup}-${date}`} hidden={archiveDate !== date}
+                                            className="divide-y divide-slate-200 border-t border-slate-200 dark:divide-slate-700 dark:border-slate-700">
+                                            {day.map((job) => renderJob(job, false))}
+                                        </ul>
+                                    </div>
+                                ))}
+                            </div>
+                        </section>
+                    );
+                }
                 return (
                     <section key={key} aria-label={title}
                         className="space-y-2 border-t border-slate-200 pt-3 dark:border-slate-700">
@@ -246,7 +370,7 @@ export function PreparedPracticePanel() {
                             <p className="text-sm text-slate-500">{t("empty")}</p>
                         ) : (
                             <ul className="divide-y divide-slate-200 dark:divide-slate-700">
-                                {groupJobs.map(renderJob)}
+                                {groupJobs.map((job) => renderJob(job))}
                             </ul>
                         )}
                     </section>

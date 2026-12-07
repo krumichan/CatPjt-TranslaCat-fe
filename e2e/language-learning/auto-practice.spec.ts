@@ -1,7 +1,12 @@
 import { WEB_AI_AREA_GROUPS } from "../../src/features/language-learning/web-ai/webAiSchedule";
 import { expect, test } from "../fixtures/mock-test";
 import { fulfillApiJson } from "../support/api-mocks";
-import { mockLanguageLearningBase } from "../support/language-learning-mocks";
+import {
+    LANGUAGE_LEARNING_LISTENING_DAILY_SET,
+    LANGUAGE_LEARNING_LISTENING_SESSION,
+    mockLanguageLearningBase,
+    mockLanguageLearningListening,
+} from "../support/language-learning-mocks";
 import { responseDto } from "../support/mock-data";
 
 const workspaceRoute = "**/api/v1/language-learning/auto-practice";
@@ -98,7 +103,11 @@ test("대시보드는 비활성화된 플랜의 이월 문제를 기존 학습 �
     const previous = card.getByRole("region", { name: "이전 미완료 문제" });
     await expect(card.getByRole("region", { name: "오늘 문제" }))
         .toContainText("아직 준비된 문제가 없습니다.");
-    await expect(previous.getByText("2026-11-24 · 준비 완료")).toBeVisible();
+    await expect(previous.getByText("1건", { exact: true }).first()).toBeVisible();
+    await expect(previous.getByText("독해 문제")).toBeHidden();
+    await previous.getByRole("button", { name: "이전 미완료 문제" }).click();
+    await previous.getByText("2026-11-24", { exact: true }).click();
+    await expect(previous.getByText("준비 완료")).toBeVisible();
     await expect(card.getByRole("link", { name: "문제 풀기" }))
         .toHaveAttribute("href", /\/language-learning\/reading\/session\/125$/);
     expect(requests.length).toBeGreaterThan(0);
@@ -152,7 +161,8 @@ test("수동 요청 뒤 같은 회차를 사용하고 자정 전에는 학습 �
 });
 
 test("대시보드는 독해·작문 세트만 재시도하고 평가 중에는 시작 링크를 가린다", async ({ page }) => {
-    // 준비: 유효한 공개 ID와 원본 세트를 유지한 채 서버 상태만 바뀐다.
+    // 준비: 오늘 회차의 평가와 재시도 상태는 바로 보인다.
+    await page.clock.setFixedTime(new Date("2026-12-02T03:00:00Z"));
     await mockLanguageLearningBase(page);
     const reading = { id: 21, area: "READING_CONTEXT_INFERENCE", resourceId: "-21", state: "FAILED" };
     const writing = { id: 22, area: "WRITING_TRANSLATION", resourceId: "-22", state: "PARTIAL" };
@@ -218,6 +228,7 @@ test("대시보드는 독해·작문 세트만 재시도하고 평가 중에는 
 });
 
 test("대시보드에서 세트가 없는 실패 예약도 기존 회차에 한 번만 다시 요청한다", async ({ page }) => {
+    await page.clock.setFixedTime(new Date("2026-12-05T03:00:00Z"));
     await mockLanguageLearningBase(page);
     const failed = { id: 41, area: "READING_CONTEXT_INFERENCE", resourceId: null, state: "FAILED", canRetryReservation: true };
     const exhausted = { id: 42, area: "READING_STRUCTURE", resourceId: null, state: "FAILED", canRetryReservation: false };
@@ -235,9 +246,12 @@ test("대시보드에서 세트가 없는 실패 예약도 기존 회차에 한 
         return route.fulfill({ status: 204 });
     });
 
-    // 세트 링크 없이 실패한 회차에서만 재요청을 시작하고 저장된 상태로 화면을 갱신한다.
+    // 이전 날짜를 펼친 다음, 세트가 없는 실패 회차의 재시도를 확인한다.
     await page.goto("/language-learning");
     const card = page.getByTestId("prepared-practice");
+    const previous = card.getByRole("region", { name: "이전 미완료 문제" });
+    await previous.getByRole("button", { name: "이전 미완료 문제" }).click();
+    await previous.getByText("2026-12-04", { exact: true }).click();
     const row = card.getByRole("listitem").filter({ hasText: "문맥 추론" });
     const expiredRow = card.getByRole("listitem").filter({ hasText: "요점·구조 파악" });
     const retry = row.getByRole("button", { name: "다시 만들기" });
@@ -248,8 +262,11 @@ test("대시보드에서 세트가 없는 실패 예약도 기존 회차에 한 
     await expect(row).toContainText("준비 중");
     await expect(retry).toHaveCount(0);
 
-    // 새로고침은 예약을 다시 읽고 같은 생성 요청을 보내지 않는다.
+    // 새로고침은 이전 목록을 접고, 다시 열면 저장된 상태를 읽는다.
     await page.reload();
+    await expect(row).toBeHidden();
+    await previous.getByRole("button", { name: "이전 미완료 문제" }).click();
+    await previous.getByText("2026-12-04", { exact: true }).click();
     await expect(row).toContainText("준비 중");
     await expect(retry).toHaveCount(0);
     expect(retries).toBe(1);
@@ -288,6 +305,9 @@ test("대시보드가 학습 시간대 기준으로 오늘·이전·예정 문�
         "오늘 문제", "이전 미완료 문제", "예정된 문제",
     ]);
     await expect(today.getByText("번역 작문")).toBeVisible();
+    await expect(previous.getByText("문맥 추론")).toBeHidden();
+    await previous.getByRole("button", { name: "이전 미완료 문제" }).click();
+    await previous.getByText("2026-12-03", { exact: true }).click();
     await expect(previous.getByRole("link", { name: "문제 풀기" }))
         .toHaveAttribute("href", /\/language-learning\/reading\/session\/-90$/);
     await expect(card.getByText("가이드 작문")).toHaveCount(0);
@@ -298,8 +318,55 @@ test("대시보드가 학습 시간대 기준으로 오늘·이전·예정 문�
     await page.clock.setSystemTime(new Date("2026-12-04T15:00:00Z"));
     await page.clock.fastForward(30_000);
     await expect(today.getByText("독해 문제")).toBeVisible();
+    await expect(previous.getByText("번역 작문")).toBeHidden();
+    await previous.getByText("2026-12-04", { exact: true }).click();
     await expect(previous.getByText("번역 작문")).toBeVisible();
+    await expect(previous.getByText("문맥 추론")).toBeHidden();
     await expect(upcoming).toHaveCount(0);
     expect(requests.length).toBeGreaterThan(0);
     expect(requests.every((method) => method === "GET")).toBe(true);
 });
+
+for (const sameSet of [true, false]) {
+    test(sameSet ? "받아쓰기 열기 충돌 뒤 같은 회차를 이어서 연다" : "이전 받아쓰기 세션을 오늘 회차로 열지 않는다", async ({ page }) => {
+        // 준비: 오늘 세트는 준비되었고 기존 세션 때문에 새 시작 요청이 충돌한다.
+        await page.clock.setFixedTime(new Date("2026-12-07T12:00:00Z"));
+        await mockLanguageLearningBase(page);
+        await mockLanguageLearningListening(page);
+        const set = { ...LANGUAGE_LEARNING_LISTENING_DAILY_SET, dailySetId: 701, learningDate: "2026-12-07" };
+        const active = { ...LANGUAGE_LEARNING_LISTENING_SESSION, dailySetId: sameSet ? 701 : 699, sessionId: 702 };
+        await page.route(workspaceRoute, (route) => fulfillApiJson(route, responseDto({
+            timezone: "Asia/Tokyo", plans: [], limits, jobs: [
+                { id: 18, area: "LISTENING_DICTATION", learningDate: "2026-12-07", resourceId: "701", state: "READY" },
+            ],
+        })));
+        await page.route("**/api/v1/language-learning/listening/daily-sets/701", (route) => fulfillApiJson(route, responseDto(set)));
+        await page.route("**/api/v1/language-learning/listening/daily-sets/699", (route) =>
+            fulfillApiJson(route, responseDto({ ...set, dailySetId: 699, learningDate: "2026-12-06" })));
+        await page.route("**/api/v1/language-learning/listening/today/status", (route) =>
+            fulfillApiJson(route, responseDto([])));
+        await page.route("**/api/v1/language-learning/listening/sessions/active", (route) =>
+            fulfillApiJson(route, responseDto({ active: true, session: active })));
+        let opens = 0;
+        await page.route("**/api/v1/language-learning/listening/sessions", (route) => {
+            opens += 1;
+            return fulfillApiJson(route, { body: { errorCode: "LISTENING_ACTIVE_SESSION_EXISTS" } }, 400);
+        });
+
+        // 실행: 대시보드의 해당 회차에서만 시작을 요청한다.
+        await page.goto("/ko/language-learning");
+        const row = page.getByTestId("prepared-practice").getByRole("listitem").filter({ hasText: "받아쓰기·해석" });
+        await row.getByRole("button", { name: "문제 풀기" }).click();
+
+        // 검증: 같은 회차는 재개하고, 다른 날짜는 화면에 링크만 표시한다.
+        if (sameSet) {
+            await expect(page).toHaveURL(/\/language-learning\/listening\/session\/702$/);
+        } else {
+            const alert = row.getByRole("alert");
+            await expect(alert).toContainText("같은 유형의 진행 중인 리스닝");
+            await expect(alert.getByRole("link")).toHaveAttribute("href", /\/language-learning\/listening\/session\/702$/);
+            await expect(page).toHaveURL(/\/ko\/language-learning$/);
+        }
+        expect(opens).toBe(1);
+    });
+}

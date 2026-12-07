@@ -2181,6 +2181,8 @@
         "confidence": "Confidence {value}%",
         "notEvaluable": "평가할 수 없었습니다: {reason}",
         "answerRevealedExcluded": "정답을 먼저 확인하여 공식 평가와 학습 진척에서 제외된 문제입니다.",
+        "transcript": "스크립트",
+        "transcriptLoadFailed": "스크립트를 불러오지 못했습니다.",
         "referenceAudioTitle": "이 문제 다시 듣기",
         "referenceAudioPlay": "Reference Audio 재생",
         "referenceAudioLoading": "Audio 불러오는 중...",

@@ -6,6 +6,7 @@ import { createIdempotencyKey } from "@/features/language-learning/listening/ide
 import { useQuery } from "@/hooks/useQuery";
 import { useRouter } from "@/navigation";
 import { ApiResponseError } from "@/services/common/responseParser";
+import { learningHistoryService } from "@/services/language-learning/learningHistoryService";
 import { listeningService } from "@/services/language-learning/listeningService";
 import type {
     ListeningEvaluationReportReason,
@@ -34,6 +35,24 @@ export function useListeningResultController(sessionId: number) {
         },
     });
 
+
+    // 結果が更新されたときだけ既存の履歴 API から公開済みの原文を再取得する。
+    const reviewState = resultQuery.data?.attempts
+        .map((attempt) => [attempt.attemptId, attempt.status, attempt.answerRevealed].join(":")).join("|");
+    const reviewQuery = useQuery({
+        keys: reviewState ? ["listening-result-review", sessionId, reviewState] as const : null,
+        fetcher: async (_key, id) => {
+            const history = await learningHistoryService.getDetail(`LISTENING:${id}`);
+            if (history.source !== "LISTENING" || history.detail.session.sessionId !== id) {
+                throw new Error("Listening review does not match the requested session.");
+            }
+            return history.detail.attempts;
+        },
+        config: { revalidateOnMount: true, shouldRetryOnError: false },
+    });
+    const reviewByAttempt = useMemo(() => new Map(
+        reviewQuery.data?.map((row) => [row.attempt.attemptId, row]),
+    ), [reviewQuery.data]);
 
     const evaluationState = useMemo(() => {
         const result = resultQuery.data;
@@ -154,6 +173,9 @@ export function useListeningResultController(sessionId: number) {
 
     return {
         result: resultQuery.data ?? null,
+        reviewByAttempt,
+        reviewUnavailable: Boolean(reviewQuery.isError),
+        reloadReview: () => reviewQuery.mutate(),
         isLoading: resultQuery.data == null && resultQuery.isLoading,
         loadError: resultQuery.isError,
         busyKey,

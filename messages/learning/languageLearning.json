@@ -2181,6 +2181,8 @@
         "confidence": "Confidence {value}%",
         "notEvaluable": "評価できませんでした: {reason}",
         "answerRevealedExcluded": "先に正解を確認したため、正式評価と学習進捗の対象外になった問題です。",
+        "transcript": "スクリプト",
+        "transcriptLoadFailed": "スクリプトを読み込めませんでした。",
         "referenceAudioTitle": "この問題をもう一度聞く",
         "referenceAudioPlay": "Reference Audioを再生",
         "referenceAudioLoading": "Audio読み込み中...",

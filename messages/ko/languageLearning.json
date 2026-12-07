@@ -2412,6 +2412,7 @@
           "chunks": "문장 조각",
           "reset": "순서 초기화"
         },
+        "showResult": "결과 보기",
         "backToResult": "결과로 돌아가기"
       },
       "result": {
@@ -2421,6 +2422,7 @@
         "metrics": "세부 능력",
         "samples": "{count}문제",
         "noMetrics": "아직 세부 평가 데이터가 없습니다.",
+        "reviewExplanation": "{order}번 해설 보기",
         "reviewWrong": "틀린 문제 다시 보기",
         "recovered": "복습 정답",
         "back": "Reading 형식 선택으로 돌아가기"

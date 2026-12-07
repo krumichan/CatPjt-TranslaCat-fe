@@ -2412,6 +2412,7 @@
           "chunks": "Sentence fragments",
           "reset": "Reset order"
         },
+        "showResult": "View results",
         "backToResult": "Back to results"
       },
       "result": {
@@ -2421,6 +2422,7 @@
         "metrics": "Detailed skills",
         "samples": "{count} questions",
         "noMetrics": "No detailed evaluation data yet.",
+        "reviewExplanation": "View explanation for question {order}",
         "reviewWrong": "Review incorrect answers",
         "recovered": "Correct on review",
         "back": "Back to Reading formats"

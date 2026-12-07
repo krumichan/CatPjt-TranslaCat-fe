@@ -24,7 +24,7 @@ export function PracticeSessionPage({ setId, expectedDomain }: { setId: number; 
         set, index, setIndex, question, selected, setSelected,
         loading, submitting, error, reviewMode, setReviewMode,
         retryingGeneration, generating, generationFailure,
-        load, retryGeneration, canSubmit, submit, next, moveChunk, setSingleChoice, completed,
+        load, retryGeneration, canSubmit, submit, next, moveChunk, setSingleChoice, completed, showingSubmittedFeedback, showResult,
     } = usePracticeSessionController({ setId, expectedDomain });
 
     let content;
@@ -38,7 +38,7 @@ export function PracticeSessionPage({ setId, expectedDomain }: { setId: number; 
         content = null;
     } else if (!set || !question) {
         content = <LanguageLearningStateCard variant="error" title={common("loadFailedTitle")} message={t("loadFailed")} />;
-    } else if (completed && !reviewMode) {
+    } else if (completed && !reviewMode && !showingSubmittedFeedback) {
         content = <PracticeCompletedCard set={set} t={t} onReview={(nextIndex) => { setIndex(nextIndex); setReviewMode(true); }} onBack={() => router.push(expectedDomain === "READING" ? "/language-learning/reading" : "/language-learning/vocabulary")} />;
     } else {
         const latest = question.attempts.at(-1) ?? null;
@@ -119,7 +119,14 @@ export function PracticeSessionPage({ setId, expectedDomain }: { setId: number; 
                             {reveal && !latest?.correct && question.canRetry && (
                                 <button type="button" onClick={() => void submit()} disabled={!canSubmit} className="inline-flex flex-1 items-center justify-center rounded-xl border border-blue-200 bg-blue-50 px-5 py-3 text-sm font-black text-blue-700 hover:bg-blue-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-blue-500/30 dark:bg-blue-500/10 dark:text-blue-200 dark:hover:bg-blue-500/20 sm:flex-none">{submitting ? t("session.submitting") : t("session.retry")}</button>
                             )}
-                            {reveal && index < set.questions.length - 1 && (
+                            {reveal && completed && !reviewMode && (
+                                <button type="button" onClick={showResult}
+                                    className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-black text-white hover:bg-blue-500 sm:flex-none">
+                                    {t("session.showResult")}
+                                    <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                                </button>
+                            )}
+                            {reveal && (!completed || reviewMode) && index < set.questions.length - 1 && (
                                 <button type="button" onClick={next} className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-black text-white hover:bg-blue-500 sm:flex-none">{t("session.next")}<ChevronRight className="h-4 w-4" aria-hidden="true" /></button>
                             )}
                         </div>

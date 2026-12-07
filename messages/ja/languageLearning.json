@@ -2412,6 +2412,7 @@
           "chunks": "文のパーツ",
           "reset": "順序をリセット"
         },
+        "showResult": "結果を見る",
         "backToResult": "結果に戻る"
       },
       "result": {
@@ -2421,6 +2422,7 @@
         "metrics": "詳細スキル",
         "samples": "{count}問",
         "noMetrics": "詳細評価データはまだありません。",
+        "reviewExplanation": "{order}番の解説を見る",
         "reviewWrong": "間違えた問題を復習",
         "recovered": "復習で正解",
         "back": "Reading形式選択に戻る"

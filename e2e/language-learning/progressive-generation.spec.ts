@@ -180,6 +180,9 @@ test.describe("Language Learning progressive generation", () => {
 
     test("Listening starts with one playable item before the other four are generated", async ({ page }) => {
         await mockLanguageLearningListening(page);
+        // 이 흐름은 진행 중인 세션이 없는 사용자가 새 문제를 받는 상황이다.
+        await page.route("**/api/v1/language-learning/listening/today/status", (route) =>
+            fulfillApiJson(route, responseDto([])));
         await page.route("**/api/v1/language-learning/listening/daily-sets", (route) => fulfillApiJson(route, responseDto({
             dailySetId: 701,
             learningMode: "DICTATION",
@@ -219,6 +222,9 @@ test.describe("Language Learning progressive generation", () => {
 
     test("Listening automatically enters when polling discovers the first READY item", async ({ page }) => {
         await mockLanguageLearningListening(page);
+        // 이 흐름은 진행 중인 세션이 없는 사용자가 새 문제를 받는 상황이다.
+        await page.route("**/api/v1/language-learning/listening/today/status", (route) =>
+            fulfillApiJson(route, responseDto([])));
         let ready = false;
         const value = () => ({
             dailySetId: 701,
@@ -251,4 +257,44 @@ test.describe("Language Learning progressive generation", () => {
         await expect(page).toHaveURL(/listening\/session\/702$/);
         expect(completionRequests).toBe(0);
     });
+});
+
+test("Reading 마지막 오답은 해설을 먼저 보여주고 결과에서도 다시 열 수 있다", async ({ page }) => {
+    // 준비: 첫 문항은 정답이고 마지막 오답에서 공식 결과가 저장된다.
+    await mockLanguageLearningBase(page);
+    const first = { ...question(1), answered: true, correct: true };
+    const second = question(2);
+    const answered = {
+        ...second, answered: true, correctAnswer: ["B"], evidenceText: "둘째 문장의 독해 근거입니다.",
+        explanationOrigin: "지문은 선택지 B를 지지합니다.",
+        attempts: [{ attemptId: 1, attemptNo: 1, answer: ["A"], correct: false, official: true,
+            submittedAt: "2026-12-07T00:00:00Z" }],
+    };
+    let submitted = false;
+    await page.route("**/api/v1/language-learning/practice/sets/401", (route) =>
+        fulfillApiJson(route, responseDto({
+            ...practiceSet([first, submitted ? answered : second]),
+            status: submitted ? "COMPLETED" : "ACTIVE", generationStatus: "READY",
+            questionCount: 2, answeredCount: submitted ? 2 : 1, correctCount: 1, officialScore: submitted ? 50 : null,
+        })));
+    await page.route("**/api/v1/language-learning/practice/questions/402/answers", (route) => {
+        submitted = true;
+        return fulfillApiJson(route, responseDto({ questionId: 402, correct: false, setCompleted: true }));
+    });
+
+    // 실행: 두 번째 문항에 오답을 제출한다.
+    await page.goto("/ko/language-learning/reading/session/401");
+    await page.getByRole("button", { name: /選択肢A/ }).click();
+    await page.getByRole("button", { name: "답변 제출" }).click();
+
+    // 검증: 결과로 가기 전에 해설을 읽고, 결과의 번호로 같은 해설을 다시 연다.
+    await expect(page.getByText("지문은 선택지 B를 지지합니다.")).toBeVisible();
+    await expect(page.getByText("둘째 문장의 독해 근거입니다.", { exact: false })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "학습 결과" })).toHaveCount(0);
+    await page.getByRole("button", { name: "결과 보기", exact: true }).click();
+    await expect(page.getByText("첫 제출 기준 1 / 2문제 정답")).toBeVisible();
+    await page.getByRole("button", { name: "2번 해설 보기" }).click();
+    await expect(page.getByText("지문은 선택지 B를 지지합니다.")).toBeVisible();
+    await page.getByRole("button", { name: "결과로 돌아가기" }).click();
+    await expect(page.getByRole("heading", { name: "학습 결과" })).toBeVisible();
 });

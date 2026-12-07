@@ -13,15 +13,16 @@ interface Props {
     controller: NovelReaderController;
     snapshot: ReaderSnapshot;
     translated: boolean;
+    openingId?: string;
+    onChooseSource: (id: string) => void;
     onClose: () => void;
 }
 
 /** 원문과 번역을 한 줄씩 보여주고, 스크롤 영역 밖에 낭독 조작을 고정한다. */
-export default function NovelListeningMode({ controller, snapshot, translated, onClose }: Props) {
+export default function NovelListeningMode({ controller, snapshot, translated, openingId, onChooseSource, onClose }: Props) {
     const dialog = useRef<HTMLDialogElement>(null);
     const { audio, locale, targetLanguage } = controller;
     const labels = readerLabels(locale, targetLanguage);
-    const canJump = ["playing", "loading", "waiting", "paused"].includes(audio.status);
 
     useEffect(() => {
         // 브라우저 모달은 뒤쪽 읽기 화면의 탭 이동과 스크롤을 막는다.
@@ -29,6 +30,13 @@ export default function NovelListeningMode({ controller, snapshot, translated, o
         element?.showModal();
         return () => element?.close();
     }, []);
+
+    useEffect(() => {
+        // 실제 재생 전에는 본문에서 잡은 시작점만 표시한다. 재생 이후에는 활성 문단을 따라간다.
+        if (!openingId || audio.status !== "idle") return;
+
+        document.getElementById(`novel-segment-${openingId}`)?.scrollIntoView({ block: "nearest", behavior: "instant" });
+    }, [openingId, audio.status]);
 
     return <dialog ref={dialog} aria-label={labels.listeningMode}
         onCancel={event => { event.preventDefault(); onClose(); }}
@@ -59,7 +67,7 @@ export default function NovelListeningMode({ controller, snapshot, translated, o
                     targetLanguage={targetLanguage}
                     listening
                     active={audio.status === "playing" && audio.segmentId === segment.id}
-                    onJump={canJump ? audio.jumpToSentence : undefined}
+                    onJump={onChooseSource}
                     repair={(id, clickedAt) => void controller.repair(id, clickedAt)}
                     repairing={controller.repairTimings?.state === "RUNNING"}
                     repairRequested={controller.repairTimings?.targetIds.includes(segment.id)}
@@ -68,7 +76,8 @@ export default function NovelListeningMode({ controller, snapshot, translated, o
         </div>
 
         <footer className="shrink-0 border-t border-indigo-100 bg-white pb-[env(safe-area-inset-bottom)] dark:border-slate-800 dark:bg-slate-900">
-            <NovelPlaybackControls audio={audio} locale={locale} targetLanguage={targetLanguage} translated={translated} />
+            <NovelPlaybackControls audio={audio} locale={locale} targetLanguage={targetLanguage}
+                translated={translated} openingId={openingId} />
         </footer>
     </dialog>;
 }

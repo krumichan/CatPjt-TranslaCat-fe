@@ -131,6 +131,7 @@ export const novelReaderService = {
         targetLanguage: NovelTargetLanguage = "ko",
         voice: NovelVoice = "marin",
         bufferMs?: number,
+        afterSegmentId?: string,
     ): Promise<NovelAudioPart> {
         if (language !== "ja" && language !== targetLanguage) throw new Error("INVALID_TRANSLATION_TARGET");
 
@@ -139,6 +140,7 @@ export const novelReaderService = {
         const value = await requestAudio(`${base}/audio`, signal, {
             revision, segmentId, language, partIndex, targetLanguage, ...(voice !== "marin" ? { voice } : {}),
             ...(qwen && bufferMs !== undefined ? { bufferMs: Math.min(3_600_000, bufferMs) } : {}),
+            ...(qwen && afterSegmentId !== undefined ? { afterSegmentId } : {}),
         }, traceId);
 
         // 보이스에 맞는 제공자와 정책, 현재 문장과 원문 버전을 확인한 뒤에만 디코딩한다.
@@ -172,6 +174,12 @@ export const novelReaderService = {
             throw new Error("INVALID_AUDIO_CONTRACT");
         }
 
+        // 다음 조각에서 서버가 기다린 시간은 시작 버퍼를 계산하는 브라우저 요청 시간과 분리한다.
+        const timings = dto.timings as Record<string, unknown> | undefined;
+        const wait = timings?.predecessorWaitMs;
+        const predecessorWaitMs = qwen && afterSegmentId !== undefined
+            && typeof wait === "number" && Number.isSafeInteger(wait) && wait >= 0 ? wait : undefined;
+
         // 현재 요청과 일치하는 계약을 확인한 뒤에만 바이트 버퍼와 Blob을 만든다.
         const bytes = Uint8Array.from(atob(dto.audioBase64), char => char.charCodeAt(0));
         return {
@@ -179,6 +187,8 @@ export const novelReaderService = {
             durationSeconds: typeof dto.durationSeconds === "number" && Number.isFinite(dto.durationSeconds) && dto.durationSeconds > 0
                 ? dto.durationSeconds : undefined,
             cacheHit: dto.cacheHit === true || dto.cacheDisposition === "HIT", audioPolicyVersion: typeof dto.audioPolicyVersion === "string" ? dto.audioPolicyVersion : undefined,
+            freshSynthesis: generatedOriginal && dto.freshSynthesis === true,
+            ...(predecessorWaitMs !== undefined ? { predecessorWaitMs } : {}),
             transport: dto.transport as NovelTransportTiming
         };
     },

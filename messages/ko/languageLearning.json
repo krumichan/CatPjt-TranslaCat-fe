@@ -1264,6 +1264,10 @@
         },
         "dailySpeakingGoalMinutes": "하루 Speaking 목표",
         "dailySpeakingGoalRange": "관리자 허용 범위: {min} ~ {max}분",
+        "listeningVoice": "리스닝 음성",
+        "listeningVoiceOption": "보이스 {number}",
+        "listeningVoiceHelp": "선택한 음성은 새로 준비하는 리스닝 문제에 적용됩니다.",
+        "savedListeningVoice": "리스닝 음성을 저장했습니다.",
         "speakingVoice": "기본 Speaking Voice",
         "speakingPlaybackSpeed": "기본 재생 속도",
         "playbackSpeed": {

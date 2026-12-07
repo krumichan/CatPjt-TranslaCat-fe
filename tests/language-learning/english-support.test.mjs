@@ -36,8 +36,9 @@ function loadSource(relative, modules, env = {}) {
 
 const intl = { useTranslations: (namespace) => (key) => `${namespace}.${key}` };
 
+// 실제 작문 진입점과 분리한 언어 설정 화면을 연결하고 외부 세션·조회·하위 화면만 대체한다.
 function writingPage(query, curatedQaEnabled = true, session = { data: { user: { publicId: "owner" }, loginSessionId: "login" }, status: "authenticated" }, onQuery = () => { }) {
-  const page = loadSource("components/language-learning/writing/LanguageLearningWritingPage.tsx", {
+  const modules = {
     "next-intl": intl,
     "next-auth/react": { useSession: () => session },
     "@/components/language-learning/common/LanguageLearningStateCard": {
@@ -54,6 +55,13 @@ function writingPage(query, curatedQaEnabled = true, session = { data: { user: {
     },
     "@/hooks/useQuery": { useQuery: (options) => { onQuery(options); return query; } },
     "@/services/language-learning/languageLearningSettingService": { languageLearningSettingService: {} },
+  };
+
+  // 분리 전과 같은 정책으로 언어 설정과 작문 모드를 선택하는지 실제 두 모듈을 실행한다.
+  const configured = loadSource("components/language-learning/writing/ConfiguredWritingPage.tsx", modules);
+  const page = loadSource("components/language-learning/writing/LanguageLearningWritingPage.tsx", {
+    ...modules,
+    "./ConfiguredWritingPage": configured,
   }, { NEXT_PUBLIC_WRITING_CURATED_QA: String(curatedQaEnabled) });
   return renderToStaticMarkup(React.createElement(page.LanguageLearningWritingPage));
 }

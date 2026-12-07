@@ -88,12 +88,14 @@ export function isWebAiSelectableAreaCode(value: unknown): value is WebAiSelecta
     return typeof value === "string" && SELECTABLE_AREA_CODES.has(value);
 }
 
+/** 현재 언어·시간대를 사용해 첫 편집용 계획을 반환한다. 회차 입력이 아직 없으면 검증에서 저장·출제 여부를 결정한다. */
 export function createWebAiSchedule(defaults: {
     originLanguage: string;
     learningLanguage: string;
     feedbackLanguage?: string;
     timezone: string;
 }): WebAiSchedule {
+    // 브라우저 저장 초안도 구분할 수 있게 폼 값을 채우기 전에 식별자를 만든다.
     const id = globalThis.crypto?.randomUUID?.() ??
         `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
 
@@ -129,6 +131,7 @@ export function applyWebAiLanguageSettings(
     };
 }
 
+/** 저장된 선택 키워드가 비어 있지 않은 ID·표시 문구 및 문자열 또는 null의 표준 키를 갖는지 확인한다. */
 export function isWebAiPlanKeyword(value: unknown): value is WebAiPlanKeyword {
     if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
     const keyword = value as Record<string, unknown>;
@@ -159,6 +162,7 @@ function isValidDayList(values: number[], min: number, max: number): boolean {
     return values.every((value) => Number.isInteger(value) && value >= min && value <= max);
 }
 
+/** 제출 전 계획의 언어·키워드·일정·문항 배정을 검사해 표시용 오류 코드를 반환한다. 과거 상위 분야는 별도 검토 대상으로 표시한다. */
 export function validateWebAiSchedule(schedule: WebAiSchedule): WebAiScheduleIssue[] {
     const issues: WebAiScheduleIssue[] = [];
 
@@ -193,6 +197,7 @@ export function validateWebAiSchedule(schedule: WebAiSchedule): WebAiScheduleIss
     if (!isValidTimezone(schedule.timezone)) issues.push("TIMEZONE_INVALID");
     if (!TIME_PATTERN.test(schedule.time)) issues.push("TIME_INVALID");
 
+    // 공통 시간대·시각을 검사한 뒤 주간 요일과 월간 일자는 선택한 반복 유형의 달력 범위로 확인한다.
     if (schedule.recurrence === "WEEKLY") {
         if (
             !Array.isArray(schedule.weekdays) ||
@@ -227,6 +232,7 @@ export function validateWebAiSchedule(schedule: WebAiSchedule): WebAiScheduleIss
         issues.push("LEGACY_AREA_REQUIRES_REVIEW");
     }
 
+    // 영역이 유효한 뒤 난이도별 정수와 합계의 안전 범위를 검사한다. 항목 배열을 만들지 않고 수량만 다룬다.
     let total = 0;
     for (const area of schedule.areas) {
         for (const count of [area.easy, area.standard, area.hard]) {

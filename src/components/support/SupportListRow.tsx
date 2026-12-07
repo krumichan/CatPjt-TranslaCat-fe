@@ -7,9 +7,12 @@ import { SupportNoticeTypeBadge } from "@/components/support/SupportNoticeTypeBa
 import { SupportStatusBadge } from "@/components/support/SupportStatusBadge";
 import type { SupportItem } from "@/types/support";
 
+/** 고객지원 항목 한 건의 제목·상태·날짜를 표시한다. 항목 종류와 관리자 여부에 맞춰 필요한 작성자·수신자 필드만 보여 주고 클릭은 부모에 위임한다. */
 export function SupportListRow({ item, isAdmin, onOpen }: { item: SupportItem; isAdmin: boolean; onOpen: () => void }) {
     const t = useTranslations("Support");
     const format = useFormatter();
+
+    // 목록 종류별 읽음 표현을 공통 표시로 변환하고 해당 필드가 없는 항목은 표시하지 않는다.
     const isUnread = "unread" in item ? item.unread : "readAt" in item && !item.readAt;
 
     return (

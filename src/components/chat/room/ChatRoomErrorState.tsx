@@ -9,6 +9,7 @@ interface ChatRoomErrorStateProps {
     onRetry: () => void;
 }
 
+/** チャットルーム取得の失敗内容と再試行操作を表示する。呼び出し元が利用者向け文言と再取得処理を提供する。 */
 export function ChatRoomErrorState({
     title,
     message,

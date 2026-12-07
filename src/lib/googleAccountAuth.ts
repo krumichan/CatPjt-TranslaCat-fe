@@ -15,12 +15,14 @@ import { locales } from "@/i18n/config";
 
 type RouteContext = { params: Promise<{ nextauth: string[] }> };
 
+// 인증 결과를 허용 로케일의 계정 설정 또는 계정 삭제 페이지로 돌려보내는 URL을 만든다.
 function accountUrl(request: NextRequest, flow: GoogleFlowContext | null, result: string) {
     const locale = flow && locales.some((item) => item === flow.locale) ? flow.locale : "ko";
     const path = flow?.purpose === "DELETE_ACCOUNT" ? "account-deletion" : "settings/account";
     return new URL(`/${locale}/${path}?google=${encodeURIComponent(result)}`, process.env.NEXTAUTH_URL ?? request.url);
 }
 
+/** 기존 로그인과 별개인 Google 연결·재인증을 현재 로그인 세션 안에서 완료한다. 해당 흐름이 없으면 NextAuth 기본 경로로 보낸다. */
 export async function handleAuthentication(request: NextRequest, context: RouteContext) {
     const [action, provider] = (await context.params).nextauth;
     const rawFlow = request.cookies.get(GOOGLE_FLOW_COOKIE)?.value;
@@ -36,13 +38,20 @@ export async function handleAuthentication(request: NextRequest, context: RouteC
     } catch {
         session = null;
     }
-    if (!flow || flow.validUntil <= Date.now() || !sameAuthSession(flow, session)
-        || (action === "callback" && (!flow.oauthState || flow.oauthState !== request.nextUrl.searchParams.get("state")))) {
+    if (
+        !flow ||
+        flow.validUntil <= Date.now() ||
+        !sameAuthSession(flow, session) ||
+        (action === "callback" &&
+            (!flow.oauthState || flow.oauthState !== request.nextUrl.searchParams.get("state")))
+    ) {
         const response = NextResponse.redirect(accountUrl(request, flow, "GOOGLE_FLOW_EXPIRED"));
         clearGoogleFlow(response);
         return response;
     }
 
+
+    // 현재 로그인과 요청 상태가 맞은 경우에만 Google 처리기를 구성해 계정 연결 응답을 받을 수 있게 한다.
     let completed = false;
     let failure = "GOOGLE_FLOW_FAILED";
     let reauth: GoogleReauthContext | undefined;
@@ -65,6 +74,7 @@ export async function handleAuthentication(request: NextRequest, context: RouteC
         ],
         callbacks: {
             ...authOptions.callbacks,
+            /** Google ID 토큰으로 원래 계정의 요청을 완료하고 돌아갈 주소를 반환한다. 새 앱 세션 토큰을 발급하는 일반 콜백과 구분한다. */
             async signIn({ account }) {
                 if (!account?.id_token || account.provider !== "google") return false;
                 try {
@@ -73,6 +83,8 @@ export async function handleAuthentication(request: NextRequest, context: RouteC
                         deleting ? "/users/me/deletion-reauthentication/google/complete" : "/auth/account/google/complete",
                         { intentToken: flow.intentToken, idToken: account.id_token }, session!.accessToken,
                     );
+
+                    // 같은 요청의 서버 결과가 돌아온 뒤 연결 성공과 단기 재인증 증명을 따로 검사한다.
                     if (flow.purpose === "REAUTHENTICATE" || deleting) {
                         const proof = deleting ? result.body.reauthenticationToken : result.body.reauthToken;
                         if (!proof || !result.body.expiresIn) throw new AuthRequestError("GOOGLE_FLOW_FAILED", 502);
@@ -110,6 +122,8 @@ export async function handleAuthentication(request: NextRequest, context: RouteC
         return response;
     }
 
+
+    // 최초 흐름은 콜백에서 소비한다. 완료 결과의 목적이 재인증이고 증명이 있을 때만 별도 쿠키로 전달한다.
     clearGoogleFlow(response);
     if (completed && reauth) {
         await writeAuthCookie(response, flow.purpose === "DELETE_ACCOUNT" ? DELETION_REAUTH_COOKIE : GOOGLE_REAUTH_COOKIE, reauth, 300);

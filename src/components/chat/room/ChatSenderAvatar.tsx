@@ -12,6 +12,7 @@ interface ChatSenderAvatarProps {
     openProfileLabel: string;
 }
 
+/** 送信者のアバターを描画する。公開ルームに専用表示を使い、プロフィールを開く動作が渡された場合だけボタンにする。 */
 export function ChatSenderAvatar({
     messageId,
     isOpenRoom,
@@ -46,6 +47,7 @@ export function ChatSenderAvatar({
     const className =
         "relative mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-slate-200 text-slate-500 ring-1 ring-slate-300 dark:bg-slate-700 dark:text-slate-300 dark:ring-white/10";
 
+    // 同じ見た目を使ったまま、プロフィールへの移動ができる場合だけ操作対象にする。
     if (!onOpenProfile) {
         return (
             <div

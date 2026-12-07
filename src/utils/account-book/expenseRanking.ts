@@ -1,15 +1,18 @@
 import type { AccountBookRankingChartItem } from "@/types/accountBook";
 import { decimalToUnits, sumDecimalAmounts } from "./decimalMoney";
 
+// 저장 단위로 환산한 소계의 비율을 소수 둘째 자리로 표시한다. 총액이 0 이하면 0으로 반환한다.
 function calculatePercentage(amount: number | string, totalAmount: number | string) {
     const totalUnits = decimalToUnits(totalAmount);
     if (totalUnits <= BigInt(0)) {
         return 0;
     }
 
+    // 부동소수점으로 바꾸기 전에 정수 단계에서 반올림해 저장된 금액의 자리수를 활용한다.
     return Number((decimalToUnits(amount) * BigInt(10000) + totalUnits / BigInt(2)) / totalUnits) / 100;
 }
 
+/** 입력 순서를 유지해 차트 항목을 만든다. 제한을 넘으면 뒤쪽 항목의 금액과 건수를 합쳐 지정한 이름의 항목으로 반환한다. */
 export function buildPieChartItems(
     items: AccountBookRankingChartItem[],
     totalAmount: number | string,
@@ -24,6 +27,7 @@ export function buildPieChartItems(
     const visibleItems = items.slice(0, visibleCount);
     const othersItems = items.slice(visibleCount);
 
+    // 화면에 보일 항목을 먼저 나눈 뒤 나머지를 같은 저장 정밀도로 더하고 건수도 합산한다.
     const othersAmount = sumDecimalAmounts(othersItems.map((item) => item.amount));
 
     const othersTransactionCount = othersItems.reduce(

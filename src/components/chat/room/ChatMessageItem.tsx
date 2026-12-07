@@ -40,6 +40,7 @@ function formatMessageTime(value: string, locale: string) {
     }
 }
 
+/** サニタイズ済みの表示内容、翻訳、未読情報とプロフィール操作をメッセージ単位で描画する。非表示の内容や削除済みの作成者からは対象操作を作らない。 */
 export function ChatMessageItem({
     message: receivedMessage,
     isMine,
@@ -53,6 +54,7 @@ export function ChatMessageItem({
     onRetryTranslation,
     onRefreshMessages,
 }: ChatMessageItemProps) {
+    // 表示や操作のフラグを求める前に、非表示の内容を除いたメッセージに変換する。
     const message = sanitizeChatMessage(receivedMessage);
     const hidden = chatMessageHidden(message);
     const locale = useLocale();
@@ -67,10 +69,13 @@ export function ChatMessageItem({
         languageSettings,
     );
     const messageTime = formatMessageTime(message.createdAt, locale);
+    // 公開区分と送信者種別から画像・ラベル・操作の組を確定してから、プロフィールとメッセージを描画する。
     const isAiMessage = message.senderType === "AI";
     const showAiBadge = isAiMessage && aiDisclosureType === "PUBLIC";
     const showSenderProfile =
-        !isMine && !hidden && !message.authorDeleted &&
+        !isMine &&
+        !hidden &&
+        !message.authorDeleted &&
         (message.senderType === "USER" || message.senderType === "AI");
     const openSender =
         !isAiMessage && isOpenRoom ? message.sender ?? null : null;
@@ -97,8 +102,13 @@ export function ChatMessageItem({
         unreadMemberCount > 0;
 
     // 숨긴 내용·시스템·탈퇴 작성자는 신고 진입에 재노출하지 않는다. OPEN 대상은 방 안의 멤버 ID만 사용한다.
-    const reportable = !isMine && !hidden && !message.authorDeleted && message.status !== "DELETED"
-        && message.senderType !== "SYSTEM" && message.messageType !== "SYSTEM";
+    const reportable =
+        !isMine &&
+        !hidden &&
+        !message.authorDeleted &&
+        message.status !== "DELETED" &&
+        message.senderType !== "SYSTEM" &&
+        message.messageType !== "SYSTEM";
     const memberTarget: ReportTarget | null = reportable && message.senderType === "USER"
         ? isOpenRoom && openSender?.openChatMemberId
             ? { roomId: message.chatRoomId, targetType: "MEMBER", targetOpenChatMemberId: openSender.openChatMemberId, displayName: senderDisplayName }

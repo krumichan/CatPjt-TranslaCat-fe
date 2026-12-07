@@ -9,9 +9,12 @@ import { supportSecondaryButton } from "@/components/support/supportStyles";
 import type { SupportController } from "@/hooks/support/useSupportController";
 import type { SupportMessage, SupportNotice } from "@/types/support";
 
+/** 조회한 공지나 쪽지의 상세를 표시한다. 관리자 공지에는 편집·삭제를, 일반 사용자의 쪽지에는 연관 문의 열기를 제공한다. */
 export function SupportContentDetail({ item, controller }: { item: SupportNotice | SupportMessage; controller: SupportController }) {
     const t = useTranslations("Support");
     const format = useFormatter();
+
+    // 구분 필드 확인 뒤에 공개 공지와 비공개 쪽지의 메타데이터와 조작을 각각 표시한다.
     const isNotice = "noticeType" in item;
 
     return (

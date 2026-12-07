@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 
 import type { SupportNoticeType } from "@/types/support";
 
+/** 공지의 일반·긴급 유형에 맞는 번역 문구와 강조 상태를 표시한다. */
 export function SupportNoticeTypeBadge({ noticeType }: { noticeType: SupportNoticeType }) {
     const t = useTranslations("Support");
     const colors = noticeType === "URGENT"

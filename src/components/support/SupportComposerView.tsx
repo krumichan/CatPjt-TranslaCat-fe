@@ -10,12 +10,17 @@ import type { SupportComposerController } from "@/hooks/support/useSupportCompos
 import type { SupportController } from "@/hooks/support/useSupportController";
 import type { SupportCategory } from "@/types/support";
 
+/** 공지·쪽지·문의 작성과 공지 편집을 표시한다. 필수 제목과 본문을 확인하고 쪽지의 경우 수신자가 선택된 상태에서만 초안을 제출한다. */
 export function SupportComposerView({ controller, composer }: { controller: SupportController; composer: SupportComposerController }) {
     const t = useTranslations("Support");
     const { tab, isBusy, isEditing, relatedMessage } = controller;
     const { draft, updateDraft } = composer;
+
+    // 공통 필수 입력은 같이 확인하고, 수신자 제약은 쪽지에서만 적용한다.
     const canSubmit = Boolean(
-        draft.title.trim() && draft.content.trim() && (tab !== "messages" || draft.recipient),
+        draft.title.trim() &&
+        draft.content.trim() &&
+        (tab !== "messages" || draft.recipient),
     );
 
     return (

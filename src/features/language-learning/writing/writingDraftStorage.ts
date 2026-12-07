@@ -19,6 +19,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
     return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+// 저장된 객체에서 유효한 문항 ID와 문자열 답안만 복원한다. 이전 LL의 음수 ID도 허용한다.
 function parseDrafts(value: unknown): Record<number, string> {
     if (!isRecord(value)) return {};
 
@@ -34,6 +35,7 @@ function parseDrafts(value: unknown): Record<number, string> {
     return result;
 }
 
+/** 현재 계정·문제 세트의 브라우저 초안을 읽는다. 저장소가 없거나 계약이 다른 데이터이면 null이다. */
 export function loadWritingDraftState(
     publicId: string,
     dailySetId: number,
@@ -46,6 +48,8 @@ export function loadWritingDraftState(
         );
         if (!raw) return null;
 
+
+        // 계정별 키로 읽은 저장 자료가 요청 세트와 일치하는지 확인한 뒤 문항별 초안을 공개 상태로 복원한다.
         const parsed: unknown = JSON.parse(raw);
         if (!isRecord(parsed)) return null;
         if (parsed.dailySetId !== dailySetId) return null;
@@ -76,6 +80,7 @@ export function loadWritingDraftState(
     }
 }
 
+/** 현재 계정·세트의 초안에 저장 시각을 더해 브라우저에 저장한다. 비브라우저 환경이나 저장 실패는 호출자 동작을 막지 않는다. */
 export function saveWritingDraftState(
     publicId: string,
     state: Omit<WritingDraftStorageState, "updatedAt">,
@@ -87,6 +92,7 @@ export function saveWritingDraftState(
             ...state,
             updatedAt: new Date().toISOString(),
         };
+        // 스냅샷을 모두 채운 뒤 현재 세트의 키만 바꿔 다른 계정·세트의 초안은 보존한다.
         window.localStorage.setItem(
             buildStorageKey(publicId, state.dailySetId),
             JSON.stringify(value),

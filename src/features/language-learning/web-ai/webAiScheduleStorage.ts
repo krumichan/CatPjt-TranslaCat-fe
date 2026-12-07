@@ -49,6 +49,7 @@ function hasNoBlockingStorageIssues(schedule: WebAiSchedule): boolean {
     );
 }
 
+// 계정별 저장본 한 건을 복원한다. 오래된 데이터에 선택 방식이 없으면 기본 키워드 모드로 읽는다.
 function parseSchedule(value: unknown): WebAiSchedule | null {
     if (!isRecord(value)) return null;
     if (
@@ -71,6 +72,8 @@ function parseSchedule(value: unknown): WebAiSchedule | null {
         return null;
     }
 
+
+    // 계획 공통 필드를 확인한 뒤 유형별 문항 수와 선택 키워드를 각각 검사해 복사한다.
     const areas = [];
     if (value.keywords !== undefined &&
         (!Array.isArray(value.keywords) || !value.keywords.every(isWebAiPlanKeyword))) {
@@ -115,6 +118,7 @@ function parseSchedule(value: unknown): WebAiSchedule | null {
     };
 }
 
+/** 계정의 브라우저 저장 계획을 읽어 복원 가능한 항목만 반환한다. 구버전의 검토 필요 상태는 목록에 보존한다. */
 export function readWebAiSchedules(owner: string): WebAiSchedule[] {
     if (!owner.trim() || typeof window === "undefined") return [];
 
@@ -122,6 +126,8 @@ export function readWebAiSchedules(owner: string): WebAiSchedule[] {
         const raw = window.localStorage.getItem(storageKey(owner));
         if (!raw) return [];
 
+
+        // 저장 버전과 배열 구조를 확인한 뒤에 각 계획의 의미 검사를 적용한다.
         const parsed: unknown = JSON.parse(raw);
         if (!isRecord(parsed) || parsed.version !== STORAGE_VERSION || !Array.isArray(parsed.schedules)) {
             return [];
@@ -145,6 +151,7 @@ export function readWebAiSchedules(owner: string): WebAiSchedule[] {
     }
 }
 
+/** 계정 범위의 전체 계획 목록을 교체한다. 중복 ID·저장 불가 계획 또는 저장소 실패가 있으면 false다. */
 export function writeWebAiSchedules(owner: string, schedules: WebAiSchedule[]): boolean {
     if (!owner.trim() || typeof window === "undefined" || !Array.isArray(schedules)) {
         return false;
@@ -160,6 +167,7 @@ export function writeWebAiSchedules(owner: string, schedules: WebAiSchedule[]): 
         ids.add(schedule.id);
     }
 
+    // 전체 목록의 유효성을 먼저 확인해 중간 항목에서 실패해도 기존 저장본을 잃지 않게 한다.
     try {
         window.localStorage.setItem(
             storageKey(owner),

@@ -12,6 +12,7 @@ import type { SupportController } from "@/hooks/support/useSupportController";
 import { useSupportReplyComposer } from "@/hooks/support/useSupportReplyComposer";
 import type { SupportInquiry } from "@/types/support";
 
+/** 문의 본문과 답변 스레드를 표시한다. 닫힌 문의는 다시 열 수 있으며 열린 문의에서는 선택한 상위 답변에 제출한다. */
 export function SupportInquiryDetail({ inquiry, controller }: { inquiry: SupportInquiry; controller: SupportController }) {
     const t = useTranslations("Support");
     const format = useFormatter();
@@ -19,6 +20,8 @@ export function SupportInquiryDetail({ inquiry, controller }: { inquiry: Support
         content, setContent, parent, setParent,
         setInputElement, selectParent, reset,
     } = useSupportReplyComposer();
+
+    // 서버 답변을 스레드 순서로 정리하고 닫힘 여부에 따라 편집 폼과 재개 조작을 구분한다.
     const replies = buildSupportReplyThread(inquiry.replies ?? []);
     const isClosed = inquiry.status === "CLOSED";
 
@@ -96,7 +99,10 @@ export function SupportInquiryDetail({ inquiry, controller }: { inquiry: Support
                             return;
                         }
 
-                        const submitted = await controller.submitReply(content, parent?.id);
+                        const submitted = await controller.submitReply(
+                            content,
+                            parent?.id
+                        );
 
                         // 전송 성공 때만 초안을 지워 실패 시 내용을 보존한다.
                         if (submitted) {

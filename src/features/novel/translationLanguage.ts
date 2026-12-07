@@ -30,13 +30,18 @@ export function supportsNovelTranslation(platform: string) {
     return ["syosetu", "syosyetu", "kakuyomu"].includes(platform.toLowerCase());
 }
 
+/** 요청한 번역 언어에 속하는 본문만 반환한다. 언어가 다르거나 본문이 비어 있으면 null이다. */
 export function novelTranslation(value: NovelTranslationValue, target: NovelTargetLanguage = "ko") {
     // 언어가 없는 구 응답은 한국어에서만 허용한다. 영어 화면에 ko 필드를 재사용하지 않는다.
-    if ((target === "en" && value.targetLanguage !== "en") || (value.targetLanguage && value.targetLanguage !== target)) return null;
+    if (
+        (target === "en" && value.targetLanguage !== "en") ||
+        (value.targetLanguage && value.targetLanguage !== target)
+    ) return null;
     const translated = value.translatedText ?? (target === "ko" ? value.ko : null);
     return translated?.trim() ? translated : null;
 }
 
+/** 소설 링크의 기존 쿼리를 보존하면서 번역 대상을 반영한다. 기본 한국어에서는 별도 대상 키를 제거한다. */
 export function withNovelTarget(path: string, target: NovelTargetLanguage) {
     const [pathname, search = ""] = path.split("?");
     const query = new URLSearchParams(search);

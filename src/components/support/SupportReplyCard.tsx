@@ -6,7 +6,16 @@ import { useFormatter, useTranslations } from "next-intl";
 import type { SupportReplyNode } from "@/features/support/supportModel";
 import type { SupportReply } from "@/types/support";
 
-export function SupportReplyCard({ node, disabled, onReply }: { node: SupportReplyNode; disabled: boolean; onReply: (reply: SupportReply) => void }) {
+/** 문의의 답변과 부모 답변 요약을 표시한다. 화면의 들여쓰기는 제한하되 원래 답변 객체로 회신 대상을 전달한다. */
+export function SupportReplyCard({
+    node,
+    disabled,
+    onReply
+}: {
+    node: SupportReplyNode;
+    disabled: boolean;
+    onReply: (reply: SupportReply) => void
+}) {
     const t = useTranslations("Support");
     const format = useFormatter();
     const { reply, parent, depth } = node;

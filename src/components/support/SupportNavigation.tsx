@@ -5,9 +5,12 @@ import { useTranslations } from "next-intl";
 
 import type { SupportController } from "@/hooks/support/useSupportController";
 
+/** 문의·공지·쪽지 이동 메뉴를 표시한다. 관리자 표시명을 선택하고 저장 중에는 탭 이동 조작을 비활성화한다. */
 export function SupportNavigation({ controller }: { controller: SupportController }) {
     const t = useTranslations("Support");
     const { tab, isAdmin, isBusy, navigate } = controller;
+
+    // 관리자 화면에서도 같은 탭 키를 유지하고, 관리자 전용 설명이 있는 항목의 표시명만 바꾼다.
     const sections = [
         { key: "inquiries" as const, label: isAdmin ? t("inquiries.adminTitle") : t("inquiries.title"), icon: MessagesSquare },
         { key: "notices" as const, label: t("notices.title"), icon: Megaphone },

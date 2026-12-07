@@ -52,6 +52,7 @@ const messages = {
     },
 };
 
+/** 브라우저에서 앱 로그인 요청과 현재 계정을 확인하고 사용자 클릭으로 승인한다. 검증된 복귀 주소가 있을 때만 앱으로 이동한다. */
 export default function MobileSignIn({ locale, requestId, callbackPath, csrfToken, account, unavailable = false }: {
     locale: string;
     requestId: string | null;
@@ -66,6 +67,7 @@ export default function MobileSignIn({ locale, requestId, callbackPath, csrfToke
     const [callbackUrl, setCallbackUrl] = useState<string | null>(null);
     const approvalStage = useRef<"idle" | "pending" | "approved">("idle");
 
+    /** Google 웹 로그인을 시작해 같은 승인 화면으로 복귀한다. 시작 실패는 오류로 표시하고 다시 시도할 수 있게 한다. */
     async function google() {
         if (!callbackPath || busy) return;
         setBusy(true);
@@ -73,6 +75,7 @@ export default function MobileSignIn({ locale, requestId, callbackPath, csrfToke
         try {
             // 기존 Google 연결/재인증 문맥을 정리하고 같은 호스트의 승인 화면으로만 복귀한다.
             await identityRequest("/api/account/google/cancel", {});
+            // 서버의 이전 Google 연결 문맥 해제가 성공한 뒤에만 계정 선택을 시작한다.
             await signIn("google", { callbackUrl: callbackPath }, { prompt: "select_account" });
         } catch {
             setError(text.failed);
@@ -80,6 +83,7 @@ export default function MobileSignIn({ locale, requestId, callbackPath, csrfToke
         }
     }
 
+    /** 표시된 계정으로 현재 앱 요청을 한 번 승인하고, 응답의 검증된 링크로 복귀를 시작한다. */
     async function approve() {
         // 재렌더링 전의 연속 클릭과 승인 완료 후 오래된 핸들러의 중복 POST를 막는다.
         if (!requestId || !csrfToken || busy || approvalStage.current !== "idle") return;
@@ -100,6 +104,7 @@ export default function MobileSignIn({ locale, requestId, callbackPath, csrfToke
                     ? text.expired : ["MOBILE_AUTH_CSRF_INVALID", "AUTH_REQUIRED"].includes(code) ? text.changed : text.failed);
                 return;
             }
+            // HTTP 성공 응답도 현재 requestId에 연결된 복귀 링크인지 확인한 뒤에만 OS에 넘긴다.
             const callback = result?.body?.callbackUrl;
             if (!validMobileCallback(callback, requestId)) { setError(text.failed); return; }
             // 승인은 끝났지만 실제 앱 복귀는 브라우저·OS가 결정한다. 실패해도 다시 승인하지 않는다.

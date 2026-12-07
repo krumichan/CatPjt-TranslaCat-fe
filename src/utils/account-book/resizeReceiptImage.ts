@@ -26,7 +26,11 @@ export async function resizeReceiptImage(
 
     // 작은 글자·포인트 보존을 위해 전송 한도 안의 원본은 기본으로 유지한다.
     // maxEdge를 명시한 경우에는 파일 용량과 관계없이 요청한 화소 상한을 적용한다.
-    const { width, height } = getReceiptImageDimensions(image.naturalWidth, image.naturalHeight, maxEdge);
+    const { width, height } = getReceiptImageDimensions(
+        image.naturalWidth,
+        image.naturalHeight,
+        maxEdge
+    );
     const needsResize = options.maxEdge !== undefined
         && (width !== image.naturalWidth || height !== image.naturalHeight);
     if (!needsResize && file.size <= maxSize) {
@@ -48,6 +52,7 @@ export async function resizeReceiptImage(
     context.fillRect(0, 0, width, height);
     context.drawImage(image, 0, 0, width, height);
 
+    // 흰 배경에 원본을 합성한 뒤 JPEG로 인코딩한다. 확보한 첫 결과는 추가 압축이 실패해도 사용할 수 있다.
     const blob = await canvasToBlob(canvas, "image/jpeg", quality);
 
     if (!blob) {

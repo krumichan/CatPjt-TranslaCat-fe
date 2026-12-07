@@ -14,10 +14,12 @@ import { SupportNavigation } from "@/components/support/SupportNavigation";
 import { supportSecondaryButton } from "@/components/support/supportStyles";
 import type { SupportController } from "@/hooks/support/useSupportController";
 
+/** 고객지원에서 현재 탭의 목록, 상세, 작성 화면을 표시한다. 로그인과 조회 상태를 먼저 안내하고 변경·삭제·이동은 컨트롤러에 위임한다. */
 export function SupportView({ controller }: { controller: SupportController }) {
     const t = useTranslations("Support");
     const { detail, isComposing, isLoading, error, actionError, tab, id } = controller;
 
+    // 조회 상태와 개별 작업 오류를 나누고, 인증과 조회가 준비된 경우에만 현재 화면을 연다.
     return (
         <div className="mx-auto max-w-6xl space-y-6 px-4 pb-12 pt-28">
             <SectionHeader

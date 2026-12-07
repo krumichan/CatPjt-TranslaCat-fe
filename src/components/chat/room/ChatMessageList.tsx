@@ -49,6 +49,7 @@ const LOAD_MORE_SCROLL_THRESHOLD = 80;
 const LOAD_NEWER_SCROLL_THRESHOLD = 120;
 const MESSAGE_VISIBILITY_THRESHOLD = 0.1;
 
+/** メッセージ履歴の前後ページ、未読アンカー、最新への移動を管理する。親から渡された取得関数を呼び、実際に表示されたメッセージ ID を通知する。 */
 export function ChatMessageList({
     messages,
     currentUserEmail,
@@ -86,10 +87,16 @@ export function ChatMessageList({
     const latestMessageId =
         messages.length > 0 ? messages[messages.length - 1].id : null;
 
+    // 古いページを追加する前に表示位置と高さを覚え、描画後に高さの差を足して同じ発言が見えるようにする。
     const tryLoadMore = useCallback(async () => {
         const container = scrollContainerRef.current;
 
-        if (!container || !hasNext || isLoadingMore || loadMoreLockRef.current) {
+        if (
+            !container ||
+            !hasNext ||
+            isLoadingMore ||
+            loadMoreLockRef.current
+        ) {
             return;
         }
 
@@ -99,6 +106,7 @@ export function ChatMessageList({
         const previousScrollTop = container.scrollTop;
         const loaded = await onLoadMore();
 
+        // 状態更新後の DOM の高さを読む。前後の差を使うまで重複取得を抑える。
         requestAnimationFrame(() => {
             const nextContainer = scrollContainerRef.current;
 
@@ -113,6 +121,7 @@ export function ChatMessageList({
         });
     }, [hasNext, isLoadingMore, onLoadMore]);
 
+    // 新しい側の続きは古い側とは別に重複取得を制御する。
     const tryLoadNewer = useCallback(async () => {
         if (!hasNewer || isLoadingNewer || loadNewerLockRef.current) {
             return;
@@ -132,6 +141,7 @@ export function ChatMessageList({
         if (!moved) {
             return;
         }
+        // 最新ページへの切り替えが成功してからアンカーを解除し、新着に追従する。
         shouldStickToBottomRef.current = true;
         appliedAnchorMessageIdRef.current = null;
 
@@ -147,6 +157,7 @@ export function ChatMessageList({
         }
     }, [activeAnchorMessageId]);
 
+    // 未読アンカーは対象の DOM ができたときに一度だけ適用する。新着更新で同じ位置に戻らないようにする。
     useEffect(() => {
         if (
             activeAnchorMessageId === null ||
@@ -184,6 +195,7 @@ export function ChatMessageList({
             return;
         }
 
+        // 実際に表示された有効な ID の最大値を親へ渡し、画面外や不正な ID では既読を進めない。
         const observer = new IntersectionObserver(
             (entries) => {
                 let latestVisibleMessageId: number | null = null;
@@ -251,6 +263,7 @@ export function ChatMessageList({
             <div
                 ref={scrollContainerRef}
                 onScroll={() => {
+                    // まず現在位置と追従可否を更新し、上端と下端に応じたページ取得をその後で判定する。
                     const container = scrollContainerRef.current;
                     const nearBottom = isElementNearBottom(container);
                     setIsNearBottom(nearBottom);

@@ -436,6 +436,8 @@ test.describe("Language Learning Listening", () => {
         await expect(page.getByText("표기 정확도")).toBeVisible();
 
         const player = page.getByTestId("listening-result-reference-audio-711");
+        await expect(player.getByText("스크립트", { exact: true })).toBeVisible();
+        await expect(player).toContainText(LANGUAGE_LEARNING_LISTENING_HISTORY_DETAIL.attempts[0].sourceText ?? "");
         const requestPromise = page.waitForRequest((request) =>
             request.url().includes("/language-learning/listening/items/711/audio") &&
             request.method() === "GET",
@@ -443,6 +445,42 @@ test.describe("Language Learning Listening", () => {
         await player.getByRole("button", { name: /Reference Audio/ }).click();
         await requestPromise;
         await expect(player.locator("audio")).toBeVisible();
+    });
+
+    test("리스닝 결과는 문항별 스크립트를 표시하고 만료 음성은 요청하지 않는다", async ({ page }) => {
+        // 준비: 원문이 공개된 두 문항 중 두 번째 음성만 보관 기간이 끝났다.
+        const original = LANGUAGE_LEARNING_LISTENING_HISTORY_DETAIL.attempts[0];
+        const secondAttempt = { ...original.attempt, attemptId: 704, itemId: 712 };
+        const expired = {
+            ...original, itemId: 712, itemIndex: 2, attempt: secondAttempt, sourceText: "二問目のスクリプトです。",
+            referenceAudio: { ...original.referenceAudio, available: false, expired: true },
+        };
+        await page.route("**/api/v1/language-learning/history/LISTENING%3A702", (route) =>
+            fulfillApiJson(route, responseDto({
+                activityId: "LISTENING:702", source: "LISTENING",
+                detail: { ...LANGUAGE_LEARNING_LISTENING_HISTORY_DETAIL, attempts: [original, expired] },
+            })));
+        await page.route("**/api/v1/language-learning/listening/sessions/702/result", (route) =>
+            fulfillApiJson(route, responseDto({
+                ...LANGUAGE_LEARNING_LISTENING_RESULT,
+                attempts: [...LANGUAGE_LEARNING_LISTENING_RESULT.attempts, secondAttempt],
+            })));
+        const requests: string[] = [];
+        page.on("request", (request) => {
+            if (request.url().includes("/listening/items/") && request.url().endsWith("/audio")) {
+                requests.push(request.url());
+            }
+        });
+
+        // 실행·검증: 원문은 두 문항에 각각 보이고 음성 요청은 사용자 재생으로만 발생한다.
+        await page.goto("/ko/language-learning/listening/session/702/result");
+        const first = page.getByTestId("listening-result-reference-audio-711");
+        const second = page.getByTestId("listening-result-reference-audio-712");
+        await expect(first.getByText("스크립트", { exact: true })).toBeVisible();
+        await expect(second.getByText("二問目のスクリプトです。")).toBeVisible();
+        await expect(second.getByText(/보관 기간/)).toBeVisible();
+        await expect(second.getByRole("button")).toHaveCount(0);
+        expect(requests).toEqual([]);
     });
 
     test("LLL-16 Learning Settings에서 Listening 목표와 기본 Task 조합을 저장한다", async ({ page }) => {

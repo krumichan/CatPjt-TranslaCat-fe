@@ -23,6 +23,7 @@ export function usePracticeSessionController({ setId, expectedDomain }: { setId:
     const [submitting, setSubmitting] = useState(false);
     const [error, setError] = useState(false);
     const [reviewMode, setReviewMode] = useState(false);
+    const [feedbackFor, setFeedbackFor] = useState<{ setId: number; questionId: number } | null>(null);
     const [retryingGeneration, setRetryingGeneration] = useState(false);
     // Invalidate reads started before a submit/retry so stale polls cannot undo it.
     const readEpoch = useRef(0);
@@ -131,6 +132,11 @@ export function usePracticeSessionController({ setId, expectedDomain }: { setId:
             const refreshedQuestion = refreshed.questions.find((item) => item.questionId === question.questionId);
             const refreshedIndex = refreshed.questions.findIndex((item) => item.questionId === question.questionId);
             if (refreshedIndex >= 0) setIndex(refreshedIndex);
+
+            // 完了済みの応答でも、提出した Reading の問題を結果画面より先に表示する。
+            if (expectedDomain === "READING" && refreshedQuestion?.answered) {
+                setFeedbackFor({ setId, questionId: refreshedQuestion.questionId });
+            }
             if (refreshedQuestion?.correct) setSelected([]);
         } catch {
             if (isCurrent()) setError(true);
@@ -141,6 +147,7 @@ export function usePracticeSessionController({ setId, expectedDomain }: { setId:
 
     const next = () => {
         if (!set) return;
+        setFeedbackFor(null);
         const nextUnanswered = set.questions.findIndex((item, idx) => idx > index && !item.answered);
         if (nextUnanswered >= 0) {
             setIndex(nextUnanswered);
@@ -159,11 +166,16 @@ export function usePracticeSessionController({ setId, expectedDomain }: { setId:
         setSelected([key]);
     };
 
+    /** 最後に提出した問題の解説を閉じて、保存済みの結果を表示する。 */
+    const showResult = () => setFeedbackFor(null);
+
     return {
         set, index, setIndex, question, selected, setSelected,
         loading, submitting, error, reviewMode, setReviewMode,
         retryingGeneration, generating, generationFailure,
         load, retryGeneration, canSubmit, submit, next, moveChunk, setSingleChoice,
         completed: isPracticeComplete(set),
+        showingSubmittedFeedback: feedbackFor?.setId === setId && feedbackFor.questionId === question?.questionId,
+        showResult,
     };
 }

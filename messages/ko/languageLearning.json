@@ -47,9 +47,14 @@
       "limitsHelp": "학습자 한 명의 학습일 기준입니다. 0으로 설정하면 해당 유형을 자동 생성하지 않습니다.",
       "preparedTitle": "준비된 학습 문제",
       "todayTitle": "오늘 문제",
+      "previousCount": "{count}건",
       "previousTitle": "이전 미완료 문제",
+      "listeningActiveConflict": "같은 유형의 진행 중인 리스닝을 완료한 뒤 이 문제를 시작할 수 있습니다.",
       "upcomingTitle": "예정된 문제",
+      "listeningNotOpen": "아직 공개 시각이 되지 않았습니다. 표시된 시각부터 풀 수 있습니다.",
       "areaUnavailable": "자동 생성 준비 중",
+      "listeningOpenPage": "리스닝 화면 열기",
+      "listeningOpenFailed": "이 리스닝 세트를 열 수 없습니다. 리스닝 화면에서 진행 상태를 확인해 주세요.",
       "preparing": "준비 중",
       "ready": "준비 완료",
       "unavailable": "준비 실패 또는 이용 불가",
@@ -2176,6 +2181,8 @@
         "confidence": "Confidence {value}%",
         "notEvaluable": "평가할 수 없었습니다: {reason}",
         "answerRevealedExcluded": "정답을 먼저 확인하여 공식 평가와 학습 진척에서 제외된 문제입니다.",
+        "transcript": "스크립트",
+        "transcriptLoadFailed": "스크립트를 불러오지 못했습니다.",
         "referenceAudioTitle": "이 문제 다시 듣기",
         "referenceAudioPlay": "Reference Audio 재생",
         "referenceAudioLoading": "Audio 불러오는 중...",
@@ -2341,6 +2348,18 @@
       }
     },
     "reading": {
+      "study": {
+        "passage": "독해 지문",
+        "showFurigana": "후리가나 표시",
+        "hideFurigana": "후리가나 숨기기",
+        "furiganaPenalty": "첫 제출 전에 표시하면 해당 문항 배점의 5%를 감점합니다.",
+        "answer": "정답",
+        "translate": "문단별 번역 보기",
+        "translating": "번역 준비 중",
+        "readingFailed": "후리가나를 불러오지 못했습니다.",
+        "translationFailed": "문단 번역을 준비하지 못했습니다.",
+        "translationPending": "번역을 준비 중입니다. 잠시 후 다시 확인해 주세요."
+      },
       "title": "AI Reading",
       "description": "지문을 읽고 내용 이해, 글의 구조, 문맥 추론 능력을 연습합니다.",
       "loading": "Reading 학습 정보를 불러오는 중입니다.",
@@ -2412,6 +2431,7 @@
           "chunks": "문장 조각",
           "reset": "순서 초기화"
         },
+        "showResult": "결과 보기",
         "backToResult": "결과로 돌아가기"
       },
       "result": {
@@ -2421,6 +2441,7 @@
         "metrics": "세부 능력",
         "samples": "{count}문제",
         "noMetrics": "아직 세부 평가 데이터가 없습니다.",
+        "reviewExplanation": "{order}번 해설 보기",
         "reviewWrong": "틀린 문제 다시 보기",
         "recovered": "복습 정답",
         "back": "Reading 형식 선택으로 돌아가기"

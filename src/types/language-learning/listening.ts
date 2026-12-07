@@ -347,7 +347,7 @@ export interface ListeningPolicy {
 export interface ListeningHistoryAttemptDetail {
     itemId: number;
     itemIndex: number;
-    sourceText: string;
+    sourceText: string | null;
     referenceMeanings: string[];
     referenceAudio: ListeningAudioAvailability;
     attempt: ListeningAttempt;

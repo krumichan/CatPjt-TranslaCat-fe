@@ -140,7 +140,16 @@ export function ListeningResultPage({ sessionId }: { sessionId: number }) {
 
                 {controller.errorCode && <p role="alert" className="rounded-2xl bg-rose-50 p-4 text-sm font-bold text-rose-700 dark:bg-rose-500/10 dark:text-rose-200">{t(`errors.${controller.errorCode}`)}</p>}
 
+                {controller.reviewUnavailable && (
+                    <div role="alert" className="flex flex-wrap items-center gap-3 text-sm text-slate-500 dark:text-slate-300">
+                        <p>{t("result.transcriptLoadFailed")}</p>
+                        <button type="button" onClick={() => void controller.reloadReview()} className="font-semibold underline">
+                            {common("retry")}
+                        </button>
+                    </div>
+                )}
                 {result.attempts.map((attempt) => {
+                    const review = controller.reviewByAttempt.get(attempt.attemptId);
                     const selectedTasks = attempt.tasks.filter((task) => task.status !== "NOT_SELECTED");
                     const evaluationPending = selectedTasks.some((task) => ["SUBMITTED", "EVALUATING"].includes(task.status));
 
@@ -153,7 +162,9 @@ export function ListeningResultPage({ sessionId }: { sessionId: number }) {
                                 </div>
                                 <p className="text-sm font-black text-slate-500">{t("result.taskCoverage", { count: attempt.evaluatedTaskCount, total: selectedTasks.length })}</p>
                             </div>
-                            <ListeningReferenceAudioPlayer itemId={attempt.itemId} />
+                            <ListeningReferenceAudioPlayer itemId={attempt.itemId}
+                                sourceText={review?.sourceText}
+                                audio={review?.referenceAudio} />
                             {attempt.coverage >= 1 && attempt.overallScore !== null ? (
                                 <ListeningIndependenceSummary attempt={attempt} />
                             ) : (

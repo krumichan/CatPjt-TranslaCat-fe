@@ -47,9 +47,14 @@
       "limitsHelp": "Limits apply per learner and study date. A limit of 0 disables automatic generation for that type.",
       "preparedTitle": "Prepared practice",
       "todayTitle": "Today's practice",
+      "previousCount": "{count} sets",
       "previousTitle": "Previous unfinished practice",
+      "listeningActiveConflict": "Finish the Listening session of this type that is already in progress to start this set.",
       "upcomingTitle": "Upcoming practice",
+      "listeningNotOpen": "This set opens at the scheduled time.",
       "areaUnavailable": "Automatic generation unavailable",
+      "listeningOpenPage": "Open Listening",
+      "listeningOpenFailed": "This Listening set could not be opened. Check your progress on the Listening page.",
       "preparing": "Preparing",
       "ready": "Ready",
       "unavailable": "Failed or unavailable",
@@ -2176,6 +2181,8 @@
         "confidence": "Confidence {value}%",
         "notEvaluable": "Could not evaluate: {reason}",
         "answerRevealedExcluded": "The answer was revealed first, so this question is excluded from official evaluation and learning progress.",
+        "transcript": "Transcript",
+        "transcriptLoadFailed": "The transcript could not be loaded.",
         "referenceAudioTitle": "Listen to this question again",
         "referenceAudioPlay": "Play reference audio",
         "referenceAudioLoading": "Loading audio...",
@@ -2341,6 +2348,18 @@
       }
     },
     "reading": {
+      "study": {
+        "passage": "Reading passage",
+        "showFurigana": "Show furigana",
+        "hideFurigana": "Hide furigana",
+        "furiganaPenalty": "Showing furigana before the first answer reduces that question’s points by 5%.",
+        "answer": "Correct answer",
+        "translate": "Show paragraph translations",
+        "translating": "Preparing translations",
+        "readingFailed": "Furigana could not be loaded.",
+        "translationFailed": "Paragraph translations could not be prepared.",
+        "translationPending": "Translations are being prepared. Check again shortly."
+      },
       "title": "AI Reading",
       "description": "Read passages to practice content comprehension, text structure, and contextual inference.",
       "loading": "Loading Reading practice information.",
@@ -2412,6 +2431,7 @@
           "chunks": "Sentence fragments",
           "reset": "Reset order"
         },
+        "showResult": "View results",
         "backToResult": "Back to results"
       },
       "result": {
@@ -2421,6 +2441,7 @@
         "metrics": "Detailed skills",
         "samples": "{count} questions",
         "noMetrics": "No detailed evaluation data yet.",
+        "reviewExplanation": "View explanation for question {order}",
         "reviewWrong": "Review incorrect answers",
         "recovered": "Correct on review",
         "back": "Back to Reading formats"

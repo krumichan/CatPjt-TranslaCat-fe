@@ -47,9 +47,14 @@
       "limitsHelp": "学習者一人の学習日ごとに適用します。0の場合、そのタイプは自動生成されません。",
       "preparedTitle": "準備済みの学習問題",
       "todayTitle": "今日の問題",
+      "previousCount": "{count}件",
       "previousTitle": "前日までの未完了の問題",
+      "listeningActiveConflict": "同じ形式の進行中のリスニングを完了してから、この問題を開始できます。",
       "upcomingTitle": "予定されている問題",
+      "listeningNotOpen": "この問題は予定時刻から開始できます。",
       "areaUnavailable": "自動生成の準備中",
+      "listeningOpenPage": "リスニングを開く",
+      "listeningOpenFailed": "このリスニングを開けませんでした。リスニング画面で進行状況を確認してください。",
       "preparing": "準備中",
       "ready": "準備済み",
       "unavailable": "準備失敗または利用不可",
@@ -2176,6 +2181,8 @@
         "confidence": "Confidence {value}%",
         "notEvaluable": "評価できませんでした: {reason}",
         "answerRevealedExcluded": "先に正解を確認したため、正式評価と学習進捗の対象外になった問題です。",
+        "transcript": "スクリプト",
+        "transcriptLoadFailed": "スクリプトを読み込めませんでした。",
         "referenceAudioTitle": "この問題をもう一度聞く",
         "referenceAudioPlay": "Reference Audioを再生",
         "referenceAudioLoading": "Audio読み込み中...",
@@ -2341,6 +2348,18 @@
       }
     },
     "reading": {
+      "study": {
+        "passage": "読解本文",
+        "showFurigana": "ふりがなを表示",
+        "hideFurigana": "ふりがなを隠す",
+        "furiganaPenalty": "初回解答前に表示すると、その問題の配点から5%を引きます。",
+        "answer": "正解",
+        "translate": "段落ごとの訳を見る",
+        "translating": "訳を準備中",
+        "readingFailed": "ふりがなを読み込めませんでした。",
+        "translationFailed": "段落の訳を準備できませんでした。",
+        "translationPending": "訳を準備中です。しばらくしてから再度ご確認ください。"
+      },
       "title": "AI Reading",
       "description": "文章を読み、内容理解・文章構造・文脈推論の力を練習します。",
       "loading": "Reading学習情報を読み込んでいます。",
@@ -2412,6 +2431,7 @@
           "chunks": "文のパーツ",
           "reset": "順序をリセット"
         },
+        "showResult": "結果を見る",
         "backToResult": "結果に戻る"
       },
       "result": {
@@ -2421,6 +2441,7 @@
         "metrics": "詳細スキル",
         "samples": "{count}問",
         "noMetrics": "詳細評価データはまだありません。",
+        "reviewExplanation": "{order}番の解説を見る",
         "reviewWrong": "間違えた問題を復習",
         "recovered": "復習で正解",
         "back": "Reading形式選択に戻る"

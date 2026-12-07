@@ -7,6 +7,7 @@ import { LanguageLearningStateCard } from "@/components/language-learning/common
 import { LanguageLearningPageLayout } from "@/components/language-learning/layout/LanguageLearningPageLayout";
 import { PracticeCompletedCard } from "@/components/language-learning/practice/PracticeCompletedCard";
 import { PracticeOrderingPanel } from "@/components/language-learning/practice/PracticeOrderingPanel";
+import { ReadingStudyPanel } from "@/components/language-learning/practice/ReadingStudyPanel";
 import { ReadingPassageExpressions } from "@/components/language-learning/practice/ReadingPassageExpressions";
 import { VocabularyRetirementNotice } from "@/components/language-learning/practice/VocabularyRetirementNotice";
 import { cn } from "@/lib/utils";
@@ -24,7 +25,7 @@ export function PracticeSessionPage({ setId, expectedDomain }: { setId: number; 
         set, index, setIndex, question, selected, setSelected,
         loading, submitting, error, reviewMode, setReviewMode,
         retryingGeneration, generating, generationFailure,
-        load, retryGeneration, canSubmit, submit, next, moveChunk, setSingleChoice, completed,
+        load, retryGeneration, canSubmit, submit, next, moveChunk, setSingleChoice, completed, showingSubmittedFeedback, showResult,
     } = usePracticeSessionController({ setId, expectedDomain });
 
     let content;
@@ -38,7 +39,7 @@ export function PracticeSessionPage({ setId, expectedDomain }: { setId: number; 
         content = null;
     } else if (!set || !question) {
         content = <LanguageLearningStateCard variant="error" title={common("loadFailedTitle")} message={t("loadFailed")} />;
-    } else if (completed && !reviewMode) {
+    } else if (completed && !reviewMode && !showingSubmittedFeedback) {
         content = <PracticeCompletedCard set={set} t={t} onReview={(nextIndex) => { setIndex(nextIndex); setReviewMode(true); }} onBack={() => router.push(expectedDomain === "READING" ? "/language-learning/reading" : "/language-learning/vocabulary")} />;
     } else {
         const latest = question.attempts.at(-1) ?? null;
@@ -71,7 +72,13 @@ export function PracticeSessionPage({ setId, expectedDomain }: { setId: number; 
                             <p className="mt-1 text-sm font-black text-violet-800 dark:text-violet-100 sm:text-base">{question.targetExpression}</p>
                         </div>
                     )}
-                    {question.passageText && (
+                    {question.passageText && expectedDomain === "READING" && (
+                        <ReadingStudyPanel key={question.questionId} setId={set.practiceSetId} questionId={question.questionId}
+                            passage={question.passageText} answered={reveal}
+                            answer={reveal ? question.correctAnswer.map((key) =>
+                                question.options.find((option) => option.key === key)?.text ?? key).join(" → ") : null} />
+                    )}
+                    {question.passageText && expectedDomain !== "READING" && (
                         <div className="mb-6 rounded-2xl bg-slate-50 p-4 text-[15px] leading-8 text-slate-700 dark:bg-white/5 dark:text-slate-200 sm:p-5 sm:text-base">
                             <p className="mb-2 text-xs font-black uppercase tracking-[0.14em] text-slate-400">{t("session.passage")}</p>
                             <p className="whitespace-pre-wrap">{question.passageText}</p>
@@ -119,7 +126,14 @@ export function PracticeSessionPage({ setId, expectedDomain }: { setId: number; 
                             {reveal && !latest?.correct && question.canRetry && (
                                 <button type="button" onClick={() => void submit()} disabled={!canSubmit} className="inline-flex flex-1 items-center justify-center rounded-xl border border-blue-200 bg-blue-50 px-5 py-3 text-sm font-black text-blue-700 hover:bg-blue-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-blue-500/30 dark:bg-blue-500/10 dark:text-blue-200 dark:hover:bg-blue-500/20 sm:flex-none">{submitting ? t("session.submitting") : t("session.retry")}</button>
                             )}
-                            {reveal && index < set.questions.length - 1 && (
+                            {reveal && completed && !reviewMode && (
+                                <button type="button" onClick={showResult}
+                                    className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-black text-white hover:bg-blue-500 sm:flex-none">
+                                    {t("session.showResult")}
+                                    <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                                </button>
+                            )}
+                            {reveal && (!completed || reviewMode) && index < set.questions.length - 1 && (
                                 <button type="button" onClick={next} className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-black text-white hover:bg-blue-500 sm:flex-none">{t("session.next")}<ChevronRight className="h-4 w-4" aria-hidden="true" /></button>
                             )}
                         </div>

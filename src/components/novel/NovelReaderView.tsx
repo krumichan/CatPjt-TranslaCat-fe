@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Headphones } from "lucide-react";
 import ReaderPager from "@/components/reader/ReaderPager";
@@ -12,20 +12,67 @@ import { readerLabels } from "@/features/novel/readerLabels";
 import type { NovelReaderController } from "@/hooks/novel/useNovelReaderController";
 import { novelTranslation } from "@/features/novel/translationLanguage";
 
+/** 읽기 스크롤의 위쪽에 보이는 원문을 낭독의 시작점으로 잡는다. */
+function visibleSource(article: HTMLElement | null, viewport: HTMLElement | null, readable: Set<string>) {
+    const bounds = viewport?.getBoundingClientRect();
+    const top = Math.max(0, bounds?.top ?? 0);
+    const bottom = Math.min(window.innerHeight, bounds?.bottom ?? window.innerHeight);
+    const rows = article?.querySelectorAll<HTMLElement>("[data-segment-id]") ?? [];
+    for (const row of rows) {
+        const id = row.dataset.segmentId;
+        if (!id || !readable.has(id)) continue;
+
+        const rect = row.getBoundingClientRect();
+        if (rect.bottom > top && rect.top < bottom) return id;
+    }
+}
+
 /** 회차의 읽기 화면과 별도 낭독 화면을 표시한다. */
 export default function NovelReaderView({ controller: c }: { controller: NovelReaderController }) {
     const labels = readerLabels(c.locale, c.targetLanguage);
     const snapshot = c.snapshot;
     const [listening, setListening] = useState(false);
+    const [opening, setOpening] = useState<{ revision: string; id: string }>();
+    const article = useRef<HTMLElement>(null);
+    const readerScroll = useRef<{ viewport: HTMLElement | null; top: number } | null>(null);
 
-    // 창을 열면 첫 조각을 준비하고, 창을 닫으면 재생과 진행 중인 요청을 중지한다.
+    useLayoutEffect(() => {
+        // 본문은 모달 동안 DOM에서 빠진다. 닫을 때 원래 위치를 복원해 재열기에서도 같은 조각을 찾는다.
+        if (listening || !readerScroll.current) return;
+
+        const { viewport, top } = readerScroll.current;
+        readerScroll.current = null;
+        (viewport ?? window).scrollTo({ top, behavior: "instant" });
+    }, [listening]);
+
+    // 렌더링으로 스크롤 위치가 바뀌기 전에 문단을 읽고, 창을 그리기 전에 첫 요청을 시작한다.
     const openListening = () => {
+        if (!snapshot) return;
+
+        const viewport = article.current?.closest<HTMLElement>(".overflow-y-auto") ?? null;
+        const readable = new Set(snapshot.segments.filter(segment => segment.plainJa.trim()).map(segment => segment.id));
+        const id = visibleSource(article.current, viewport, readable) ?? readable.values().next().value;
+        readerScroll.current = { viewport, top: viewport?.scrollTop ?? window.scrollY };
+        if (id) {
+            setOpening({ revision: snapshot.revision, id });
+            c.audio.prepareOpeningAudio(id);
+        }
         c.audio.setFollow(true);
-        c.audio.prepareOpeningAudio();
         setListening(true);
     };
+
+    // 재생 전에 문단을 선택하면 그 문단만 준비한다. 재생 중인 경우에는 사용자의 탐색으로 처리한다.
+    const chooseListeningSource = (id: string) => {
+        if (!snapshot) return;
+
+        setOpening({ revision: snapshot.revision, id });
+        if (c.audio.status === "idle") c.audio.prepareOpeningAudio(id);
+        else c.audio.jumpToSentence(id);
+    };
+
+    // 첫 요청은 완료될 수 있지만, 닫힌 창이 미디어를 재생하거나 다음 조각을 요청할 수 없다.
     const closeListening = () => {
-        c.audio.stop();
+        c.audio.closeReader();
         setListening(false);
     };
     const refused = snapshot?.segments.some(item => item.errorCode?.includes("REFUSAL"));
@@ -68,7 +115,7 @@ export default function NovelReaderView({ controller: c }: { controller: NovelRe
                         {refused && <p role="alert">{labels.refused}</p>}
                         {progressivePartial && <p role="alert">{labels.progressivePartial}</p>}
                     </section>}
-                    {!listening && <article className="space-y-4 leading-[2.3] break-words" style={{ fontSize: `${c.fontSize}px` }}>
+                    {!listening && <article ref={article} className="space-y-4 leading-[2.3] break-words" style={{ fontSize: `${c.fontSize}px` }}>
                         {snapshot.segments.map(segment => <NovelSentence key={`${snapshot.revision}:${segment.id}`} segment={segment} locale={c.locale} view={c.view} targetLanguage={c.targetLanguage}
                             active={c.audio.status === "playing" && c.audio.segmentId === segment.id}
                             repair={(id, clickedAt) => void c.repair(id, clickedAt)} repairing={c.repairTimings?.state === "RUNNING"} repairRequested={c.repairTimings?.targetIds.includes(segment.id)} />)}
@@ -93,6 +140,8 @@ export default function NovelReaderView({ controller: c }: { controller: NovelRe
             controller={c}
             snapshot={snapshot}
             translated={snapshot.segments.some(item => item.status === "SUCCEEDED" && !!novelTranslation(item, c.targetLanguage))}
+            openingId={opening?.revision === snapshot.revision ? opening.id : undefined}
+            onChooseSource={chooseListeningSource}
             onClose={closeListening}
         />}
     </>;

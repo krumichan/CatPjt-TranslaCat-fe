@@ -70,6 +70,8 @@ export interface NovelAudioPart {
     blob: Blob;
     durationSeconds?: number;
     cacheHit?: boolean;
+    /** 현재 오디오를 공용 TTS가 새로 실행했음을 소설 서비스가 확인한 경우에만 참이다. */
+    freshSynthesis?: boolean;
     audioPolicyVersion?: string;
     transport?: NovelTransportTiming;
 }

@@ -179,6 +179,7 @@ export const novelReaderService = {
             durationSeconds: typeof dto.durationSeconds === "number" && Number.isFinite(dto.durationSeconds) && dto.durationSeconds > 0
                 ? dto.durationSeconds : undefined,
             cacheHit: dto.cacheHit === true || dto.cacheDisposition === "HIT", audioPolicyVersion: typeof dto.audioPolicyVersion === "string" ? dto.audioPolicyVersion : undefined,
+            freshSynthesis: generatedOriginal && dto.freshSynthesis === true,
             transport: dto.transport as NovelTransportTiming
         };
     },

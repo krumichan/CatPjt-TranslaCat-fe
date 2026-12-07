@@ -11,6 +11,7 @@ interface Props {
     locale: string;
     translated: boolean;
     targetLanguage?: NovelTargetLanguage;
+    openingId?: string;
 }
 
 const transportButton = "inline-flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-xl border border-zinc-300 bg-white px-1.5 hover:bg-indigo-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600 disabled:opacity-40 dark:border-zinc-600 dark:bg-zinc-900 dark:hover:bg-zinc-700 dark:focus-visible:outline-indigo-300";
@@ -23,7 +24,7 @@ function clockLabel(seconds: number) {
 }
 
 /** 푸터의 전체 낭독 명령과 생성이 끝난 구간의 탐색을 제공한다. */
-export default function NovelPlaybackControls({ audio, locale, translated, targetLanguage = "ko" }: Props) {
+export default function NovelPlaybackControls({ audio, locale, translated, targetLanguage = "ko", openingId }: Props) {
     const labels = readerLabels(locale, targetLanguage);
     const [scrub, setScrub] = useState<{ language: string; seconds: number } | null>(null);
     const canPause = ["loading", "playing", "waiting"].includes(audio.status);
@@ -50,15 +51,18 @@ export default function NovelPlaybackControls({ audio, locale, translated, targe
 
     const usingTranslation = audio.language !== "ja";
 
-    // 언어 전환은 현재 재생을 멈춘다. 선택한 음성의 합성은 중앙 재생 버튼에서 시작한다.
+    // 언어 전환은 현재 미디어를 멈추고 선택한 언어로 준비 범위를 바꾼다.
     const changeLanguage = () => {
         setScrub(null);
         audio.setLanguage(usingTranslation ? "ja" : targetLanguage);
     };
+
+    // 첫 재생은 열 때 준비한 위치와 동일하다. 회차가 끝난 뒤 재생하면 처음부터 다시 읽는다.
     const togglePlayback = () => {
         if (canPause) audio.pause();
         else if (audio.status === "paused") audio.resume();
         else if (audio.status === "error") audio.retry();
+        else if (audio.status === "idle" && openingId) audio.read("from", openingId, audio.language);
         else audio.read("all", undefined, audio.language);
     };
 
@@ -129,6 +133,7 @@ export default function NovelPlaybackControls({ audio, locale, translated, targe
         <p role="status" data-testid="novel-playback-state" data-state={audio.status}
             data-first-audio-playable-ms={audio.firstAudioPlayableMs ?? undefined} data-first-audio-playing-ms={audio.firstAudioPlayingMs ?? undefined}
             data-first-audio-response-ms={audio.firstAudioResponseMs ?? undefined} data-first-audio-decode-ms={audio.firstAudioDecodeMs ?? undefined}
+            data-first-audio-buffer-ms={audio.firstAudioBufferMs ?? undefined}
             data-first-audio-headers-ms={audio.firstAudioHeadersMs ?? undefined}
             data-first-audio-cache-hit={audio.firstAudioCacheHit ?? undefined} data-audio-gaps-ms={JSON.stringify(audio.gapsMs)}
             className={audio.status === "loading" || audio.status === "waiting"

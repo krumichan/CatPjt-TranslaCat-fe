@@ -15,6 +15,7 @@ function setup(responses = {}) {
     };
     const calls = [];
     const audios = [];
+    const plays = [];
     const states = [];
     let nowMs = 0;
     const player = new NovelPlayback({
@@ -26,7 +27,7 @@ function setup(responses = {}) {
             const audio = {
                 duration: clip.durationSeconds,
                 currentTime: 0,
-                play: async () => audio.onplaying?.(),
+                play: async () => { plays.push(audio); audio.onplaying?.(); },
                 pause: () => audio.onpause?.(),
                 removeAttribute() {},
                 load() {},
@@ -39,7 +40,7 @@ function setup(responses = {}) {
         now: () => nowMs,
         onChange: state => states.push(state),
     });
-    return { player, queue, clip, calls, audios, states, elapse: ms => { nowMs += ms; } };
+    return { player, queue, clip, calls, audios, plays, states, elapse: ms => { nowMs += ms; } };
 }
 
 test("Qwen starts after its initial buffer and replenishes by available playback time", async () => {
@@ -48,7 +49,8 @@ test("Qwen starts after its initial buffer and replenishes by available playback
     const h = setup({ c: third });
     h.player.start(h.queue, "ja");
     await flush();
-    assert.equal(h.audios.length, 0);
+    assert.equal(h.audios.length, 1);
+    assert.equal(h.plays.length, 0);
     assert.deepEqual(h.calls.map(call => call.id), ["a", "b", "c"]);
 
     // 실행: 세 번째 조각으로 재생을 시작한 뒤 목표 분량까지 연속으로 채운다.
@@ -105,7 +107,7 @@ test("Qwen starts a short range as soon as every available part is prepared", as
     h.player.dispose();
 });
 
-test("pausing during the Qwen startup buffer cancels preparation without opening media", async () => {
+test("pausing during the Qwen startup buffer cancels preparation without playing", async () => {
     // 준비: 첫 조각은 받았지만 두 번째 조각을 기다리고 있다.
     const second = Promise.withResolvers();
     const h = setup({ b: second });
@@ -120,7 +122,7 @@ test("pausing during the Qwen startup buffer cancels preparation without opening
 
     // 검증: 미디어 재생이나 다음 합성이 시작되지 않는다.
     assert.equal(h.calls[1].signal.aborted, true);
-    assert.equal(h.audios.length, 0);
+    assert.equal(h.plays.length, 0);
     assert.equal(h.states.at(-1).status, "paused");
     assert.equal(h.calls.length, 2);
     h.player.dispose();
@@ -139,14 +141,14 @@ test("Qwen adapts its first buffer to the measured generation time after the col
         h.elapse(20000);
         first.resolve({ ...h.clip, cacheHit: false, durationSeconds: 3.38 });
         await flush();
-        assert.equal(h.audios.length, 0);
+        assert.equal(h.plays.length, 0);
 
         h.elapse(warmFetchMs);
         second.resolve({ ...h.clip, cacheHit: false, durationSeconds: 3.54 });
         await flush();
 
         // 생성이 빠를 때는 두 조각으로 재생하고, 느리면 다음 조각이 올 때까지 기다린다.
-        assert.equal(h.audios.length > 0, playsAfterSecond);
+        assert.equal(h.plays.length > 0, playsAfterSecond);
         assert.deepEqual(h.calls.map(call => call.id), ["a", "b", "c"]);
         if (!playsAfterSecond) {
             h.elapse(5300);
@@ -158,6 +160,67 @@ test("Qwen adapts its first buffer to the measured generation time after the col
         h.player.dispose();
         third.resolve(h.clip);
     }
+});
+
+test("Qwen starts from one freshly generated clip when it covers the next fetch estimate", async () => {
+    for (const scenario of [
+        { age: 9000, wait: 1200, cacheHit: false, length: 2, rate: 1, starts: true },
+        { age: 9000, wait: 1200, cacheHit: false, length: 2, rate: 1, remoteCache: true, starts: false },
+        { age: 10000, wait: 1200, cacheHit: false, length: 2, rate: 1, starts: false },
+        { age: 9000, wait: 1200, cacheHit: true, length: 2, rate: 1, starts: false },
+        { age: 9000, wait: 5200, cacheHit: false, length: 2, rate: 1, starts: false },
+        { age: 9000, wait: 1200, cacheHit: false, length: 20, rate: 1, starts: false },
+        { age: 9000, wait: 1200, cacheHit: false, length: 2, rate: 2, starts: false },
+    ]) {
+        // 준비: 창 열기가 첫 조각만 생성한다. 재생 버튼을 누를 때까지 다음 조각은 접수하지 않는다.
+        const first = Promise.withResolvers();
+        const second = Promise.withResolvers();
+        const h = setup({ a: first, b: second });
+        h.queue[1].plainJa = "字".repeat(scenario.length);
+        h.player.setRate(scenario.rate);
+        h.player.prepareFirst(h.queue[0], "ja");
+        first.resolve({
+            ...h.clip,
+            cacheHit: scenario.cacheHit,
+            freshSynthesis: !scenario.remoteCache,
+            transport: { requestToHeadersMs: scenario.wait - 25, bodyReadMs: 25 },
+        });
+        await flush();
+        h.elapse(scenario.age);
+        assert.deepEqual(h.calls.map(call => call.id), ["a"]);
+
+        // 실행과 검증: 새 합성의 실측과 남은 재생 시간이 충분할 때만 다음 응답보다 먼저 재생한다.
+        h.player.start(h.queue, "ja");
+        await flush();
+        assert.equal(h.plays.length > 0, scenario.starts, JSON.stringify(scenario));
+        assert.deepEqual(h.calls.map(call => call.id), ["a", "b"]);
+        h.player.dispose();
+        second.resolve(h.clip);
+    }
+});
+
+test("a cached follow-up cannot use the first clip estimate to start before an unmeasured third clip", async () => {
+    // 첫 조각의 길이는 조기 시작에 부족하고, 두 번째는 생성 시간을 알 수 없는 캐시 응답이다.
+    const first = Promise.withResolvers();
+    const second = Promise.withResolvers();
+    const third = Promise.withResolvers();
+    const h = setup({ a: first, b: second, c: third });
+    h.player.start(h.queue, "ja");
+    first.resolve({
+        ...h.clip,
+        durationSeconds: 4,
+        cacheHit: false,
+        freshSynthesis: true,
+        transport: { requestToHeadersMs: 1000, bodyReadMs: 25 },
+    });
+    second.resolve({ ...h.clip, cacheHit: true });
+    await flush();
+
+    // 두 조각의 합이 짧은 목표를 넘더라도 미측정 구간 앞에서는 기존 시작 버퍼를 적용한다.
+    assert.deepEqual(h.calls.map(call => call.id), ["a", "b", "c"]);
+    assert.equal(h.plays.length, 0);
+    h.player.dispose();
+    third.resolve(h.clip);
 });
 
 test("Qwen opening prepares a single part without playing and shares it with play", async () => {
@@ -183,18 +246,36 @@ test("Qwen opening prepares a single part without playing and shares it with pla
     h.player.dispose();
 });
 
-test("closing the Qwen window cancels the unused first part without preparing more", async () => {
-    // 첫 조각이 합성 중일 때 창을 닫는다.
+test("closing and reopening shares the first pending synthesis without playing or fetching more", async () => {
+    // 첫 조각이 합성 중일 때 창을 닫고, 같은 문단에서 다시 연다.
     const first = Promise.withResolvers();
     const h = setup({ a: first });
     h.player.prepareFirst(h.queue[0], "ja");
-    h.player.stop();
+    h.player.closeReader();
+    h.player.prepareFirst(h.queue[0], "ja");
     first.resolve(h.clip);
     await flush();
 
     assert.deepEqual(h.calls.map(call => call.id), ["a"]);
-    assert.equal(h.calls[0].signal.aborted, true);
+    assert.equal(h.calls[0].signal.aborted, false);
     assert.equal(h.audios.length, 0);
+    assert.equal(h.states.at(-1).status, "idle");
+});
+
+test("changing the opening position invalidates the old response without reopening it", async () => {
+    // 요청한 첫 조각이 오기 전에 다른 문단을 선택한다.
+    const previous = Promise.withResolvers();
+    const h = setup({ a: previous });
+    h.player.prepareFirst(h.queue[0], "ja");
+    h.player.prepareFirst(h.queue[1], "ja");
+    previous.resolve(h.clip);
+    await flush();
+
+    // 이전 조각은 취소되고 덮어쓰지 않는다. 정지 시에도 새 위치가 자동으로 재접수되지 않는다.
+    assert.deepEqual(h.calls.map(call => call.id), ["a", "b"]);
+    assert.equal(h.calls[0].signal.aborted, true);
+    assert.equal(h.plays.length, 0);
+    h.player.stop();
     assert.equal(h.states.at(-1).status, "idle");
 });
 

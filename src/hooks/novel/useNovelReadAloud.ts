@@ -7,7 +7,7 @@ import { novelReaderService } from "@/services/novel/novelReaderService";
 import { AUTH_SIGN_OUT_STARTED_EVENT } from "@/lib/authEvents";
 import { NAVIGATION_STARTED_EVENT } from "@/lib/navigationEvents";
 import { leavesReaderInCurrentTab } from "@/features/novel/navigationIntent";
-import type { NovelLanguage, ReaderSnapshot, ReadingMode } from "@/types/novel/reader";
+import type { NovelLanguage, NovelSegment, ReaderSnapshot, ReadingMode } from "@/types/novel/reader";
 import { narrationVoice, type NovelTargetLanguage, type NovelVoice } from "@/features/novel/translationLanguage";
 
 /** 낭독 범위와 사용자 의사를 유지하고 선택한 음성의 재생 준비를 관리한다. */
@@ -25,8 +25,10 @@ export function useNovelReadAloud(base: string, snapshot: ReaderSnapshot | null,
     const holdScroll = useRef(false);
     const player = useRef<NovelPlayback | null>(null);
     const sessionEnding = useRef(false);
+    const opening = useRef<{ scope: string; segment: NovelSegment; language: NovelLanguage } | null>(null);
     const readingIntent = useRef<{ mode: ReadingMode; selectedId?: string; language: NovelLanguage; revision: string } | null>(null);
     const revision = snapshot?.revision;
+    const openingScope = JSON.stringify([ownerScope, base, revision]);
     const policyVersion = snapshot?.audioPolicyVersion;
     const translationPolicy = `${snapshot?.policyVersion ?? ""}:${snapshot?.glossaryVersion ?? ""}`;
 
@@ -36,6 +38,7 @@ export function useNovelReadAloud(base: string, snapshot: ReaderSnapshot | null,
         // signOut의 CSRF/서버 왕복보다 먼저 중단하고 같은 세션의 늦은 클릭도 막는다.
         const stopForSignOut = () => {
             readingIntent.current = null;
+            opening.current = null;
             sessionEnding.current = true;
             player.current?.stop();
         };
@@ -44,7 +47,7 @@ export function useNovelReadAloud(base: string, snapshot: ReaderSnapshot | null,
     }, []);
 
     useEffect(() => {
-        const stopForNavigation = () => { readingIntent.current = null; player.current?.stop(); };
+        const stopForNavigation = () => { readingIntent.current = null; opening.current = null; player.current?.stop(); };
         const onAnchor = (event: MouseEvent) => {
             const anchor = event.target instanceof Element ? event.target.closest("a[href]") : null;
             if (!(anchor instanceof HTMLAnchorElement)) return;
@@ -84,6 +87,12 @@ export function useNovelReadAloud(base: string, snapshot: ReaderSnapshot | null,
             onChange: setState,
         });
         player.current = instance;
+
+        // 음색을 교체한 경우 아직 열린 같은 계정·회차의 위치만 새 실행기에 넘긴다.
+        const selected = opening.current;
+        if (selected?.scope === openingScope && selected.language === "ja" && originalVoice && !sessionEnding.current) {
+            instance.prepareFirst(selected.segment, selected.language);
+        }
         return () => {
             instance.dispose();
             if (player.current === instance) {
@@ -91,7 +100,7 @@ export function useNovelReadAloud(base: string, snapshot: ReaderSnapshot | null,
                 readingIntent.current = null;
             }
         };
-    }, [authenticated, ownerScope, base, revision, locale, policyVersion, translationPolicy, traceId, targetLanguage, voice]);
+    }, [authenticated, openingScope, base, revision, locale, policyVersion, translationPolicy, traceId, targetLanguage, voice, originalVoice]);
 
     useEffect(() => { player.current?.setRate(rate); }, [rate, ownerScope, base, revision, locale, policyVersion, translationPolicy, traceId, targetLanguage, voice]);
 
@@ -129,12 +138,39 @@ export function useNovelReadAloud(base: string, snapshot: ReaderSnapshot | null,
         }
     }, [follow, state.segmentId, state.status]);
 
-    // 열려는 창의 기본 재생 범위에서 Qwen 원문 첫 조각만 요청한다. 재생 의사는 설정하지 않는다.
-    const prepareOpeningAudio = () => {
-        if (!snapshot || !authenticated || sessionEnding.current || language !== "ja" || !originalVoice) return;
+    /** 현재 선택한 위치의 Qwen 원문 첫 조각을 요청한다. 실제 재생과 후속 합성은 별도 명령을 기다린다. */
+    const prepareOpeningAudio = (segmentId: string) => {
+        if (!snapshot || !authenticated || sessionEnding.current) return;
 
-        const first = snapshot.segments.find(segment => segment.plainJa.trim());
-        if (first) player.current?.prepareFirst(first, language);
+        const segment = snapshot.segments.find(item => item.id === segmentId && item.plainJa.trim());
+        if (!segment) return;
+
+        opening.current = { scope: openingScope, segment, language };
+        if (language === "ja" && originalVoice) player.current?.prepareFirst(segment, language);
+    };
+
+    /** 다른 언어의 요청을 먼저 중단하고 원문을 선택한 경우 현재 위치에서 다시 준비한다. */
+    const setLanguage = (value: NovelLanguage) => {
+        if (value === language) return;
+
+        readingIntent.current = null;
+        player.current?.stop();
+        setLanguageChoice({ locale: languageScope, value });
+
+        const selected = opening.current;
+        if (!selected || selected.scope !== openingScope) return;
+
+        selected.language = value;
+        if (value === "ja" && originalVoice && authenticated && !sessionEnding.current) {
+            player.current?.prepareFirst(selected.segment, value);
+        }
+    };
+
+    /** 대기 중인 원문 한 조각을 재사용할 수 있게 남기고, 창이 닫힌 동안 재생이나 추가 합성을 막는다. */
+    const closeReader = () => {
+        readingIntent.current = null;
+        opening.current = null;
+        player.current?.closeReader();
     };
 
     const read = useCallback((mode: ReadingMode, selectedId?: string, requestedLanguage = language) => {
@@ -143,6 +179,13 @@ export function useNovelReadAloud(base: string, snapshot: ReaderSnapshot | null,
         try {
             const plan = continuousReadingPlan(snapshot, mode, requestedLanguage, selectedId);
             readingIntent.current = { mode, selectedId, language: requestedLanguage, revision: snapshot.revision };
+
+            // 탐색 후 음색이나 언어를 바꿔도 이전 위치에서 선합성을 다시 시작하지 않는다.
+            const first = plan.queue[0];
+            if (mode === "from" && first && opening.current?.scope === openingScope) {
+                opening.current = { scope: openingScope, segment: first, language: requestedLanguage };
+            }
+
             setSelectedStart(mode === "from" ? selectedId : undefined);
             holdScroll.current = false;
             setLanguageChoice({ locale: languageScope, value: requestedLanguage });
@@ -151,7 +194,7 @@ export function useNovelReadAloud(base: string, snapshot: ReaderSnapshot | null,
             player.current?.stop();
             setState({ ...initialPlayback, status: "error", error: "TRANSLATION_NOT_READY" });
         }
-    }, [snapshot, authenticated, language, languageScope]);
+    }, [snapshot, authenticated, language, languageScope, openingScope]);
 
     useEffect(() => {
         const finishedIntent = readingIntent.current;
@@ -173,9 +216,9 @@ export function useNovelReadAloud(base: string, snapshot: ReaderSnapshot | null,
     }, [segments, selectedStart]);
 
     return {
-        ...state, ...chapter, language, rate, follow, repeat, read, prepareOpeningAudio, setFollow, setRepeat,
+        ...state, ...chapter, language, rate, follow, repeat, read, prepareOpeningAudio, closeReader, setFollow, setRepeat,
         jumpToSentence: (id: string) => read("from", id, language),
-        setLanguage: (value: NovelLanguage) => { readingIntent.current = null; player.current?.stop(); setLanguageChoice({ locale: languageScope, value }); },
+        setLanguage,
         setRate: (value: number) => setRateState(Number.isFinite(value) ? Math.max(0.5, Math.min(2, value)) : 1),
         pause: () => player.current?.pause(),
         resume: () => { if (!sessionEnding.current) void player.current?.resume(); },

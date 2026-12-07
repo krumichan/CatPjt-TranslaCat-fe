@@ -8,9 +8,12 @@ import { SupportListRow } from "@/components/support/SupportListRow";
 import { supportInput, supportPrimaryButton, supportSecondaryButton } from "@/components/support/supportStyles";
 import type { SupportController } from "@/hooks/support/useSupportController";
 
+/** 현재 고객지원 탭의 목록과 페이지 조작을 표시한다. 문의 검색·상태 필터를 이동 요청에 보존하고 생성 가능한 경우에만 작성 화면을 연다. */
 export function SupportList({ controller }: { controller: SupportController }) {
     const t = useTranslations("Support");
     const { tab, isAdmin, items, navigate, page, totalPages, status, search } = controller;
+
+    // 공지는 공통 제목을 사용하고, 문의와 쪽지는 관리자 여부에 맞는 제목을 고른다.
     const titleKey = isAdmin && tab !== "notices" ? `${tab}.adminTitle` : `${tab}.title`;
 
     return (
@@ -46,7 +49,10 @@ export function SupportList({ controller }: { controller: SupportController }) {
                         // 검색 조건을 URL에 보존해 뒤로 가기로 같은 목록을 다시 연다.
                         const values = new FormData(event.currentTarget);
 
-                        navigate(tab, { status, search: String(values.get("search") ?? "").trim() });
+                        navigate(tab, {
+                            status,
+                            search: String(values.get("search") ?? "").trim()
+                        });
                     }}
                 >
                     <select

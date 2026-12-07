@@ -18,6 +18,7 @@ interface ChatMessageInputProps {
     sendErrorMessage?: string | null;
 }
 
+/** メッセージ入力を管理し、空白だけの文字列や送信不可の状態を除いて onSend へ渡す。送信が成功した場合にだけ入力を消す。 */
 export function ChatMessageInput({
     onSend,
     isSending = false,
@@ -36,6 +37,7 @@ export function ChatMessageInput({
             return;
         }
 
+        // 検証済みの文字列を親へ渡して結果を待つ。失敗なら入力を残して再送できるようにする。
         const success = await onSend(trimmedContent);
 
         if (success) {

@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 import type { SupportInquiryStatus } from "@/types/support";
 
+/** 문의의 현재 상태를 번역 문자열과 상태별 색상으로 표시한다. */
 export function SupportStatusBadge({ status }: { status: SupportInquiryStatus }) {
     const t = useTranslations("Support");
     const colors = status === "CLOSED"

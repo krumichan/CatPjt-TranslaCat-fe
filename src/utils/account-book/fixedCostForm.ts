@@ -25,6 +25,7 @@ export function isValidYearMonth(year: string, month: string) {
     );
 }
 
+/** 유효한 시작·종료 연월에서 종료가 앞서는지 확인한다. 아직 입력 중인 잘못된 값은 거짓으로 반환한다. */
 export function isEndMonthBeforeStartMonth(
     startYear: string,
     startMonth: string,
@@ -38,12 +39,14 @@ export function isEndMonthBeforeStartMonth(
         return false;
     }
 
+    // 연월의 범위를 확인한 뒤 순서 비교용 숫자로 만들면 월이 한 자리여도 연도 경계가 유지된다.
     const startValue = Number(startYear) * 100 + Number(startMonth);
     const endValue = Number(endYear) * 100 + Number(endMonth);
 
     return endValue < startValue;
 }
 
+/** 새 고정비의 기본값이나 기존 고정비의 편집 값을 반환한다. 옵션 목록에 없는 저장값은 직접 입력 필드에 유지한다. */
 export function getInitialValues(
     fixedCost: AccountBookFixedCost | null | undefined,
     categoryOptions: AccountBookCategory[],
@@ -69,6 +72,7 @@ export function getInitialValues(
         };
     }
 
+    // 먼저 현재 선택지에 옛 값이 있는지 확인한 뒤 폼의 선택 키와 직접 입력 내용을 함께 채운다.
     const hasStore =
         !!fixedCost.storeName &&
         storeOptions.some((store) => store.storeName === fixedCost.storeName);

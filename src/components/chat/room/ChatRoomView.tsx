@@ -11,6 +11,7 @@ interface ChatRoomViewProps {
     controller: ChatRoomPageController;
 }
 
+/** 取得済みの部屋にヘッダー・履歴・入力欄を接続する。履歴の移動と送信は共通コントローラーを使う。 */
 export function ChatRoomView({
     room,
     controller,

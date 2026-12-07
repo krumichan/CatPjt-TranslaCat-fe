@@ -23,6 +23,7 @@ interface ChatRoomPageOverlaysProps {
     controller: ChatRoomPageController;
 }
 
+/** ルームを離れずに開く設定・招待・プロフィール・管理の画面を表示する。各操作は現在のルームとコントローラーに結び付ける。 */
 export function ChatRoomPageOverlays({
     room,
     controller,
@@ -41,6 +42,8 @@ export function ChatRoomPageOverlays({
         openChat,
     } = controller;
 
+
+    // 対象プロフィールが読み込まれたことを確かめてから、そのメンバーに表示できる管理操作を算出する。
     const moderationActions = openMemberProfilePreview.profile
         ? getOpenChatModerationActions({
             actorRole: room.myRole,

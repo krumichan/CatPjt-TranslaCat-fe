@@ -20,7 +20,13 @@ function integer(value: unknown, minimum = 0): value is number {
     return typeof value === "number" && Number.isSafeInteger(value) && value >= minimum;
 }
 
-function validateRequirementParts(row: ParagraphFeedbackResult["observations"][number], answer: string, requirements?: string[], conditionIds?: Set<string>): void {
+/** 한 요구사항의 부분별 판정·인용·조건 ID를 실제 답안과 대조한다. 입력된 부분이 전체 판정과 어긋나면 계약 오류를 던진다. */
+function validateRequirementParts(
+    row: ParagraphFeedbackResult["observations"][number],
+    answer: string,
+    requirements?: string[],
+    conditionIds?: Set<string>
+): void {
     // 부분 누락에서도 정상 요소의 근거는 남기고, 전체 상태는 요소의 존재 판정으로 집계한다.
     const parts = row.requirementParts;
     requireContract(Array.isArray(parts) && parts.length > 0 && /^C[1-9]\d*$/.test(row.requirementId));
@@ -47,6 +53,8 @@ function validateRequirementParts(row: ParagraphFeedbackResult["observations"][n
                 && part.taskConditionIds.every((id) => typeof id === "string" && conditionIds.has(id)));
         }
     }
+
+    // 실제 요건이 제공된 경우 부분 인용을 다시 연결해 원래 요건 전체가 빠짐없이 덮였는지 확인한다.
     if (requirements?.length) {
         const index = Number(row.requirementId.slice(1)) - 1;
         requireContract(Number.isSafeInteger(index) && index >= 0 && coverage === requirements[index]);
@@ -74,24 +82,30 @@ function validateRequirementParts(row: ParagraphFeedbackResult["observations"][n
     }
 }
 
+/** 전체 교정문이 정확히 한 번 나타나는 패치 원문을 교체한 결과인지 검사한다. 불일치 시 계약 오류를 던진다. */
 function validatePatch(row: { original: string; replacement: string; patch?: ParagraphFeedbackPatch }): void {
     // 패치 밖의 원문은 한 글자도 바뀌지 않아야 하며 삭제 패치는 빈 교체문을 허용한다.
     const patch = row.patch;
     requireContract(patch && typeof patch.original === "string" && patch.original.length > 0 && typeof patch.replacement === "string");
     requireContract(typeof row.original === "string" && typeof row.replacement === "string" && row.replacement.trim().length > 0 && row.replacement.length <= 4000);
+
+    // 적용 위치를 유일하게 고정해야 같은 인용의 다른 위치나 범위 밖 변경을 허용하지 않는다.
     const index = row.original.indexOf(patch.original);
     requireContract(index >= 0 && index === row.original.lastIndexOf(patch.original) && patch.original !== patch.replacement);
     requireContract(row.replacement === row.original.slice(0, index) + patch.replacement + row.original.slice(index + patch.original.length));
 }
 
+// JS 문자열 인덱스가 유효한 범위에 있고 서로 짝인 UTF-16 서러게이트 사이를 가르지 않는지 확인한다.
 function isUtf16Boundary(text: string, offset: number): boolean {
     if (offset < 0 || offset > text.length) return false;
     if (offset === 0 || offset === text.length) return true;
+
     const before = text.charCodeAt(offset - 1);
     const after = text.charCodeAt(offset);
     return !(before >= 0xd800 && before <= 0xdbff && after >= 0xdc00 && after <= 0xdfff);
 }
 
+/** V14 사실·조건 충돌에서만 같은 권한의 여러 인용이 패치 전체를 빈틈없이 덮는지 판정한다. */
 function hasContiguousV14ConflictEvidence(
     policyVersion: string,
     row: ParagraphFeedbackResult["necessaryCorrections"][number],
@@ -104,9 +118,14 @@ function hasContiguousV14ConflictEvidence(
     } else if (row.issueType === "TASK_CONDITION_CONFLICT") {
         if (!part.taskConditionIds?.includes(row.sourceAuthorityId ?? "")) return false;
     } else return false;
-    if (!row.patch || part.evidence.length < 2 || part.evidence.some((evidence) => evidence.segmentId !== row.segmentId)) return false;
+    if (!row.patch
+        || part.evidence.length < 2
+        || part.evidence.some((evidence) => evidence.segmentId !== row.segmentId)) return false;
+
+    // 권한과 문장이 맞으면 원문에서 패치의 유일한 범위를 고정한다. 뒤의 인용은 이 범위와 대조한다.
     const patchStart = row.original.indexOf(row.patch.original);
     if (patchStart < 0 || patchStart !== row.original.lastIndexOf(row.patch.original)) return false;
+
     const patchEnd = patchStart + row.patch.original.length;
     if (!isUtf16Boundary(row.original, patchStart) || !isUtf16Boundary(row.original, patchEnd)) return false;
 
@@ -117,6 +136,7 @@ function hasContiguousV14ConflictEvidence(
         const end = start + evidence.quote.length;
         if (!evidence.quote.trim() || start < 0 || start !== row.original.lastIndexOf(evidence.quote)
             || !isUtf16Boundary(row.original, start) || !isUtf16Boundary(row.original, end)) return false;
+
         ranges.push({ start, end });
     }
     ranges.sort((left, right) => left.start - right.start);
@@ -125,23 +145,35 @@ function hasContiguousV14ConflictEvidence(
 }
 
 
+/** 목표 수 입력이 십진 정수 문자열이고 서버가 정한 양끝 범위에 들면 숫자로 반환한다. 나머지는 null이다. */
 export function parseParagraphTarget(value: string, min: number, max: number): number | null {
     if (!/^\d+$/.test(value)) return null;
+
+    // 문자열 형식을 먼저 검사해 JS 숫자 변환이 공백이나 지수를 정수 입력으로 수용하지 않게 한다.
     const number = Number(value);
     return integer(number, min) && number <= max ? number : null;
 }
 
+/** 준비 한도, 기본값, QA 정책을 검사하고 같은 설정을 반환한다. 계약을 위반한 설정으로 계획 버튼을 열지 않는다. */
 export function validateParagraphConfig(config: ParagraphWritingConfig): ParagraphWritingConfig {
     // 서버의 실행 한도를 사용한다. 100은 프런트의 영구적인 정책 상한이 아니다.
     requireContract(config && config.policyVersion === PARAGRAPH_WRITING_POLICY);
     requireContract(integer(config.minTargetItemCount, 1) && integer(config.maxTargetItemCount, config.minTargetItemCount));
     requireContract(integer(config.defaultTargetItemCount, config.minTargetItemCount) && config.defaultTargetItemCount <= config.maxTargetItemCount);
     requireContract(integer(config.pageSize, 1) && integer(config.workerBatchSize, 1) && integer(config.answerMaxLength, 1));
-    requireContract(config.qaOnly === true && config.distribution?.REVIEW === 20 && config.distribution.NORMAL === 60 && config.distribution.CHALLENGE === 20);
+
+    // 범위가 유효한 설정도 현재 화면이 지원하는 QA와 난이도 배분에 해당하는지 확인한다.
+    requireContract(
+        config.qaOnly === true &&
+        config.distribution?.REVIEW === 20 &&
+        config.distribution.NORMAL === 60 &&
+        config.distribution.CHALLENGE === 20
+    );
     requireContract(typeof config.personalizedFeedbackEnabled === "boolean");
     return config;
 }
 
+/** 미리보기와 계획 모두의 목표·확보·부족 집계가 같은 산식을 따르는지 검사한다. 오류 시 계약 오류를 던진다. */
 function validateCounts(value: ParagraphWritingPreview | ParagraphWritingPlan) {
     requireContract(value && value.policyVersion === PARAGRAPH_WRITING_POLICY && value.resultPolicy === "REFERENCE_ONLY");
     requireContract(types.includes(value.writingType) && integer(value.baseBand, 1) && value.baseBand <= 5);
@@ -160,6 +192,8 @@ function validateCounts(value: ParagraphWritingPreview | ParagraphWritingPlan) {
         actual += acquired;
     }
     requireContract(desired === value.targetItemCount && actual === value.acquiredItemCount);
+
+    // 부족 상세는 목표·확보 합계를 확인한 다음 잔여 수와 대조한다. 분포와 실제 부족 원인을 따로 보존한다.
     requireContract(Array.isArray(value.shortages));
     const missing = value.shortages.reduce((sum, shortage) => {
         requireContract(difficulties.includes(shortage.difficulty) && integer(shortage.targetBand, 1) && shortage.targetBand <= 5);
@@ -169,17 +203,24 @@ function validateCounts(value: ParagraphWritingPreview | ParagraphWritingPlan) {
     requireContract(missing === value.remainingItemCount);
 }
 
+/** 미리보기 수량과 부분 진행 동의 여부를 검사한다. 본문 또는 참고 자료가 들어간 미리보기는 거절한다. */
 export function validateParagraphPreview(preview: ParagraphWritingPreview): ParagraphWritingPreview {
     validateCounts(preview);
     requireContract(preview.qaOnly === true && typeof preview.canStart === "boolean" && typeof preview.rePractice === "boolean");
+
+    // 확보 건수를 먼저 확인한 뒤 잔여분이 있는 경우에만 사용자 동의가 필요한지 대조한다.
     requireContract(preview.requiresPartialConsent === (preview.remainingItemCount > 0));
     requireContract(!("items" in preview) && !("reference" in preview));
     return preview;
 }
 
+/** 저장 계획의 수량·활동·문항 공개 범위와 제출·피드백 이력을 검증한다.
+ * 지원하는 저장 버전별 계약을 따르며 불일치가 없으면 원래 응답을 반환한다.
+ */
 export function validateParagraphPlan(plan: ParagraphWritingPlan): ParagraphWritingPlan {
     validateCounts(plan);
-    // 과거 계획의 활동은 조회 때 backfill하지 않는다. 새 활동은 저장 계획의 단위·언어·진행과 일치해야 한다.
+
+    // 수량 검증 뒤 저장 활동이 있는 계획만 메타데이터를 대조한다. 과거 활동이 비어 있으면 그대로 유지한다.
     if (plan.activity != null) {
         const activity = plan.activity;
         const metadata = activity.metadata;
@@ -223,6 +264,8 @@ export function validateParagraphPlan(plan: ParagraphWritingPlan): ParagraphWrit
         requireContract(!("referenceAnswers" in item) && !("checklist" in item) && !("hiddenAnswerKey" in item) && !("score" in item) && !("evaluation" in item));
         requireContract(item.answered || item.reference == null);
         requireContract(integer(item.workload?.sourceCharacterCount) && item.workload.estimatedAnswerCharacters === null && item.workload.estimateStatus === "NOT_SPECIFIED");
+
+        // 공개 필드가 유효한 문항에서만 제출 이력을 읽고 상태에 맞는 피드백이 연결됐는지 확인한다.
         requireContract(Array.isArray(item.attempts));
         for (const attempt of item.attempts) {
             requireContract(attempt.resultPolicy === "REFERENCE_ONLY" && attempt.evaluation === null && typeof attempt.answer === "string");
@@ -252,6 +295,8 @@ export function validateParagraphPlan(plan: ParagraphWritingPlan): ParagraphWrit
                             && result.optionalAlternatives.length === 0));
                     }
                     requireContract(["curated-writing-feedback-v1", "curated-writing-feedback-v2", "curated-writing-feedback-v3", "curated-writing-feedback-v4", "curated-writing-feedback-v5", "curated-writing-feedback-v6", "curated-writing-feedback-v7", "curated-writing-feedback-v8", "curated-writing-feedback-v9", "curated-writing-feedback-v10", "curated-writing-feedback-v11", "curated-writing-feedback-v12", "curated-writing-feedback-v13", "curated-writing-feedback-v14"].includes(result.policyVersion) && result.resultPolicy === "REFERENCE_ONLY");
+
+                    // 저장 당시 버전부터 필요했던 근거·교정 필드만 요구해야 이전 작성 기록을 열 수 있다.
                     const grounded = result.policyVersion !== "curated-writing-feedback-v1";
                     const typed = ["curated-writing-feedback-v4", "curated-writing-feedback-v5", "curated-writing-feedback-v6", "curated-writing-feedback-v7", "curated-writing-feedback-v8", "curated-writing-feedback-v9", "curated-writing-feedback-v10", "curated-writing-feedback-v11", "curated-writing-feedback-v12", "curated-writing-feedback-v13", "curated-writing-feedback-v14"].includes(result.policyVersion);
                     const prescribed = result.policyVersion === "curated-writing-feedback-v8" || result.policyVersion === "curated-writing-feedback-v9" || result.policyVersion === "curated-writing-feedback-v10" || result.policyVersion === "curated-writing-feedback-v11" || result.policyVersion === "curated-writing-feedback-v12" || result.policyVersion === "curated-writing-feedback-v13" || result.policyVersion === "curated-writing-feedback-v14";
@@ -289,6 +334,8 @@ export function validateParagraphPlan(plan: ParagraphWritingPlan): ParagraphWrit
                         if (prescribed) row.requirementParts?.forEach((part) => part.taskConditionIds?.forEach((id) => referencedConditions.add(id)));
                     }
                     if (prescribed) requireContract(referencedConditions.size === conditionIds.size && [...conditionIds].every((id) => referencedConditions.has(id)));
+
+                    // 관찰 근거가 실제 답안과 일치한 뒤에만 필수 교정과 선택 제안의 패치 범위를 검사한다.
                     for (const row of [...result.necessaryCorrections, ...result.optionalAlternatives]) {
                         requireContract(attempt.answer.includes(row.original) && typeof row.replacement === "string" && row.replacement.length > 0);
                         if (structured) validatePatch(row);
@@ -356,6 +403,8 @@ export function validateParagraphPlan(plan: ParagraphWritingPlan): ParagraphWrit
         if (item.answered) submitted += 1;
         if (item.attempts.at(-1)?.feedback?.status === "SUCCEEDED") feedbackCompleted += 1;
     }
+
+    // 정합성을 확인한 항목에서 집계한 제출·완료 건수를 서버의 요약과 마지막에 대조한다.
     requireContract(submitted === plan.submittedItemCount);
     requireContract(feedbackCompleted === plan.feedbackCompletedItemCount);
     requireContract(difficulties.every((difficulty) => actualByDifficulty[difficulty] === plan.actualDistribution[difficulty]));

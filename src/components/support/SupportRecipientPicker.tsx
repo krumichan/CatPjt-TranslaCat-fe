@@ -6,10 +6,15 @@ import { useTranslations } from "next-intl";
 import { supportInput, supportLabel, supportSecondaryButton } from "@/components/support/supportStyles";
 import type { SupportComposerController } from "@/hooks/support/useSupportComposer";
 
+/** 쪽지 수신자를 검색하고 선택한다. 검색과 초안 변경은 작성 상태에 위임하고, 전체 양식이 잠기면 수신자 조작도 비활성화한다. */
 export function SupportRecipientPicker({ composer, disabled }: { composer: SupportComposerController; disabled: boolean }) {
     const t = useTranslations("Support");
-    const noResults = composer.hasSearched && !composer.isSearching && composer.recipients.length === 0;
+    const noResults =
+        composer.hasSearched &&
+        !composer.isSearching &&
+        composer.recipients.length === 0;
 
+    // 검색이 끝난 뒤에만 빈 결과를 표시하며, 선택값은 검색 결과와 별도로 초안에서 읽는다.
     return (
         <fieldset disabled={disabled} className="space-y-3">
             <div className="flex items-end gap-2">

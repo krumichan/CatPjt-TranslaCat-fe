@@ -16,9 +16,13 @@ function validAmount(amount: MoneyValue): string | number | null {
     return typeof amount === "number" && Number.isFinite(amount) ? amount : null;
 }
 
+// 명시 소수 단위가 유효하면 먼저 사용하고, 그 외에는 Intl 통화 단위 또는 기본 정밀도를 반환한다.
 function fractionDigits(currencyCode: CurrencyCode, decimalPlaces?: number): number {
     if (Number.isInteger(decimalPlaces) && decimalPlaces! >= 0 && decimalPlaces! <= 8)
         return decimalPlaces!;
+
+
+    // 사용자가 가진 단위가 없을 때만 통화 기본 단위를 조회한다.
     try {
         return new Intl.NumberFormat(getLocaleByCurrencyCode(currencyCode), {
             style: "currency", currency: currencyCode,
@@ -29,10 +33,13 @@ function fractionDigits(currencyCode: CurrencyCode, decimalPlaces?: number): num
     }
 }
 
+/** 유효한 금액을 통화별 자리수의 숫자 표기로 만든다. 표시할 값이 없거나 숫자가 아니면 대시를 반환한다. */
 export function formatAmountNumber(amount: MoneyValue, currencyCode: CurrencyCode, decimalPlaces?: number): string {
     const value = validAmount(amount);
     if (value == null)
         return "—";
+
+    // 표시 규칙을 정한 뒤 원래 금액을 넘겨 서버의 정확한 십진 문자열을 유지한다.
     const formatter = new Intl.NumberFormat(getLocaleByCurrencyCode(currencyCode), {
         minimumFractionDigits: 0,
         maximumFractionDigits: fractionDigits(currencyCode, decimalPlaces),
@@ -41,6 +48,7 @@ export function formatAmountNumber(amount: MoneyValue, currencyCode: CurrencyCod
     return (formatter.format as (value: number | string) => string)(value);
 }
 
+/** 금액과 통화를 지역화한다. Intl에서 통화 표기를 만들 수 없으면 숫자와 ISO 코드를 결합한다. */
 export function formatAmount(amount: MoneyValue, currencyCode: CurrencyCode, decimalPlaces?: number): string {
     const value = validAmount(amount);
     if (value == null)
@@ -70,6 +78,8 @@ export function formatExchangeRate(rate: MoneyValue): string {
     const value = validAmount(rate);
     if (value == null)
         return "—";
+
+    // 유효성 확인을 마친 원문에서 표시용 끝자리 0만 제거한다. 유효 자릿수는 반올림하지 않는다.
     const [whole, fraction] = String(value).split(".");
     const significant = fraction?.replace(/0+$/, "");
     return significant ? `${whole}.${significant}` : whole;

@@ -22,6 +22,7 @@ interface ChatTranslationBlockProps {
     onRefreshMessages: () => Promise<void>;
 }
 
+/** 表示対象の翻訳と処理結果をメッセージの設定に合わせて示す。表示できる翻訳がなければ描画せず、再試行は親に委譲する。 */
 export function ChatTranslationBlock({
     messageId,
     translations,
@@ -38,6 +39,8 @@ export function ChatTranslationBlock({
         languageSettings,
     );
 
+
+    // 言語設定を適用した結果が空なら、翻訳欄を作らず原文側の表示を維持する。
     if (visibleTranslations.length === 0) {
         return null;
     }

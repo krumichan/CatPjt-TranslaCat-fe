@@ -18,13 +18,22 @@ const unit = (value: unknown) => record(value) && typeof value.rawJa === "string
     && (value.targetLanguage === undefined || ["ko", "en"].includes(String(value.targetLanguage)))
     && [value.rawJa, value.ja, value.ko ?? "", value.translatedText ?? ""].every(text => String(text).length <= 100_000);
 
+/** 서버가 보낸 소설 목록 스냅샷의 범위, 항목, 언어와 완료 수를 확인한다.
+ * 중복·역순·잘못된 언어 또는 목록과 집계의 불일치는 오류로 전달하며 검사를 통과한 서버 값을 반환한다.
+ */
 export function parseCatalog(value: unknown): CatalogSnapshot {
     // 서버가 확보한 현재 페이지와 완료 이벤트만 받는다. 배열 인덱스로 rank/ID를 만들지 않는다.
-    if (!record(value) || !id(value.snapshotId) || !integer(value.eventSequence) || !integer(value.total) || Number(value.total) > 100
-        || !integer(value.ready) || !integer(value.failed) || !["RUNNING", "PARTIAL", "SUCCEEDED", "CANCELLED"].includes(String(value.state))
-        || !record(value.selector) || !["RANKING", "SEARCH"].includes(String(value.selector.kind))
-        || !["ja", "ko", "en"].includes(String(value.selector.language)) || !integer(value.selector.page) || Number(value.selector.page) < 1
-        || !Array.isArray(value.items) || value.items.length > Number(value.total)) throw new Error("INVALID_CATALOG_CONTRACT");
+    if (
+        !record(value) || !id(value.snapshotId) || !integer(value.eventSequence) ||
+        !integer(value.total) || Number(value.total) > 100 ||
+        !integer(value.ready) || !integer(value.failed) ||
+        !["RUNNING", "PARTIAL", "SUCCEEDED", "CANCELLED"].includes(String(value.state)) ||
+        !record(value.selector) || !["RANKING", "SEARCH"].includes(String(value.selector.kind)) ||
+        !["ja", "ko", "en"].includes(String(value.selector.language)) ||
+        !integer(value.selector.page) || Number(value.selector.page) < 1 ||
+        !Array.isArray(value.items) || value.items.length > Number(value.total)
+    ) throw new Error("INVALID_CATALOG_CONTRACT");
+    // 유효한 스냅샷 범위를 확인한 다음 각 항목의 식별자와 도착 번호를 누적해 중복과 역순을 잡는다.
     const ids = new Set();
     const works = new Set();
     let lastArrival = -1;
@@ -40,19 +49,28 @@ export function parseCatalog(value: unknown): CatalogSnapshot {
         // 영어 selector가 한국어 캐시를 완료 결과로 반환해도 화면에 섞지 않는다.
         if (value.selector.language === "en" && [item.title, item.author, item.synopsis, item.statusText].some(field =>
             !record(field) || field.targetLanguage !== "en" || field.ko !== null)) throw new Error("INVALID_TRANSLATION_TARGET");
-        ids.add(item.itemId); works.add(item.identifier); lastArrival = Number(item.arrivalSequence);
+        ids.add(item.itemId);
+        works.add(item.identifier);
+        lastArrival = Number(item.arrivalSequence);
         if (item.status === "READY") ready++;
         if (item.status === "FAILED") failed++;
     }
+
+    // 확인된 상태 수를 서버 집계와 대조하고, 완료 상태라면 전체 항목이 준비됐는지 확인한다.
     if (ready !== value.ready || failed !== value.failed || (value.state === "SUCCEEDED" && ready !== value.total)) throw new Error("INVALID_CATALOG_COUNTS");
     return value as unknown as CatalogSnapshot;
 }
 
+/** 새 이벤트가 동일한 스냅샷의 연속 갱신인지 확인한다.
+ * 기존 카드의 식별자·위치와 완료 데이터는 유지해야 하며, 맞지 않으면 화면 변경 없이 false를 반환한다.
+ */
 export function acceptCatalog(previous: CatalogSnapshot, next: CatalogSnapshot) {
     // 한 snapshot의 기존 카드는 위치/원본순위가 고정된다. 실패 카드의 상태 갱신만 같은 자리에 반영한다.
-    return previous.snapshotId === next.snapshotId && next.eventSequence >= previous.eventSequence
-        && catalogSelectorKey(previous.selector) === catalogSelectorKey(next.selector) && previous.total === next.total
-        && previous.items.every((item, index) => {
+    return previous.snapshotId === next.snapshotId &&
+        next.eventSequence >= previous.eventSequence &&
+        catalogSelectorKey(previous.selector) === catalogSelectorKey(next.selector) &&
+        previous.total === next.total &&
+        previous.items.every((item, index) => {
             const candidate = next.items[index];
             return !!candidate && candidate.itemId === item.itemId && candidate.identifier === item.identifier
                 && candidate.rank === item.rank && candidate.sourcePosition === item.sourcePosition && candidate.arrivalSequence === item.arrivalSequence

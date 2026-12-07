@@ -6,12 +6,15 @@ import { ReceiptRowMenuPanel } from "./ReceiptRowMenuPanel";
 
 type Props = { index: number; disabled: boolean; onEdit: (trigger: HTMLButtonElement) => void };
 
+/** 검토 행의 편집 메뉴를 열고 원래 버튼을 편집 콜백에 넘긴다. 메뉴가 닫힌 뒤 포커스를 돌릴 위치로 사용한다. */
 export default function ReceiptRowActionMenu({ index, disabled, onEdit }: Props) {
     const t = useTranslations("AccountBook.detail.transactionModal.receipt.review");
     const [open, setOpen] = useState(false);
     const trigger = useRef<HTMLButtonElement>(null);
     const id = useId();
     const expanded = open && !disabled;
+
+    // 키보드 닫기만 여기서 포커스를 복원한다. 편집으로 이동하면 새 모달에 복원 책임을 넘긴다.
     const close = useCallback((restoreFocus: boolean) => {
         setOpen(false);
         if (restoreFocus) trigger.current?.focus();

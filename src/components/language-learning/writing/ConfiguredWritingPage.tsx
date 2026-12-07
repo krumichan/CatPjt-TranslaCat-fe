@@ -7,7 +7,7 @@ import { CuratedWritingSmartPage } from "@/components/language-learning/writing/
 import { useQuery } from "@/hooks/useQuery";
 import { languageLearningSettingService } from "@/services/language-learning/languageLearningSettingService";
 
-/** 계정 설정을 조회해 사용할 수 있는 작문 화면을 선택한다. */
+/** 로그인 세션의 현재 언어 설정을 다시 조회한다. 한국어 원문·일본어 학습 설정에서 큐레이션 화면을 열고 그 밖의 설정에는 일일 작문 화면을 표시한다. */
 export function ConfiguredWritingPage() {
     const t = useTranslations("LanguageLearning.writing");
     const common = useTranslations("LanguageLearning.common");
@@ -25,7 +25,12 @@ export function ConfiguredWritingPage() {
 
     // 계정별 현재 설정의 재조회를 기다린다. 지난 캐시로 검수 화면을 먼저 열지 않는다.
     const failed = status === "unauthenticated" || !!settingQuery.isError;
-    if (!authenticated || settingQuery.isLoading || settingQuery.isValidating || failed) {
+    if (
+        !authenticated ||
+        settingQuery.isLoading ||
+        settingQuery.isValidating ||
+        failed
+    ) {
         return (
             <LanguageLearningPageLayout guideTopic="language-learning/writing" title={t("title")} description={t("description")}>
                 <LanguageLearningStateCard
@@ -42,7 +47,9 @@ export function ConfiguredWritingPage() {
     const setting = settingQuery.data;
 
     // 검수 문제는 한국어→일본어 전용이며, 다른 쌍은 범용 작문을 사용한다.
-    return setting?.configured && setting.originLanguage === "ko" && setting.learningLanguage === "ja"
+    return setting?.configured &&
+        setting.originLanguage === "ko" &&
+        setting.learningLanguage === "ja"
         ? <CuratedWritingSmartPage />
         : <DailyWritingSmartPage />;
 }

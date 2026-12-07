@@ -6,7 +6,7 @@ import { openChatInvitationService } from "@/services/chat/openChatInvitationSer
 import type { ChatNotificationActivityItem } from "@/types/chatNotification";
 import { announceOpenInvitationChanged, getOpenInvitationPayloadText, getOpenInvitationRoomId, isOpenLinkInvitation, OPEN_CHAT_INVITATION_CHANGED } from "@/utils/chat/openChatInvitation";
 
-/** 인증된 계정의 초대 목록을 불러오고 응답과 갱신을 처리한다. */
+/** 현재 로그인 세션의 공개 채팅 초대를 조회하고 읽음 상태와 방 이동을 처리한다. 계정 전환과 갱신 중에는 이전 응답이 화면에 적용되지 않도록 한다. */
 export function OpenChatInvitationInboxContent({
     accountKey,
     loginSessionId,
@@ -155,6 +155,7 @@ export function OpenChatInvitationInboxContent({
         };
     }, [accountKey, loadFirst]);
 
+    // 갱신 중에는 이전 커서를 사용하지 않는다. 다음 페이지가 도착했을 때 현재 계정과 같은 조회인지 다시 확인한다.
     const loadMore = async () => {
         if (
             accountKey === null ||
@@ -183,6 +184,7 @@ export function OpenChatInvitationInboxContent({
                 return;
             }
 
+            // 서버 페이지가 겹쳐도 이미 렌더된 초대는 유지하고 새 항목만 붙인다.
             const seen = new Set(itemsRef.current.map((item) => item.id));
             const merged = [
                 ...itemsRef.current,
@@ -260,6 +262,7 @@ export function OpenChatInvitationInboxContent({
             return;
         }
 
+        // 방 전환 전 읽음 저장까지 끝내고, 실패하면 사용자가 같은 초대에서 다시 시도할 수 있게 남긴다.
         if (!item.isRead && !(await markRead(item))) {
             return;
         }

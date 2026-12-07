@@ -2,7 +2,7 @@ import { useLayoutEffect, useRef, type RefObject } from "react";
 import { Pencil } from "lucide-react";
 import { positionReceiptActionMenu } from "@/utils/account-book/receiptActionMenu";
 
-/** 열려 있는 영수증 작업 메뉴의 위치와 편집 동작을 처리한다. */
+/** 본문 포털에 메뉴를 배치하고 바깥 상호작용을 감시한다. 메뉴가 사라지면 화면과 문서 리스너를 모두 제거한다. */
 export function ReceiptRowMenuPanel({ id, trigger, close, label, editLabel, onEdit }: {
     id: string; trigger: RefObject<HTMLButtonElement | null>;
     close: (restoreFocus: boolean) => void; label: string; editLabel: string;
@@ -20,7 +20,12 @@ export function ReceiptRowMenuPanel({ id, trigger, close, label, editLabel, onEd
             const right = left + (viewport?.width ?? window.innerWidth) - 16;
             const bottom = top + (viewport?.height ?? window.innerHeight) - 16;
             const body = trigger.current.closest('[data-testid="receipt-review-scroll-body"]')?.getBoundingClientRect();
-            const bounds = { left, right, top: Math.max(top, body?.top ?? top), bottom: Math.min(bottom, body?.bottom ?? bottom) };
+            const bounds = {
+                left,
+                right,
+                top: Math.max(top, body?.top ?? top),
+                bottom: Math.min(bottom, body?.bottom ?? bottom)
+            };
             const anchor = trigger.current.getBoundingClientRect();
             const menu = panel.current.getBoundingClientRect();
             const position = positionReceiptActionMenu(anchor, menu, bounds);
@@ -30,8 +35,11 @@ export function ReceiptRowMenuPanel({ id, trigger, close, label, editLabel, onEd
             panel.current.style.visibility = "visible";
             panel.current.dataset.placement = position.placement;
         };
+        // 보이는 영역 안에 먼저 배치한 뒤 첫 항목에 포커스를 주어 화면이 스크롤되지 않게 한다.
         updatePosition();
         action.current?.focus({ preventScroll: true });
+
+        // 외부로 이동한 포커스는 그대로 보존하고, 스크롤이나 크기 변경에만 메뉴 위치를 다시 맞춘다.
         const onPointerDown = (event: PointerEvent) => {
             if (!panel.current?.contains(event.target as Node) && !trigger.current?.contains(event.target as Node)) close(false);
         };

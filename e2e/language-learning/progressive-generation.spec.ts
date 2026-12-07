@@ -298,3 +298,73 @@ test("Reading 마지막 오답은 해설을 먼저 보여주고 결과에서도 
     await page.getByRole("button", { name: "결과로 돌아가기" }).click();
     await expect(page.getByRole("heading", { name: "학습 결과" })).toBeVisible();
 });
+test("일본어 독해는 먼저 도움을 기록하고 해설에서 후리가나와 문단별 번역을 보여준다", async ({ page }) => {
+    // 준비: 두 문단의 일본어 풀이와 보조 자료의 읽기·저장 경계를 모두 흉내 낸다.
+    await mockLanguageLearningBase(page);
+    const passage = "予約を取りました。\n\n翌日に確認します。";
+    const before = { ...question(1), passageText: passage };
+    let answered = false;
+    let useCount = 0;
+    let translationCount = 0;
+    const view = () => ({
+        learningLanguage: "ja", explanationLanguage: "ko", furiganaUsed: useCount > 0,
+        answered, translationAvailable: answered, paragraphs: translationCount ? [
+            { source: "予約を取りました。", translation: "예약을 잡았습니다." },
+            { source: "翌日に確認します。", translation: "다음 날 확인합니다." },
+        ] : null,
+    });
+    await page.route("**/api/v1/language-learning/practice/sets/401", (route) =>
+        fulfillApiJson(route, responseDto({
+            ...practiceSet([answered ? {
+                ...before, answered: true, correct: true, correctAnswer: ["A"],
+                attempts: [{ attemptId: 11, attemptNo: 1, answer: ["A"], correct: true, official: true,
+                    submittedAt: "2026-12-07T00:00:00Z" }],
+            } : before]),
+            questionCount: 1, answeredCount: answered ? 1 : 0, correctCount: answered ? 1 : 0,
+            generationStatus: "READY", status: answered ? "COMPLETED" : "ACTIVE",
+            officialScore: answered ? 95 : null,
+        })));
+    const route = "**/api/v1/language-learning/practice/sets/401/questions/401/study";
+    await page.route(route, (request) => fulfillApiJson(request, responseDto(view())));
+    await page.route(route + "/furigana", (request) => {
+        useCount += 1;
+        return fulfillApiJson(request, responseDto(view()));
+    });
+    await page.route(route + "/translations", (request) => {
+        translationCount += 1;
+        return fulfillApiJson(request, responseDto(view()));
+    });
+    await page.route("**/api/v1/text-readings/japanese", (request) => {
+        const texts: string[] = request.request().postDataJSON().texts;
+        const readings = texts.map((text) => text.startsWith("予約")
+            ? [{ startOffset: 0, surface: "予約", reading: "よやく" }]
+            : text.startsWith("翌日") ? [{ startOffset: 0, surface: "翌日", reading: "よくじつ" }] : []);
+        return fulfillApiJson(request, responseDto(readings));
+    });
+    await page.route("**/api/v1/language-learning/practice/questions/401/answers", (request) => {
+        answered = true;
+        return fulfillApiJson(request, responseDto({ questionId: 401, correct: true, setCompleted: true }));
+    });
+
+    // 실행: 표시·숨김을 반복한 다음 첫 답안을 제출한다.
+    await page.goto("/ko/language-learning/reading/session/401");
+    const passageRegion = page.getByRole("region", { name: "독해 지문" });
+    await expect(passageRegion.locator("rt")).toHaveCount(0);
+    await passageRegion.getByRole("button", { name: "후리가나 표시" }).click();
+    await expect(passageRegion.locator("rt").first()).toHaveText("よやく");
+    await passageRegion.getByRole("button", { name: "후리가나 숨기기" }).click();
+    await expect(passageRegion.locator("rt")).toHaveCount(0);
+    await passageRegion.getByRole("button", { name: "후리가나 표시" }).click();
+    await page.getByRole("button", { name: /選択肢A/ }).click();
+    await page.getByRole("button", { name: "답변 제출" }).click();
+
+    // 검증: 해설에서는 무료 읽기 표기가 자동으로 보이고, 번역은 문단마다 대응한다.
+    await expect(passageRegion.getByRole("button", { name: "후리가나 표시" })).toHaveCount(0);
+    await expect(passageRegion.locator("rt").first()).toHaveText("よやく");
+    expect(translationCount).toBe(0);
+    await passageRegion.getByRole("button", { name: "문단별 번역 보기" }).click();
+    await expect(passageRegion.getByText("예약을 잡았습니다.")).toBeVisible();
+    await expect(passageRegion.getByText("다음 날 확인합니다.")).toBeVisible();
+    expect(useCount).toBe(1);
+    expect(translationCount).toBe(1);
+});

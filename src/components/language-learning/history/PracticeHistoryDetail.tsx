@@ -4,6 +4,7 @@ import { CheckCircle2, XCircle } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import type { PracticeSet } from "@/types/language-learning/practice";
+import { ReadingStudyPanel } from "@/components/language-learning/practice/ReadingStudyPanel";
 import { ReadingPassageExpressions } from "@/components/language-learning/practice/ReadingPassageExpressions";
 
 export function PracticeHistoryDetail({ detail }: { detail: PracticeSet }) {
@@ -51,7 +52,15 @@ export function PracticeHistoryDetail({ detail }: { detail: PracticeSet }) {
                                 </span>
                             )}
                         </div>
-                        {question.passageText && <p className="mt-4 whitespace-pre-wrap rounded-2xl bg-slate-50 p-4 text-sm leading-7 text-slate-600 dark:bg-white/5 dark:text-slate-300">{question.passageText}</p>}
+                        {question.passageText && detail.domain === "READING" && (
+                            <div className="mt-4">
+                                <ReadingStudyPanel setId={detail.practiceSetId} questionId={question.questionId}
+                                    passage={question.passageText} answered={Boolean(official)}
+                                    answer={official ? question.correctAnswer.map((key) =>
+                                        question.options.find((option) => option.key === key)?.text ?? key).join(" → ") : null} />
+                            </div>
+                        )}
+                        {question.passageText && detail.domain !== "READING" && <p className="mt-4 whitespace-pre-wrap rounded-2xl bg-slate-50 p-4 text-sm leading-7 text-slate-600 dark:bg-white/5 dark:text-slate-300">{question.passageText}</p>}
                         <p className="mt-4 font-black leading-7 text-slate-900 dark:text-white">{question.prompt}</p>
                         {official && (
                             <div className="mt-4 space-y-2 text-sm leading-6">

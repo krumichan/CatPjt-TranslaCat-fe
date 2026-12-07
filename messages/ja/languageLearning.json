@@ -2348,6 +2348,18 @@
       }
     },
     "reading": {
+      "study": {
+        "passage": "読解本文",
+        "showFurigana": "ふりがなを表示",
+        "hideFurigana": "ふりがなを隠す",
+        "furiganaPenalty": "初回解答前に表示すると、その問題の配点から5%を引きます。",
+        "answer": "正解",
+        "translate": "段落ごとの訳を見る",
+        "translating": "訳を準備中",
+        "readingFailed": "ふりがなを読み込めませんでした。",
+        "translationFailed": "段落の訳を準備できませんでした。",
+        "translationPending": "訳を準備中です。しばらくしてから再度ご確認ください。"
+      },
       "title": "AI Reading",
       "description": "文章を読み、内容理解・文章構造・文脈推論の力を練習します。",
       "loading": "Reading学習情報を読み込んでいます。",

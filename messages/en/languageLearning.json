@@ -2348,6 +2348,18 @@
       }
     },
     "reading": {
+      "study": {
+        "passage": "Reading passage",
+        "showFurigana": "Show furigana",
+        "hideFurigana": "Hide furigana",
+        "furiganaPenalty": "Showing furigana before the first answer reduces that question’s points by 5%.",
+        "answer": "Correct answer",
+        "translate": "Show paragraph translations",
+        "translating": "Preparing translations",
+        "readingFailed": "Furigana could not be loaded.",
+        "translationFailed": "Paragraph translations could not be prepared.",
+        "translationPending": "Translations are being prepared. Check again shortly."
+      },
       "title": "AI Reading",
       "description": "Read passages to practice content comprehension, text structure, and contextual inference.",
       "loading": "Loading Reading practice information.",

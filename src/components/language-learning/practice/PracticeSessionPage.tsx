@@ -7,6 +7,7 @@ import { LanguageLearningStateCard } from "@/components/language-learning/common
 import { LanguageLearningPageLayout } from "@/components/language-learning/layout/LanguageLearningPageLayout";
 import { PracticeCompletedCard } from "@/components/language-learning/practice/PracticeCompletedCard";
 import { PracticeOrderingPanel } from "@/components/language-learning/practice/PracticeOrderingPanel";
+import { ReadingStudyPanel } from "@/components/language-learning/practice/ReadingStudyPanel";
 import { ReadingPassageExpressions } from "@/components/language-learning/practice/ReadingPassageExpressions";
 import { VocabularyRetirementNotice } from "@/components/language-learning/practice/VocabularyRetirementNotice";
 import { cn } from "@/lib/utils";
@@ -71,7 +72,13 @@ export function PracticeSessionPage({ setId, expectedDomain }: { setId: number; 
                             <p className="mt-1 text-sm font-black text-violet-800 dark:text-violet-100 sm:text-base">{question.targetExpression}</p>
                         </div>
                     )}
-                    {question.passageText && (
+                    {question.passageText && expectedDomain === "READING" && (
+                        <ReadingStudyPanel key={question.questionId} setId={set.practiceSetId} questionId={question.questionId}
+                            passage={question.passageText} answered={reveal}
+                            answer={reveal ? question.correctAnswer.map((key) =>
+                                question.options.find((option) => option.key === key)?.text ?? key).join(" → ") : null} />
+                    )}
+                    {question.passageText && expectedDomain !== "READING" && (
                         <div className="mb-6 rounded-2xl bg-slate-50 p-4 text-[15px] leading-8 text-slate-700 dark:bg-white/5 dark:text-slate-200 sm:p-5 sm:text-base">
                             <p className="mb-2 text-xs font-black uppercase tracking-[0.14em] text-slate-400">{t("session.passage")}</p>
                             <p className="whitespace-pre-wrap">{question.passageText}</p>

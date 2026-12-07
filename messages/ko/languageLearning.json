@@ -2348,6 +2348,18 @@
       }
     },
     "reading": {
+      "study": {
+        "passage": "독해 지문",
+        "showFurigana": "후리가나 표시",
+        "hideFurigana": "후리가나 숨기기",
+        "furiganaPenalty": "첫 제출 전에 표시하면 해당 문항 배점의 5%를 감점합니다.",
+        "answer": "정답",
+        "translate": "문단별 번역 보기",
+        "translating": "번역 준비 중",
+        "readingFailed": "후리가나를 불러오지 못했습니다.",
+        "translationFailed": "문단 번역을 준비하지 못했습니다.",
+        "translationPending": "번역을 준비 중입니다. 잠시 후 다시 확인해 주세요."
+      },
       "title": "AI Reading",
       "description": "지문을 읽고 내용 이해, 글의 구조, 문맥 추론 능력을 연습합니다.",
       "loading": "Reading 학습 정보를 불러오는 중입니다.",

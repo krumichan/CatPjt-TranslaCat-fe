@@ -1269,6 +1269,10 @@
         },
         "dailySpeakingGoalMinutes": "1日のSpeaking目標",
         "dailySpeakingGoalRange": "管理者の許可範囲: {min} ~ {max}分",
+        "listeningVoice": "リスニング音声",
+        "listeningVoiceOption": "ボイス {number}",
+        "listeningVoiceHelp": "選んだ音声は新しく準備するリスニング問題に使われます。",
+        "savedListeningVoice": "リスニング音声を保存しました。",
         "speakingVoice": "デフォルトSpeaking Voice",
         "speakingPlaybackSpeed": "デフォルト再生速度",
         "playbackSpeed": {

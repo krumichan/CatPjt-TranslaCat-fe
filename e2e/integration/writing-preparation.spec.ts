@@ -15,6 +15,7 @@ const secret = process.env.NEXTAUTH_SECRET ?? "";
 const root = `${apiURL}/language-learning/writing/curated`;
 const labels = { TRANSLATION: "번역 작문", GUIDED: "가이드 작문", FREE: "자유 작문" } as const;
 
+// 격리 작문 QA 입력에서 일치하는 소유자 fixture를 찾는다. 누락되면 해당 라벨과 함께 실패한다.
 function user(label: string): QaUser {
     const users = JSON.parse(fs.readFileSync(path.join(runtimeDirectory, "private/users.json"), "utf8")) as QaUser[];
     const selected = users.find((value) => value.label === label);
@@ -22,6 +23,7 @@ function user(label: string): QaUser {
     return selected;
 }
 
+// 로컬 관찰 기록에서 큐레이션 작문 생성 호출만 읽는다. 파일이 아직 없으면 호출은 없다고 처리한다.
 function calls(): SyntheticCall[] {
     const file = path.join(runtimeDirectory, "synthetic-calls.jsonl");
     if (!fs.existsSync(file)) return [];
@@ -30,6 +32,7 @@ function calls(): SyntheticCall[] {
         .filter((call) => call.taskName === "LANGUAGE_LEARNING_CURATED_WRITING_GENERATION");
 }
 
+// 지정 QA 계정의 정상 로그인 상태를 해당 브라우저 컨텍스트에서 재현한다.
 async function authenticate(context: BrowserContext, label: string): Promise<void> {
     // 준비: 실제 BE login으로 발급한 scratch 계정 토큰을 정상 NextAuth cookie에 넣는다.
     const qa = user(label);
@@ -41,6 +44,8 @@ async function authenticate(context: BrowserContext, label: string): Promise<voi
             accessTokenExpires: Date.now() + 3600_000, iat: now, exp: now + 3600, jti: randomUUID(),
         }
     });
+
+    // 토큰이 준비된 후 지정 로컬 URL에만 테스트 쿠키를 넣는다.
     await context.addCookies([{
         name: "next-auth.session-token", value: token, url: baseURL,
         httpOnly: true, secure: false, sameSite: "Lax", expires: now + 3600
@@ -52,6 +57,7 @@ async function responseBody<T>(response: Response): Promise<T> {
     return (await response.json() as { body: T }).body;
 }
 
+// 버튼을 누르기 전에 대상 POST의 응답을 기다리기 시작하고, 완료된 응답에서 업무 본문을 반환한다.
 async function clickResponse<T>(page: Page, name: string, endpoint: string): Promise<T> {
     const response = page.waitForResponse((value) => value.url() === endpoint && value.request().method() === "POST");
     await page.getByRole("button", { name, exact: true }).click();

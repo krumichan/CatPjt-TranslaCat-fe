@@ -7,6 +7,7 @@ type TransactionInputModeTabsProps = {
     onChange: (mode: InputMode) => void;
 };
 
+/** 現在の入力方式を表示し、手入力・領収書の選択を呼び出し元に伝える。 */
 export default function TransactionInputModeTabs({
     inputMode,
     compact = false,

@@ -16,6 +16,10 @@ import type { PracticeDomain } from "@/types/language-learning/practice";
 import { ArrowLeft, CheckCircle2, ChevronRight, XCircle } from "lucide-react";
 import { useTranslations } from "next-intl";
 
+/**
+ * 指定分野とセット ID の練習画面を表示する。読み込み・準備・完了・復習を切り替え、
+ * 現在の問題の回答と再試行はセッションのコントローラーへ渡す。
+ */
 export function PracticeSessionPage({ setId, expectedDomain }: { setId: number; expectedDomain: PracticeDomain }) {
     const ns = expectedDomain === "READING" ? "LanguageLearning.reading" : "LanguageLearning.vocabulary";
     const t = useTranslations(ns);
@@ -28,6 +32,7 @@ export function PracticeSessionPage({ setId, expectedDomain }: { setId: number; 
         load, retryGeneration, canSubmit, submit, next, moveChunk, setSingleChoice, completed, showingSubmittedFeedback, showResult,
     } = usePracticeSessionController({ setId, expectedDomain });
 
+    // 読み込みと生成待ちを先に出し、問題を取得した場合だけ提出・結果・復習の状態を使う。
     let content;
     if (loading) {
         content = <LanguageLearningStateCard variant="loading" title={common("loadingTitle")} message={t("session.loading")} />;
@@ -42,6 +47,7 @@ export function PracticeSessionPage({ setId, expectedDomain }: { setId: number; 
     } else if (completed && !reviewMode && !showingSubmittedFeedback) {
         content = <PracticeCompletedCard set={set} t={t} onReview={(nextIndex) => { setIndex(nextIndex); setReviewMode(true); }} onBack={() => router.push(expectedDomain === "READING" ? "/language-learning/reading" : "/language-learning/vocabulary")} />;
     } else {
+        // 編集中の選択を優先し、未編集なら直近の保存回答を表示する。
         const latest = question.attempts.at(-1) ?? null;
         const reveal = question.answered;
         const displayedSelection = selected.length > 0 ? selected : (latest?.answer ?? []);

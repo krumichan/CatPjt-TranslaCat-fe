@@ -6,6 +6,7 @@ interface ToggleSettingFieldProps {
     testId?: string;
 }
 
+/** チェック状態と説明を表示し、変更された真偽値を呼び出し元へ渡す。 */
 export function ToggleSettingField({
     label,
     help,

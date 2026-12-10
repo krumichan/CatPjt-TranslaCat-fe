@@ -10,6 +10,9 @@ import type {
 import type { DisclosureControlProps } from "@/types/language-learning/disclosure";
 import { useTranslations } from "next-intl";
 
+/**
+ * 聴解の課題・指標別に最新の行を表示する。両データが空の場合はセクションを表示しない。
+ */
 export function DashboardListeningTrendWidget({
     tasks,
     metrics,
@@ -20,6 +23,8 @@ export function DashboardListeningTrendWidget({
     disclosure: DisclosureControlProps;
 }) {
     const t = useTranslations("LanguageLearning.dashboard");
+
+    // 課題別と課題・指標の組み合わせ別で粒度が異なるため、最新行を別々に選ぶ。
     const taskLatest = latestBy(tasks, (item) => item.taskType);
     const metricLatest = latestBy(metrics, (item) => `${item.taskType}:${item.metric}`);
     const contentId = "dashboard-listening-trends-content";

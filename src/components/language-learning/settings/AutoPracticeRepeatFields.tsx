@@ -16,6 +16,9 @@ function toggle(values: number[], value: number): number[] {
 }
 
 /** Web AI と同じ曜日・日付・月末を、サーバーの日課設定で選択する。 */
+/**
+ * 指定された繰り返し条件を表示し、曜日・日付・月末の編集結果を `onChange` へ返す。繰り返し種別を変えたときは前の種別の条件を引き継がない。
+ */
 export function AutoPracticeRepeatFields({
     schedule, onChange,
 }: {

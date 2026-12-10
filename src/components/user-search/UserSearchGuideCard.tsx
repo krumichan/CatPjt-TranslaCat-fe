@@ -4,6 +4,7 @@ import { UserSearchGuideItem } from "@/components/user-search/UserSearchGuideIte
 import { IdCard, MessageCircle, ShieldCheck, UserPlus } from "lucide-react";
 import { useTranslations } from "next-intl";
 
+/** 公開 ID の探し方と、申請・チャット・ブロックでできることを表示する。 */
 export default function UserSearchGuideCard() {
     const t = useTranslations("Social.userSearchPage.guide");
 

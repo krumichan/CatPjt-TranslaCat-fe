@@ -9,6 +9,7 @@ import UserSearchResultCard from "@/components/user-search/UserSearchResultCard"
 import UserSearchStatePanel from "@/components/user-search/UserSearchStatePanel";
 import { usePublicIdUserSearch } from "@/hooks/user-search/usePublicIdUserSearch";
 
+/** 公開 ID の検索フォームに取得・関係変更の操作を結び付ける。結果があるときは相手の情報を、ないときは取得状態を表示する。 */
 export default function UserSearchPageContent() {
     const t = useTranslations("Social.userSearchPage");
     const {
@@ -28,6 +29,8 @@ export default function UserSearchPageContent() {
         clearResult,
     } = usePublicIdUserSearch();
 
+
+    // 一つの検索状態をフォームと結果に使用し、消去された相手に操作できる表示を残さない。
     return (
         <main className="mx-auto pt-24 flex w-full max-w-6xl flex-col gap-8 px-4 py-8 sm:px-6 lg:px-8">
             <SettingsSubPageHeader

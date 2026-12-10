@@ -1,5 +1,6 @@
 "use client";
 
+/** 開閉可能な全項目の現在状態を表示し、次に適用する共通の開閉状態を親へ通知する。 */
 export function DisclosureAllButton({
     allOpen,
     onSetAll,

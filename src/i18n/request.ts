@@ -33,6 +33,7 @@ function isObject(value: unknown): value is Messages {
     );
 }
 
+// メッセージをコピーして結合する。両方がオブジェクトなら再帰的に統合し、それ以外の値は後の入力で置き換える。
 function mergeMessages(base: Messages, next: Messages): Messages {
     const merged: Messages = { ...base };
 
@@ -60,6 +61,7 @@ async function loadMessageFile(locale: Locale, fileName: string) {
     }
 }
 
+// 対象ロケールの既定ファイルを読み、登録順で統合した翻訳辞書を返す。読み込めないファイルは空の辞書として扱う。
 async function loadMessages(locale: Locale) {
     const messageFiles = await Promise.all(
         MESSAGE_FILE_NAMES.map((fileName) =>
@@ -67,6 +69,7 @@ async function loadMessages(locale: Locale) {
         ),
     );
 
+    // 各ファイルを並行取得してから登録順で重ね、応答時刻が同じキーの優先順を変えないようにする。
     return messageFiles.reduce(
         (mergedMessages, messageFile) =>
             mergeMessages(mergedMessages, messageFile),

@@ -8,6 +8,7 @@ interface StatePanelProps {
     onAction?: () => void | Promise<void>;
 }
 
+/** 그룹 만들기의 상태 안내를 표시하고, 버튼 문구와 동작이 모두 전달된 경우에만 해당 조작을 제공한다. */
 export default function StatePanel({
     icon,
     title,

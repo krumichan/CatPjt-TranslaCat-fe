@@ -9,6 +9,7 @@ type Props = {
     children: ReactNode;
 };
 
+/** 入力 ID を共通ラベルに結び付け、エラーを補助説明より優先して表示する。 */
 export default function TransactionField({ id, label, required = false, error, hint, children }: Props) {
     return (
         <div className="min-w-0">

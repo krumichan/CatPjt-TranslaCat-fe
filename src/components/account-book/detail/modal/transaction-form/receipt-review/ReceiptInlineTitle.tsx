@@ -6,11 +6,21 @@ import type { ReceiptReviewContentProps } from "./types";
 
 type Props = ReceiptReviewContentProps & { item: ReceiptReviewItem; index: number };
 
+/** 제목을 간단 편집할 수 있게 표시한다. 선택한 행이 편집 중이면 입력과 오류를 보여 주고 적용·취소는 컨트롤러로 전달한다. */
 export default function ReceiptInlineTitle({ item, index, review, controller }: Props) {
     const t = useTranslations("AccountBook.detail.transactionModal");
-    const { titleEdit, hasInlineEdit, beginTitleEdit, changeTitleEdit, applyTitleEdit, cancelTitleEdit, titleKeyDown } = controller;
+    const {
+        titleEdit,
+        hasInlineEdit,
+        beginTitleEdit,
+        changeTitleEdit,
+        applyTitleEdit,
+        cancelTitleEdit,
+        titleKeyDown
+    } = controller;
     const active = titleEdit?.clientId === item.clientId;
     const inputRef = useRef<HTMLInputElement>(null);
+    // 선택한 행의 제목 입력이 실제로 생긴 뒤에만 포커스를 이동한다.
     useEffect(() => {
         if (active)
             inputRef.current?.focus();

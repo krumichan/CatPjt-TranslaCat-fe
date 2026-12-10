@@ -45,6 +45,7 @@ export type SpeakingRecordingValidationError =
     | "TOO_LARGE"
     | null;
 
+/** 指定セッションの録音、会話・音読の進行、補助と評価の操作を管理する。ローカル音声の URL は画面側で保持し、不要になったら解放する。 */
 export function useSpeakingSessionController(sessionId: number) {
     const router = useRouter();
     const recorderT = useTranslations(
@@ -78,6 +79,7 @@ export function useSpeakingSessionController(sessionId: number) {
     >(null);
     const localAudioUrlsRef = useRef<Record<number, string>>({});
 
+    // まずサーバーのセッションと録音試行を読む。画面側の録音資源の状態は別で保持する。
     const sessionQuery = useQuery({
         keys: ["speaking-session", sessionId] as const,
         fetcher: (_key, id) => speakingSessionService.get(id),
@@ -136,6 +138,7 @@ export function useSpeakingSessionController(sessionId: number) {
         readAloudSubmittedProblemCount + 1,
         readAloudProblemCount,
     );
+    // 提出済みの評価から対象問題を確定し、その問題に属する録音だけで試行の上限と評価の可否を計算する。
     const readAloudActiveTurns = useMemo(
         () =>
             (detail?.turns ?? [])
@@ -232,6 +235,7 @@ export function useSpeakingSessionController(sessionId: number) {
         !isBusy &&
         readAloudCanCreateAttempt;
 
+    // 入力の妥当性を確認してから録音を送る。送信後の関連操作はサーバーが確定した応答に対応付ける。
     const submitRecording = useCallback(async () => {
         const session = sessionQuery.data?.session;
         const turns = sessionQuery.data?.turns ?? [];
@@ -371,6 +375,7 @@ export function useSpeakingSessionController(sessionId: number) {
         });
     }, [readAloudActiveProblemIndex, readAloudCanAddThird, recorder]);
 
+    // 音読は問題単位で評価を申し込む。未提出の録音を対象に含めると入力が変わるため、既に保存した試行から選ぶ。
     const evaluateReadAloudProblem = useCallback(async () => {
         if (!readAloudCanEvaluate || isBusy) return false;
 
@@ -528,6 +533,7 @@ export function useSpeakingSessionController(sessionId: number) {
         }
     }, []);
 
+    // 会話全体の完了処理を問題別評価と分け、保存されたセッション状態を取得し直す。
     const completeSession = useCallback(
         async (skipEvaluation = false) => {
             if (isBusy) return false;

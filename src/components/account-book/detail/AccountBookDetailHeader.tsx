@@ -20,6 +20,7 @@ type AccountBookDetailHeaderProps = {
     actionSlot?: ReactNode;
 };
 
+/** 가계부 이름·통화·설명과 상세 페이지 작업을 표시한다. 구성원 관리는 권한과 실행 콜백이 모두 제공될 때만 표시한다. */
 export default function AccountBookDetailHeader({
     accountBook,
     onClickCreateTransaction,

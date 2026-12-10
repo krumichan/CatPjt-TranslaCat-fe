@@ -14,6 +14,7 @@ interface StartVoiceAudioCaptureOptions {
     signal?: AbortSignal;
 }
 
+/** 유효한 입력 트랙을 받아 PCM 프레임과 입력 상태 콜백을 연결한다. 시작이 실패하면 만든 노드를 정리하고 오류를 그대로 던진다. */
 export async function startVoiceAudioCapture({
     stream,
     onFrame,
@@ -84,6 +85,8 @@ export async function startVoiceAudioCapture({
         signal?.throwIfAborted();
         if (stopped) throw new Error("Voice input ended during initialization.");
 
+
+        // Worklet이 로드되고 취소되지 않은 상태에서만 입력을 연결한 뒤 무음 출력 경로를 만든다.
         source = audioContext.createMediaStreamSource(new MediaStream(audioTracks));
         processor = new AudioWorkletNode(audioContext, "audio-processor");
         mute = audioContext.createGain();
@@ -102,6 +105,8 @@ export async function startVoiceAudioCapture({
         timer = setInterval(reportActivity, 250);
         reportActivity();
 
+
+        // 연결과 입력 상태 보고를 시작한 뒤에만 중지·재개·해제 핸들을 반환한다.
         return {
             pause() {
                 active = false;

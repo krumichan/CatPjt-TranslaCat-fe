@@ -12,6 +12,7 @@ type Props = {
     onChange: (item: ReceiptReviewItem) => void;
 };
 
+/** 영수증의 원통화와 검증 결과를 표시하고 수정한 초안을 넘긴다. 통화 후보를 못 받아도 저장값과 직접 입력 경로를 제공한다. */
 export default function ReceiptCurrencyField({ item, validation, onChange }: Props) {
     const t = useTranslations("AccountBook.detail.transactionModal");
     const locale = useLocale();
@@ -20,10 +21,17 @@ export default function ReceiptCurrencyField({ item, validation, onChange }: Pro
     const id = receiptFieldId(item.clientId, "originalCurrencyCode");
     const issue = validation.blockingIssues.find((entry) => entry.field === "originalCurrencyCode");
     const error = issue ? t(`receipt.review.blockingIssues.${issue.code}`) : null;
-    const savedCode = item.originalCurrencyCode && !currencies.some((currency) => currency.code === item.originalCurrencyCode)
-        ? item.originalCurrencyCode : null;
+
+    // 목록에서 기존 통화가 빠졌는지 확인해 저장값을 선택할 수 있도록 유지한다.
+    const savedCode =
+        item.originalCurrencyCode &&
+        !currencies.some((currency) => currency.code === item.originalCurrencyCode)
+            ? item.originalCurrencyCode
+            : null;
     const status = isLoading ? "loading" : failed ? "error" : currencies.length === 0 ? "empty" : null;
     const describedBy = [error ? `${id}-error` : null, status ? `${id}-status` : null].filter(Boolean).join(" ") || undefined;
+
+    // 통화 이름은 표시용이다. 지역 코드·통화가 지원되지 않아도 입력 코드는 그대로 유지한다.
     const currencyName = (code: string, fallback = code) => {
         try {
             return new Intl.DisplayNames([locale === "learning" ? "ja" : locale], { type: "currency" }).of(code) ?? fallback;

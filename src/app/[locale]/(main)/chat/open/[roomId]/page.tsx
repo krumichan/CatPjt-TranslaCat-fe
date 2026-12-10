@@ -10,6 +10,7 @@ interface OpenChatDetailRoutePageProps {
     searchParams: Promise<{ notice?: string }>;
 }
 
+/** 양의 정수 방 ID로 공개 채팅의 상세 진입점을 연다. 잘못된 방 ID는 404로 처리하고 차단 안내는 지정 쿼리에서만 연다. */
 export default async function OpenChatDetailRoutePage({
     params,
     searchParams,

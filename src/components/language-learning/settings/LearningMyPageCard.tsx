@@ -16,9 +16,15 @@ export const learningMyPageActionClass =
     "text-sm font-bold text-white transition hover:bg-blue-500 focus-visible:outline-2 " +
     "focus-visible:outline-offset-2 focus-visible:outline-blue-500 disabled:cursor-not-allowed disabled:opacity-45";
 
-/** マイページの各項目に共通する見出し、操作、補足情報を表示する。 */
+/** マイページ項目の見出し、補足情報、操作を描画する。補足と操作の内容やイベント処理は呼び出し元が渡す。 */
 export function LearningMyPageCard({
-    id, title, description, icon: Icon, action, help, children,
+    id,
+    title,
+    description,
+    icon: Icon,
+    action,
+    help,
+    children,
 }: LearningMyPageCardProps) {
     return (
         <section id={id} className="flex min-w-0 scroll-mt-36 flex-col gap-4 rounded-2xl border border-slate-200 p-5

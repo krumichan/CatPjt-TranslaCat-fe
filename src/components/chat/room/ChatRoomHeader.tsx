@@ -23,6 +23,7 @@ interface ChatRoomHeaderProps {
     onOpenRoomMenu?: () => void;
 }
 
+// 확인된 WebSocket 상태의 진단 라벨을 돌려준다. 상태가 아직 없으면 라벨을 숨긴다.
 function getConnectionStatusLabel(
     connectionStatus?: ChatWebSocketConnectionStatus,
 ) {
@@ -42,10 +43,12 @@ function getConnectionStatusLabel(
     }
 }
 
+// 현재 언어 설정을 우선해 방향을 표시한다. 어느 한쪽도 정할 수 없으면 표시할 라벨이 없다.
 function resolveLanguageLabel(
     room: ChatRoom,
     languageSettings?: ChatLanguageSettings | null,
 ) {
+    // 각 방향의 설정이 비어 있으면 방에 이미 저장된 기본 값을 사용한다.
     const originalLanguageCode =
         languageSettings?.originalLanguageCode ??
         room.originalLanguageCode;
@@ -64,6 +67,7 @@ function resolveLanguageLabel(
     return `${originalLanguageCode.toUpperCase()} → ${translationLanguageCode.toUpperCase()}`;
 }
 
+/** 방의 신원, 연결과 번역 언어 상태를 보여 준다. 권한이 필요한 UI 동작은 전달받은 콜백으로 연결한다. */
 export function ChatRoomHeader({
     room,
     connectionStatus,
@@ -87,11 +91,13 @@ export function ChatRoomHeader({
         }),
     });
 
+    // 화면 상태 표시에 쓸 기본 라벨을 준비한다. 로딩·오류가 있으면 해당 안내가 먼저 보인다.
     const languageLabel = resolveLanguageLabel(
         room,
         languageSettings,
     );
 
+    // 상대 정보가 있는 직접 채팅에서만 프로필 열기 버튼에 읽기 가능한 이름을 제공한다.
     const partnerProfileButtonLabel =
         room.directPartner
             ? t("header.openPartnerProfile", {

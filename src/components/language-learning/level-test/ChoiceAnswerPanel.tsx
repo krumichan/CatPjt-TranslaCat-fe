@@ -9,11 +9,13 @@ interface ChoiceAnswerPanelProps {
     controller: LevelTestSessionController;
 }
 
+/** 選択式の回答を現在の問題に合わせて描画する。通常の選択肢と文の並べ替えでは異なる入力を親へ渡す。 */
 export function ChoiceAnswerPanel({ controller }: ChoiceAnswerPanelProps) {
     const t = useTranslations("LanguageLearning.levelTest.session");
     const question = controller.question!;
     const sentenceOrder = question.itemType === "GRAMMAR_SENTENCE_ORDER";
 
+    // 通常の選択問題を先に処理し、並べ替えの残り候補や順序は必要な問題でだけ作る。
     if (!sentenceOrder) {
         return (
             <fieldset className="space-y-3">
@@ -44,10 +46,13 @@ export function ChoiceAnswerPanel({ controller }: ChoiceAnswerPanelProps) {
         );
     }
 
+    // 選択済みの並びと残り候補を分けて、同じキーを二度選べない表示にする。
     const remaining = question.options.filter(
         (option) => !controller.selectedOptionKeys.includes(option.key),
     );
-    const optionByKey = new Map(question.options.map((option) => [option.key, option]));
+    const optionByKey = new Map(
+        question.options.map((option) => [option.key, option])
+    );
 
     return (
         <div className="space-y-4">

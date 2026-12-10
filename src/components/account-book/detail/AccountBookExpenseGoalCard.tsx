@@ -26,6 +26,7 @@ type AccountBookExpenseGoalCardProps = {
     ) => void | Promise<void>;
 };
 
+/** 선택 월의 목표와 지출 상태를 보여 주고 월별 목록에서 목표를 편집할 수 있게 한다. 저장은 제공된 콜백으로 위임한다. */
 export default function AccountBookExpenseGoalCard({
     accountBookId,
     selectedMonth,
@@ -49,6 +50,7 @@ export default function AccountBookExpenseGoalCard({
         goalAmount: number | string;
     } | null>(null);
 
+    // 입력 금액의 계산은 공통 규칙에 위임해 카드의 잔액과 차트의 사용률이 같은 상태에서 나온다.
     const {
         normalizedGoalAmount,
         hasGoal,
@@ -61,6 +63,7 @@ export default function AccountBookExpenseGoalCard({
 
     const isMonthSelected = selectedMonth !== "ALL";
 
+    // 편집 중인 목표를 비운 뒤 목록에서 시작한 편집인 경우에만 원래 목록을 다시 연다.
     const closeEditModal = () => {
         setIsModalOpen(false);
         setEditingGoal(null);
@@ -71,6 +74,7 @@ export default function AccountBookExpenseGoalCard({
         }
     };
 
+    // 선택한 월의 값을 저장 콜백에 전달하고 완료한 뒤 편집을 닫는다. 목록에서 편집했다면 해당 목록으로 돌아간다.
     const saveGoalAmount = async (
         year: number,
         month: number,

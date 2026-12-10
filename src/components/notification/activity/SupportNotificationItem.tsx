@@ -11,13 +11,19 @@ interface SupportNotificationItemProps {
     onNavigate: () => void;
 }
 
+/** 고객지원의 알림 유형과 시간·읽음 상태를 표시한다. 클릭하면 상세로 이동하고 읽음 처리는 상세를 불러온 뒤 서버에서 수행한다. */
 export default function SupportNotificationItem({
     item,
     onNavigate,
 }: SupportNotificationItemProps) {
     const t = useTranslations("Notifications.support");
     const router = useRouter();
-    const icons = { ACCOUNT_BOOK: Sparkles, MESSAGE: Mail, NOTICE: Megaphone, INQUIRY: Headset };
+    const icons = {
+        ACCOUNT_BOOK: Sparkles,
+        MESSAGE: Mail,
+        NOTICE: Megaphone,
+        INQUIRY: Headset
+    };
     const Icon = icons[item.targetType];
 
     const handleOpen = () => {

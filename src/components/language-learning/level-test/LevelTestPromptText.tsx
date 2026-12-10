@@ -10,8 +10,13 @@ interface LevelTestPromptTextProps {
     className?: string;
 }
 
+/**
+ * 指定の強調箇所を前後の本文から分けて描画する。本文に該当箇所がなければ、強調なしの本文だけを返す。
+ */
 function renderStructuredEmphasis(text: string, emphasisText: string): ReactNode[] {
     const { before, target, after } = splitPromptEmphasis(text, emphasisText);
+
+    // 一致しない場合に、入力に存在しない強調箇所を表示しない。
     if (target === null) return [before];
 
     return [
@@ -36,6 +41,7 @@ function renderPromptText(text: string, emphasisText?: string | null): ReactNode
     return [stripPromptMarkup(text)];
 }
 
+/** 問題の本文を描画する。指定の強調箇所があれば構造化表示にし、通常は本文から装飾マークアップを取り除く。 */
 export function LevelTestPromptText({
     text,
     emphasisText,

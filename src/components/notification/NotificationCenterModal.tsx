@@ -11,11 +11,13 @@ type NotificationCenterModalProps = {
     onClose: () => void;
 };
 
+/** 브라우저에서 열렸을 때 알림 모달을 표시하고 현재 알림 상태를 탭과 본문에 전달한다. 닫을 때 키 입력과 스크롤 제한을 정리한다. */
 export default function NotificationCenterModal({
     isOpen,
     notification,
     onClose,
 }: NotificationCenterModalProps) {
+    // 서버 렌더링에서는 포털을 만들지 않고, 브라우저의 열린 모달에서만 Escape와 배경 스크롤을 처리한다.
     useEffect(() => {
         const handleKeyDown = (event: KeyboardEvent) => {
             if (event.key === "Escape") {

@@ -28,6 +28,7 @@ type FriendListItemProps = {
     onOpenBlockConfirmModal: (friend: Friend) => void;
 };
 
+/** 친구 한 명의 프로필과 조작을 표시한다. 그룹 선택 중에는 카드로 참가자를 선택하고, 그 밖에는 프로필을 연다. 요청 중인 작업은 상위 상태를 따른다. */
 export default function FriendListItem({
     friend,
     isSelected,
@@ -57,6 +58,7 @@ export default function FriendListItem({
         onOpenBlockConfirmModal,
     });
 
+    /** 처리 중에는 카드의 동작을 막는다. 선택 모드에서는 프로필 대신 친구 선택만 바꾼다. */
     const handleCardClick = () => {
         if (isActionBusy) {
             return;
@@ -70,6 +72,7 @@ export default function FriendListItem({
         onOpenProfilePreview(friend);
     };
 
+    /** 카드 자체에 초점이 있을 때 Enter와 Space를 클릭처럼 처리한다. 내부 버튼의 키 조작은 그대로 둔다. */
     const handleCardKeyDown = (
         event: KeyboardEvent<HTMLElement>,
     ) => {
@@ -92,6 +95,7 @@ export default function FriendListItem({
         onToggleFriendSelection(friend.friendUserId);
     };
 
+    /** 내부 채팅 버튼의 클릭을 카드까지 전파하지 않고 선택한 사용자 ID로 채팅 시작을 요청한다. */
     const handleStartDirectChat = (
         event: MouseEvent<HTMLButtonElement>,
     ) => {
@@ -99,6 +103,7 @@ export default function FriendListItem({
         void onStartDirectChat(friend.friendUserId);
     };
 
+    // 삭제·차단 중인 현재 항목의 상태와 목록 전체의 잠금을 구분해 표시한다.
     const isCurrentItemProcessing = isDeleting || isBlocking;
     const bio = friend.bio?.trim() || t("list.emptyBio");
 

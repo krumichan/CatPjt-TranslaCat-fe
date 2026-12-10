@@ -3,6 +3,7 @@
 import { ShieldAlert } from "lucide-react";
 import { useTranslations } from "next-intl";
 
+/** 相手のブロックを親に依頼する。実行中はボタンを無効にして二重操作を避ける。 */
 export function UserSearchBlockButton({
     isBlocking,
     onBlockUser,

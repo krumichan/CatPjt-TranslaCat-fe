@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 
 import type { SpeakingCoachingResult } from "@/types/language-learning/speaking";
 
+/** 保存された会話コーチングを表示する。現在の根拠制限を知らせ、引用を選ぶと結果画面または履歴の該当発話へ移動する。 */
 export function SpeakingCoachingResultView({
     result,
     history = false,
@@ -13,6 +14,8 @@ export function SpeakingCoachingResultView({
     history?: boolean;
 }) {
     const t = useTranslations("LanguageLearning.speaking.evaluation.coaching");
+
+    // 同じ発話 ID でも画面ごとに異なる DOM の接頭辞を使う。
     const turnPrefix = history ? "history-speaking-turn" : "speaking-turn";
 
     return (
@@ -46,7 +49,9 @@ export function SpeakingCoachingResultView({
                         <p className="mt-2 text-sm leading-6 text-slate-800 dark:text-slate-100">{item.message}</p>
                         <button
                             type="button"
-                            onClick={() => document.getElementById(`${turnPrefix}-${item.evidence.turnId}`)?.scrollIntoView({ behavior: "smooth", block: "center" })}
+                            onClick={() => document
+                                .getElementById(`${turnPrefix}-${item.evidence.turnId}`)
+                                ?.scrollIntoView({ behavior: "smooth", block: "center" })}
                             className="mt-3 flex w-full items-start gap-2 rounded-xl bg-slate-50 p-3 text-left text-sm text-slate-600 dark:bg-white/5 dark:text-slate-300"
                         >
                             <MessageSquareQuote className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />

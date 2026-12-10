@@ -25,6 +25,7 @@ function formatYearMonth(year: number, month: number) {
     return `${year}-${String(month).padStart(2, "0")}`;
 }
 
+/** 家計簿の保存済み月次目標をモーダルに表示する。編集時は選択した年・月と既存額を呼び出し元へ渡す。 */
 export default function ExpenseGoalListModal({
     accountBookId,
     currencyCode,
@@ -49,6 +50,7 @@ export default function ExpenseGoalListModal({
         },
     });
 
+    // 取得エラーと結果の有無を分け、既存の一覧を表示できる場合も取得エラーを知らせる。
     const errorMessage = isError ? t("messages.loadFailed") : null;
 
     return createPortal(

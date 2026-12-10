@@ -35,6 +35,7 @@ interface OpenChatMemberProfileModalProps {
     showPresence?: boolean;
 }
 
+/** 公開ルームのメンバープロフィールを表示する。呼び出し元が取得・再試行を担当し、コードが取得済みの場合にコピーできる。 */
 export function OpenChatMemberProfileModal({
     isOpen,
     profile,
@@ -57,6 +58,7 @@ export function OpenChatMemberProfileModal({
 
     useModalFocusTrap(isOpen, dialogRef, close);
 
+    // コピー操作の時点でプロフィールの有無を再確認し、取得が終わっていない値は送らない。
     const copyMemberCode = useCallback(async () => {
         if (!profile) {
             return;
@@ -75,6 +77,7 @@ export function OpenChatMemberProfileModal({
         return null;
     }
 
+    // プロフィールを取得した場合だけ、参加時刻を閲覧者のロケールで表示する。
     const joinedAt = profile
         ? new Intl.DateTimeFormat(locale, {
             year: "numeric",

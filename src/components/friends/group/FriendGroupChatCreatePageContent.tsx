@@ -16,10 +16,12 @@ import StatePanel from "@/components/friends/group/StatePanel";
 import { FRIEND_GROUP_ERROR_MESSAGE_KEYS } from "@/constants/friends/friendGroupChatCreate";
 import { useFriendGroupChatCreate } from "@/hooks/friends/useFriendGroupChatCreate";
 
+/** 선택한 친구와 새 채팅방 정보를 입력하는 화면을 표시한다. 조회 실패나 선택 누락은 안내 화면으로 처리하고 제출은 그룹 생성 훅에 위임한다. */
 export default function FriendGroupChatCreatePageContent() {
     const t = useTranslations("Social.friendGroupCreatePage");
     const groupCreate = useFriendGroupChatCreate();
 
+    /** 폼의 페이지 이동을 막고 현재 선택과 입력으로 그룹 개설을 요청한다. */
     const handleSubmit = async (event: SyntheticEvent<HTMLFormElement>) => {
         event.preventDefault();
         await groupCreate.createGroup();
@@ -29,6 +31,8 @@ export default function FriendGroupChatCreatePageContent() {
         ? FRIEND_GROUP_ERROR_MESSAGE_KEYS[groupCreate.errorCode]
         : null;
     const errorMessage = errorMessageKey ? t(errorMessageKey) : null;
+
+    // 목록 조회 실패와 빈 선택에만 입력 화면을 가린다. 수정 가능한 오류가 발생하면 양식을 유지한다.
     const isBlockingError =
         groupCreate.errorCode === "LOAD_FAILED" ||
         (groupCreate.errorCode === "SELECTION_REQUIRED" &&

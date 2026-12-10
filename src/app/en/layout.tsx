@@ -17,6 +17,7 @@ export const metadata: Metadata = {
     description: "Learn to use TranslaCat, one task at a time.",
 };
 
+/** 영어 사용 가이드의 문서 언어와 공통 테마를 제공한다. */
 export default function EnglishGuideRootLayout({ children }: { children: ReactNode }) {
     // 기존 영어 가이드의 독립 루트와 테마를 유지한다. 앱의 영어 화면은 [locale] 레이아웃을 사용한다.
     return (

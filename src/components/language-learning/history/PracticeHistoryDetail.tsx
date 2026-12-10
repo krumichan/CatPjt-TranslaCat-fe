@@ -7,6 +7,7 @@ import type { PracticeSet } from "@/types/language-learning/practice";
 import { ReadingStudyPanel } from "@/components/language-learning/practice/ReadingStudyPanel";
 import { ReadingPassageExpressions } from "@/components/language-learning/practice/ReadingPassageExpressions";
 
+/** 読解または語彙練習の保存結果を描画する。各問の回答・正誤・説明は公式の試行がある場合に表示する。 */
 export function PracticeHistoryDetail({ detail }: { detail: PracticeSet }) {
     const ns = detail.domain === "READING" ? "LanguageLearning.reading" : "LanguageLearning.vocabulary";
     const t = useTranslations(ns);
@@ -40,6 +41,7 @@ export function PracticeHistoryDetail({ detail }: { detail: PracticeSet }) {
             </section>
 
             {detail.questions.map((question) => {
+                // 復習の回答が混ざっていても公式の一件を先に選び、その回答の根拠だけを表示する。
                 const official = question.attempts.find((attempt) => attempt.official);
                 return (
                     <article key={question.questionId} className="rounded-3xl border border-slate-200 bg-white/90 p-5 shadow-sm dark:border-white/10 dark:bg-slate-900/75 sm:p-6">

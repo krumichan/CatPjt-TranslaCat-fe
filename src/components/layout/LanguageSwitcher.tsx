@@ -19,6 +19,7 @@ interface LanguageSwitcherProps {
     className?: string;
 }
 
+/** 現在のロケールを表示し、同じページを選択されたロケールで開く。メニューの外側または Escape で閉じる。 */
 export default function LanguageSwitcher({
     placement = "bottom",
     className = "",
@@ -30,6 +31,7 @@ export default function LanguageSwitcher({
     const [isOpen, setIsOpen] = useState(false);
     const dropdownRef = useRef<HTMLDivElement>(null);
 
+    // メニューを開いている間だけ、閉じるための文書イベントを購読する。
     useEffect(() => {
         const handleClickOutside = (
             event: MouseEvent,
@@ -73,6 +75,7 @@ export default function LanguageSwitcher({
         };
     }, []);
 
+    // 現在のページからロケールを変更した後、選択メニューを閉じる。
     const handleLocaleChange = (
         nextLocale: Locale,
     ) => {

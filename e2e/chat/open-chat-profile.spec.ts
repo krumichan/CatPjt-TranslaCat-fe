@@ -43,6 +43,7 @@ const duplicateProfile = makeOpenChatProfile({
     joinedAt: "2026-07-20T12:06:00.000Z",
 });
 
+/** オーナーとして開く OPEN ルームの応答を返す。閉鎖時の画面は active を false にして再現する。 */
 function openRoom(active = true) {
     return makeRoom({
         id: ROOM_ID,
@@ -64,6 +65,7 @@ function isApiRequest(route: Route, method: string): boolean {
     );
 }
 
+/** OPEN ルームのプロフィール取得、編集、画像更新を模擬する。変更後の値と操作回数を検証する参照を返す。 */
 async function mockOpenChatProfileApis(
     page: Page,
     {
@@ -74,6 +76,7 @@ async function mockOpenChatProfileApis(
         members?: ReturnType<typeof makeOpenChatProfile>[];
     } = {},
 ) {
+    // 呼び出し元の初期プロフィールは保存し、ページ内の変更だけを次の取得に反映する。
     let currentMyProfile = { ...initialMyProfile };
     let patchBody: unknown = null;
     let uploadCount = 0;
@@ -150,6 +153,7 @@ async function mockOpenChatProfileApis(
                 /\/members\/(\d+)$/,
             );
             const memberId = Number(match?.[1]);
+            // 自分は更新中の内容を優先し、他の参加者の詳細は最初の一覧から探す。
             const profile =
                 memberId === currentMyProfile.openChatMemberId
                     ? currentMyProfile

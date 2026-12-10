@@ -5,6 +5,7 @@ import { voiceErrorMessageKey } from "@/features/voice/session/voiceErrorMessage
 import type { VoiceLiveSegment } from "@/types/voice";
 import { useTranslations } from "next-intl";
 
+/** 確定発話の入力文、翻訳または処理中に生じた公開エラーを指定セグメントから表示する。 */
 export function VoiceLiveSegmentCard({ segment }: { segment: VoiceLiveSegment }) {
     const t = useTranslations("Voice");
 

@@ -15,6 +15,7 @@ type UseAccountBookListQueriesProps = {
     fallbackCategoryName: string;
 };
 
+/** 検索条件に合う家計簿と分類別表示を取得し、独立したカテゴリ候補・通貨と共に返す。 */
 export function useAccountBookListQueries({
     searchKeyword,
     selectedCategory,
@@ -39,6 +40,7 @@ export function useAccountBookListQueries({
         },
     });
 
+    // 検索結果と候補の取得先を分け、絞り込んでも他のカテゴリへ切り替えられるようにする。
     const {
         data: allAccountBooksForOptions = [],
         mutate: mutateAccountBookCategoryOptions,
@@ -62,6 +64,7 @@ export function useAccountBookListQueries({
         },
     });
 
+    // 表示用の分類には検索結果を、選択用の候補には全件を使う。
     const categories = useMemo(
         () => groupAccountBooksByCategory(accountBooks, fallbackCategoryName),
         [accountBooks, fallbackCategoryName]

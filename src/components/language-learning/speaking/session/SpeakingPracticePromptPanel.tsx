@@ -14,10 +14,13 @@ import { BookOpenText, NotebookPen, Volume2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useMemo } from "react";
 
+/** 読み込み済みの練習詳細から現在の課題と補助情報を表示する。ガイド・自由会話ではセッション別の下書きメモをブラウザーに保存する。 */
 export function SpeakingPracticePromptPanel({ controller }: { controller: SpeakingSessionController }) {
     const t = useTranslations("LanguageLearning.speaking.session.practice");
     const detail = controller.detail!;
     const session = detail.session;
+
+    // 現在の読み上げ問題を選んでから案内と音源を解決し、他の問題の補助情報を混ぜない。
     const readAloudPromptTurn = useMemo(
         () => selectReadAloudPromptTurn(detail, controller.readAloudActiveProblemIndex),
         [controller.readAloudActiveProblemIndex, detail],
@@ -30,6 +33,7 @@ export function SpeakingPracticePromptPanel({ controller }: { controller: Speaki
         ? readAloudPromptTurn?.assistantAudioUrl ?? session.openingAssistantAudioUrl
         : null;
 
+    // メモは対象モードのセッションにだけ紐付け、問題を読み上げる画面からは読み書きしない。
     const noteKey = `language-learning:speaking:note:${session.id}`;
     const showNote = session.practiceMode === "GUIDED" || session.practiceMode === "FREE";
     const [storedNote, setStoredNote] = useBrowserStorageValue(showNote ? noteKey : null);
@@ -59,7 +63,11 @@ export function SpeakingPracticePromptPanel({ controller }: { controller: Speaki
                 </div>
             )}
 
-            {(latestPrompt.providedFacts.length > 0 || latestPrompt.requiredIntents.length > 0 || latestPrompt.responseConstraints.length > 0) && (
+            {(
+                latestPrompt.providedFacts.length > 0 ||
+                latestPrompt.requiredIntents.length > 0 ||
+                latestPrompt.responseConstraints.length > 0
+            ) && (
                 <div className="mt-4 grid gap-3 lg:grid-cols-3">
                     <SpeakingPromptGuideList title={t("providedFacts")} values={latestPrompt.providedFacts} />
                     <SpeakingPromptGuideList title={t("requiredIntents")} values={latestPrompt.requiredIntents} />
@@ -78,8 +86,7 @@ export function SpeakingPracticePromptPanel({ controller }: { controller: Speaki
                         value={note}
                         onChange={(event) => {
                             const value = event.target.value;
-                            // Save in the input event, so immediate navigation cannot
-                            // cancel a pending timer and lose the last keystrokes.
+                            // 入力イベントで保存し、直後に移動してもタイマー待ちの入力を失わないようにする。
                             setStoredNote(value || null);
                         }}
                         rows={4}

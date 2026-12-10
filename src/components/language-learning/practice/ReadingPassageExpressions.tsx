@@ -4,10 +4,16 @@ import { readingPassageExpressions } from "@/features/language-learning/practice
 import type { PracticeSet } from "@/types/language-learning/practice";
 import { useTranslations } from "next-intl";
 
+/**
+ * 選択した読解文または練習全体の表現候補を元の引用と表示する。候補のない場合はセクションを出さない。
+ */
 export function ReadingPassageExpressions({ set, passageId }: { set: PracticeSet; passageId?: string | null }) {
     const t = useTranslations("LanguageLearning.reading");
     const expressions = readingPassageExpressions(set, passageId);
+
+    // 抽出した候補がない場合は、見出しと空のリストを表示しない。
     if (!expressions.length) return null;
+
     return (
         <section className="rounded-3xl border border-slate-200 bg-white/90 p-5 dark:border-white/10 dark:bg-slate-900/75">
             <h3 className="font-black text-slate-900 dark:text-white">{t("session.vocabularyCandidates")}</h3>

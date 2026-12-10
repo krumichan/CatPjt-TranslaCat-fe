@@ -27,6 +27,7 @@ export class FriendDirectChatInvalidResponseError extends Error {
     }
 }
 
+/** 新しい応答の部屋 ID を優先し、旧応答の id に対応する。有効な正の安全整数を得られなければ例外を投げる。 */
 export function getFriendDirectChatRoomId(
     room: FriendDirectChatRoomResponseWithLegacyId,
 ): number {
@@ -40,6 +41,7 @@ export function getFriendDirectChatRoomId(
     return roomId;
 }
 
+/** 友だちとのチャット作成エラーを画面で扱えるコードに変換する。不正応答、ブロックと通常失敗を区別する。 */
 export function toFriendDirectChatStartErrorCode(
     error: unknown,
 ): FriendDirectChatStartErrorCode {
@@ -47,6 +49,8 @@ export function toFriendDirectChatStartErrorCode(
         return "START_CHAT_INVALID_RESPONSE";
     }
 
+
+    // 応答構造の異常を先に扱い、API が返した業務エラーのコードとは混ぜない。
     const errorCode = getApiErrorCode(error);
 
     if (errorCode === "USER_BLOCKED_BETWEEN") {

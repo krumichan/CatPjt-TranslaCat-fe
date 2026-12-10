@@ -9,6 +9,7 @@ import { useModalFocusTrap } from "@/hooks/useModalFocusTrap";
 import type { useUrgentNotices } from "@/hooks/support/useUrgentNotices";
 import type { SupportNotice } from "@/types/support";
 
+/** 긴급 공지 한 건을 포털에서 표시하고 키보드 초점을 관리한다. 닫기와 영구 숨김을 별개 조작으로 전달하며 저장 오류는 모달에서 안내한다. */
 export function UrgentNoticeModal({ controller, notice }: {
     controller: ReturnType<typeof useUrgentNotices>;
     notice: SupportNotice;
@@ -17,6 +18,8 @@ export function UrgentNoticeModal({ controller, notice }: {
     const format = useFormatter();
     const titleId = useId();
     const dialogRef = useRef<HTMLElement>(null);
+
+    // 공지별 제목 ID와 초점 범위를 먼저 정해 키보드 닫기가 같은 모달의 상태에 전달되도록 한다.
     useModalFocusTrap(true, dialogRef, controller.close);
 
     if (typeof document === "undefined") {

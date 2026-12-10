@@ -29,6 +29,7 @@ interface UseOpenChatRoomsResult {
     loadMore: () => Promise<boolean>;
 }
 
+// 첫 검색의 공개·활성 방만 ID별 한 건으로 나열한다. 같은 ID는 뒤에 확인한 방 정보를 사용한다.
 function normalizeRooms(
     rooms: OpenChatRoomListItem[],
 ): OpenChatRoomListItem[] {
@@ -44,6 +45,7 @@ function normalizeRooms(
     return Array.from(uniqueRooms.values());
 }
 
+// 현재 페이지와 추가 페이지의 공개·활성 방을 합친다. 뒤 페이지의 중복 ID 정보가 기존 값을 갱신한다.
 function mergeRooms(
     currentRooms: OpenChatRoomListItem[],
     incomingRooms: OpenChatRoomListItem[],
@@ -60,6 +62,7 @@ function mergeRooms(
     return Array.from(roomById.values());
 }
 
+/** 검색어, 공개 채팅방과 페이지 커서를 관리한다. 지연 검색과 추가 페이지 결과를 현재 검색 흐름에 묶는다. */
 export function useOpenChatRooms(
     initialKeyword = "",
 ): UseOpenChatRoomsResult {
@@ -99,6 +102,7 @@ export function useOpenChatRooms(
         [router],
     );
 
+    // 검색을 시작할 때 요청 세대를 증가시켜 늦게 도착한 예전 목록이 현재 검색어와 커서를 덮지 않게 한다.
     const loadInitial = useCallback(async () => {
         const requestSequence = ++requestSequenceRef.current;
         setIsLoading(true);
@@ -118,6 +122,7 @@ export function useOpenChatRooms(
             setRooms(normalizeRooms(response.openChatRooms));
             setNextCursorId(response.nextCursorId);
             setHasNext(response.hasNext);
+            // 목록과 커서를 적용한 뒤 URL을 갱신해 주소가 실제로 표시하는 검색 결과와 맞게 한다.
             syncQuery(normalizedDebouncedKeyword);
         } catch (error) {
             if (requestSequence !== requestSequenceRef.current) {
@@ -150,6 +155,7 @@ export function useOpenChatRooms(
             return false;
         }
 
+        // 현재 검색의 커서에만 이어 붙인다. 불러오는 동안 새 검색이 시작되면 응답을 폐기한다.
         const requestSequence = requestSequenceRef.current;
         setIsLoadingMore(true);
         setLoadMoreErrorCode(null);

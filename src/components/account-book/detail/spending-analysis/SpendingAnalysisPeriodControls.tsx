@@ -5,6 +5,7 @@ import type { SpendingAnalysisInputs } from "@/utils/account-book/spendingAnalys
 type Inputs = SpendingAnalysisInputs;
 type Props = { inputs: Inputs; valid: boolean; onChange: (next: Partial<Inputs>) => void };
 
+/** 分析期間に必要な入力だけを表示し、変更した項目を部分更新として親へ渡す。妥当性は親の判定に従う。 */
 export default function SpendingAnalysisPeriodControls({ inputs, valid, onChange }: Props) {
     const t = useTranslations("AccountBook.detail.spendingAnalysis");
     const inputId = useId();

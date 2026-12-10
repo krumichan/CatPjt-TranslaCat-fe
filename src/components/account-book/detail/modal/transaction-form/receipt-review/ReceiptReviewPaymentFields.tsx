@@ -15,6 +15,7 @@ type Props = {
     onChange: (item: ReceiptReviewItem) => void;
 };
 
+/** 既存の支払内訳の種別と金額を編集する。入力の変更を反映した候補を返し、画像から読み取った根拠を併記する。 */
 export default function ReceiptReviewPaymentFields({ item, error, onChange }: Props) {
     const t = useTranslations("AccountBook.detail.transactionModal.receipt.review");
     const baseId = receiptFieldId(item.clientId, "paymentBreakdown");
@@ -26,6 +27,8 @@ export default function ReceiptReviewPaymentFields({ item, error, onChange }: Pr
             <p className="text-xs font-semibold text-slate-700 dark:text-slate-200">{t("paymentBreakdown")}</p>
             <p id={`${baseId}-hint`} className="text-xs text-slate-600 dark:text-slate-300">{t("paymentCorrectionHint")}</p>
             {item.paymentBreakdown.map((payment, index) => {
+
+                // 先頭の金額だけ共通 ID を使い、原金額の案内から同じ支払欄へ移動できるようにする。
                 const id = index === 0 ? baseId : `${baseId}-${index}`;
                 const observed = item.observedPaymentTypes?.[index];
                 return (

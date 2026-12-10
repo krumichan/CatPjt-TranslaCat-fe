@@ -7,6 +7,7 @@ type UseAccountBookDetailRevalidationArgs = {
     selectedMonth: string;
 };
 
+// SWR 키가 지정 데이터 종류와 현재 가계부에 속하는지 판단해 다른 가계부의 캐시를 건드리지 않게 한다.
 function isAccountBookKey(
     key: unknown,
     prefix: string,
@@ -15,6 +16,7 @@ function isAccountBookKey(
     return Array.isArray(key) && key[0] === prefix && key[1] === accountBookId;
 }
 
+/** 가계부 변경 후 다시 읽어야 할 캐시 갱신 함수를 구성한다. 월 단위 갱신은 실제 연월이 선택된 경우에만 실행한다. */
 export function useAccountBookDetailRevalidation({
     accountBookId,
     selectedMonth,
@@ -97,6 +99,7 @@ export function useAccountBookDetailRevalidation({
             ),
         ]);
 
+    // 거래 저장이 끝난 상태에서 거래·합계·선택지·차트·분석 지문을 함께 갱신한다.
     const revalidateTransactionRelated = async () => {
         await Promise.all([
             revalidateTransactions(),
@@ -111,6 +114,7 @@ export function useAccountBookDetailRevalidation({
         ]);
     };
 
+    // 고정비 설정만 변경한 뒤 목록과 선택지, 월별 생성 후보를 갱신한다.
     const revalidateFixedCostRelated = async () => {
         await Promise.all([
             revalidateFixedCosts(),
@@ -120,6 +124,7 @@ export function useAccountBookDetailRevalidation({
         ]);
     };
 
+    // 월 고정비가 실제 거래로 만들어지면 생성 후보와 거래에서 파생된 캐시를 모두 갱신한다.
     const revalidateAfterFixedCostTransactionGeneration = async () => {
         await Promise.all([
             revalidateFixedCostGenerationTargets(),

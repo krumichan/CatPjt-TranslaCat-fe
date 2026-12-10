@@ -6,6 +6,7 @@ import { ListeningIndependenceSummary } from "@/components/language-learning/lis
 import type { ListeningHistoryDetail as ListeningHistoryDetailType } from "@/types/language-learning/listening";
 import { useTranslations } from "next-intl";
 
+/** 保存済みの聞き取り活動を項目と課題ごとに表示する。参照音声と回答の可否は詳細データから読む。 */
 export function ListeningHistoryDetail({ detail }: { detail: ListeningHistoryDetailType }) {
     const t = useTranslations("LanguageLearning.history.listening");
 

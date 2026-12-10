@@ -5,9 +5,11 @@ type Props = ReceiptReviewContentProps & {
     onClose: () => void;
 };
 
+/** 선택 요약과 등록 버튼을 표시한다. 처리 중이거나 아직 적용하지 않은 행·모달 편집이 있으면 등록할 수 없다. */
 export default function ReceiptReviewFooter({ review, controller, onClose }: Props) {
     const t = useTranslations("AccountBook.detail.transactionModal");
     const { hasTitleEdit, hasInlineEdit } = controller;
+
     return (
         <footer className="shrink-0 space-y-1 border-t border-slate-200 bg-white/95 pb-[max(0.25rem,env(safe-area-inset-bottom))] pt-2 sm:space-y-2 sm:pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:pt-3 dark:border-white/10 dark:bg-zinc-900/95">
             <p
@@ -38,7 +40,12 @@ export default function ReceiptReviewFooter({ review, controller, onClose }: Pro
                     type="button"
                     data-testid="receipt-submit-selected"
                     onClick={() => void review.submit()}
-                    disabled={!review.canSubmit || review.isBusy || hasInlineEdit || Boolean(controller.activeDraft)}
+                    disabled={
+                        !review.canSubmit ||
+                        review.isBusy ||
+                        hasInlineEdit ||
+                        Boolean(controller.activeDraft)
+                    }
                     className="rounded-xl bg-orange-500 px-4 py-2 text-sm font-semibold text-white sm:py-3 disabled:cursor-not-allowed disabled:bg-slate-300 dark:disabled:bg-slate-700"
                 >
                     {review.isSubmitting ? t("actions.submitting") : t("receipt.review.register", { count: review.selectedCount })}

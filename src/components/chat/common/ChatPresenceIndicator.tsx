@@ -11,6 +11,7 @@ interface ChatPresenceIndicatorProps {
 
 type ChatPresenceState = "online" | "offline" | "unknown";
 
+/** 明示されたオンライン・オフラインを区別し、未取得の値は unknown として返す。 */
 function resolvePresenceState(
     online: boolean | null | undefined,
 ): ChatPresenceState {
@@ -23,6 +24,7 @@ function resolvePresenceState(
     return "unknown";
 }
 
+/** 接続状態を記号と翻訳済みの読み上げ用ラベルで示す。値がない場合も不明の状態として表示する。 */
 export function ChatPresenceIndicator({
     online,
     className,
@@ -43,7 +45,7 @@ export function ChatPresenceIndicator({
                 state === "online" && "bg-emerald-500",
                 state === "offline" && "bg-slate-400 dark:bg-slate-500",
                 state === "unknown" &&
-                "border border-slate-400 bg-white text-[8px] font-black leading-none text-slate-500 dark:border-slate-500 dark:bg-slate-900 dark:text-slate-300",
+                    "border border-slate-400 bg-white text-[8px] font-black leading-none text-slate-500 dark:border-slate-500 dark:bg-slate-900 dark:text-slate-300",
                 className,
             )}
         >

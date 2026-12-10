@@ -13,6 +13,7 @@ interface LanguageLearningPageLayoutProps {
     guideTopic?: GuideHelpTopic;
 }
 
+/** 학습 페이지의 제목·고정 메뉴·본문을 조립한다. 작은 화면에서 제목을 숨길지 여부는 호출자가 결정한다. */
 export function LanguageLearningPageLayout({
     title,
     description,

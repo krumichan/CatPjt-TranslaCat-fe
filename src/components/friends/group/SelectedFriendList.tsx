@@ -9,6 +9,7 @@ type SelectedFriendListProps = {
     onRemove: (friendUserId: number) => void;
 };
 
+/** 그룹 초대에 선택한 친구를 표시한다. 조작 가능한 상태에서 제거를 누르면 선택한 친구의 숫자 ID를 부모에 전달한다. */
 export default function SelectedFriendList({
     friends,
     disabled,

@@ -3,6 +3,7 @@ export interface ServiceLanguage {
     name: string;
 }
 
+/** 서비스 목록과 이미 선택된 코드를 한 번씩 표시한다. 번역 이름을 우선 사용하고 브라우저에서 이름을 만들 수 없어도 코드는 보존한다. */
 export function languageOptions(
     languages: readonly ServiceLanguage[],
     locale: string,

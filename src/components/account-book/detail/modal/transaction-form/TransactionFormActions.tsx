@@ -8,6 +8,7 @@ type TransactionFormActionsProps = {
     onClose: () => void;
 };
 
+/** 送信状態をボタンに反映する。送信はフォームの onSubmit に任せ、取消は呼び出し元に伝える。 */
 export default function TransactionFormActions({
     canSubmit,
     isSubmitting,

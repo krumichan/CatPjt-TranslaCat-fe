@@ -69,6 +69,7 @@ function resolveStatus(
     return status ?? friendStatus ?? "NONE";
 }
 
+/** 친구 관계의 상태에 맞는 아이콘과 라벨을 표시한다. status가 없으면 기존 friendStatus를 읽고 둘 다 없으면 NONE을 사용한다. */
 export default function UserSearchStatusBadge({
     status,
     friendStatus,

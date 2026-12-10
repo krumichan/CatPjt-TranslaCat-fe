@@ -73,6 +73,9 @@ interface UseChatRoomInvitationResult {
     clearSuccess: () => void;
 }
 
+/**
+ * 招待またはグループ作成 API のエラーを表示用コードへ変換する。未知のエラーには共通の送信失敗を返す。
+ */
 function toInvitationErrorCode(
     error: unknown,
 ): ChatRoomInvitationErrorCode {
@@ -118,6 +121,10 @@ function isValidPublicIdInput(value: string) {
     );
 }
 
+/**
+ * 指定された部屋の招待フォームを管理し、既存の参加者を候補から除く。
+ * 送信成功後は通常招待の部屋と参加者を再取得するか、新しいグループへ移動する。
+ */
 export function useChatRoomInvitation({
     room,
     members,
@@ -150,6 +157,7 @@ export function useChatRoomInvitation({
             null,
         );
 
+    // 招待を開くまで友だち一覧を取得せず、閉じている間の不要な照会を抑える。
     const {
         data: friends = [],
         isLoading: isFriendLoading,
@@ -162,6 +170,7 @@ export function useChatRoomInvitation({
         fetcher: () => friendService.getFriends(),
     });
 
+    // 既存参加者を数値 ID と公開 ID の両方で索引化し、二つの入力経路で照合する。
     const existingMemberUserIdSet = useMemo(
         () =>
             new Set(
@@ -220,6 +229,7 @@ export function useChatRoomInvitation({
         ],
     );
 
+    // 次回の招待に選択やエラーを持ち越さないよう、開閉時に同じ初期化を使う。
     const resetForm = useCallback(() => {
         setSelectedFriendUserIds([]);
         setPublicIdInput("");
@@ -335,6 +345,7 @@ export function useChatRoomInvitation({
         setSuccessCode(null);
     }, []);
 
+    // 候補の取得結果が使え、送信が重複しない状況でのみ入力の検証へ進む。
     const submit = useCallback(async () => {
         if (!room || isSubmitting) {
             return false;
@@ -345,6 +356,7 @@ export function useChatRoomInvitation({
             return false;
         }
 
+        // 追加ボタンをまだ押していない公開 ID も検証してから送信対象に含める。
         const pendingInput =
             normalizePublicId(publicIdInput);
 
@@ -384,6 +396,7 @@ export function useChatRoomInvitation({
             return false;
         }
 
+        // 友だちとの一対一からの変換に限り、送信前に新しいグループ名を求める。
         const isDirectConversion =
             room.roomType === "DIRECT" &&
             room.sourceType === "FRIEND";
@@ -430,6 +443,7 @@ export function useChatRoomInvitation({
                             nextTargetPublicIds,
                     });
 
+            // 別の部屋ができた場合だけ移動し、既存の部屋への招待では表示データを再取得する。
             if (response.createdNewGroupRoom) {
                 setSuccessCode("GROUP_CREATED");
                 setIsOpen(false);
@@ -441,6 +455,7 @@ export function useChatRoomInvitation({
                 return true;
             }
 
+            // 同じ部屋に留まる場合は更新済みの部屋と参加者が揃ってから成功を表示する。
             await Promise.all([
                 reloadRoom(),
                 reloadMembers(),

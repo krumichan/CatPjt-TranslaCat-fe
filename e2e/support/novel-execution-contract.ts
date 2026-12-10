@@ -1,5 +1,6 @@
 export type ExpectedExecution = Record<string, string | number | boolean | null>;
 
+/** 기대하는 실행 필드만 서버 응답과 비교해 확인 증빙을 돌려준다. 기대값이 없으면 확인 불가를, 불일치나 누락은 예외로 반환한다. */
 export function verifyExecutionContract(expected: ExpectedExecution | undefined, value: unknown) {
     if (!expected || !Object.keys(expected).length) return { verified: false, reason: "NO_EXPECTED_POLICY" };
     if (!value || typeof value !== "object") throw new Error("EXECUTION_CONTRACT_MISMATCH");
@@ -13,5 +14,6 @@ export function verifyExecutionContract(expected: ExpectedExecution | undefined,
         if (received !== target) throw new Error("EXECUTION_CONTRACT_MISMATCH");
         actual[key] = target;
     }
+
     return { verified: true, expected, actual };
 }

@@ -13,6 +13,7 @@ import {
 import { cn } from "@/lib/utils";
 import type { SpeakingStartPageController } from "@/hooks/language-learning/speaking/useSpeakingStartPageController";
 
+/** 開始前の目標時間・音声・添削を表示する。開始方法の選択は自由会話の手入力トピックに限り、変更をコントローラーの下書きへ渡す。 */
 export function SpeakingSessionConfig({
     controller,
 }: {
@@ -72,7 +73,8 @@ export function SpeakingSessionConfig({
             ) : (
                 <div className="mt-6 rounded-2xl bg-blue-50 px-4 py-3 text-sm font-bold text-blue-800 dark:bg-blue-500/10 dark:text-blue-200">
                     {t(
-                        controller.practiceMode === "FREE" && !controller.useCustomTopic
+                        controller.practiceMode === "FREE" &&
+                            !controller.useCustomTopic
                             ? "startMode.keywordTopicAiRequired"
                             : "startMode.aiPromptRequired",
                     )}

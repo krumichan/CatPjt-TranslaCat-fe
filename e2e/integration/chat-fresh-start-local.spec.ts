@@ -54,12 +54,15 @@ interface LocalConfiguration {
     accounts: LocalAccount[];
 }
 
+// 격리 채팅 시험의 설정과 제공된 계정 파일을 확인한다. 필수 값이나 로컬 실행 조건이 없으면 시험을 중단한다.
 function readLocalConfiguration(): LocalConfiguration {
     // 외부 환경과 공통 친구/차단 데이터 초기화는 이 테스트의 대상이 아니다.
     if (process.env.E2E_RESET_STATE !== "0") {
         throw new Error("Chat fresh-start test requires E2E_RESET_STATE=0.");
     }
 
+
+    // 공용 데이터 초기화가 꺼진 것을 먼저 확인한 뒤 연결 설정을 읽는다.
     const appUrl = process.env.E2E_BASE_URL ?? "http://localhost:3000";
     const apiUrl = process.env.E2E_API_BASE_URL;
     const accountFile = process.env.CHAT_FRESH_START_ACCOUNTS_FILE;
@@ -131,6 +134,7 @@ async function responseBody<T>(response: APIResponse, operation: string): Promis
     return ((await response.json()) as { body: T }).body;
 }
 
+// 발급된 격리 시험 계정의 세션을 새 브라우저 컨텍스트에 연결하고 해당 페이지를 반환한다.
 async function openLocalSession(
     browser: Browser,
     configuration: LocalConfiguration,
@@ -186,6 +190,7 @@ async function waitForConnected(page: Page): Promise<void> {
     );
 }
 
+// 공개방의 실제 참가 대화상자에서 별명을 등록하고 방 이동과 연결이 완료될 때까지 기다린다.
 async function joinRoom(session: LocalSession, roomId: number, nickname: string): Promise<void> {
     await session.page.goto(`/ko/chat/open/${roomId}`);
     await session.page.getByTestId("open-chat-join-button").click();
@@ -193,14 +198,17 @@ async function joinRoom(session: LocalSession, roomId: number, nickname: string)
     await session.page.getByLabel("방별 닉네임").fill(nickname);
     await session.page.getByTestId("open-chat-profile-submit").click();
 
+    // 닉네임을 등록해 방 경로로 이동한 뒤 실제 연결 상태를 확인한다.
     await expect(session.page).toHaveURL(new RegExp(`/chat/rooms/${roomId}$`));
     await waitForConnected(session.page);
 }
 
+// 브라우저에서 한 건을 전송하고 보낸 화면과 지정 수신자 모두의 메시지 표시를 확인한다.
 async function sendMessage(sender: LocalSession, content: string, receivers: LocalSession[]): Promise<void> {
     await sender.page.getByPlaceholder("메시지를 입력하세요").fill(content);
     await sender.page.getByRole("button", { name: "메시지 전송", exact: true }).click();
 
+    // 클릭 이후 송신자 표시뿐 아니라 수신 렌더링까지 기다려 전송 성공과 전달을 구별한다.
     for (const session of [sender, ...receivers]) {
         await expect(session.page.getByText(content, { exact: true })).toBeVisible({ timeout: 30_000 });
     }

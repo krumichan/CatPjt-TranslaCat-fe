@@ -12,10 +12,12 @@ type GuidePageProps = {
     params: Promise<{ locale: string; slug?: string[] }>;
 };
 
-
+/** 현재 가이드의 제목·공유 정보와 언어별 주소를 반환한다. 지원하지 않는 언어나 없는 문서는 404로 처리한다. */
 export async function generateMetadata({ params }: GuidePageProps): Promise<Metadata> {
     const { locale, slug } = await params;
-    const page = isGuideLocale(locale) ? guideSource.getPage(slug, locale) : undefined;
+    // 현재 문서가 있어야 검색·공유 주소를 제공할 수 있으므로 언어와 문서를 먼저 확인한다.
+    const page =
+        isGuideLocale(locale) ? guideSource.getPage(slug, locale) : undefined;
     if (!page) {
         notFound();
     }
@@ -43,11 +45,13 @@ export async function generateMetadata({ params }: GuidePageProps): Promise<Meta
     };
 }
 
+/** 가이드 언어와 경로를 확인해 해당 MDX 본문·목차를 렌더링하고, 유효하지 않은 경로는 404로 처리한다. */
 export default async function GuidePage({ params }: GuidePageProps) {
     const { locale, slug } = await params;
     if (!isGuideLocale(locale)) {
         notFound();
     }
+
     // 영문 문서는 next-intl 앱 메시지를 요청하지 않는 독립 루트에서 제공한다.
     if (locale !== "en") {
         setRequestLocale(locale);
@@ -58,6 +62,7 @@ export default async function GuidePage({ params }: GuidePageProps) {
         notFound();
     }
 
+    // 찾은 본문에 가이드 전용 MDX 렌더러를 연결하고 이미지는 확대해서 볼 수 있게 한다.
     const Content = page.data.body;
 
     return (

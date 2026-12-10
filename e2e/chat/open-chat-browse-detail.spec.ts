@@ -25,6 +25,7 @@ function isOpenRoomListRequest(route: Route) {
     );
 }
 
+/** 参加後の OPEN ルームに必要なチャットと公開プロフィールの応答を登録する。ルーム ID・権限・メンバーは試験ごとに指定できる。 */
 async function mockOpenChatDestination(
     page: Page,
     {
@@ -37,6 +38,7 @@ async function mockOpenChatDestination(
         members?: ReturnType<typeof makeOpenChatProfile>[];
     } = {},
 ) {
+    // 自分のプロフィールとメンバー一覧に共通の公開 ID を使い、入室直後の参照を一致させる。
     const myProfile = makeOpenChatProfile({
         openChatMemberId: roomId * 10 + 2,
         memberCode: `OC-${roomId}-ME`,
@@ -55,6 +57,7 @@ async function mockOpenChatDestination(
             myProfile,
         ];
 
+    // 遷移直後の接続とルーム取得を準備し、引き続くプロフィール照会にも同じデータを返す。
     await mockIdleWebSocket(page);
     await mockChatRoomBase(page, {
         room: makeRoom({
@@ -83,6 +86,7 @@ async function mockOpenChatDestination(
     );
 }
 
+/** OPEN チャット検索の GET に空ページを返す。他のメソッドやルートの処理は既存のハンドラーに委ねる。 */
 async function mockEmptyExplore(page: Page) {
     await page.route(/.*\/chat\/open-rooms(?:\?.*)?$/, (route) => {
         if (!isOpenRoomListRequest(route)) {

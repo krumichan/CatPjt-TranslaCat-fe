@@ -13,7 +13,16 @@ type Props = {
     onClose: () => void;
 };
 
-export default function ManualTransactionForm({ form, currencyCode, conversionLocked, submitLabel, onClose }: Props) {
+/** 호출자가 넘긴 거래 상태와 변경 함수를 수동 입력 폼에 연결한다.
+ * 영수증 환산이 잠긴 거래는 유형과 환산 관련 입력을 보호하며 제출은 컨트롤러가 처리한다.
+ */
+export default function ManualTransactionForm({
+    form,
+    currencyCode,
+    conversionLocked,
+    submitLabel,
+    onClose
+}: Props) {
     const t = useTranslations("AccountBook.detail.transactionModal");
     return (
         <form

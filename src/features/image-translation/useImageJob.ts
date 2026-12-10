@@ -20,7 +20,7 @@ type WorkFailure = { type: "action" | "upload"; error: unknown };
 
 type UploadProgress = { done: number; total: number };
 
-// URL에는 결과나 개인 정보를 저장하지 않고 현재 소유자 작업의 식별자만 남긴다.
+// URL에 현재 작업 ID만 기록하거나 지운다. 브라우저의 기존 탐색 이력을 교체한다.
 function updateJobUrl(jobId?: string) {
     const url = new URL(window.location.href);
     if (jobId) url.searchParams.set("job", jobId);
@@ -28,7 +28,7 @@ function updateJobUrl(jobId?: string) {
     window.history.replaceState(null, "", url);
 }
 
-// HTTP 오류나 계정 변경 이후에는 이전 백오프 상태를 이어가지 않는다.
+// 상태 조회나 작업 요청이 현재 신호 또는 AbortError로 취소됐는지 판정한다.
 function isAborted(signal: AbortSignal, error: unknown): boolean {
     return signal.aborted || (error instanceof DOMException && error.name === "AbortError");
 }
@@ -61,10 +61,11 @@ export function useImageJob(initialJobId: string | undefined, sessionId: string 
         let timer: ReturnType<typeof setTimeout> | undefined;
         let failures = 0;
 
-        // 상태 조회는 한 번에 하나씩 수행하고 다른 작업의 응답이나 오래된 리비전은 버린다.
+        // 현재 작업의 스냅샷을 순차 조회한다. 다른 작업·오래된 리비전은 적용하지 않고, 읽기 실패의 종류에 따라 중단하거나 다음 조회를 예약한다.
         async function readStatus(id: string) {
             let interval = 1_000;
             try {
+                // 응답을 받은 뒤 취소와 작업 ID를 확인해야 다른 화면으로 이동한 뒤 도착한 이전 결과를 반영하지 않는다.
                 const result = await getImageJob(id, { sessionId, signal: controller.signal });
                 if (controller.signal.aborted || currentJobId.current !== result.jobId) return;
                 setJob((previous) => previous && previous.revision > result.revision ? previous : result);
@@ -87,6 +88,7 @@ export function useImageJob(initialJobId: string | undefined, sessionId: string 
                 interval = wait ? Math.min(wait, 60) * 1_000 : Math.min(1_000 * 2 ** failures, 15_000);
             }
 
+            // 조회와 백오프가 끝난 뒤 다음 실행을 한 번만 예약해 요청이 겹치지 않게 한다.
             timer = setTimeout(() => void readStatus(id), interval);
         }
 
@@ -103,7 +105,7 @@ export function useImageJob(initialJobId: string | undefined, sessionId: string 
         setRefresh((value) => value + 1);
     }
 
-    // 전송, 시작, 취소를 겹쳐 보내지 않고 현재 세션에 귀속시킨다.
+    // 동시에 한 작업만 실행하도록 AbortController를 등록하고 진행 표시를 켠다. 이미 작업이 있으면 undefined를 반환한다.
     function beginWork(): AbortController | undefined {
         if (activeWork.current) return;
         const controller = new AbortController();
@@ -120,8 +122,9 @@ export function useImageJob(initialJobId: string | undefined, sessionId: string 
         ));
     }
 
-    // 네트워크 결과가 불확실한 경우 같은 작업·본문에 멱등 키를 재사용한다.
+    // 스코프에 연결된 멱등 키로 요청하고 성공 응답을 반환한다. 결과를 확정할 수 없는 네트워크·429·서버 오류에서는 키를 보존한다.
     async function sendMutation(scope: string, run: (key: string) => Promise<ImageJob>): Promise<ImageJob> {
+        // 같은 논리 작업이 재시도되면 기존 키를 사용하고, 키가 없을 때만 새로 발급한다.
         let key = requestKeys.current.get(scope);
         if (!key) {
             key = crypto.randomUUID();
@@ -133,19 +136,20 @@ export function useImageJob(initialJobId: string | undefined, sessionId: string 
             requestKeys.current.delete(scope);
             return response;
         } catch (error) {
+            // 서버 처리가 확정적으로 실패했을 때만 키를 폐기한다. 응답을 잃었을 수 있는 접수는 같은 키로 복구한다.
             if (!isAmbiguous(error)) requestKeys.current.delete(scope);
             throw error;
         }
     }
 
-    // 현재 요청이 관리하는 부수 상태만 마무리한다.
+    // 자신이 시작한 작업을 마무리한다. 이전 작업이 나중에 끝나도 현재 작업의 참조와 진행 표시를 지우지 않는다.
     function finishWork(controller: AbortController) {
         if (activeWork.current !== controller) return;
         activeWork.current = null;
         if (!controller.signal.aborted) setBusy(false);
     }
 
-    // 멱등 작업을 준비한 뒤 해당 티켓으로 현재 입력의 파일만 송신한다.
+    // 선택 입력과 언어로 작업을 접수하고, 필요한 파일을 모두 전송한 다음 준비를 요청한다. 이미지 번역 시작은 페이지 검토 후 별도로 수행한다.
     async function submit(
         input: InputSelection,
         sourceLanguage: CreateImageJob["sourceLanguage"],
@@ -160,7 +164,10 @@ export function useImageJob(initialJobId: string | undefined, sessionId: string 
 
         try {
             // 안내 확인 전에는 번역을 실행하지 않는다. 링크는 서버가 직접 준비한다.
-            const created = await sendMutation(JSON.stringify(payload), (key) => createImageJob(payload, key, request));
+            const created = await sendMutation(
+                JSON.stringify(payload),
+                (key) => createImageJob(payload, key, request)
+            );
             request.signal.throwIfAborted();
             currentJobId.current = created.jobId;
             setJobId(created.jobId);
@@ -174,6 +181,8 @@ export function useImageJob(initialJobId: string | undefined, sessionId: string 
             await uploadImageFiles(created.uploads ?? [], input.files, request.signal, (done) => {
                 if (!request.signal.aborted) setUploadProgress({ done, total: input.files.size });
             });
+
+            // 모든 파일 전송을 마친 뒤 준비 요청을 보낸다. 완료 이후의 오류는 전송 오류와 구분한다.
             stage = "action";
             const prepared = await sendMutation(created.jobId + "/prepare", (key) => (
                 changeImageJob(created.jobId, "prepare", key, request)
@@ -208,8 +217,9 @@ export function useImageJob(initialJobId: string | undefined, sessionId: string 
         }
     }
 
-    // 새 작업에서는 이전 요청 키와 진행 상태를 남기지 않는다.
+    // 현재 작업 ID, 상태·오류·전송 수와 멱등 키를 지운 뒤 URL을 새 작업 화면 상태로 맞춘다.
     function resetJob() {
+        // 늦은 응답을 적용하지 않도록 현재 작업 ID를 먼저 비운다.
         currentJobId.current = undefined;
         setJobId(undefined);
         setJob(undefined);

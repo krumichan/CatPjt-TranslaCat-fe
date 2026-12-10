@@ -12,6 +12,7 @@ export const runtime = "nodejs";
 
 const privacyHeaders = { "Cache-Control": "no-store", "Referrer-Policy": "no-referrer", "X-Content-Type-Options": "nosniff" };
 
+/** 동일 원점·현재 세션·CSRF 검사 후 모바일 로그인 요청의 일회용 콜백을 반환한다. 실패도 개인정보 보호 헤더와 오류 코드로 응답한다. */
 export async function POST(request: Request) {
     try {
         // 현재 웹 세션과 화면에서 발급한 CSRF를 확인한 명시적 POST만 승인한다.
@@ -26,7 +27,8 @@ export async function POST(request: Request) {
         return NextResponse.json({ body: { callbackUrl } }, { headers: privacyHeaders });
     } catch (error) {
         return NextResponse.json({ body: { errorCode: error instanceof MobileApprovalError ? error.code : "MOBILE_AUTH_UNAVAILABLE" } }, {
-            status: error instanceof MobileApprovalError ? error.status : 503, headers: privacyHeaders,
+            status: error instanceof MobileApprovalError ? error.status : 503,
+            headers: privacyHeaders,
         });
     }
 }

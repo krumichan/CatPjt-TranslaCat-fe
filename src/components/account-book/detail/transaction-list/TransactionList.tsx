@@ -28,6 +28,9 @@ type TransactionListProps = {
     onChangePage: (page: number) => void;
 };
 
+/** 表示中の明細をカードまたは表で描画し、ページ変更を親へ渡す。
+ * 表示方式は親の指定を優先し、編集・削除コールバックがない場合は読み取り専用として使える。
+ */
 export default function TransactionList({
     transactions,
     currencyCode,
@@ -48,6 +51,7 @@ export default function TransactionList({
         useState<TransactionViewMode>("CARD");
     const viewMode = controlledViewMode ?? localViewMode;
 
+    // 取得前と確定済みの空結果を区別する。再取得中も既に届いている明細は消さない。
     if (isLoading && transactions.length === 0) {
         return (
             <div className="min-h-40 rounded-2xl border border-slate-200 bg-white/95 shadow-[0_12px_30px_rgba(15,23,42,0.10)] backdrop-blur-md dark:border-slate-700 dark:bg-slate-900/80" />

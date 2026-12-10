@@ -8,6 +8,7 @@ import { SpeakingEvidenceNotice } from "@/components/language-learning/speaking/
 import { SpeakingCoachingResultView } from "@/components/language-learning/speaking/evaluation/SpeakingCoachingResult";
 import type { SpeakingEvaluationController } from "@/hooks/language-learning/speaking/useSpeakingEvaluationController";
 
+/** コントローラーから会話コーチングまたは採点の状態を読み、待機・失敗・根拠不足・結果を表示する。再試行はコントローラーに委ねる。 */
 export function SpeakingEvaluationView({
     controller,
 }: {
@@ -18,6 +19,7 @@ export function SpeakingEvaluationView({
     const status = evaluation?.status ?? controller.session?.session.evaluationStatus;
     const session = controller.session;
 
+    // 会話コーチングの状態がある場合は先に表示し、採点の待機・失敗とは区別する。
     if (session?.session.resultKind === "SESSION_COACHING") {
         const resultStatus = session.session.resultStatus;
         if (resultStatus === "PENDING" || resultStatus === "RUNNING") {
@@ -45,6 +47,7 @@ export function SpeakingEvaluationView({
         if (session.coachingResult) return <SpeakingCoachingResultView result={session.coachingResult} />;
     }
 
+    // 未依頼を待機より先に表示し、評価を依頼していないセッションに進行中の表示を出さない。
     if (status === "NOT_REQUESTED") {
         return (
             <section data-testid="speaking-evaluation-not-requested" className="rounded-3xl border border-slate-200 bg-white p-8 text-center dark:border-white/10 dark:bg-slate-900">

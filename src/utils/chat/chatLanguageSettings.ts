@@ -16,6 +16,7 @@ export function normalizeLanguageCode(value: string): string {
     return value.trim().toLowerCase();
 }
 
+/** 저장할 채팅 언어 코드를 정규화해 새 요청으로 반환한다. 원문·번역 표시 선택은 그대로 유지한다. */
 export function normalizeChatLanguageSettingsRequest(
     request: ChatLanguageSettingsUpdateRequest,
 ): ChatLanguageSettingsUpdateRequest {
@@ -41,6 +42,7 @@ export function toSystemDefaultChatLanguageSettings(
     };
 }
 
+/** 기본 설정의 언어 코드와 출처 표기를 채운 복사본을 만든다. 기존 계정 및 표시값은 입력에서 가져온다. */
 export function withDefaultLanguageSettingsSource(
     settings: ChatDefaultLanguageSettings,
     source: ChatLanguageSettingsSource = "DEFAULT",
@@ -57,11 +59,13 @@ export function withDefaultLanguageSettingsSource(
     };
 }
 
+/** 방 ID와 현재 기본 설정의 표시값을 합쳐 방 응답 형식으로 반환한다. 누락된 기본값은 시스템 설정에서 가져온다. */
 export function toRoomScopedLanguageSettings(
     roomId: number,
     defaultSettings: ChatDefaultLanguageSettings | null,
     source: ChatLanguageSettingsSource,
 ): ChatLanguageSettings {
+    // nullish 대체로 표시 설정의 false를 보존한다. 값이 실제로 없는 경우에만 시스템 기본값을 참조한다.
     return {
         chatRoomId: roomId,
         userId: defaultSettings?.userId ?? 0,
@@ -82,6 +86,7 @@ export function toRoomScopedLanguageSettings(
     };
 }
 
+/** 방 설정의 언어를 정규화하고 출처와 방 재정의 여부를 같은 값에서 다시 만든다. */
 export function withRoomLanguageSettingsSource(
     settings: ChatLanguageSettings,
     source: ChatLanguageSettingsSource = "ROOM_OVERRIDE",

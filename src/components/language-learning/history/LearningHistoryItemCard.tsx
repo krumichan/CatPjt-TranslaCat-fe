@@ -17,6 +17,7 @@ interface LearningHistoryItemCardProps {
     onSubmit: () => void;
 }
 
+/** 作文の履歴一件を表示する。復習期間と項目の提出条件を満たす場合にだけ下書きと再提出を案内する。 */
 export function LearningHistoryItemCard({
     item,
     writingType,

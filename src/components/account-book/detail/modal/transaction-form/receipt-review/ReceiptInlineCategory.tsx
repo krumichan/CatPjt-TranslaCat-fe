@@ -6,6 +6,7 @@ import type { ReceiptReviewContentProps } from "./types";
 
 type Props = ReceiptReviewContentProps & { item: ReceiptReviewItem; index: number; compact?: boolean };
 
+/** 영수증 카테고리를 표시하고 허용 옵션을 선택하면 이름과 출처를 검토 상태에 저장한다. 좁은 화면에선 버튼을 눌러야 선택기가 열린다. */
 export default function ReceiptInlineCategory({ item, index, review, controller, compact = false }: Props) {
     const t = useTranslations("AccountBook.detail.transactionModal");
     const [editing, setEditing] = useState(false);
@@ -37,6 +38,7 @@ export default function ReceiptInlineCategory({ item, index, review, controller,
                 }
             }}
             onChange={(event) => {
+                // 현재 후보에서 일치하는 값을 찾은 뒤 검토 행을 갱신한다. 이름과 함께 후보의 출처도 보존한다.
                 const option = controller.categoryOptions.find((candidate) => candidate.name === event.target.value);
                 if (option)
                     review.updateCategory(item.clientId, option.name, option.source);

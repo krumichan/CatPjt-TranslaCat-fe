@@ -10,12 +10,14 @@ interface ProfileInfoCardProps {
     profile: UserProfile;
 }
 
+/** 저장된 프로필 이미지와 자기소개, 공개 ID를 표시한다. 공개 ID의 복사가 성공하면 짧게 확인 상태를 보여 준다. */
 export default function ProfileInfoCard({
     profile,
 }: ProfileInfoCardProps) {
     const t = useTranslations("Social.profilePage.info");
     const [copied, setCopied] = useState(false);
 
+    /** 현재 프로필의 공개 ID를 복사한다. 클립보드 쓰기 성공 전에 복사 상태를 표시하지 않는다. */
     const handleCopyPublicId = async () => {
         if (!profile.publicId) {
             return;

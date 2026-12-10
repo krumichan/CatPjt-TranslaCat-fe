@@ -14,6 +14,7 @@ interface AppSidebarProps {
     onToggle: () => void;
 }
 
+/** デスクトップのサイドバーを折りたたみ状態に合わせて表示する。開閉の操作は親が渡すコールバックに委ねる。 */
 export function AppSidebar({
     isCollapsed,
     onToggle,

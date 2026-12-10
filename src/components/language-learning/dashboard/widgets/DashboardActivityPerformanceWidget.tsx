@@ -16,6 +16,9 @@ const ITEMS = [
     ["reading", BookOpen, null],
 ] as const;
 
+/**
+ * 渡された活動実績を固定順でカードに割り当て、開閉状態と操作は呼び出し元の制御を使う。
+ */
 export function DashboardActivityPerformanceWidget({
     data,
     disclosure,

@@ -5,8 +5,13 @@ import { useTranslations } from "next-intl";
 
 import type { ListeningSessionController } from "@/hooks/language-learning/listening/useListeningSessionController";
 
+/**
+ * 現在の試行に対するヒントと正解表示の操作を提供する。正解は確認操作を経てから表示し、処理中と答えを開示した後は補助操作を無効にする。
+ */
 export function ListeningAssistancePanel({ controller }: { controller: ListeningSessionController }) {
     const t = useTranslations("LanguageLearning.listening.session.assistance");
+
+    // 試行が確定するまで、補助の操作や答えをその課題に結び付けない。
     const attempt = controller.attempt;
     if (!attempt) return null;
 

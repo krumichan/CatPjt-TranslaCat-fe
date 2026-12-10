@@ -1,5 +1,6 @@
 "use client";
 
+/** 受け取った設定値をチェックボックスに反映し、利用者が切り替えた値を親に知らせる。読み取り専用の場合は disabled を渡す。 */
 export function ChatAiSettingToggle({
     label,
     description,

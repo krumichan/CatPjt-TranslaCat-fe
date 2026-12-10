@@ -53,6 +53,9 @@ const BOOLEAN_FIELDS = [
     "speakingEvaluationEnabled",
 ] as const;
 
+/**
+ * 会話学習の上限値と有効化を編集する入力欄を表示し、変更を親のポリシーフォームへ送る。読み込んだフォームがなければ表示しない。
+ */
 export function AdminSpeakingSettingsSection({
     controller,
 }: {

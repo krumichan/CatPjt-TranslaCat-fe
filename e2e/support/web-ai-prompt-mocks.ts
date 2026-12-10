@@ -1,6 +1,7 @@
 import type { WebAiPlan } from "../../src/types/language-learning/webAi";
 
 /** LL WebAiPrompt의 회차 식별자·상세 피드백·결과 계약을 가진 합성 테스트 응답이다. */
+/** 指定計画と実行 ID からブラウザー試験用の固定プロンプトを組み立てる。計画の配分・キーワードを文字列のまま比較できる。 */
 export function mockWebAiRunPrompt(plan: WebAiPlan, runId: string): string {
     return [
         "You are my language learning tutor. Follow these settings throughout this learning session.",

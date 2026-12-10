@@ -23,6 +23,7 @@ function refreshSupportNotifications(owner: string) {
     )).catch(() => undefined);
 }
 
+/** 로그인과 URL 상태에 맞는 문의·공지·메시지 목록과 상세, 작성·답변·상태 변경 동작을 반환한다. */
 export function useSupportController() {
     const { data: session, status: authStatus } = useSession();
     const router = useRouter();
@@ -86,6 +87,7 @@ export function useSupportController() {
         config: { revalidateOnMount: true, shouldRetryOnError: false },
     });
 
+    // 탭과 대상 ID를 확정한 뒤 현재 계정의 상세를 읽는다. 읽음 갱신도 성공한 상세 응답에 맞춘다.
     const detailQuery = useQuery<SupportItem, readonly unknown[]>({
         // 같은 항목의 새 알림도 별도 조회로 처리해 최신 본문과 읽음 상태를 확인한다.
         keys: ["support-detail", owner, isAdmin, tab, id, replyId ?? "", notificationId ?? ""],
@@ -145,6 +147,7 @@ export function useSupportController() {
         }
     }, [replyId, detailQuery.data, tab, id, owner]);
 
+    // 탭·페이지·대상 변경을 복원할 수 있게 새 조회 조건을 URL에 반영한다.
     const navigate = useCallback((nextTab: SupportTab, values: Record<string, string | number | undefined> = {}) => {
         const next = new URLSearchParams({ tab: nextTab });
 

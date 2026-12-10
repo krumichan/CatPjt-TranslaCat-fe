@@ -8,6 +8,7 @@ interface GuideItemProps {
     description: string;
 }
 
+/** 渡されたアイコンと文章で検索ガイドの一項目を表示する。 */
 export function UserSearchGuideItem({ icon, title, description }: GuideItemProps) {
     return (
         <div className="flex gap-4 rounded-2xl border border-slate-200 bg-slate-50 p-4 dark:border-white/10 dark:bg-white/5">

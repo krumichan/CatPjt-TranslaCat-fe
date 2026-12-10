@@ -7,6 +7,7 @@ interface ChatRoomEmptyStateProps {
     onStartChatClick: () => void;
 }
 
+/** 読み込み済みのチャット一覧が空のときに表示する。開始ボタンから先の遷移は呼び出し元が処理する。 */
 export function ChatRoomEmptyState({
     onStartChatClick,
 }: ChatRoomEmptyStateProps) {

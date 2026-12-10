@@ -21,6 +21,7 @@ async function request<T>(
     return parseResponseBody<T>(response, "Support");
 }
 
+// 指定ページと検索条件を一覧 API のクエリに変換する。空の検索語は含めず、ページサイズは 20 に固定する。
 function listParams(options: SupportListOptions): string {
     const params = new URLSearchParams({
         page: String(options.page),

@@ -15,6 +15,7 @@ type Params = {
     transactionKeyword: string;
 };
 
+/** 가계부 ID·선택 월·페이지·유형·검색어에 해당하는 거래와 편집용 목록, 캐시 갱신 함수와 오류 상태를 반환한다. */
 export function useAccountBookTransactionQueries({
     accountBookId,
     selectedMonth,
@@ -31,6 +32,8 @@ export function useAccountBookTransactionQueries({
             revalidateIfStale: true,
         },
     });
+
+    // 목록 키에 모든 필터를 포함한다. 동일한 값에서 요청을 만들고 전체 월·유형 표식은 서버의 생략 쿼리로 바꾼다.
     const {
         data: transactionResponse,
         isLoading: isTransactionLoading,
@@ -71,6 +74,8 @@ export function useAccountBookTransactionQueries({
             dedupingInterval: 2000,
         },
     });
+
+    // 편집 후보의 조회 상태는 거래 목록과 분리해 카테고리 오류가 거래 목록의 상태를 가리지 않게 한다.
     const {
         data: categoryOptions = [],
         isLoading: isCategoryLoading,
@@ -100,6 +105,8 @@ export function useAccountBookTransactionQueries({
             revalidateIfStale: true,
         },
     });
+
+    // 아직 가져오는 중인지, 조회가 실패했는지, 실제로 빈 목록인지 화면에서 따로 표시한다.
     const categoryOptionsStatus = isCategoryLoading ? "loading" as const
         : categoryQueryError ? "error" as const
             : categoryOptions.length ? "ready" as const : "empty" as const;

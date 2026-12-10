@@ -13,12 +13,15 @@ const MODES: Array<[SpeakingPracticeMode, typeof Volume2]> = [
     ["FREE", Mic2],
 ];
 
+/** 練習モードごとに新規選択・再開・評価確認を表示する。進行中のセッションがある間は別モードの開始選択を制限する。 */
 export function SpeakingPracticeModeSelector({
     controller,
 }: {
     controller: SpeakingStartPageController;
 }) {
     const t = useTranslations("LanguageLearning.speaking.start");
+
+    // サーバーの結果をモード別に参照し、カードの順序は画面側の固定順を維持する。
     const byMode = new Map(controller.modeStatuses.map((status) => [status.practiceMode, status]));
 
     return (
@@ -42,12 +45,18 @@ export function SpeakingPracticeModeSelector({
                     const active = controller.activeSession?.session.practiceMode === mode;
                     const completed = status?.completed === true;
                     const coaching = status?.resultKind === "SESSION_COACHING";
+
+                    // 採点と会話コーチングは異なる状態を持つため、それぞれの進行中と結果表示を判定する。
                     const evaluating = coaching
                         ? status?.resultStatus === "PENDING" || status?.resultStatus === "RUNNING"
-                        : status?.sessionStatus === "EVALUATING" || status?.evaluationStatus === "PENDING" || status?.evaluationStatus === "EVALUATING";
+                        : status?.sessionStatus === "EVALUATING" ||
+                            status?.evaluationStatus === "PENDING" ||
+                            status?.evaluationStatus === "EVALUATING";
                     const resultReady = coaching
                         ? status?.resultStatus === "SUCCEEDED" || status?.resultStatus === "FAILED"
-                        : status?.evaluationStatus === "EVALUATED" || status?.evaluationStatus === "INSUFFICIENT_EVIDENCE" || status?.evaluationStatus === "FAILED";
+                        : status?.evaluationStatus === "EVALUATED" ||
+                            status?.evaluationStatus === "INSUFFICIENT_EVIDENCE" ||
+                            status?.evaluationStatus === "FAILED";
                     const progress = status && status.maxTurns > 0 ? `${status.completedTurns} / ${status.maxTurns}` : null;
 
                     return (

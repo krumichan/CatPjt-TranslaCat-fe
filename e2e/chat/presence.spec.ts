@@ -12,10 +12,12 @@ import { mockStompBroker, sendStompJson } from "../support/stomp-mock";
 const ROOM_ID = 501;
 const NOW = "2026-08-10T12:00:00+09:00";
 
+/** STOMP の模擬接続を登録し、ソケットと対象ルームの購読状態を試験から確認できるようにする。遷移前に呼ぶ。 */
 async function setupSocket(page: Page) {
     let socket: WebSocketRoute | null = null;
     let roomTopicSubscribed = false;
 
+    // 接続先と購読を別々に記録して、ソケット接続だけでルームイベントを送らないようにする。
     await mockStompBroker(page, {
         onSocket: (nextSocket) => {
             socket = nextSocket;

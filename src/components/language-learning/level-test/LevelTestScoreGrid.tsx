@@ -17,6 +17,7 @@ const DOMAINS = [
     ["SPEAKING", "speaking"],
 ] as const;
 
+/** 実測の技能別スコアを固定順で表示する。結果がない場合は描画せず、項目値の欠落は空欄で示す。 */
 export function LevelTestScoreGrid({ scores }: LevelTestScoreGridProps) {
     const t = useTranslations("LanguageLearning.levelTest.domain");
     if (!scores) return null;

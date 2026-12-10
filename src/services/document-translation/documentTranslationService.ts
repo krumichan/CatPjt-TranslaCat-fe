@@ -18,12 +18,15 @@ export class DocumentRequestError extends Error {
 }
 
 // Retry-After의 초 단위와 HTTP 날짜를 모두 절대 시각으로 바꾼다.
+// Retry-After를 재시도 가능한 밀리초 시각으로 변환한다. 값이 없거나 파싱되지 않으면 undefined를 반환한다.
 function readRetryAt(value: string | null): number | undefined {
     if (!value) {
         return undefined;
     }
 
-    const time = /^\d+$/.test(value) ? Date.now() + Number(value) * 1_000 : Date.parse(value);
+    const time = /^\d+$/.test(value)
+        ? Date.now() + Number(value) * 1_000
+        : Date.parse(value);
     return Number.isFinite(time) ? time : undefined;
 }
 

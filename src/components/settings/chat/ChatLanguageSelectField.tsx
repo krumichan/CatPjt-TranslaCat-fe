@@ -6,6 +6,7 @@ type ChatLanguageSelectFieldProps = {
     onChange: (value: string) => void;
 };
 
+/** 現在選択中のコードを含む言語候補を表示し、変更時は言語コードを親へ渡す。 */
 export default function ChatLanguageSelectField({
     label,
     value,

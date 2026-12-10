@@ -10,6 +10,7 @@ import type { DailyWritingItem } from "@/types/language-learning/daily";
 import type { LearningHistorySourceFilter } from "@/types/language-learning/history";
 import type { ListeningTaskType } from "@/types/language-learning/listening";
 
+/** 현재 로그인에 대한 학습 이력과 원본 근거 상세, 복습 답안·다시 조회 동작을 반환한다. 상세 조회는 세션과 화면 인스턴스에 연결한다. */
 export function useLearningHistoryPageController() {
     const { data: session } = useSession();
     const loginSessionId = session?.loginSessionId;
@@ -58,6 +59,7 @@ export function useLearningHistoryPageController() {
         }
     }, [listQuery.data, selectedListActivityId]);
 
+    // 목록을 선택한 뒤 상세를 따로 읽어 현재 로그인으로 해당 활동에 접근할 수 있는지 다시 확인한다.
     const detailQuery = useQuery({
         keys: selectedActivityId && loginSessionId
             ? ([
@@ -85,6 +87,7 @@ export function useLearningHistoryPageController() {
         [],
     );
 
+    // 실제 복습 제출이 완료된 후 상세 및 진행 상태를 갱신해 제출 전 캐시를 그대로 사용하지 않는다.
     const submitReviewAnswer = useCallback(
         async (item: DailyWritingItem) => {
             const answer = reviewDrafts[item.itemId]?.trim() ?? "";

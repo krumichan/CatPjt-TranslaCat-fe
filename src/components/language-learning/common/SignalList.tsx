@@ -7,6 +7,7 @@ interface SignalListProps {
     emptyText: string;
 }
 
+/** 渡された学習シグナルを元の順序で最大八件表示する。空なら指定された案内を表示する。 */
 export function SignalList({ items, emptyText }: SignalListProps) {
     if (items.length === 0) {
         return (

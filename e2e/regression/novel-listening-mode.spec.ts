@@ -6,12 +6,15 @@ import { TEST_USERS } from "../support/test-users";
 test.use({ locale: "ko-KR" });
 const episodePage = "/ko/novel/syosetu/novels/n123aa/episode/2";
 
+// 原文取得直後と翻訳完了後を比較するため、同じ行 ID に対して二つの状態のスナップショットを作る。
 function readerSnapshot(done: boolean) {
     const segments = Array.from({ length: 5 }, (_, order) => ({
         id: "line" + order, order, paragraphId: "p" + order, paragraphIndex: order,
         startOffset: 0, endOffset: 3, rawJa: "猫だ。", plainJa: "猫だ。",
         ko: done ? "고양이다." : null, status: done ? "SUCCEEDED" : "PENDING", errorCode: null,
     }));
+
+    // 行の状態を準備した後で、完了件数と永続化状態を同じ設定値から返す。
     return {
         revision: "revision1", segmentationVersion: "v1", title: { rawJa: "猫", ja: "猫", ko: null },
         pagerInfo: { prevIdentifier: "1", nextIdentifier: "3", listIdentifier: "n123aa" },
@@ -22,6 +25,7 @@ function readerSnapshot(done: boolean) {
 }
 
 // 실제 브라우저 재생 이벤트를 기다리되 유료 합성 대신 길이가 알려진 PCM 조각을 사용한다.
+// 指定した秒数のモノラル PCM を無音 WAV として生成し、配信用の Base64 文字列を返す。
 function fixtureWav(seconds = 12) {
     const pcm = Buffer.alloc(44 + 16000 * 2 * seconds);
     pcm.write("RIFF", 0);
@@ -34,6 +38,8 @@ function fixtureWav(seconds = 12) {
     pcm.writeUInt32LE(32000, 28);
     pcm.writeUInt16LE(2, 32);
     pcm.writeUInt16LE(16, 34);
+
+    // ヘッダーでサンプル形式を指定した後で、秒数に対応するデータのバイト数を記録する。
     pcm.write("data", 36);
     pcm.writeUInt32LE(pcm.length - 44, 40);
     return pcm.toString("base64");

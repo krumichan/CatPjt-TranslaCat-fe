@@ -21,6 +21,9 @@ interface DashboardSourceTrendWidgetProps {
     disclosure: DisclosureControlProps;
 }
 
+/**
+ * 指定された期間と活動種別の指標を表示する。期間や活動種別の選択は呼び出し元に渡し、表示には渡された集計を使う。
+ */
 export function DashboardSourceTrendWidget({
     data,
     period,

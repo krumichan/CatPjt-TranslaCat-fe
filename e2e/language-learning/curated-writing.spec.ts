@@ -133,6 +133,7 @@ test("로그인 계정 전환 뒤 이전 소유자의 문항과 초안을 지우
     expect(actors).toEqual(["Bearer mock-access-token-A", "Bearer mock-access-token-B"]);
 });
 
+// 선택 작문 유형의 고정 5문항 세트와 답변 전 공개 상태를 만든다. 끝 문항의 난도를 높여 화면 분류도 검증할 수 있게 한다.
 function setFor(writingType: typeof kinds[number]) {
     return {
         dailySetId: -101, learningDate: "2026-10-04", writingType,

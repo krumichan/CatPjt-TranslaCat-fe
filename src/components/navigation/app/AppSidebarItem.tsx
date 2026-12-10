@@ -13,6 +13,7 @@ interface AppSidebarItemProps {
     onNavigate?: () => void;
 }
 
+/** 指定されたナビゲーション項目を表示する。無効な項目は移動できない表示にし、利用可能な項目には選択コールバックを渡す。 */
 export function AppSidebarItem({
     item,
     isActive,
@@ -37,6 +38,7 @@ export function AppSidebarItem({
             : "text-slate-600 hover:bg-slate-100 hover:text-slate-950 dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-white"
         }`;
 
+    // 同じラベルとアイコンを使い、利用不可の場合はリンクを組み立てる前に分ける。
     if (item.disabled) {
         return (
             <button

@@ -10,6 +10,9 @@ import ReceiptAnalysisPanel from "./transaction-form/ReceiptAnalysisPanel";
 import ReceiptReviewSmartSection from "./transaction-form/ReceiptReviewSmartSection";
 import { GuideHelpLink } from "@/components/common/GuideHelpLink";
 
+/** 거래 생성·편집 훅의 상태를 브라우저 모달로 표시한다.
+ * 생성에서는 수동 입력과 영수증 검토를 선택할 수 있고, 편집에서는 기존 환산 필드를 잠가 둔다.
+ */
 export default function TransactionFormModal(props: TransactionFormModalProps) {
     const {
         isOpen,
@@ -22,6 +25,7 @@ export default function TransactionFormModal(props: TransactionFormModalProps) {
     const t = useTranslations("AccountBook.detail.transactionModal");
     const form = useTransactionFormModal(props);
 
+    // 브라우저에서 모달이 열린 동안 배경 스크롤을 막고, 닫힐 때 이전 스타일을 복원한다.
     useEffect(
         () => {
             if (!isOpen || typeof document === "undefined")
@@ -38,6 +42,7 @@ export default function TransactionFormModal(props: TransactionFormModalProps) {
     const isCreateMode = form.isCreateMode;
     const isEditMode = form.isEditMode;
 
+    // 훅 호출 순서를 유지하면서 닫힌 상태와 서버 렌더에서는 DOM 포털 생성을 건너뛴다.
     if (!isOpen || typeof document === "undefined") {
         return null;
     }
@@ -55,7 +60,11 @@ export default function TransactionFormModal(props: TransactionFormModalProps) {
         ? t("actions.create")
         : t("actions.save");
 
-    const isBlockingModal = form.isAnalyzingReceipt || form.isSubmitting || form.receiptReview.isBusy;
+    // 분석·저장·검토 중에는 모드 전환과 닫기를 막아 진행 중인 입력을 잃지 않게 한다.
+    const isBlockingModal =
+        form.isAnalyzingReceipt ||
+        form.isSubmitting ||
+        form.receiptReview.isBusy;
     const showReceipt = isCreateMode && form.inputMode === "RECEIPT";
     const conversionLocked = isEditMode && transaction?.originalAmount != null;
 
@@ -130,7 +139,11 @@ export default function TransactionFormModal(props: TransactionFormModalProps) {
                             receiptSelectionError={form.receiptSelectionError}
                             isAnalyzingReceipt={form.isAnalyzingReceipt}
                             disabled={isBlockingModal}
-                            canAnalyzeReceipt={form.receiptQueue.some((item) => item.status === "queued") && !!onAnalyzeReceipt && !form.receiptReview.isBusy}
+                            canAnalyzeReceipt={
+                                form.receiptQueue.some((item) => item.status === "queued") &&
+                                !!onAnalyzeReceipt &&
+                                !form.receiptReview.isBusy
+                            }
                             onAnalysisModeChange={form.setReceiptAnalysisMode}
                             onFilesChange={form.addReceiptFiles}
                             onRemove={form.removeReceiptFile}

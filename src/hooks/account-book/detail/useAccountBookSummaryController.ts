@@ -16,6 +16,7 @@ type Params = {
     fallbackCurrencyCode?: CurrencyCode;
 };
 
+/** 선택 기간의 가계부 합계·지출 목표와 월별·순위 차트를 조회한다. 목표 저장 결과는 현재 보는 월과 같을 때 해당 캐시에 적용한다. */
 export function useAccountBookSummaryController({
     accountBookId,
     selectedMonth,
@@ -75,6 +76,8 @@ export function useAccountBookSummaryController({
             revalidateIfStale: true,
         },
     });
+
+    // 명시 월의 연도를 우선한다. 전체 기간이면 최근 거래의 연도, 거래가 없으면 로컬 현재 연도로 월별 차트를 조회한다.
     const chartYear = selectedYearMonth?.year ??
         transactionMonthOptions[0]?.year ??
         new Date().getFullYear();
@@ -87,6 +90,8 @@ export function useAccountBookSummaryController({
             dedupingInterval: 2000,
         },
     });
+
+    // 순위 차트의 서버 기간과 캐시 키를 같은 선택에서 만들어 다른 월의 결과가 재사용되지 않게 한다.
     const rankingChartPeriod = selectedYearMonth
         ? {
             year: selectedYearMonth.year,
@@ -120,6 +125,7 @@ export function useAccountBookSummaryController({
         ? t("expenseGoal.messages.loadFailed")
         : null;
 
+    // 목표를 먼저 저장하고 현재 보는 월의 캐시만 교체한다. 다른 월에 저장한 결과는 현재 화면에 덮어쓰지 않는다.
     const handleSaveExpenseGoalAmount = async (year: number, month: number, goalAmount: number | string) => {
         try {
             const response = await accountBookMonthlyGoalService.saveMonthlyGoal(accountBookId, {

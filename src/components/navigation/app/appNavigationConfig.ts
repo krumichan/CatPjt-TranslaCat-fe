@@ -109,11 +109,13 @@ export const APP_NAVIGATION_SECTIONS: AppNavigationSection[] = [
     },
 ];
 
+/** 現在パスが項目の登録パスまたは配下なら true を返す。ホームは完全一致だけを有効とする。 */
 export function isNavigationItemActive(
     pathname: string,
     item: AppNavigationItem,
 ) {
     return item.matchPaths.some((matchPath) => {
+        // ルートを先に特別扱いし、どの下位ページでもホームが選択されることを防ぐ。
         if (matchPath === ROUTES.HOME) {
             return pathname === ROUTES.HOME;
         }

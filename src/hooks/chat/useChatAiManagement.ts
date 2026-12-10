@@ -46,6 +46,10 @@ interface UseChatAiManagementOptions {
     canManage: boolean;
 }
 
+/**
+ * 指定された部屋の AI メンバーと表示設定の編集・保存を管理する。
+ * メンバー保存後の画像処理は同じ対象で再試行し、連続する設定変更は入力順に送信する。
+ */
 export function useChatAiManagement({
     isOpen,
     roomId,
@@ -273,6 +277,7 @@ export function useChatAiManagement({
         let persistedMember: ChatAiMember | null = null;
 
         try {
+            // API がメンバー ID を確定してから、その ID を使って画像を処理する。
             persistedMember =
                 editor.mode === "create"
                     ? await chatAiService.createMember(roomId, request)
@@ -289,6 +294,7 @@ export function useChatAiManagement({
         } catch (error) {
             console.error("Failed to save AI member.", error);
 
+            // 先に保存できたメンバーを編集対象へ置き直し、画像の再試行で新規作成しない。
             if (persistedMember) {
                 setEditor({ mode: "edit", member: persistedMember });
                 try {
@@ -379,6 +385,7 @@ export function useChatAiManagement({
                     pendingSettingsSavesRef.current - 1,
                 );
 
+                // 入力順の送信がすべて終わってからサーバーの確定値を再取得する。
                 if (pendingSettingsSavesRef.current === 0) {
                     setSavingSettings(false);
                     await settingsQuery.mutate(undefined, true);

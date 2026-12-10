@@ -31,7 +31,9 @@ type Props = {
     ) => void;
 };
 
-/** 写真の選択状況、選択エラーと分析待ちの一覧を表示する。 */
+/** 写真の選択数と分析進捗を表示し、追加・取消・再試行を呼び出し元に委ねる。
+ * 手動補完の確定では、選択中の元画像 ID とリビジョンを領域と一緒に渡す。
+ */
 export default function ReceiptAnalysisPanel({
     receiptQueue,
     receiptAnalysisMode,
@@ -60,6 +62,8 @@ export default function ReceiptAnalysisPanel({
         setRegionSourceId,
         closeRegionPicker,
     } = useReceiptAnalysisPanel(receiptQueue);
+
+    // 分析結果の有無を先に判定し、結果があれば確認一覧の表示領域を空ける。
     const hasResults = receiptCount > 0;
     const remaining = RECEIPT_PHOTO_LIMIT - receiptQueue.length;
     return (

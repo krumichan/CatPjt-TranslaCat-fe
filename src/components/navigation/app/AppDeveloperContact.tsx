@@ -18,6 +18,7 @@ const DEVELOPER_NAME = "krumichan";
 const DEVELOPER_GITHUB_URL = "https://github.com/krumichan";
 const DEVELOPER_EMAIL = "bellline0403@gmail.com";
 
+/** 現在のロケールで開発者連絡先を表示する。サイドバーの折りたたみ状態によって表示を切り替える。 */
 export function AppDeveloperContact({
     isCollapsed = false,
 }: AppDeveloperContactProps) {

@@ -16,11 +16,16 @@ const MODES: Array<[ListeningLearningMode, typeof Headphones]> = [
     ["SUMMARY", FileText],
 ];
 
+/**
+ * 聴解の利用条件と準備状態を確認して学習モードを表示する。
+ * すでにあるセッションは再開でき、新規開始・準備失敗の再試行・結果閲覧はモードの状態に応じて切り替える。
+ */
 export function ListeningLandingPage() {
     const t = useTranslations("LanguageLearning.listening");
     const common = useTranslations("LanguageLearning.common");
     const controller = useListeningLandingController();
 
+    // 学習設定とレベル条件を満たした後で、聴解が有効かを評価する。
     const content = (() => {
         if (controller.entry.isLoading || controller.isLoading) {
             return <LanguageLearningStateCard variant="loading" title={common("loadingTitle")} message={t("landing.loading")} />;
@@ -62,6 +67,7 @@ export function ListeningLandingPage() {
                     <div className="mt-6 grid gap-4 lg:grid-cols-3">
                         {MODES.map(([mode, Icon]) => {
                             const status = controller.statusByMode[mode];
+                            // 選択中のモードだけ最新の準備データを使い、ほかのカードの進捗を混ぜない。
                             const liveSet = controller.selectedMode === mode ? controller.currentSet : null;
                             const activeForMode = status?.dailySetId === controller.activeSession?.dailySetId
                                 ? controller.activeSession?.sessionId
@@ -69,9 +75,22 @@ export function ListeningLandingPage() {
                             const completed = status?.completed === true;
                             const evaluating = status?.latestSessionStatus === "EVALUATING";
                             const failed = status?.status === "FAILED" || Boolean(status?.failureReason || liveSet?.failureReason);
-                            const durationFailed = ["AUDIO_TOO_SHORT", "AUDIO_TOO_LONG"].includes(status?.failureReason ?? liveSet?.failureReason ?? "");
-                            const preparing = !failed && (status?.status === "GENERATING" || status?.status === "PARTIAL" || (liveSet?.status !== undefined && liveSet.status !== "FAILED" && liveSet.status !== "READY"));
+                            const durationFailed = ["AUDIO_TOO_SHORT", "AUDIO_TOO_LONG"].includes(
+                                status?.failureReason ?? liveSet?.failureReason ?? ""
+                            );
+                            const preparing =
+                                !failed && (
+                                    status?.status === "GENERATING" ||
+                                    status?.status === "PARTIAL" ||
+                                    (
+                                        liveSet?.status !== undefined &&
+                                        liveSet.status !== "FAILED" &&
+                                        liveSet.status !== "READY"
+                                    )
+                                );
                             const preparationDelayed = controller.preparationDelayedByMode[mode] === true;
+
+                            // 利用可能な数と評価済みの数は区別し、公開済みの答えに対する評価除外も別に数える。
                             const targetCount = status?.targetItemCount || liveSet?.targetItemCount || 0;
                             const submittedCount = status?.submittedItemCount ?? 0;
                             const terminalCount = status?.terminalItemCount ?? 0;
@@ -93,6 +112,8 @@ export function ListeningLandingPage() {
                                     otherExcludedCount > 0 ? t("modeSelector.otherExcludedCount", { count: otherExcludedCount }) : null,
                                 ].filter((value): value is string => Boolean(value))
                                 : [];
+
+                            // 結果・評価待ち・再試行を先に決め、続行や新規開始はその後に選ぶ。
                             const actionLabel = completed
                                 ? t("modeSelector.result")
                                 : evaluating

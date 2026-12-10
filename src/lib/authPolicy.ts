@@ -14,6 +14,7 @@ export function isPublicGuidePath(pathname: string): boolean {
     return /^\/(ko|ja|en)\/guides(?:\/|$)/.test(pathname);
 }
 
+/** YYYY-MM-DD로 주어진 실제 날짜가 UTC 기준일보다 미래가 아니면 true를 반환한다. */
 export function validBirthDate(value: string, now = new Date()): boolean {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
 
@@ -22,8 +23,12 @@ export function validBirthDate(value: string, now = new Date()): boolean {
     const date = new Date(0);
     date.setUTCFullYear(year, month - 1, day);
     const today = now.toISOString().slice(0, 10);
-    return year >= 1 && date.getUTCFullYear() === year
-        && date.getUTCMonth() === month - 1 && date.getUTCDate() === day
+
+    // Date가 존재하지 않는 월일을 다음 달로 보정할 수 있으므로 입력을 월일별로 다시 대조한다.
+    return year >= 1
+        && date.getUTCFullYear() === year
+        && date.getUTCMonth() === month - 1
+        && date.getUTCDate() === day
         && value <= today;
 }
 

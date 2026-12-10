@@ -18,6 +18,7 @@ interface ReaderPagerProps {
     openMenuIndicator?: ReactNode;
 }
 
+/** 리더 본문과 조작 메뉴를 표시하고, 선택한 표현을 사전 등록 모달에 전달한다. */
 export default function ReaderPager({
     prevIdentifier,
     nextIdentifier,
@@ -33,10 +34,10 @@ export default function ReaderPager({
     const [isMenuOpen, setIsMenuOpen] = useState(false);
     const [initialSurface, setInitialSurface] = useState("");
 
-    // 메뉴 토글 핸들러
+    // 읽기 화면을 유지하면서 조작 메뉴만 열고 닫는다.
     const toggleMenu = () => setIsMenuOpen(!isMenuOpen);
 
-    // --- 사전 등록 모달을 위한 상태 ---
+    // 선택된 표기와 모달의 열림 상태는 메뉴와 별도로 가진다.
     const [isModalOpen, setIsModalOpen] = useState(false);
 
     return (

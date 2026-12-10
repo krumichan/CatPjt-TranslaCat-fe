@@ -5,11 +5,14 @@ import { mockLanguageLearningLevelTest } from "../support/language-learning-leve
 import { mockLanguageLearningBase } from "../support/language-learning-mocks";
 
 /** 学習ページの見出し・タブ・本文カードの左右端を比較する。 */
+// 学習画面の見出し・タブ・カードの左右端がそろうか、描画済みの矩形を比較する。
 async function expectLearningWidth(page: Page, card: Locator) {
     const hero = page.getByTestId("language-learning-hero");
     const tabs = page.getByTestId("language-learning-tabs");
     await expect(card).toBeVisible();
 
+
+    // カードの表示を待った後で、同じビューポートの位置をまとめて測る。
     const [heroBounds, tabBounds, cardBounds] = await Promise.all([
         hero.boundingBox(), tabs.boundingBox(), card.boundingBox(),
     ]);

@@ -11,6 +11,9 @@ export type FriendConfirmTarget = {
     friend: Friend;
 } | null;
 
+/**
+ * 友だち一覧の検索・ヘルプ・ブロックリストの開閉状態と、削除またはブロックの確認対象を返す。
+ */
 export function useFriendListPageModals() {
     const [isFriendSearchModalOpen, setIsFriendSearchModalOpen] =
         useState(false);
@@ -44,6 +47,7 @@ export function useFriendListPageModals() {
         setIsBlockListModalOpen(false);
     }, []);
 
+    // 操作の種類と対象の友だちを一緒に保存し、確認ボタンが別の対象へ適用されないようにする。
     const openDeleteConfirmModal = useCallback((friend: Friend) => {
         setConfirmTarget({
             type: "DELETE",

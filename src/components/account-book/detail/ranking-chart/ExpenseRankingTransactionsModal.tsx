@@ -22,8 +22,15 @@ type Props = {
     onClose: () => void;
 };
 
+/** 차트에서 선택한 그룹·기간의 지출 거래를 서버에서 조회한다. 합산 그룹에는 제외 키를 사용하고 한 번에 한 목록 또는 상세 창을 표시한다. */
 export default function ExpenseRankingTransactionsModal({
-    accountBookId, type, selection, year, month, currencyCode, onClose,
+    accountBookId,
+    type,
+    selection,
+    year,
+    month,
+    currencyCode,
+    onClose,
 }: Props) {
     const t = useTranslations("AccountBook.detail.rankingChart");
     const formatAmount = useAmountFormatter();
@@ -31,6 +38,7 @@ export default function ExpenseRankingTransactionsModal({
     const [viewMode, setViewMode] = useState<TransactionViewMode>("CARD");
     const [detailTransaction, setDetailTransaction] = useState<AccountBookTransaction | null>(null);
     const closeDetail = useCallback(() => setDetailTransaction(null), []);
+    // 표시 문자열이 같은 그룹도 구별할 수 있게 서버 키를 선택한다. 여러 그룹의 합산 항목은 포함 대신 제외 조건을 사용한다.
     const chartFilter = {
         type,
         keys: selection.excludedGroupKeys ?? selection.groupKeys,
@@ -39,7 +47,15 @@ export default function ExpenseRankingTransactionsModal({
 
     // 집계 키와 기간을 서버에 전달해 페이지 밖의 거래도 같은 조건으로 조회한다.
     const { data, isLoading, isError, mutate } = useQuery({
-        keys: ["account-book-chart-transactions", accountBookId, type, year ?? "ALL", month ?? "ALL", JSON.stringify(chartFilter), page] as const,
+        keys: [
+            "account-book-chart-transactions",
+            accountBookId,
+            type,
+            year ?? "ALL",
+            month ?? "ALL",
+            JSON.stringify(chartFilter),
+            page
+        ] as const,
         fetcher: () => accountBookTransactionService.listTransactions(accountBookId, {
             year: year ?? undefined,
             month: month ?? undefined,

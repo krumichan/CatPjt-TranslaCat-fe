@@ -11,10 +11,18 @@ import type { ReceiptReviewContentProps } from "./types";
 
 type Props = ReceiptReviewContentProps & { item: ReceiptReviewItem; index: number };
 
+/** 한 후보의 선택·상태·인라인 입력을 표시한다. 다른 편집이나 계산이 진행 중이면 이 행의 상세 편집을 열지 못한다. */
 export default function ReceiptReviewTableRow({ item, index, review, controller }: Props) {
     const t = useTranslations("AccountBook.detail.transactionModal.receipt.review");
     const state = controller.getRowState(item);
-    const status = t(state === "PENDING" ? "statusRecalculating" : state === "READY" ? "statusReady" : "statusNeedsReview");
+    const status = t(
+        state === "PENDING"
+            ? "statusRecalculating"
+            : state === "READY"
+                ? "statusReady"
+                : "statusNeedsReview"
+    );
+
     return (
         <tr data-testid="receipt-review-card"
             className={`${receiptRowClassName(state)} transition hover:brightness-[0.98] dark:hover:brightness-110`}>

@@ -50,6 +50,7 @@ interface OpenChatProfileFormProps {
     onCancel?: () => void;
 }
 
+/** 公開ルームの作成・参加・編集に使うプロフィール入力を表示する。親の入力検証を先に実行し、ニックネームや画像の確認を通過した値を送信へ渡す。 */
 export function OpenChatProfileForm({
     mode,
     initialProfile = null,
@@ -87,6 +88,7 @@ export function OpenChatProfileForm({
         [selectedFile],
     );
 
+    // 選択ファイルの変更や画面破棄で、前のプレビュー URL をブラウザーから解放する。
     useEffect(
         () => () => {
             if (previewUrl) {
@@ -114,6 +116,7 @@ export function OpenChatProfileForm({
                 return;
             }
 
+            // 選択済みの画像を置き換える前にファイルを検証し、不正な選択はエラーだけを更新する。
             const nextError = validateProfileImageFile(file, "profile");
             if (nextError) {
                 setValidationError(nextError);
@@ -127,6 +130,7 @@ export function OpenChatProfileForm({
         [],
     );
 
+    // 部屋作成などで先に満たす条件がある場合は、プロフィールの送信より前に親の検証を実行する。
     const handleSubmit = useCallback(async () => {
         if (beforeSubmit) {
             const canContinue = await beforeSubmit();
@@ -147,6 +151,7 @@ export function OpenChatProfileForm({
             return;
         }
 
+        // 入力エラーを解除してから、検証済みの値と選択した画像操作を親に渡す。
         setValidationError(null);
         await onSubmit({
             nickname: normalizedNickname,

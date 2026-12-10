@@ -14,8 +14,10 @@ type Props = {
     onClose: () => void;
 };
 
+/** 이미지에서 추가 인식할 영역을 고르는 창을 표시한다. 전체 이미지도 선택할 수 있으며 유효한 정규화 좌표만 onAdd에 보낸다. */
 export default function ReceiptSourceRegionPicker({ source, onAdd, onClose }: Props) {
     const t = useTranslations("AccountBook.detail.transactionModal.receipt.review");
+    // 같은 좌표 상태를 겹쳐 그리기와 제출 조건에 사용해 화면에 보인 사각형을 그대로 넘긴다.
     const { imageBox, region, valid, begin, move, selectFullImage } = useReceiptSourceRegionPicker();
 
     return (

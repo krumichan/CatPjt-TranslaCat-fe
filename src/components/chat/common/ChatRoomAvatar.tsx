@@ -19,6 +19,7 @@ const iconSizeClassNames = {
     lg: "h-6 w-6",
 } as const;
 
+/** 部屋の画像と代替表示を切り替える。読み込みに失敗した URL では代替を使い、新しい URL が来たときは画像を試す。 */
 export function ChatRoomAvatar({
     profileImageUrl,
     alt,
@@ -26,6 +27,8 @@ export function ChatRoomAvatar({
 }: ChatRoomAvatarProps) {
     const normalizedProfileImageUrl = profileImageUrl?.trim() || null;
     const [failedImageUrl, setFailedImageUrl] = useState<string | null>(null);
+
+    // 失敗を画像単位で記録し、親が URL を更新した場合まで表示を止めない。
     const shouldShowImage =
         normalizedProfileImageUrl !== null &&
         failedImageUrl !== normalizedProfileImageUrl;

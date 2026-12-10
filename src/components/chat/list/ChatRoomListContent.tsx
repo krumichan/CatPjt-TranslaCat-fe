@@ -11,6 +11,7 @@ interface ChatRoomListContentProps {
     onStartFriendChat: () => void;
 }
 
+/** 自分のチャット一覧を読み込んで表示する。取得に失敗した場合は再試行を提供し、成功した空一覧には友達タブへの操作を渡す。 */
 export function ChatRoomListContent({
     onStartFriendChat,
 }: ChatRoomListContentProps) {
@@ -18,6 +19,7 @@ export function ChatRoomListContent({
     const { rooms, isLoading, loadErrorCode, reload } =
         useChatRooms();
 
+    // 読み込み中と取得失敗を先に表示し、通信中の空配列が空一覧を出さないようにする。
     if (isLoading) {
         return (
             <section className="flex min-h-64 items-center justify-center rounded-3xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
@@ -63,6 +65,7 @@ export function ChatRoomListContent({
         );
     }
 
+    // 読み込みとエラーの判定を通過してから、空一覧とデータありの一覧を分ける。
     if (rooms.length === 0) {
         return (
             <ChatRoomEmptyState

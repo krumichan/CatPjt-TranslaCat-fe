@@ -14,6 +14,10 @@ import { openChatService } from "@/services/chat/openChatService";
 import type { OpenChatProfileFormValue } from "@/types/chat";
 import { invalidateOpenChatRoomListCache } from "@/utils/chat/openChatCache";
 
+/**
+ * 公開チャットの作成フォームと送信・取消の操作を返す。部屋作成後にプロフィールで失敗した場合、
+ * 確定した部屋を保持して再作成を避け、変更された名前や未完了の画像処理から再試行できる。
+ */
 export function useOpenChatCreate(): UseOpenChatCreateResult {
     const router = useRouter();
     const submitLockRef = useRef(false);
@@ -34,6 +38,7 @@ export function useOpenChatCreate(): UseOpenChatCreateResult {
         setSubmitErrorCode(null);
     }, []);
 
+    // 作成後は部屋設定を固定し、残っているプロフィール処理だけを変更できるようにする。
     const {
         controller: roomForm,
         validate: validateRoomFields,
@@ -60,6 +65,7 @@ export function useOpenChatCreate(): UseOpenChatCreateResult {
             const roomField = mapped.roomField;
             const roomError = mapped.roomError;
 
+            // 項目固有のエラーを先に扱い、対応しない失敗だけ現在の処理段階で分類する。
             if (roomField && roomError) {
                 applyServerError(roomField, roomError);
                 return;
@@ -95,6 +101,7 @@ export function useOpenChatCreate(): UseOpenChatCreateResult {
                 return false;
             }
 
+            // 状態更新が描画されるのを待つ前にロックし、連続クリックからの重複作成を防ぐ。
             submitLockRef.current = true;
             setIsSubmitting(true);
             setSubmitErrorCode(null);
@@ -105,6 +112,7 @@ export function useOpenChatCreate(): UseOpenChatCreateResult {
             let stage: OpenChatCreateProcessStage = "CREATING";
 
             try {
+                // 最初に部屋を確定し、既に作成済みなら変わったニックネームだけを同期する。
                 if (targetRoomId === null) {
                     setProcessStage(stage);
                     const createdRoom = await openChatService.createRoom({
@@ -136,6 +144,7 @@ export function useOpenChatCreate(): UseOpenChatCreateResult {
                     setCreatedOwnerNickname(ownerNickname);
                 }
 
+                // 部屋と所有者のプロフィールが揃ってから画像を送信する。
                 if (profileValue.imageFile) {
                     stage = "UPLOADING";
                     setProcessStage(stage);
@@ -145,6 +154,7 @@ export function useOpenChatCreate(): UseOpenChatCreateResult {
                     );
                 }
 
+                // 必要な保存が終わってから一覧を更新し、確定した部屋へ移動する。
                 await invalidateOpenChatRoomListCache();
                 router.push(`/chat/rooms/${targetRoomId}`);
                 return true;
@@ -176,6 +186,7 @@ export function useOpenChatCreate(): UseOpenChatCreateResult {
             return;
         }
 
+        // 作成済みなら取消で部屋を破棄せず、確定した部屋へ移動する。
         router.push(
             createdRoomId === null
                 ? "/chat"

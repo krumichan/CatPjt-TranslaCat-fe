@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 import type { LearningHistoryPageController } from "@/hooks/language-learning/useLearningHistoryPageController";
 import type { ListeningTaskType } from "@/types/language-learning/listening";
 
+/** 学習履歴の出典フィルター、聞き取りの課題フィルター、現在の活動選択を表示する。選択の更新はコントローラーへ渡す。 */
 export function UnifiedLearningHistoryList({ controller }: { controller: LearningHistoryPageController }) {
     const t = useTranslations("LanguageLearning.history.unified");
 

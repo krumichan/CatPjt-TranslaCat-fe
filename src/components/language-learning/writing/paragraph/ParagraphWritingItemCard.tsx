@@ -18,9 +18,29 @@ interface Props {
     onPreparation?: () => void;
 }
 
-export function ParagraphWritingItemCard({ item, originLanguage, learningLanguage, draft, maxLength, busy, showWorkload, onDraft, onSubmit, onRetryFeedback, onPreparation }: Props) {
+/** 一問の原文・回答・保存済みフィードバックを表示する。提出は入力制約に従い、フィードバックの再試行は回答 ID を親へ渡す。 */
+export function ParagraphWritingItemCard({
+    item,
+    originLanguage,
+    learningLanguage,
+    draft,
+    maxLength,
+    busy,
+    showWorkload,
+    onDraft,
+    onSubmit,
+    onRetryFeedback,
+    onPreparation
+}: Props) {
     const t = useTranslations("ParagraphWriting");
-    const groups = [["facts", item.providedFacts], ["intents", item.requiredIntents], ["constraints", item.responseConstraints], ["taskRequirements", item.taskRequirements ?? []]] as const;
+
+    // 条件を分類別に並べる。旧問題で追加要件がない場合は空として表示から外す。
+    const groups = [
+        ["facts", item.providedFacts],
+        ["intents", item.requiredIntents],
+        ["constraints", item.responseConstraints],
+        ["taskRequirements", item.taskRequirements ?? []]
+    ] as const;
 
     return (
         <article className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 sm:p-6 dark:border-white/10 dark:bg-slate-900" data-testid={`paragraph-item-${item.order}`}>

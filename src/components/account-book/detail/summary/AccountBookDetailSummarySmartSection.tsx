@@ -16,6 +16,9 @@ type AccountBookDetailSummarySmartSectionProps = {
     fallbackCurrencyCode?: CurrencyCode;
 };
 
+/** 家計簿と選択月の集計、目標、支出グラフを同じ通貨表示で組み立てる。
+ * 読み込み状態は取得先ごとに表示し、目標の保存はコントローラーへ委ねる。
+ */
 export default function AccountBookDetailSummarySmartSection({
     accountBookId,
     selectedMonth,

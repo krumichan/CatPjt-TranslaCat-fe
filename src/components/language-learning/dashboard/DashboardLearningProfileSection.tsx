@@ -21,6 +21,10 @@ interface DashboardLearningProfileSectionProps {
     onToggle: () => void;
 }
 
+/**
+ * プロフィールの開閉を呼び出し元の状態で表示する。読み込み中は読み込み表示を出し、
+ * 失敗またはプロフィール未取得時は再試行を提供する。
+ */
 export function DashboardLearningProfileSection({
     profile,
     levelStatus,

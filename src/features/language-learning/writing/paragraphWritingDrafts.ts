@@ -20,6 +20,7 @@ export function writeParagraphDraft(storage: Pick<Storage, "setItem" | "removeIt
     else storage.removeItem(key);
 }
 
+/** 지정 계정과 계획의 로컬 작문 초안을 이전 revision까지 제거한다. 제공된 저장소가 던지는 오류는 호출자에게 전달한다. */
 export function removeParagraphPlanDrafts(storage: Pick<Storage, "key" | "length" | "removeItem">, owner: string, setId: number): void {
     // 교체 전 revision의 초안도 같은 계획의 명시적 삭제에 포함한다. 다른 계정·계획은 보존한다.
     const prefix = paragraphDraftPrefix(owner, setId);
@@ -28,5 +29,7 @@ export function removeParagraphPlanDrafts(storage: Pick<Storage, "key" | "length
         const key = storage.key(index);
         if (key?.startsWith(prefix)) keys.push(key);
     }
+
+    // 키를 모두 수집한 뒤 삭제한다. 순회 중 삭제하면 이동한 저장소 인덱스를 건너뛸 수 있다.
     keys.forEach((key) => storage.removeItem(key));
 }

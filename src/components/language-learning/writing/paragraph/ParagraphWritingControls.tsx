@@ -26,6 +26,7 @@ interface Props {
     onHistory: () => void;
 }
 
+/** 段落作文の種類・目標件数・履歴日と計画の操作を表示する。目標値の検証結果、実行中の状態、不足時の同意を使って親のコールバックを呼ぶ。 */
 export function ParagraphWritingControls(props: Props) {
     const t = useTranslations("ParagraphWriting");
     const button = "rounded-xl border border-slate-300 px-4 py-2 font-semibold disabled:opacity-50 dark:border-white/20";
@@ -49,7 +50,12 @@ export function ParagraphWritingControls(props: Props) {
                 </label>
                 <button type="button" className={button} disabled={props.busy || props.parsedTarget === null} onClick={props.onPreview}>{t("preview")}</button>
                 {props.plan && <button type="button" className={button}
-                    disabled={props.busy || props.parsedTarget === null || props.parsedTarget <= props.plan.targetItemCount} onClick={props.onExpand}>{t("expand")}</button>}
+                    disabled={
+                        props.busy ||
+                        props.parsedTarget === null ||
+                        props.parsedTarget <= props.plan.targetItemCount
+                    }
+                    onClick={props.onExpand}>{t("expand")}</button>}
             </div>
             <p id="paragraph-target-range" className="text-sm">{t("range", { min: props.config.minTargetItemCount, max: props.config.maxTargetItemCount })}</p>
             {props.parsedTarget === null && <p role="alert" className="text-sm text-red-700 dark:text-red-300">{t("invalidTarget")}</p>}

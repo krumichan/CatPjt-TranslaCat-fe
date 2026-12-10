@@ -16,6 +16,7 @@ type BlockListModalProps = {
     onUnblock: (blockedUserId: number) => Promise<boolean>;
 };
 
+/** 차단 목록과 사용자별 해제 진행을 표시한다. 해제 중에는 닫기와 추가 해제를 막고, 선택한 ID는 호출자의 작업으로 넘긴다. */
 export default function BlockListModal({
     isOpen,
     blocks,
@@ -26,6 +27,7 @@ export default function BlockListModal({
 }: BlockListModalProps) {
     const t = useTranslations("Social.friendListPage.blockListModal");
 
+    // 모달이 열린 동안에만 Escape와 배경 스크롤을 제어하고, 닫힐 때 등록한 이벤트를 정리한다.
     useEffect(() => {
         const handleKeyDown = (event: KeyboardEvent) => {
             if (event.key === "Escape" && unblockingUserId === null) {
@@ -38,6 +40,8 @@ export default function BlockListModal({
             document.body.style.overflow = "hidden";
         }
 
+
+        // 열기·닫기나 해제 상태가 바뀌면 이전 핸들러를 제거해 새 상태만 반영한다.
         return () => {
             document.removeEventListener("keydown", handleKeyDown);
             document.body.style.overflow = "";

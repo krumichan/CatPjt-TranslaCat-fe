@@ -22,6 +22,7 @@ interface ChatLanguageSettingsFormProps {
     onSave: (request: ChatLanguageSettingsUpdateRequest) => Promise<boolean>;
 }
 
+/** 部屋の送信言語・翻訳言語・表示設定を編集する。既存の言語は選択肢に残し、設定の取得元と保存状態を同時に表示する。 */
 export function ChatLanguageSettingsForm({
     settings,
     defaultSettings,
@@ -44,7 +45,12 @@ export function ChatLanguageSettingsForm({
         onSave,
         onClose,
     });
-    const languageOptions = useLanguageOptions([form.originalLanguageCode, form.translationLanguageCode]);
+
+    // 取得済みの設定が候補から欠けていても選べるよう、現在の二つの言語を候補に追加する。
+    const languageOptions = useLanguageOptions([
+        form.originalLanguageCode,
+        form.translationLanguageCode
+    ]);
 
     const sourceLabel = resolvedSource
         ? t(`source.${resolvedSource}`)

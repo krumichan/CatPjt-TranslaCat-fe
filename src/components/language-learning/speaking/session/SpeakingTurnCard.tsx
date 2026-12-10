@@ -19,6 +19,7 @@ import type {
     SpeakingTurn,
 } from "@/types/language-learning/speaking";
 
+/** 一つの発話の認識結果、音声、エラーを練習モードに合わせて表示する。可能な操作だけを示し、再試行・除外・通報はコントローラーへ渡す。 */
 export function SpeakingTurnCard({
     turn,
     controller,
@@ -30,6 +31,8 @@ export function SpeakingTurnCard({
 }) {
     const t = useTranslations("LanguageLearning.speaking.session.turn");
     const [reportOpen, setReportOpen] = useState(false);
+
+    // 認識の低信頼と処理失敗を分けて判定し、音声は手元の録音があれば先に使う。
     const lowConfidence =
         turn.sttConfidence !== null && turn.sttConfidence < 0.7;
     const failed =
@@ -40,11 +43,13 @@ export function SpeakingTurnCard({
     const userAudioUrl =
         controller.localAudioUrls[turn.id] ?? turn.userAudioUrl;
 
+    /** 利用者の確認を受けた場合だけ、現在の発話を評価から外す。 */
     const excludeFromEvaluation = async () => {
         if (!window.confirm(t("excludeConfirm"))) return;
         await controller.excludeTurn(turn.id);
     };
 
+    /** 現在の発話を評価対象から外せた場合に、会話の録音をやり直せる状態へ進める。 */
     const prepareRerecord = async () => {
         if (!window.confirm(t("rerecordConfirm"))) return;
 
@@ -53,6 +58,7 @@ export function SpeakingTurnCard({
             if (!excluded) return;
         }
 
+        // 元の発話の除外が済んでから録音を初期化し、失敗時は現在の録音を残す。
         controller.recorder.reset();
         document.getElementById("speaking-recorder")?.scrollIntoView({
             behavior: "smooth",
@@ -61,6 +67,7 @@ export function SpeakingTurnCard({
     };
 
 
+    // 音読では提出後の発話を固定し、提出前の再録音は同じ問題と試行番号に紐付ける。
     if (practiceMode === "READ_ALOUD") {
         const submitted = controller.isReadAloudProblemSubmitted(turn.problemIndex);
         const rerecording = controller.rerecordTargetTurn?.id === turn.id;

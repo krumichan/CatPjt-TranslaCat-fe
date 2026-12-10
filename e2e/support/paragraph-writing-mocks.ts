@@ -5,6 +5,7 @@ import { fulfillApiJson } from "./api-mocks";
 import { mockLanguageLearningBase } from "./language-learning-mocks";
 import { responseDto } from "./mock-data";
 
+/** 격리 화면에 사용할 문단 작문 계획을 만든다. 요청 수량과 확보 수량으로 진행 상태와 부족 정보를 맞춘다. */
 export function paragraphPlan(target = 5, acquired = target, writingType: DailyWritingType = "TRANSLATION"): ParagraphWritingPlan {
     return {
         policyVersion: "curated-writing-variable-n-v1", resultPolicy: "REFERENCE_ONLY", writingType, baseBand: 3,
@@ -39,9 +40,17 @@ function previewOf(plan: ParagraphWritingPlan): ParagraphWritingPreview {
     };
 }
 
+/** 문단 작문의 모의 API를 등록해 수급·제출 실패·계약 오류를 시험하고 호출 기록을 같은 테스트에 보관한다. */
 export async function mockParagraphWriting(page: Page, options: { available?: number; submitFailure?: number; leak?: boolean } = {}) {
     await mockLanguageLearningBase(page);
-    const state = { stored: null as ParagraphWritingPlan | null, starts: 0, answers: 0, legacy: 0, restores: 0, readStatus: 200, writes: [] as { path: string; body: Record<string, unknown> }[] };
+
+    // 공통 요청을 막은 뒤 한 테스트에서 공유할 계획과 관측 상태를 생성한다.
+    const state = {
+        stored: null as ParagraphWritingPlan | null,
+        starts: 0, answers: 0, legacy: 0, restores: 0,
+        readStatus: 200,
+        writes: [] as { path: string; body: Record<string, unknown> }[]
+    };
     let failure = options.submitFailure ?? 0;
 
     // 모의 계약만 사용한다. 구 정책이나 생성 API로의 우회 요청도 수집한다.

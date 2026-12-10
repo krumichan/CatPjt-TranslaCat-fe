@@ -14,6 +14,7 @@ const STATUS_COLORS = {
     missing: "text-slate-400",
 };
 
+/** 準備状況と再取得操作を表示する。不足項目は呼び出し元の指定に従い、同じページ内または設定ページへ案内する。 */
 export function WebAiPlanPrerequisiteChecklist({
     prerequisites,
     localLinks = false,
@@ -26,6 +27,8 @@ export function WebAiPlanPrerequisiteChecklist({
         { key: "settings", status: prerequisites.settingsStatus, anchor: "learning-settings" },
         { key: "keywords", status: prerequisites.keywordsStatus, anchor: "learning-keywords" },
     ] as const;
+
+    // 項目ごとの状態から共通表示を決める。先に取得待ちを示し、途中の失敗だけで不足と案内しない。
     const hasError = steps.some((step) => step.status === "error");
     const loading = steps.some((step) => step.status === "loading");
 

@@ -22,6 +22,9 @@ interface CustomKeywordListProps {
     onSave: (keyword: LanguageLearningKeyword) => void;
 }
 
+/**
+ * 保存済みの利用者キーワードを一覧表示し、指定 ID の行だけを編集する。操作中の行と削除・保存の処理は渡された管理状態を使う。
+ */
 export function CustomKeywordList({
     manager,
     editingId,

@@ -4,6 +4,7 @@ import type { SttErrorReport } from "@/types/language-learning/speaking";
 import { CheckCircle2, Headphones } from "lucide-react";
 import { useTranslations } from "next-intl";
 
+/** 登録済みの報告番号とサポートの依頼状態を表示する。未依頼の場合は呼び出し元の依頼操作を案内する。 */
 export function SttReportComplete({
     report: completedReport,
     supportSubmitting: requestingSupport,
@@ -18,6 +19,8 @@ export function SttReportComplete({
     onClose: () => void;
 }) {
     const t = useTranslations("LanguageLearning.speaking.session.sttReport");
+
+
     return (
         <div className="mt-6">
             <div className="rounded-2xl bg-emerald-50 p-4 dark:bg-emerald-500/10">

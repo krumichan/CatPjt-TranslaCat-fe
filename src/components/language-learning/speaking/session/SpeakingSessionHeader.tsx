@@ -5,7 +5,7 @@ import type { SpeakingSessionDetail } from "@/types/language-learning/speaking";
 import { Clock3, MessageCircleMore, Target } from "lucide-react";
 import { useTranslations } from "next-intl";
 
-/** 音読では録音回数ではなく、完了した問題数を表示する。 */
+/** セッション詳細と音読の予定問題数から、課題名・進捗・利用時間を表示する。会話では発話数、音読では提出済み問題数を使う。 */
 export function SpeakingSessionHeader({
     detail,
     readAloudProblemCount,
@@ -15,6 +15,8 @@ export function SpeakingSessionHeader({
 }) {
     const t = useTranslations("LanguageLearning.speaking.session.header");
     const { session, dailyUsage } = detail;
+
+    // 同じ問題に記録が複数あっても進捗は一問として数える。
     const readAloudCompletedProblems = new Set(
         detail.readAloudProblemEvaluations.map((item) => item.problemIndex),
     ).size;

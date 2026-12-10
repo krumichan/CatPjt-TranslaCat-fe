@@ -40,9 +40,12 @@ test.beforeEach(async ({ context }) => {
     }]);
 });
 
+// 격리 Speaking 제어 설정에 모드를 기록하고 UI에서 세션을 열어 이동한 경로를 확인한다.
 async function openMode(page: Page, mode: string): Promise<void> {
     if (!controlPath) throw new Error("합성 Speaking 제어 경로가 필요합니다.");
     writeFileSync(controlPath, JSON.stringify({ speechEnabled: true, practiceMode: mode, scenario: "normal" }));
+
+    // 화면이 기존 합성 시나리오를 읽지 않도록 모드 설정을 쓴 뒤 진입한다.
     await page.goto("/language-learning/speaking");
     await page.getByTestId(`speaking-mode-${mode}`).getByRole("button", { name: "이 형식 시작하기", exact: true }).click();
     await page.getByTestId("speaking-topic-mode-custom").click();
@@ -51,11 +54,14 @@ async function openMode(page: Page, mode: string): Promise<void> {
     await expect(page).toHaveURL(/\/speaking\/-\d+$/);
 }
 
+// 요청 시간만큼 실제 브라우저 녹음을 수행하고 새 발화 또는 교체를 제출해 HTTP 성공을 확인한다.
 async function record(page: Page, milliseconds: number, replace = false): Promise<void> {
     await page.getByRole("button", { name: "녹음 시작", exact: true }).click();
     // 실제 MediaRecorder의 길이를 확보하는 대기이며 업무 응답·모델 timeout을 늘리는 설정이 아니다.
     await page.waitForTimeout(milliseconds);
     await page.getByRole("button", { name: "녹음 종료", exact: true }).click();
+
+    // 빠른 응답도 놓치지 않도록 전송 버튼을 누르기 전에 대상 응답을 기다리기 시작한다.
     const processed = page.waitForResponse((response) => response.url().endsWith("/turns") && response.request().method() === "POST");
     await page.getByRole("button", { name: replace ? "이 발화 교체하기" : "답변 보내기", exact: true }).click();
     expect((await processed).status()).toBe(200);

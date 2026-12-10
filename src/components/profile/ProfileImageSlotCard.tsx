@@ -26,16 +26,19 @@ interface ProfileImageSlotCardProps {
     slot: UseProfileImageSlotResult;
 }
 
+/** 한 이미지의 현재 값·미리보기·전송 상태를 표시한다. 선택, 업로드, 삭제는 전달받은 슬롯의 동작을 사용한다. */
 export default function ProfileImageSlotCard({
     kind,
     currentUrl,
     slot,
 }: ProfileImageSlotCardProps) {
     const t = useTranslations("Social.profilePage.image");
+    // 선택된 파일의 임시 미리보기가 있으면 기존 이미지보다 먼저 표시한다.
     const imageUrl = slot.previewUrl ?? currentUrl;
     const inputId = `profile-image-${kind}`;
     const isBusy = slot.isUploading || slot.isDeleting;
 
+    /** 선택 파일을 먼저 슬롯에 전달한 뒤 입력을 비워, 같은 파일을 다시 선택해도 이벤트를 받는다. */
     const handleFileChange = (
         event: ChangeEvent<HTMLInputElement>,
     ) => {

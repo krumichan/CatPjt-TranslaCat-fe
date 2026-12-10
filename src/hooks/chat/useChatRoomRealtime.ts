@@ -59,6 +59,10 @@ interface UseChatRoomRealtimeParams {
     ) => Promise<boolean>;
 }
 
+/**
+ * 指定の部屋を購読し、受信メッセージ・翻訳更新・再接続を呼び出し元の状態に渡す。
+ * 送信時点で接続していれば WebSocket を使い、未接続時は呼び出し元から渡された HTTP 送信を使う。
+ */
 export function useChatRoomRealtime({
     roomId,
     accessToken,
@@ -101,6 +105,7 @@ export function useChatRoomRealtime({
             [applyTranslationCompleted],
         );
 
+    // イベントを状態更新のコールバックへ結び、再接続後は最新メッセージと同期する。
     const {
         connectionStatus,
         isConnected,
@@ -130,6 +135,7 @@ export function useChatRoomRealtime({
 
     const sendMessage = useCallback(
         async (content: string) => {
+            // 同じ送信を二つの経路へ出さず、接続の有無で送信先を決める。
             if (isConnected) {
                 return sendWebSocketMessage(content);
             }

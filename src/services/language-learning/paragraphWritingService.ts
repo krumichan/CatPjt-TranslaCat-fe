@@ -7,13 +7,19 @@ import type { ParagraphWritingConfig, ParagraphWritingPlan, ParagraphWritingPrev
 const root = "/language-learning/writing/curated/plans";
 const post = (body: object): RequestInit => ({ method: "POST", body: JSON.stringify(body) });
 
+/** 하나의 로그인 세션에 연결된 문단 작문 API를 만든다. 로그인 ID를 요구하며 서버 응답을 각 단계의 계약으로 검증한다. */
 export function createParagraphWritingService(loginSessionId: string) {
     if (!loginSessionId) throw new Error("WRITING_LOGIN_SESSION_REQUIRED");
 
     // 화면을 연 로그인에 요청을 묶어, 계정 전환 뒤의 늦은 동작을 새 계정으로 전송하지 않는다.
     const request = (path: string, init: RequestInit) => apiClient(`${root}${path}`, init, loginSessionId);
     const plan = async (path: string, init: RequestInit): Promise<ParagraphWritingPlan> =>
-        validateParagraphPlan(await parseResponseBody<ParagraphWritingPlan>(await request(path, init), "ParagraphWritingPlan"));
+        validateParagraphPlan(
+            await parseResponseBody<ParagraphWritingPlan>(
+                await request(path, init),
+                "ParagraphWritingPlan"
+            )
+        );
 
     return {
         config: async () => validateParagraphConfig(await parseResponseBody<ParagraphWritingConfig>(

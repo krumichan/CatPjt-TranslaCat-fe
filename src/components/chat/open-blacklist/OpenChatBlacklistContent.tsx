@@ -29,6 +29,7 @@ interface OpenChatBlacklistContentProps {
     onOpenRelease: (item: OpenChatBanListItem) => void;
 }
 
+/** 追放リストを取得状態ごとに表示する。取得成功の空一覧と検索結果なしを区別し、追放解除と次ページ取得は親へ通知する。 */
 export function OpenChatBlacklistContent({
     items,
     appliedKeyword,
@@ -43,6 +44,7 @@ export function OpenChatBlacklistContent({
 }: OpenChatBlacklistContentProps) {
     const t = useTranslations("OpenChatBlacklist");
 
+    // 通信中または失敗の画面を先に判定し、まだ結果がない状態が空一覧に見えないようにする。
     if (isLoading) {
         return (
             <div className="mt-5 flex min-h-64 items-center justify-center rounded-[2rem] border border-slate-200 bg-white text-sm font-bold text-slate-500 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-300">
@@ -80,6 +82,7 @@ export function OpenChatBlacklistContent({
         );
     }
 
+    // 取得成功の空配列だけを案内に切り替え、入力途中の文字列ではなく適用済みの検索語で文言を選ぶ。
     if (items.length === 0) {
         return (
             <section className="mt-5 rounded-[2rem] border border-dashed border-slate-300 bg-white p-10 text-center dark:border-white/15 dark:bg-slate-900">
@@ -105,6 +108,7 @@ export function OpenChatBlacklistContent({
         );
     }
 
+    // 追加取得中も既存項目を表示する。項目の解除可否は受け取った権限を使う。
     return (
         <section
             className="mt-5 space-y-3"

@@ -19,6 +19,7 @@ const session = {
 
 type MediaOptions = { rightOnly?: boolean; gain?: number; delayPermission?: boolean };
 
+// 음성 세션 API와 합성 입력을 등록하고 브라우저가 전송한 프레임을 검증할 상태를 돌려준다. Worklet은 실제 브라우저에서 실행한다.
 async function prepare(page: Page, options: MediaOptions = {}) {
     await mockCommonPageDependencies(page);
     await page.route("**/voice/sessions?*", route => fulfillJson(route, responseDto({ items: [], nextCursor: null })));
@@ -88,9 +89,12 @@ async function prepare(page: Page, options: MediaOptions = {}) {
     return { frames, sockets, channelFrames, controls, closed };
 }
 
+// 번역 시작 뒤 스트리밍 표시와 최소 네 개의 실제 전송 프레임을 기다린다.
 async function start(page: Page, frames: Buffer[]) {
     await page.getByRole("button", { name: "번역 시작", exact: true }).click();
     await expect(page.getByText("스트리밍", { exact: true })).toBeVisible();
+
+    // 연결 표시가 먼저 떠도 오디오가 도착할 때까지 기다려 캡처 준비를 구별한다.
     await expect.poll(() => frames.length).toBeGreaterThanOrEqual(4);
 }
 

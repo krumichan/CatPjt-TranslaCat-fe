@@ -17,6 +17,9 @@ type Props = {
     onRetry?: () => void;
 };
 
+/** 保存値・直接入力・取得状態を受け取り、カテゴリ変更と再取得の操作を親に伝える。
+ * 一覧にない保存済みカテゴリも表示を維持する。
+ */
 export default function TransactionCategoryField({
     id,
     value,
@@ -30,9 +33,18 @@ export default function TransactionCategoryField({
     onRetry,
 }: Props) {
     const t = useTranslations("AccountBook.detail.transactionModal");
+
+    // 現在の選択を先に確定し、候補の取得中でも保存値や直接入力を見失わないようにする。
     const isDirect = value === DIRECT_INPUT_VALUE;
-    const savedValue = value && value !== DIRECT_INPUT_VALUE && !categoryNames.includes(value) ? value : null;
+    const savedValue =
+        value && value !== DIRECT_INPUT_VALUE && !categoryNames.includes(value)
+            ? value
+            : null;
+
+    // 入力エラーを優先して読み上げ対象を選び、エラーがないときだけ取得状態に結び付ける。
     const describedBy = error ? `${id}-error` : status !== "ready" ? `${id}-status` : undefined;
+
+    // 保存値・候補一覧・直接入力の順で表示し、既存値と新規入力の経路を両方残す。
     return (
         <TransactionField
             id={id}

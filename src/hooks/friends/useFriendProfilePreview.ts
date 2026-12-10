@@ -18,6 +18,10 @@ interface UseFriendProfilePreviewResult {
     startDirectChatFromPreview: () => Promise<boolean>;
 }
 
+/**
+ * 呼び出し元から受け取った友だちをプレビューし、その相手を指定して一対一チャットを開始する。
+ * 開始の処理中は通常の閉じる操作を保留する。
+ */
 export function useFriendProfilePreview({
     isStartingChat,
     startDirectChat,
@@ -29,6 +33,7 @@ export function useFriendProfilePreview({
         setPreviewFriend(friend);
     }, []);
 
+    // 部屋作成の結果を待っている間は、対象を保持して通常の閉じる操作を止める。
     const closeProfilePreview = useCallback(() => {
         if (isStartingChat) {
             return;
@@ -41,6 +46,7 @@ export function useFriendProfilePreview({
         setPreviewFriend(null);
     }, []);
 
+    // プレビュー中の友だちがいなければ、呼び出し元のチャット操作は実行しない。
     const startDirectChatFromPreview = useCallback(async () => {
         if (!previewFriend) {
             return false;

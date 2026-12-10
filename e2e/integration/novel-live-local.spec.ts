@@ -25,13 +25,17 @@ async function paintedMetrics(status: Locator) {
     });
 }
 
+// 회귀 증빙용으로 지정된 작업 상태·식별자·건수와 제한된 코드를 추출한다. 응답 형식이 객체가 아니면 빈 객체를 반환한다.
 function safeJobSummary(value: unknown): Record<string, unknown> {
     if (!value || typeof value !== "object") return {};
     const dto = value as Record<string, unknown>;
     const safeCode = (code: unknown) => typeof code === "string" && /^[A-Z0-9_:-]{1,120}$/.test(code) ? code : null;
     // 원문/번역/서버 message는 기록하지 않고 개수, 작업 ID, 상태와 제한된 오류 코드만 남긴다.
     return {
-        state: safeCode(dto.state), jobId: typeof dto.jobId === "string" && /^[a-zA-Z0-9_-]{1,160}$/.test(dto.jobId) ? dto.jobId : null,
+        state: safeCode(dto.state),
+        jobId: typeof dto.jobId === "string" && /^[a-zA-Z0-9_-]{1,160}$/.test(dto.jobId)
+            ? dto.jobId
+            : null,
         totalSegments: typeof dto.totalSegments === "number" ? dto.totalSegments : null,
         completedSegments: typeof dto.completedSegments === "number" ? dto.completedSegments : null,
         eventSequence: typeof dto.eventSequence === "number" ? dto.eventSequence : null,

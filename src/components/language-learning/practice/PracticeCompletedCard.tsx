@@ -7,8 +7,23 @@ import type { PracticeSet } from "@/types/language-learning/practice";
 import { Trophy } from "lucide-react";
 import { useTranslations } from "next-intl";
 
-export function PracticeCompletedCard({ set, t, onReview, onBack }: { set: PracticeSet; t: ReturnType<typeof useTranslations>; onReview: (index: number) => void; onBack: () => void }) {
+/**
+ * 渡された完了済み練習の公式スコア、指標と復習可能な問題を表示する。選択した元の問題位置と戻る操作は呼び出し元に返す。
+ */
+export function PracticeCompletedCard({
+    set,
+    t,
+    onReview,
+    onBack
+}: {
+    set: PracticeSet;
+    t: ReturnType<typeof useTranslations>;
+    onReview: (index: number) => void;
+    onBack: () => void
+}) {
+    // 公式結果の誤答から復習対象を決め、復習で正解した項目も元の位置へ戻せるようにする。
     const wrongOfficial = getWrongOfficialPracticeQuestions(set);
+
     return (
         <div className="space-y-5">
             <ReadingPassageExpressions set={set} />

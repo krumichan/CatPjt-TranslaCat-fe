@@ -22,6 +22,7 @@ type TransactionListItemProps = {
     onClickDeleteTransaction?: (transaction: AccountBookTransaction) => void;
 };
 
+/** 거래 한 건의 금액·상세와 전달된 작업을 표시한다. 편집 또는 삭제 콜백이 없으면 해당 버튼을 표시하지 않는다. */
 export default function TransactionListItem({
     transaction,
     currencyCode,
@@ -31,6 +32,8 @@ export default function TransactionListItem({
 }: TransactionListItemProps) {
     const formatAmount = useAmountFormatter();
     const t = useTranslations("AccountBook.detail.transactionList");
+
+    // 저장된 출처와 유형으로 고정비 표시, 수입·지출의 부호와 상대 이름을 구분한다.
     const isFixedCostTransaction = transaction.sourceType === "FIXED_COST";
     const isIncome = transaction.type === "INCOME";
 

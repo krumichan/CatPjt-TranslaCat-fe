@@ -4,8 +4,13 @@ import { ListeningIndependenceScore } from "@/components/language-learning/liste
 import type { ListeningAttempt } from "@/types/language-learning/listening";
 import { useTranslations } from "next-intl";
 
+/**
+ * 受け取った試行の総合・内容・自立度と再生回数を表示する。三つの点数がすべて未確定であれば描画しない。
+ */
 export function ListeningIndependenceSummary({ attempt }: { attempt: ListeningAttempt }) {
     const t = useTranslations("LanguageLearning.listening.result.independence");
+
+    // 点数が一つもない応答には評価まとめの枠を出さない。
     if (
         attempt.contentOverallScore == null &&
         attempt.listeningIndependenceScore == null &&

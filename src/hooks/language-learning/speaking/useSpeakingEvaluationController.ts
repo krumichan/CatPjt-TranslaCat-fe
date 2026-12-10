@@ -9,6 +9,7 @@ import { speakingEvaluationService } from "@/services/language-learning/speaking
 import { speakingSessionService } from "@/services/language-learning/speakingSessionService";
 import type { SpeakingEvaluation, SpeakingSessionDetail } from "@/types/language-learning/speaking";
 
+/** 指定セッションの会話・音読評価を読み、保留中なら更新を続ける。失敗は全体と問題ごとに扱い、再試行の成否を返す。 */
 export function useSpeakingEvaluationController(sessionId: number) {
     const [isRetrying, setIsRetrying] = useState(false);
     const [retryError, setRetryError] = useState(false);
@@ -28,6 +29,8 @@ export function useSpeakingEvaluationController(sessionId: number) {
             refreshInterval: sessionRefreshInterval,
         },
     });
+
+    // 詳細の進行状態から、評価データがまだ返らない間も取得を続けるか判断する。
     const evaluationRefreshInterval = useCallback((data: SpeakingEvaluation | null | undefined) =>
         shouldPollSpeakingEvaluation(data, sessionQuery.data) ? 3_000 : 0, [sessionQuery.data]);
     const evaluationQuery = useQuery({
@@ -56,6 +59,7 @@ export function useSpeakingEvaluationController(sessionId: number) {
     const refreshSession = sessionQuery.mutate;
     const refreshEvaluation = evaluationQuery.mutate;
 
+    // 同じ問題の重複再試行を抑え、受理されたら結果の再取得に先立って保留表示を反映する。
     const retryProblem = useCallback(async (problemIndex: number) => {
         if (problemRetryInFlight.current.has(problemIndex)) return false;
         problemRetryInFlight.current.add(problemIndex);

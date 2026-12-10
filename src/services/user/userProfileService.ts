@@ -11,6 +11,7 @@ async function parseProfileResponse(
     return parseResponseBody<UserProfile>(response, "UserProfile");
 }
 
+// 指定プロフィール画像用ルートへ file を multipart 送信し、更新後のプロフィールを返す。失敗は共通応答処理が扱う。
 async function uploadImage(
     endpoint: string,
     file: File,
@@ -18,6 +19,7 @@ async function uploadImage(
     const formData = new FormData();
     formData.append("file", file);
 
+    // ファイルをフォームに入れてから送信し、境界をブラウザーに生成させる。
     const response = await apiClient(endpoint, {
         method: "POST",
         body: formData,

@@ -7,10 +7,13 @@ import SpendingAnalysisSavings from "./SpendingAnalysisSavings";
 
 type Props = { finding: SpendingAnalysisFinding; currencyCode: CurrencyCode; onOpenEvidence: (finding: SpendingAnalysisFinding, historical?: boolean) => void };
 
+/** 分析で見つかった支出額と節約見込みを表示する。根拠を開くときは対象と過去期間かどうかを親へ渡す。 */
 export default function SpendingAnalysisFindingCard({ finding, currencyCode, onOpenEvidence }: Props) {
     const t = useTranslations("AccountBook.detail.spendingAnalysis");
     const formatAmount = useAmountFormatter();
     const amount = formatAmount(finding.evidenceAmount, currencyCode);
+
+    // 概算が得られないときも関連支出は表示し、金額の代わりに見込み未確定のラベルを出す。
     const savingsLabel = finding.savings
         ? t("savingsEstimate", { amount: formatAmount(finding.savings.estimate, currencyCode) })
         : t("estimatePending");

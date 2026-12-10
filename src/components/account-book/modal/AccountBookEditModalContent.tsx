@@ -18,6 +18,9 @@ type AccountBookEditModalContentProps = {
     ) => void | Promise<void>;
 };
 
+/** 選択した家計簿の名前・分類と当月目標を編集する。
+ * 保存時は元の ID と妥当な値を親へ渡し、既存の目標を空にした場合は削除の意図も伝える。
+ */
 export function AccountBookEditModalContent({
     accountBook,
     categoryOptions,
@@ -44,6 +47,7 @@ export function AccountBookEditModalContent({
     const [isSubmitting, setIsSubmitting] = useState(false);
     const isSubmittingRef = useRef(false);
 
+    // 表示の桁区切りを外した後で、空欄と不正な値を区別して金額を解釈する。
     const goalAmountDigits = expenseGoalAmount.replaceAll(",", "");
     const hasGoalAmountInput = goalAmountDigits.length > 0;
     const parsedGoalAmount = parsePositiveDecimalInput(goalAmountDigits);
@@ -55,11 +59,11 @@ export function AccountBookEditModalContent({
     const shouldDeleteMonthlyGoal =
         !hasGoalAmountInput && accountBook.expenseGoalAmount != null;
 
-
     const isDirectInput = selectedCategoryName === DIRECT_INPUT_VALUE;
 
     const accountBookCategory = accountBook.category;
 
+    // 取得した候補に含まれない既存カテゴリも、現在の選択として編集画面に残す。
     const mergedCategoryOptions =
         accountBookCategory && !categoryOptions.includes(accountBookCategory)
             ? [accountBookCategory, ...categoryOptions]
@@ -74,6 +78,7 @@ export function AccountBookEditModalContent({
 
     const isSubmitDisabled = !canSubmit || isSubmitting;
 
+    /** 検証済み入力を一度だけ親へ送る。失敗した場合も入力値を保って送信ロックを解除する。 */
     const handleSubmit = async (event: SyntheticEvent) => {
         event.preventDefault();
 
@@ -81,6 +86,7 @@ export function AccountBookEditModalContent({
             return;
         }
 
+        // 再レンダーを待たずに重複送信を止めてから、選択方式に応じたカテゴリを組み立てる。
         isSubmittingRef.current = true;
         setIsSubmitting(true);
 

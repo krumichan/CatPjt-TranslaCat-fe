@@ -1,3 +1,4 @@
+/** プロフィール情報と編集欄を待つ間の表示領域を確保する。 */
 export default function ProfilePageSkeleton() {
     return (
         <div className="grid gap-6 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">

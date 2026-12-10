@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { IdentityError, identityErrorCode, identityRequest } from "@/services/identityClient";
 import type { EmailChallenge, EmailVerification } from "@/types/auth";
 
+/** 이메일 인증 코드 발송과 검증, 재전송 시각 및 현재 증명 상태를 반환한다. account 설정으로 신규 가입과 계정의 인증 경로를 선택한다. */
 export function useEmailVerification(email: string, account = false) {
     const [challenge, setChallenge] = useState<EmailChallenge | null>(null);
     const [code, setCode] = useState("");
@@ -29,6 +30,7 @@ export function useEmailVerification(email: string, account = false) {
         setExpiresAt(0);
     };
 
+    // 먼저 인증 요청을 발급받아 검증용 ID와 서버의 시간 제한을 저장한다.
     const send = async () => {
         setBusy(true);
         setError(null);
@@ -50,6 +52,7 @@ export function useEmailVerification(email: string, account = false) {
         }
     };
 
+    // 현재 요청을 기준으로 입력한 코드를 검증하고 받은 증명을 화면 상태에 반영한다.
     const verify = async () => {
         if (!challenge) return;
         setBusy(true);

@@ -29,10 +29,12 @@ export function LearningPlanWorkspace({ initialMode = "web" }: { initialMode?: P
         if (choosing) picker.current?.scrollIntoView({ block: "nearest" });
     }, [choosing]);
 
-    /** 목록 전환과 새 계획 만들기를 분리하여 단순 이동은 초안을 열지 않는다. */
+    /** 指定の一覧へ切り替え、作成を選んだ場合だけ子の編集画面に一度限りの要求番号を渡す。 */
     function select(nextMode: PlanMode, create: boolean) {
         setMode(nextMode);
         setChoosing(false);
+
+        // 移動先を決めてから要求を公開し、一覧の切り替えだけなら前回の作成要求を消す。
         setCreationRequest(create ? ++sequence.current : null);
     }
 

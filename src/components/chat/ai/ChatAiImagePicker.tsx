@@ -3,6 +3,7 @@
 import { PROFILE_IMAGE_ACCEPT } from "@/utils/profileImageValidation";
 import { ImagePlus } from "lucide-react";
 
+/** 画像の選択・削除・復元を親に通知する。保存は親が担当し、選択中のファイルがあれば既存画像より先にファイル名を表示する。 */
 export function ChatAiImagePicker({
     label,
     currentUrl,
@@ -57,6 +58,8 @@ export function ChatAiImagePicker({
                         className="sr-only"
                         onChange={(event) => {
                             onFile(event.target.files?.[0] ?? null);
+
+                            // 選択を通知してから入力を空にし、同じファイルの選び直しも扱えるようにする。
                             event.target.value = "";
                         }}
                     />

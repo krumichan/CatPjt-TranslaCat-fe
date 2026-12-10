@@ -4,11 +4,12 @@ type LocalizedObject =
     | { nameJa: string; nameKo: string; nameEn?: string }
     | { ja: string; ko: string; en?: string };
 
+/** 현재 UI 언어에 맞는 표시명 함수로 두 API 이름 구조를 지원한다. 학습 UI는 일본어·한국어를 기존 병기 형식으로 반환한다. */
 export function useLocalizedName() {
     const locale = useLocale();
 
     return (obj: LocalizedObject) => {
-        // null/undefined 방어 로직 추가
+        // 런타임에서 이름 객체가 없으면 표시를 비운다.
         if (!obj) return "";
 
         const ja = ("ja" in obj ? obj.ja : obj.nameJa) || "";

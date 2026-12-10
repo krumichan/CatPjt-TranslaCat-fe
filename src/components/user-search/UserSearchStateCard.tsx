@@ -9,6 +9,7 @@ interface StateCardProps {
     danger?: boolean;
 }
 
+/** 検索状態を説明するタイトルと本文を表示する。エラーの場合は呼び出し元の指定で強調する。 */
 export function UserSearchStateCard({
     icon,
     title,

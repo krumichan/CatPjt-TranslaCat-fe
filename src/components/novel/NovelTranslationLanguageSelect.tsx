@@ -4,7 +4,7 @@ import type { NovelTargetLanguage } from "@/features/novel/translationLanguage";
 import { AppSelect } from "@/components/common/AppSelect";
 import { novelUiText } from "@/features/novel/uiText";
 
-/** 개인 설정에서 지원하는 번역 언어를 선택한다. */
+/** 현재 번역 언어를 표시하고 선택을 호출자에게 전달한다. 영어가 아닌 값은 기본 한국어로 읽는다. */
 export default function NovelTranslationLanguageSelect({ locale, value, onChange }: {
     locale: string;
     value: NovelTargetLanguage;

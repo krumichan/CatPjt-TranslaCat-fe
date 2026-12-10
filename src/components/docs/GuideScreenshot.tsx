@@ -13,6 +13,7 @@ interface GuideScreenshotProps {
     locale: "ko" | "ja" | "en";
 }
 
+/** 실제 크기·대체 텍스트와 단계 설명을 받아 문서에 표시하고, 같은 이미지와 설명을 확대 화면에도 제공한다. */
 export function GuideScreenshot({
     src,
     alt,

@@ -23,6 +23,7 @@ function languageName(code: string, locale: "ko" | "ja" | "en"): string {
     return `${LANGUAGE_NAMES[code]?.[locale] ?? code} (${code})`;
 }
 
+// 검증된 일정을 언어별 반복 문구로 바꾼다. 요일과 날짜는 중복을 없애 오름차순으로 표시한다.
 function recurrenceText(schedule: WebAiSchedule, locale: "ko" | "ja" | "en"): string {
     if (locale === "en") {
         if (schedule.recurrence === "DAILY") return "Every day";
@@ -31,6 +32,8 @@ function recurrenceText(schedule: WebAiSchedule, locale: "ko" | "ja" | "en"): st
         if (schedule.includeLastDay) dates.push("the last day");
         return `Every month on ${dates.join(", ")}`;
     }
+
+    // 한국어와 일본어는 날짜에 단위를 붙이고 월말을 별도 선택으로 표시한다.
     if (schedule.recurrence === "DAILY") return locale === "ko" ? "매일" : "毎日";
 
     if (schedule.recurrence === "WEEKLY") {
@@ -49,17 +52,20 @@ function recurrenceText(schedule: WebAiSchedule, locale: "ko" | "ja" | "en"): st
         : `毎月${dates.join("・")}`;
 }
 
+/** 일정과 영역 표시명, 기본 키워드로 저장 전 미리보기 프롬프트를 만든다. 일정이 잘못되면 오류 코드와 검증 항목을 담은 예외를 던진다. */
 export function buildWebAiPrompt(
     schedule: WebAiSchedule,
     locale: PromptLocale,
     areaLabels: Record<WebAiAreaCode, string>,
     defaultKeywords: readonly WebAiPlanKeyword[] = [],
 ): string {
+    // 먼저 일정을 검증해 잘못된 입력으로 학습 수량이나 반복 규칙을 안내하지 않게 한다.
     const issues = validateWebAiSchedule(schedule);
     if (issues.length > 0) {
         throw new Error(`WEB_AI_SCHEDULE_INVALID:${issues.join(",")}`);
     }
 
+    // 언어별 문장을 조립하기 전에 총 문항 수, 영역별 수량과 적용할 키워드를 같은 일정에서 산출한다.
     const language = locale === "en" ? "en" : locale === "ko" ? "ko" : "ja";
     const total = schedule.areas.reduce(
         (sum, area) => sum + area.easy + area.standard + area.hard,

@@ -38,6 +38,9 @@ type TransactionFormFieldsProps = {
     onMemoChange: (value: string) => void;
 };
 
+/** 親が管理する明細・カテゴリ・金額の値を表示し、変更を各コールバックに渡す。
+ * 確定済みの換算情報を持つ取引では、換算に関わる入力を編集できない状態で表示する。
+ */
 export default function TransactionFormFields({
     currencyCode,
     type,

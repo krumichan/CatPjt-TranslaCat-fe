@@ -20,7 +20,7 @@ interface TransferCache {
     plans: Map<string, PreparedTransfer>;
 }
 
-/** 목록과 편집기가 같은 계획의 연결 키·회차를 사용하도록 페이지에서 한 번만 만든다. */
+/** 목록과 편집기가 공유할 계정별 메모리 저장소를 반환한다. 페이지에서 한 번 만들고 계정이 바뀌면 준비된 연결과 실행을 폐기한다. */
 export function useWebAiPlanTransferStore(account: string | null) {
     const cache = useRef<TransferCache>({ account: null, plans: new Map() });
     const activeAccount = useRef(account);
@@ -41,6 +41,7 @@ export function useWebAiPlanTransferStore(account: string | null) {
 
 export type WebAiPlanTransferStore = ReturnType<typeof useWebAiPlanTransferStore>;
 
+/** 현재 계정과 계획의 전송문 및 준비·키 교체·해제·새 회차 함수를 반환한다. 처리하는 동안 계정이나 계획이 바뀌면 오래된 결과를 거부한다. */
 export function useWebAiPlanTransfer({ store, plan, contextKey, locale, api }: {
     store: WebAiPlanTransferStore;
     plan?: WebAiPlan;
@@ -58,6 +59,7 @@ export function useWebAiPlanTransfer({ store, plan, contextKey, locale, api }: {
         return () => { activeContext.current = null; };
     }, [requestContext]);
 
+    // 비동기 처리 후 실행 당시의 계정과 편집 조건을 확인해야 다른 화면에 내용을 게시하지 않는다.
     const assertCurrent = () => {
         if (activeAccount.current !== account || activeContext.current !== requestContext) {
             throw new Error("WEB_AI_PROMPT_CONTEXT_CHANGED");
@@ -70,6 +72,7 @@ export function useWebAiPlanTransfer({ store, plan, contextKey, locale, api }: {
         setSnapshot({ account, plans: new Map(cache.current.plans) });
     };
 
+    // 같은 계정의 중복 작업을 먼저 막고 서버 요청이 끝나면 해당 작업의 잠금만 해제한다.
     const perform = async (action: () => Promise<string | void>) => {
         if (pending.current === account || !account || !plan) return;
         pending.current = account;
@@ -87,7 +90,12 @@ export function useWebAiPlanTransfer({ store, plan, contextKey, locale, api }: {
     const prepare = () => perform(async () => {
         if (!plan) return;
         const existing = cache.current.plans.get(plan.id) ?? {};
-        if (existing.prompt && existing.connection && existing.run && existing.contextKey === contextKey) {
+        if (
+            existing.prompt
+            && existing.connection
+            && existing.run
+            && existing.contextKey === contextKey
+        ) {
             return buildWebAiTransferPrompt(existing.connection, existing.run, locale, plan);
         }
 
@@ -108,6 +116,8 @@ export function useWebAiPlanTransfer({ store, plan, contextKey, locale, api }: {
             next.run = await api.createRun(plan.id, next.executionKey);
             assertCurrent();
         }
+
+        // 연결과 회차가 모두 확정된 뒤에만 전송문을 만들고 공유 상태에 게시한다.
         next.prompt = buildWebAiTransferPrompt(next.connection, next.run, locale, plan);
         publish(plan.id, next);
         return next.prompt;
@@ -153,6 +163,7 @@ export function useWebAiPlanTransfer({ store, plan, contextKey, locale, api }: {
         publish(plan.id, { connection: existing.connection, contextKey, run, prompt, executionKey: existing.nextExecutionKey });
     });
 
+    // 현재 계정과 편집 조건에 해당하는 캐시만 화면에 노출한다.
     const entry = snapshot.account === account && plan ? snapshot.plans.get(plan.id) : undefined;
     return {
         busy: activity.account === account && activity.busy,

@@ -18,13 +18,18 @@ interface OpenChatRoomCardProps {
     room: OpenChatRoomListItem;
 }
 
+/** 公開ルームの参加状況・活動時刻・詳細リンクを表示する。定員情報とサーバーの参加不可理由から満員表示を決める。 */
 export function OpenChatRoomCard({ room }: OpenChatRoomCardProps) {
     const t = useTranslations("OpenChatExplore");
     const locale = useLocale();
+
+    // 詳細リンクを描く前に満員と追放を別々に求める。満員は人数上限からも判定できる。
     const isFull =
         room.joinBlockedReason === "ROOM_FULL" ||
         room.memberCount >= room.maxMemberCount;
     const isBanned = room.joinBlockedReason === "BANNED";
+
+    // 活動日時は一覧を閲覧している利用者のロケールで表示する。
     const activityLabel = new Intl.DateTimeFormat(locale, {
         month: "short",
         day: "numeric",

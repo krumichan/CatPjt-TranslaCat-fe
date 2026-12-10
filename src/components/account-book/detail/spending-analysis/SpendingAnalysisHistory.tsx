@@ -8,6 +8,7 @@ type Props = {
     onPage: (page: number) => void; onOpen: (id: string) => void; onRetry: () => void
 };
 
+/** 保存済み分析のページを表示する。ページ移動・再取得・分析を開く操作は親に渡し、読込中やエラーは空の一覧と区別する。 */
 export default function SpendingAnalysisHistory({ history, page, loading, error, busy, onPage, onOpen, onRetry }: Props) {
     const t = useTranslations("AccountBook.detail.spendingAnalysis");
     const locale = useLocale();

@@ -58,6 +58,9 @@ interface UseFriendListResult {
     goToGroupChatCreate: () => Promise<boolean>;
 }
 
+/**
+ * 空白を除いた検索語でニックネームまたは公開 ID を部分検索する。検索語が空なら元の配列を返す。
+ */
 function filterFriends(friends: Friend[], keyword: string): Friend[] {
     const normalizedKeyword = keyword.trim().toLowerCase();
 
@@ -73,6 +76,10 @@ function filterFriends(friends: Friend[], keyword: string): Friend[] {
     });
 }
 
+/**
+ * 友だち・ブロックの取得結果から表示と招待候補を作り、削除・ブロック・チャット開始の操作と状態を公開する。
+ * 選択中の候補はグループ作成画面へセッションストレージ経由で渡す。
+ */
 export function useFriendList(): UseFriendListResult {
     const router = useRouter();
 
@@ -112,6 +119,7 @@ export function useFriendList(): UseFriendListResult {
         fetcher: () => userBlockService.getBlocks(),
     });
 
+    // 最初にブロック状態を索引化し、表示・選択・新規チャットの各操作で同じ判定を使う。
     const blockedUserIdSet = useMemo(() => {
         return new Set(blocks.map((block) => block.blockedUserId));
     }, [blocks]);
@@ -171,6 +179,7 @@ export function useFriendList(): UseFriendListResult {
                 return false;
             }
 
+            // 進行中の操作を確認した後、ブロック中の相手への作成要求を止める。
             if (blockedUserIdSet.has(friendUserId)) {
                 setActionErrorCode("START_CHAT_BLOCKED");
                 return false;
@@ -223,6 +232,7 @@ export function useFriendList(): UseFriendListResult {
             try {
                 await friendService.deleteFriend(friendUserId);
 
+                // 削除成功後に表示と選択を取り除き、それからサーバーの一覧を取り直す。
                 await mutateFriends((currentData) => {
                     if (!currentData) {
                         return currentData;
@@ -277,6 +287,7 @@ export function useFriendList(): UseFriendListResult {
                     blockedPublicId: friend.publicId,
                 });
 
+                // API が返したブロックを先に反映し、一覧の再取得までに相手が再選択されないようにする。
                 await mutateBlocks((currentData) => {
                     const currentBlocks = currentData ?? [];
                     const exists = currentBlocks.some(
@@ -329,6 +340,7 @@ export function useFriendList(): UseFriendListResult {
             try {
                 await userBlockService.unblockUser(friendUserId);
 
+                // 解除成功後にローカルの一覧から消し、続けてサーバーの状態を照会する。
                 await mutateBlocks((currentData) => {
                     if (!currentData) {
                         return currentData;
@@ -389,6 +401,7 @@ export function useFriendList(): UseFriendListResult {
         setActionErrorCode(null);
     }, []);
 
+    // 一覧で選択した後にブロック状態が変わることがあるため、画面遷移直前にも候補を絞る。
     const goToGroupChatCreate = useCallback(async () => {
         const availableSelectedFriendUserIds = selectedFriendUserIds.filter(
             (friendUserId) => !blockedUserIdSet.has(friendUserId),

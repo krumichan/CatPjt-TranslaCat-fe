@@ -15,6 +15,7 @@ const TYPES: Array<{
         { type: "FREE", icon: PencilLine },
     ];
 
+/** 翻訳・ガイド・自由作成の進捗をカードで表示する。開始・再開・結果の文言を状態に合わせ、選んだ形式を親へ渡す。 */
 export function DailyWritingTypeSelector({
     onSelect,
     progress,
@@ -43,6 +44,7 @@ export function DailyWritingTypeSelector({
 
             <div className="mt-6 grid gap-4 lg:grid-cols-3">
                 {TYPES.map(({ type, icon: Icon }) => {
+                    // 同じ進捗状態から見た目と操作名を決め、別の形式の状態を使わない。
                     const typeProgress = progress[type];
                     const isCompleted = typeProgress.state === "COMPLETED";
                     const isEvaluating = typeProgress.state === "EVALUATING";

@@ -31,6 +31,7 @@ interface OpenChatProfileEditModalProps {
 
 type ProcessStage = "SAVING" | "UPLOADING" | "DELETING";
 
+/** プロフィール API と画像 API のエラーを画面用のコードに揃える。既知の分類に当てはまらない障害は保存失敗として扱う。 */
 function toEditErrorCode(error: unknown): string {
     const errorCode = getApiErrorCode(error);
 
@@ -56,6 +57,7 @@ function toEditErrorCode(error: unknown): string {
     }
 }
 
+/** 自分の公開ルームプロフィールを編集する。ニックネームの保存後に画像変更を反映し、途中成功を親へ通知する。部屋アクセスが変化した場合は再取得する。 */
 export function OpenChatProfileEditModal({
     isOpen,
     roomId,
@@ -98,6 +100,7 @@ export function OpenChatProfileEditModal({
             try {
                 let latestProfile = profile;
 
+                // ニックネームだけ変わった場合も先に親に通知する。次の画像処理が失敗しても保存済みの表示を残す。
                 if (value.nickname !== profile.nickname) {
                     setProcessStage("SAVING");
                     latestProfile = await openChatService.updateMyProfile(
@@ -107,6 +110,7 @@ export function OpenChatProfileEditModal({
                     await onProfileChanged(latestProfile);
                 }
 
+                // プロフィールの値を反映したあと、画像の選択がある場合はアップロードを優先する。
                 if (value.imageFile) {
                     setProcessStage("UPLOADING");
                     latestProfile =
@@ -136,6 +140,7 @@ export function OpenChatProfileEditModal({
                 const nextErrorCode = toEditErrorCode(error);
                 setSubmitErrorCode(nextErrorCode);
 
+                // アクセス状態を変えうるエラーだけ部屋の状態を再照会し、そのほかは編集中の画面に表示する。
                 if (
                     nextErrorCode === "ROOM_CLOSED" ||
                     nextErrorCode === "ACCESS_DENIED"
@@ -144,6 +149,7 @@ export function OpenChatProfileEditModal({
                 }
 
                 return false;
+            // 途中で失敗しても送信状態を戻し、同じ画面から再送できるようにする。
             } finally {
                 setIsSubmitting(false);
                 setProcessStage(null);

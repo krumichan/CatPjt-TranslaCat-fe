@@ -56,6 +56,7 @@ interface UsePublicIdUserSearchResult {
     clearResult: () => void;
 }
 
+// 공개 ID 검색 오류를 폼에서 사용하는 코드로 매핑하고 알 수 없는 오류는 일반 실패로 표시한다.
 function toSearchErrorCode(error: unknown): UserSearchErrorCode {
     const errorCode = getApiErrorCode(error);
 
@@ -70,6 +71,7 @@ function toSearchErrorCode(error: unknown): UserSearchErrorCode {
     return "SEARCH_FAILED";
 }
 
+// 친구 요청 실패의 서버 상태를 호출자가 번역해 표시할 수 있는 액션 코드로 좁힌다.
 function toFriendRequestActionErrorCode(
     error: unknown,
 ): UserSearchActionErrorCode {
@@ -101,6 +103,7 @@ function toFriendRequestActionErrorCode(
     return "SEND_REQUEST_FAILED";
 }
 
+// 거절 사유로 친구 관계를 확정할 수 있는 경우에만 검색 결과의 새 관계 상태를 반환한다.
 function toFriendStatusByActionError(
     actionErrorCode: UserSearchActionErrorCode,
 ): UserSearchFriendStatus | null {
@@ -123,6 +126,7 @@ function toFriendStatusByActionError(
     return null;
 }
 
+/** 공개 ID 검색 결과와 친구 요청·대화 시작·차단 작업을 화면 상태에 연결한다. 작업 함수는 성공 여부를 반환한다. */
 export function usePublicIdUserSearch(): UsePublicIdUserSearchResult {
     const router = useRouter();
 
@@ -155,6 +159,7 @@ export function usePublicIdUserSearch(): UsePublicIdUserSearchResult {
         setActionSuccessCode(null);
     }, []);
 
+    // 공백 입력은 서버로 보내지 않고 필드 오류로 처리한다. 유효한 검색이 시작될 때 이전 작업 안내를 정리한다.
     const search = useCallback(async () => {
         const trimmedPublicId = publicId.trim();
 
@@ -187,6 +192,8 @@ export function usePublicIdUserSearch(): UsePublicIdUserSearchResult {
         }
     }, [publicId]);
 
+
+    // 친구 요청 실패도 서버가 이미 확정한 관계라면 검색 결과를 그 상태에 맞춰 보정한다.
     const sendFriendRequest = useCallback(async () => {
         if (!result || isSendingRequest) {
             return false;
@@ -244,6 +251,7 @@ export function usePublicIdUserSearch(): UsePublicIdUserSearchResult {
             );
             const roomId = getFriendDirectChatRoomId(room);
 
+            // 생성 또는 조회 응답의 방 ID를 검증한 후에만 대화 화면으로 이동한다.
             router.push(`/chat/rooms/${roomId}`);
             return true;
         } catch (error) {
@@ -255,6 +263,8 @@ export function usePublicIdUserSearch(): UsePublicIdUserSearchResult {
         }
     }, [isStartingChat, result, router]);
 
+
+    // 검색 결과에서 아직 차단되지 않은 다른 계정을 확인한 상태에서만 차단 요청을 시작한다.
     const blockUser = useCallback(async () => {
         if (
             !result ||

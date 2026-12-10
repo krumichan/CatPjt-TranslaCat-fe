@@ -7,12 +7,14 @@ import { useState } from "react";
 import NotificationCenterModal from "@/components/notification/NotificationCenterModal";
 import { useNotificationCenter } from "@/components/notification/useNotificationCenter";
 
+/** 전체 미확인 건수와 알림 열기 버튼을 표시한다. 모달 상태를 관리하며 열 때 알림을 새로 읽는다. */
 export default function NotificationBell() {
     const t = useTranslations("Notifications");
     const [isOpen, setIsOpen] = useState(false);
 
     const notification = useNotificationCenter();
 
+    /** 조회를 기다리지 않고 모달을 연다. 열려 있는 화면에서 새 조회 결과와 오류를 표시할 수 있게 한다. */
     const handleOpen = async () => {
         setIsOpen(true);
         await notification.refreshNotifications();

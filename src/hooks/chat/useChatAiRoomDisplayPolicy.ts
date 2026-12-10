@@ -12,6 +12,10 @@ interface UseChatAiRoomDisplayPolicyParams {
     enabled: boolean;
 }
 
+/**
+ * 有効な間だけ部屋の AI 表示設定を取得し、設定・読み込み状態・失敗コード・再取得操作を返す。
+ * 部屋の切り替えや無効化で以前の要求を失効させ、現在の設定に反映しない。
+ */
 export function useChatAiRoomDisplayPolicy({
     roomId,
     enabled,
@@ -30,6 +34,7 @@ export function useChatAiRoomDisplayPolicy({
             return false;
         }
 
+        // 採番後に取得を始め、並行する以前の要求が現在の状態を変えないようにする。
         const requestSequence = ++requestSequenceRef.current;
         setIsLoading(true);
         setLoadErrorCode(null);
@@ -59,6 +64,7 @@ export function useChatAiRoomDisplayPolicy({
         }
     }, [enabled, roomId]);
 
+    // 有効になったら取得し、無効化時は進行中の応答を失効させた後に表示を消す。
     useEffect(() => {
         if (!enabled) {
             requestSequenceRef.current += 1;

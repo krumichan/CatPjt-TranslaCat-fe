@@ -15,6 +15,7 @@ type GuideHelpLinkProps = {
     className?: string;
 };
 
+/** 현재 언어에서 `topic`에 해당하는 가이드와 접근성 이름을 선택한다. 링크를 누르면 작성 중인 화면을 유지한 채 가이드를 새 탭에 연다. */
 export function GuideHelpLink({
     topic,
     variant = "icon",
@@ -22,6 +23,8 @@ export function GuideHelpLink({
 }: GuideHelpLinkProps) {
     const locale = useLocale();
     const t = useTranslations("Common.guideHelp");
+
+    // 링크 목적지와 접근성 이름을 같은 언어의 가이드에서 가져온다.
     const target = getGuideHelpTarget(topic, locale);
     const accessibleLabel = t("open", { topic: target.title });
 

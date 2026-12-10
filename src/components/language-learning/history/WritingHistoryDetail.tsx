@@ -6,6 +6,7 @@ import { LearningHistoryItemCard } from "@/components/language-learning/history/
 import type { LearningHistoryPageController } from "@/hooks/language-learning/useLearningHistoryPageController";
 import type { DailyWritingSet } from "@/types/language-learning/daily";
 
+/** 作文セットの保存履歴を項目ごとに表示する。復習の下書きと提出処理は現在の履歴コントローラーを使う。 */
 export function WritingHistoryDetail({
     history,
     controller,

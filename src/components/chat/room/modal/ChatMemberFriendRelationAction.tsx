@@ -6,6 +6,7 @@ import type { ChatRoomMemberProfile } from "@/types/chat";
 import { Loader2, Send, UserCheck, UserMinus } from "lucide-react";
 import { useTranslations } from "next-intl";
 
+/** チャット相手との友達関係と操作結果を表示する。未申請の場合だけ申請操作を提示し、実際の送信は親に委譲する。 */
 export function ChatMemberFriendRelationAction({
     profile,
     isSending,
@@ -15,8 +16,8 @@ export function ChatMemberFriendRelationAction({
     profile: ChatRoomMemberProfile;
     isSending: boolean;
     errorCode:
-    | ChatMemberFriendRequestErrorCode
-    | null;
+        | ChatMemberFriendRequestErrorCode
+        | null;
     onSend: () => Promise<boolean>;
 }) {
     const t = useTranslations(

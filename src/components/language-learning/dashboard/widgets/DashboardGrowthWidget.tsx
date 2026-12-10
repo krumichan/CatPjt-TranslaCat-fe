@@ -8,6 +8,9 @@ import { DisclosureToggleButton } from "@/components/language-learning/common/Di
 import type { DashboardGrowth } from "@/types/language-learning/dashboard";
 import type { DisclosureControlProps } from "@/types/language-learning/disclosure";
 
+/**
+ * 活動別の指標の増減を表示する。履歴がなければ空状態を描画し、値のない増減は欠損として扱う。
+ */
 export function DashboardGrowthWidget({
     data,
     disclosure,

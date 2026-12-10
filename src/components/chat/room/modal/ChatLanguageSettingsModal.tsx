@@ -28,6 +28,7 @@ interface ChatLanguageSettingsModalProps {
     onReload: () => Promise<void>;
 }
 
+/** 開いている部屋の言語設定とフォームを表示する。取得と保存の失敗を別に案内し、確定値の別スナップショットが来た場合はフォームを作り直す。 */
 export function ChatLanguageSettingsModal({
     isOpen,
     settings,
@@ -49,6 +50,8 @@ export function ChatLanguageSettingsModal({
 
     const loadErrorMessage = loadErrorCode ? t("loadFailed") : null;
     const saveErrorMessage = saveErrorCode ? t("saveFailed") : null;
+
+    // 同じ保存値では編集状態を維持し、言語・表示設定・取得元が変わった場合だけ別のキーにする。
     const settingsKey = settings
         ? [
             settings.originalLanguageCode,

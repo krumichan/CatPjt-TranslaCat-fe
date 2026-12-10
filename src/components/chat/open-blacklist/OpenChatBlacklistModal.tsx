@@ -30,6 +30,7 @@ interface OpenChatBlacklistModalProps {
     onOpenRelease: (item: OpenChatBanListItem) => void;
 }
 
+/** 公開ルームの追放一覧と検索をダイアログに表示する。適用・再取得・追加取得は親が担当し、閉じている場合は描画しない。 */
 export function OpenChatBlacklistModal({
     isOpen,
     modalRef,
@@ -56,6 +57,7 @@ export function OpenChatBlacklistModal({
         return null;
     }
 
+    // 表示が必要なときだけブラウザーのポータルを作り、検索入力と現在の取得状態を同じダイアログに載せる。
     return createPortal(
         <div
             className="fixed inset-0 z-[1300] flex items-center justify-center bg-slate-950/70 p-3 backdrop-blur-sm sm:p-6"

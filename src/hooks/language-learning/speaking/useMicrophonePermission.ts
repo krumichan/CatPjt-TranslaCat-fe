@@ -18,6 +18,7 @@ export type MicrophonePermissionState =
     | "DENIED"
     | "UNAVAILABLE";
 
+/** マイクの対応状況・権限と拒否理由を返す。request は許可を取り直して直後にストリームを閉じ、cancel は進行中の要求を破棄する。 */
 export function useMicrophonePermission() {
     const [state, setState] = useState<MicrophonePermissionState>("CHECKING");
     const [failureReason, setFailureReason] =
@@ -26,6 +27,7 @@ export function useMicrophonePermission() {
     const epochRef = useRef(0);
     const pendingRef = useRef<AbortController | null>(null);
 
+    // 録音 API の対応を先に調べ、対応する場合にだけブラウザーの権限を読む。
     const check = useCallback(async () => {
         const epoch = ++epochRef.current;
         if (!supportsAudioRecording()) {
@@ -64,6 +66,7 @@ export function useMicrophonePermission() {
         };
     }, [check]);
 
+    // 同時の許可要求を防ぎ、世代を更新して初期チェックの古い応答を無視する。
     const request = useCallback(async () => {
         if (pendingRef.current) return false;
 
@@ -73,6 +76,8 @@ export function useMicrophonePermission() {
         setIsRequesting(true);
         try {
             const stream = await requestMicrophoneStream({ signal: controller.signal });
+
+            // 許可を確認するだけなので、新しい結果が不要になっていてもトラックは必ず閉じる。
             stopMicrophoneStream(stream);
             if (epoch !== epochRef.current) return false;
             setState("GRANTED");
@@ -96,6 +101,7 @@ export function useMicrophonePermission() {
         }
     }, []);
 
+    // 中断を要求する前に世代を無効化し、遅い応答で画面状態を戻さない。
     const cancel = useCallback(() => {
         if (!pendingRef.current) return;
         epochRef.current++;

@@ -23,12 +23,14 @@ type MockChatRoomBaseOptions = {
     defaultLanguageSettings?: ReturnType<typeof makeDefaultLanguageSettings>;
 };
 
+// 채팅방 경로의 숫자 식별자를 반환하고 일치하는 구간이 없으면 fixture의 기본 방을 사용한다.
 function getRoomIdFromPath(url: string, fallbackRoomId: number): number {
     const pathname = new URL(url).pathname;
     const match = pathname.match(/\/chat\/rooms\/(\d+)/);
     return match ? Number(match[1]) : fallbackRoomId;
 }
 
+// 모의 라우트의 요청 본문을 읽는다. 본문이 없거나 잘못된 JSON이면 병합할 값이 없다고 간주한다.
 function readRequestJson(route: Route): Record<string, unknown> {
     const raw = route.request().postData();
 
@@ -43,6 +45,7 @@ function readRequestJson(route: Route): Record<string, unknown> {
     }
 }
 
+/** 지정 Playwright 페이지에 계정 기본 언어와 방 언어의 모의 응답을 설치한다. 지원하지 않는 메서드는 다음 라우트에 넘긴다. */
 export async function mockChatLanguageSettings(
     page: Page,
     {
@@ -58,6 +61,8 @@ export async function mockChatLanguageSettings(
     const roomLanguageSettings =
         languageSettings ?? makeLanguageSettings({ chatRoomId: roomId });
 
+
+    // 전체 기본값과 방 설정의 경로를 분리해 테스트에서 설정 출처를 구분할 수 있게 한다.
     await page.route(/.*\/users\/me\/chat-language-settings$/, (route) => {
         const method = route.request().method();
 
@@ -90,6 +95,7 @@ export async function mockChatLanguageSettings(
                 roomId,
             );
 
+            // 방 재정의를 지운 응답은 PATCH 본문을 병합하기 전에 기본 설정 출처로 분기한다.
             if (method === "DELETE") {
                 return fulfillApiJson(
                     route,
@@ -118,6 +124,7 @@ export async function mockChatLanguageSettings(
     );
 }
 
+/** 방 상세·언어·읽음 상태와 메시지 페이지의 공통 모의 응답을 설치한다. fixture의 방과 목록으로 초기 상태를 구성한다. */
 export async function mockChatRoomBase(
     page: Page,
     {
@@ -133,6 +140,7 @@ export async function mockChatRoomBase(
     const roomLanguageSettings =
         languageSettings ?? makeLanguageSettings({ chatRoomId: roomId });
 
+    // 방 ID를 확정한 후 상세와 언어 응답이 매칭되게 같은 기본 ID를 넘긴다.
     await mockChatLanguageSettings(page, {
         roomId,
         languageSettings: roomLanguageSettings,
@@ -156,6 +164,7 @@ export async function mockChatRoomBase(
     });
 
 
+    // 읽음 응답은 요청 커서를 되돌려 주고 메시지 목록 응답과 분리한다.
     await page.route(/.*\/chat\/rooms\/\d+\/read$/, (route) => {
         if (route.request().method() !== "PATCH") {
             return route.fallback();

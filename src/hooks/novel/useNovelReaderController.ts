@@ -25,7 +25,18 @@ function waitForPoll(signal: AbortSignal) {
     });
 }
 
-async function pollReader(base: string, initial: ReaderSnapshot, signal: AbortSignal, deadline: number, publish: (value: ReaderSnapshot) => void, traceId: string) {
+/** 실행 중인 번역 작업만 조회해 화면 데이터가 달라진 경우 공개한다.
+ * 호출자의 취소를 전달하고 전체 마감이나 역순 응답은 오류로 돌려준다.
+ */
+async function pollReader(
+    base: string,
+    initial: ReaderSnapshot,
+    signal: AbortSignal,
+    deadline: number,
+    publish: (value: ReaderSnapshot) => void,
+    traceId: string
+) {
+    // 호출자 취소와 내부 마감이 같은 하위 신호를 닫도록 연결한 뒤 조회를 시작한다.
     const polling = new AbortController();
     const cancel = () => polling.abort();
     signal.addEventListener("abort", cancel, { once: true });
@@ -39,10 +50,12 @@ async function pollReader(base: string, initial: ReaderSnapshot, signal: AbortSi
             const next = await novelReaderService.status(base, current.jobId, polling.signal, traceId, current.targetLanguage);
             if (signal.aborted) return;
             if (!acceptSnapshot(current, next)) throw new Error("STALE_READER_RESULT");
+            // 이벤트가 진행되어도 표시값이 같으면 화면을 다시 그리지 않는다. 다음 조회의 기준은 갱신한다.
             if (!sameReaderPresentation(current, next)) publish(next);
             current = next;
         }
     } finally {
+        // 완료 또는 실패 뒤에도 타이머와 부모 리스너가 남지 않게 한다.
         clearTimeout(timer);
         signal.removeEventListener("abort", cancel);
     }

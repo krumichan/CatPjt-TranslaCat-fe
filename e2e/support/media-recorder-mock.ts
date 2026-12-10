@@ -7,6 +7,7 @@ export type SpeakingMicrophoneMockMode =
     | "no-device"
     | "busy";
 
+/** 브라우저 페이지가 뜨기 전에 지정 마이크 권한과 모의 녹음기를 등록한다. 실제 장치 없이 녹음과 종료 이벤트를 시험한다. */
 export async function mockSpeakingMediaRecorder(
     page: Page,
     mode: SpeakingMicrophoneMockMode = "granted",
@@ -85,6 +86,7 @@ export async function mockSpeakingMediaRecorder(
                 this.state = "recording";
             }
 
+            /** 녹음 중일 때 마지막 조각을 내보내고 정지 상태 및 stop 이벤트를 반영한다. */
             stop() {
                 if (this.state === "inactive") return;
 
@@ -95,6 +97,8 @@ export async function mockSpeakingMediaRecorder(
                         }),
                     }),
                 );
+
+                // 마지막 데이터가 먼저 도착해야 호출자가 종료 이벤트에서 완성된 Blob을 만들 수 있다.
                 this.state = "inactive";
                 this.dispatchEvent(new Event("stop"));
             }

@@ -7,6 +7,7 @@ interface OpenChatBlacklistRoutePageProps {
     }>;
 }
 
+/** 공개 채팅의 기존 차단 목록 링크를 현재 방 화면으로 옮긴다. 잘못된 ID를 받으면 404를 반환한다. */
 export default async function OpenChatBlacklistRoutePage({
     params,
 }: OpenChatBlacklistRoutePageProps) {

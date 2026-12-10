@@ -23,11 +23,12 @@ export function ImageTranslationPageSelection({ job, sessionId, messages, busy, 
     const pageById = new Map(job.pages.map((page) => [page.pageId, page]));
     const selected = order.filter((id) => pageById.has(id) && !excluded.has(id));
 
-    // 체크박스는 목록 순서를 바꾸지 않고 제출 대상만 변경한다.
+    // 지정 ID의 선택 제외 여부를 갱신한다. 페이지 이동 순서와 다른 페이지의 선택은 유지한다.
     function toggle(id: string, included: boolean) {
         const next = new Set(excluded);
         if (included) next.delete(id);
         else next.add(id);
+
         setExcluded(next);
     }
 

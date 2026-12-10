@@ -40,6 +40,7 @@ interface UseChatMemberProfilePreviewResult {
     applyPresence: (userId: number, online: boolean) => void;
 }
 
+// 서버가 알려 준 이미 성립한 관계 상태를 프로필 값으로 바꾼다. 관계를 확정할 수 없는 오류는 null이다.
 function toFriendStatusByApiError(
     error: unknown,
 ): FriendRelationStatus | null {
@@ -64,6 +65,7 @@ function toFriendStatusByApiError(
     return null;
 }
 
+// 공개 ID나 회원이 사라진 경우를 별도 표시하고 그 외 요청 실패는 공통 메시지로 보낸다.
 function toFriendRequestErrorCode(
     error: unknown,
 ): ChatMemberFriendRequestErrorCode {
@@ -79,6 +81,9 @@ function toFriendRequestErrorCode(
     return "SEND_REQUEST_FAILED";
 }
 
+/** 지정 방의 참여자 프로필과 친구 요청 상태를 관리한다.
+ * 늦은 프로필 응답으로 사용자가 바꾼 대상이나 새 접속 상태를 덮지 않는다.
+ */
 export function useChatMemberProfilePreview({
     roomId,
 }: UseChatMemberProfilePreviewParams): UseChatMemberProfilePreviewResult {
@@ -104,11 +109,13 @@ export function useChatMemberProfilePreview({
             null,
         );
 
+    // 프로필 조회와 친구 요청을 별도로 추적해 늦게 도착한 응답을 현재 UI에 반영할지 결정한다.
     const profileRequestSequence = useRef(0);
     const friendRequestSequence = useRef(0);
     const presencePatchVersionByUserIdRef = useRef(new Map<number, number>());
     const latestPresenceByUserIdRef = useRef(new Map<number, boolean>());
 
+    // 새 사용자 조회 전 이전 미리보기와 오류를 지운다. 현재 요청이 실제 프로필을 열었을 때만 true다.
     const openProfile = useCallback(
         async (userId: number) => {
             const requestSequence =
@@ -136,6 +143,7 @@ export function useChatMemberProfilePreview({
                     return false;
                 }
 
+                // 조회 이후 받은 접속 이벤트가 있으면 새 프로필의 접속 상태만 그 이벤트로 보정한다.
                 const latestPresencePatchVersion =
                     presencePatchVersionByUserIdRef.current.get(userId) ?? 0;
                 const latestOnline =
@@ -197,6 +205,7 @@ export function useChatMemberProfilePreview({
         );
     }, []);
 
+    // 닫을 때 두 요청 종류를 먼저 무효화해 늦은 응답이 패널을 다시 채우지 않게 한다.
     const closeProfile = useCallback(() => {
         profileRequestSequence.current += 1;
         friendRequestSequence.current += 1;
@@ -209,6 +218,7 @@ export function useChatMemberProfilePreview({
         setFriendRequestErrorCode(null);
     }, []);
 
+    // 친구 관계가 없는 현재 사용자에게만 공개 ID로 요청한다. 같은 대상의 결과만 카드에 반영한다.
     const sendFriendRequest = useCallback(async () => {
         if (
             !profile ||
@@ -260,6 +270,7 @@ export function useChatMemberProfilePreview({
                 return false;
             }
 
+            // 이미 친구이거나 요청된 관계는 실제 서버 상태로 보정하고, 상태를 알 수 없으면 전송 오류를 표시한다.
             const nextStatus =
                 toFriendStatusByApiError(error);
 

@@ -11,14 +11,19 @@ function evidenceTransaction(request: SpendingAnalysisRequest, accountBookId = 1
     };
 }
 
+/** 요청 기간과 스냅샷 식별자에 묶인 모의 분석 결과를 만든다. 연간 분석에서는 일부 거래만 처리한 응답을 재현한다. */
 function analysisResponse(request: SpendingAnalysisRequest, fingerprint: string, accountBookId = 1) {
     const annual = request.periodType === "YEARLY";
     const month = request.month ?? (request.quarter ? (request.quarter - 1) * 3 + 1 : request.half ? (request.half - 1) * 6 + 1 : 1);
     const start = request.startDate ?? `${request.year}-${String(month).padStart(2, "0")}-01`;
+
+    // 화면의 직접 입력 종료일은 포함이므로 서버의 제외 경계로 바꿔 다른 기간 응답과 같은 계약을 사용한다.
     const endDate = request.endDate ? new Date(`${request.endDate}T00:00:00Z`) : new Date(Date.UTC(request.year, month - 1, 1));
     if (request.endDate) endDate.setUTCDate(endDate.getUTCDate() + 1);
     else endDate.setUTCMonth(endDate.getUTCMonth() + (annual ? 12 : request.quarter ? 3 : request.half ? 6 : 1));
     const end = endDate.toISOString().slice(0, 10);
+
+    // 기간 경계를 확정한 뒤 근거 거래와 절약 결과를 구성해 응답의 날짜와 스냅샷을 함께 비교할 수 있게 한다.
     const savings = { basisAmount: "1200", lower: "1200", estimate: "1200", upper: "1200", grossReduction: "1200", replacementCost: "0", reductionLowBps: 10000, reductionHighBps: 10000, replacementLowBps: 0, replacementHighBps: 0, kind: "SKIP_EXTRA_ITEM", assumption: "기본 사용품은 유지하고 해당 추가 구매 한 건을 생략하는 가정입니다." };
     return {
         periodType: request.periodType, year: request.year, month: request.periodType === "MONTHLY" ? month : null,
@@ -36,6 +41,7 @@ function analysisResponse(request: SpendingAnalysisRequest, fingerprint: string,
     };
 }
 
+/** 분석 작업·이력·근거 조회를 모의하고 테스트가 상태 전환, 취소와 알림 읽음을 확인할 수 있는 상태 객체를 반환한다. */
 async function mockAnalysisBook(page: Page) {
     const state = {
         fingerprint: "snapshot-1", calls: [] as SpendingAnalysisRequest[], snapshots: [] as string[], failNextPost: 0, failSnapshot: false,
@@ -57,6 +63,7 @@ async function mockAnalysisBook(page: Page) {
     await page.route("**/api/v1/account-books**", async route => {
         const url = new URL(route.request().url());
         const suffix = url.pathname.split("/account-books")[1];
+        // 저장 이력·스냅샷과 생성 작업을 먼저 분기해 일반 장부 조회에 섞이지 않게 한다.
         if (suffix === "/1/spending-analysis/history") {
             const page = Number(url.searchParams.get("page") ?? 0);
             return fulfillJson(route, responseDto({ items: state.history.slice(page * 10, page * 10 + 10), total: state.history.length, page, size: 10 }));
@@ -109,6 +116,7 @@ async function mockAnalysisBook(page: Page) {
             };
             state.jobs.set(id, running);
             state.currentJob = running;
+            // 취소 이후 완료를 풀어도 이력에 남지 않도록 현재 작업 상태를 다시 확인한다.
             const complete = () => {
                 if (state.jobs.get(id)?.status !== "RUNNING") return;
                 const succeeded: SpendingAnalysisJob = { ...running, status: "SUCCEEDED", canCancel: false, analysisId: response.analysisId };
@@ -152,6 +160,7 @@ async function mockAnalysisBook(page: Page) {
     return state;
 }
 
+/** 지정한 언어의 장부에서 분석 모달을 열고 검증 데이터와 같은 월을 설정한 뒤 모달을 반환한다. */
 async function openAnalysis(page: Page, locale = "ko") {
     await page.goto(`/${locale}/account-books/1`, { waitUntil: "domcontentloaded" });
     await page.getByTestId("spending-analysis-open").click();

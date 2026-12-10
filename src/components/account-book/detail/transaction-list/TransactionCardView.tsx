@@ -16,6 +16,7 @@ type TransactionCardViewProps = {
     onClickDeleteTransaction?: (transaction: AccountBookTransaction) => void;
 };
 
+/** 表示中の明細を取引日ごとのカードにまとめ、最新の日付から表示する。編集・削除は渡された場合にだけ使う。 */
 export default function TransactionCardView({
     transactions,
     currencyCode,
@@ -24,6 +25,7 @@ export default function TransactionCardView({
     onClickDeleteTransaction,
 }: TransactionCardViewProps) {
     const groupedTransactions = groupTransactionsByDate(transactions);
+    // 日付だけを並べ替え、同じ日付の明細は受け取った順序のまま表示する。
     const dates = Object.keys(groupedTransactions).sort((a, b) =>
         b.localeCompare(a)
     );

@@ -15,6 +15,9 @@ import { useTranslations } from "next-intl";
 import { SyntheticEvent, useMemo, useState } from "react";
 import { GuideHelpLink } from "@/components/common/GuideHelpLink";
 
+/** 고정비 초안을 편집하고 검증된 값만 부모의 비동기 저장 콜백에 전달한다.
+ * 저장에 성공할 때만 닫으며, 생성과 각 편집 대상을 구분해 마운트하는 책임은 호출자에게 있다.
+ */
 export function FixedCostFormModalContent({
     fixedCost,
     currencyCode,
@@ -27,6 +30,7 @@ export function FixedCostFormModalContent({
     const t = useTranslations("AccountBook.detail.fixedCost.modal");
     const isEditMode = !!fixedCost;
 
+    // 처음 렌더할 때 기존 고정비를 선택 목록에 맞춰 해석해 입력의 시작값을 고정한다.
     const initialValues = getInitialValues(
         fixedCost,
         categoryOptions,
@@ -51,6 +55,7 @@ export function FixedCostFormModalContent({
     const [memo, setMemo] = useState(initialValues.memo);
     const [isSubmitting, setIsSubmitting] = useState(false);
 
+    // 선택 항목과 직접 입력을 저장용 문자열로 합친 뒤 필수 필드와 날짜를 판정한다.
     const selectedCategory =
         category || categoryOptions[0]?.name || DIRECT_INPUT_VALUE;
 
@@ -67,6 +72,7 @@ export function FixedCostFormModalContent({
         ? directCategory.trim()
         : selectedCategory.trim();
 
+    // 종료일은 선택 사항이지만 일부라도 입력했다면 연월이 모두 맞고 시작일 이후여야 한다.
     const hasEndMonth =
         endYear.trim().length > 0 || endMonth.trim().length > 0;
 
@@ -106,6 +112,7 @@ export function FixedCostFormModalContent({
         isSubmitting,
     ]);
 
+    /** 기본 폼 제출을 막고 현재 초안을 저장한다. 부모 콜백 실패 시 초안을 유지하고 제출 잠금만 해제한다. */
     const handleSubmit = async (event: SyntheticEvent<HTMLFormElement>) => {
         event.preventDefault();
 
@@ -113,6 +120,7 @@ export function FixedCostFormModalContent({
             return;
         }
 
+        // 저장이 진행되는 동안 재제출을 막고, 선택하지 않은 값을 API의 null 계약에 맞춘다.
         try {
             setIsSubmitting(true);
 

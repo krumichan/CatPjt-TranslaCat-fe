@@ -7,6 +7,9 @@ import { DisclosureToggleButton } from "@/components/language-learning/common/Di
 import type { DashboardIntegratedAbility } from "@/types/language-learning/dashboard";
 import type { DisclosureControlProps } from "@/types/language-learning/disclosure";
 
+/**
+ * 総合スコア・信頼度と分野別指標を表示する。総合スコアが未算出なら空値の表示を使う。
+ */
 export function DashboardIntegratedAbilityWidget({
     data,
     disclosure,

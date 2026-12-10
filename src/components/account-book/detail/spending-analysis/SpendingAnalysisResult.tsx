@@ -6,6 +6,7 @@ import SpendingAnalysisSavings from "./SpendingAnalysisSavings";
 
 type Props = { result: SpendingAnalysisResponse; stale: boolean; snapshotVerified: boolean; onOpenEvidence: (finding: SpendingAnalysisFinding, historical?: boolean) => void };
 
+/** 保存済みの分析要約と根拠を表示する。期間との不一致、未検証のスナップショット、件数の欠落を個別に知らせる。 */
 export default function SpendingAnalysisResult({ result, stale, snapshotVerified, onOpenEvidence }: Props) {
     const t = useTranslations("AccountBook.detail.spendingAnalysis");
     const locale = analysisLocale(useLocale());
@@ -14,6 +15,8 @@ export default function SpendingAnalysisResult({ result, stale, snapshotVerified
         const date = new Date(value);
         return Number.isFinite(date.getTime()) ? formatter.format(date) : value;
     };
+
+    // 作成時刻を揃えて表示し、各結果の期間と根拠がどの分析時点に結び付くかを示す。
     const generatedAt = formatTime(result.generatedAt);
 
     return (

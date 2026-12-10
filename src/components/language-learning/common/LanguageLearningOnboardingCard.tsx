@@ -9,6 +9,7 @@ interface LanguageLearningOnboardingCardProps {
     mode: "SETTING" | "LEVEL_TEST";
 }
 
+/** 言語設定とレベル確認のどちらを案内するかを受け取り、対応する設定先へのリンクを表示する。 */
 export function LanguageLearningOnboardingCard({
     mode,
 }: LanguageLearningOnboardingCardProps) {

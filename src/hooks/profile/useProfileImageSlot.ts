@@ -35,6 +35,7 @@ export interface UseProfileImageSlotResult {
     remove: () => Promise<boolean>;
 }
 
+/** 指定画像欄の選択、プレビュー、アップロードと削除を管理する。置き換えや解除時は以前のプレビュー URL を解放する。 */
 export function useProfileImageSlot({
     kind,
     onProfileChange,
@@ -74,6 +75,7 @@ export function useProfileImageSlot({
         setSuccessCode(null);
     }, [revokePreview]);
 
+    // 選択時にファイル条件を確認し、妥当なファイルだけブラウザーでプレビューする。
     const selectFile = useCallback(
         (file: File | null) => {
             revokePreview();
@@ -101,6 +103,7 @@ export function useProfileImageSlot({
         [kind, revokePreview],
     );
 
+    // 確定したファイルを送信し、応答済みプロフィールを親に渡す。選択操作と保存を分ける。
     const upload = useCallback(async () => {
         if (!selectedFile || isUploading || isDeleting) {
             return false;

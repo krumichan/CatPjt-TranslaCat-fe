@@ -10,6 +10,10 @@ import { Flag } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 
+/**
+ * 課題ごとの回答・評価・録音状態を表示する。正解が公開されていない失敗評価は再試行でき、
+ * 報告は課題を選択済みで回答 ID がある場合に開く。
+ */
 export function ListeningTaskResultCard({
     task,
     attemptId,
@@ -23,10 +27,14 @@ export function ListeningTaskResultCard({
 }) {
     const t = useTranslations("LanguageLearning.listening.result");
     const [reportOpen, setReportOpen] = useState(false);
+
+    // 表示を組み立てる前に未選択・評価中・評価対象外を分け、点数がない理由を区別する。
     const evaluation = task.evaluation;
     const notSelected = task.status === "NOT_SELECTED";
     const evaluationPending = ["SUBMITTED", "EVALUATING"].includes(task.status);
-    const notEvaluable = ["NOT_EVALUABLE", "EVALUATION_FAILED"].includes(task.status) || evaluation?.evaluable === false;
+    const notEvaluable =
+        ["NOT_EVALUABLE", "EVALUATION_FAILED"].includes(task.status) ||
+        evaluation?.evaluable === false;
 
     return (
         <article className="rounded-3xl border border-slate-200 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-slate-900" data-testid={`listening-task-result-${task.taskType}`}>

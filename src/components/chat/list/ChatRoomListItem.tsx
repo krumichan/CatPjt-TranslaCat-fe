@@ -17,10 +17,13 @@ interface ChatRoomListItemProps {
     room: ChatRoomListItemType;
 }
 
+/** 部屋の詳細リンクにタイトル・種別・活動時刻・未読数を表示する。友達との個別チャットでは専用の表示情報を使う。 */
 export function ChatRoomListItem({ room }: ChatRoomListItemProps) {
     const t = useTranslations("ChatRoomList");
     const isFriendRoom = room.sourceType === "FRIEND";
     const isOpenRoom = room.roomType === "OPEN";
+
+    // 種別ごとのタイトルと画像を先に解決し、カードのテキストと画像ラベルで同じ情報を使う。
     const display = resolveChatRoomDisplay(room, {
         friendDirectTitle: t("friend.directTitle"),
         untitledTitle: t("untitledRoom"),

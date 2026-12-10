@@ -261,12 +261,14 @@ export const guideHelpTopics = {
 export type GuideHelpTopic = keyof typeof guideHelpTopics;
 export type GuideHelpLocale = "ko" | "ja" | "en";
 
+/** 화면의 로캘을 가이드 언어로 변환한다. 학습 모드는 일본어, 지원 목록 밖의 값은 한국어에 연결한다. */
 export function getGuideHelpLocale(locale: string): GuideHelpLocale {
     if (locale === "en") return "en";
     if (locale === "ja" || locale === "learning") return "ja";
     return "ko";
 }
 
+/** 지원 가이드 주제의 지역별 주소와 제목을 반환한다. index는 가이드 첫 페이지로 연결한다. */
 export function getGuideHelpTarget(topic: GuideHelpTopic, locale: string) {
     // 앱의 학습 모드는 기존 동선과 같이 일본어 문서로 연결한다.
     const guideLocale = getGuideHelpLocale(locale);

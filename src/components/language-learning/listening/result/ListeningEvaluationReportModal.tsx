@@ -7,6 +7,10 @@ import { AppSelect } from "@/components/common/AppSelect";
 import type { ListeningResultController } from "@/hooks/language-learning/listening/useListeningResultController";
 import type { ListeningEvaluationReportReason } from "@/types/language-learning/listening";
 
+/**
+ * 指定回答の評価への報告を送信し、受理されたときだけ完了表示に切り替える。
+ * 録音が期限切れなら共有同意を無効にし、送信にも同意なしとして渡す。
+ */
 export function ListeningEvaluationReportModal({
     taskResponseId,
     audioExpired,
@@ -25,7 +29,13 @@ export function ListeningEvaluationReportModal({
     const [submitted, setSubmitted] = useState(false);
 
     const submit = async () => {
-        const ok = await controller.report(taskResponseId, reason, comment, audioExpired ? false : consent);
+        // 入力時に同意済みでも、送信時の期限状態に従って共有を無効化する。
+        const ok = await controller.report(
+            taskResponseId,
+            reason,
+            comment,
+            audioExpired ? false : consent
+        );
         if (ok) setSubmitted(true);
     };
 

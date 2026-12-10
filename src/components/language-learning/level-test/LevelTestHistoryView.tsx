@@ -14,6 +14,7 @@ interface LevelTestHistoryViewProps {
 const FILTERS: LevelTestHistoryFilter[] = ["ALL", "INITIAL", "RECHECK", "SELF_SELECTED"];
 
 /** 自己選択は実測履歴と区別し、専用フィルターで確認できるようにする。 */
+/** テスト結果を種類別に絞り込み、各セッションの詳細へ移動する。選択中の条件と表示一覧は親の状態を受け取る。 */
 export function LevelTestHistoryView({ controller }: LevelTestHistoryViewProps) {
     const t = useTranslations("LanguageLearning.levelTest.history");
     const bandT = useTranslations("LanguageLearning.levelTest.band");

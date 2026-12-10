@@ -15,6 +15,7 @@ interface OpenChatBlacklistSmartModalProps {
     onClose: () => void;
 }
 
+/** 部屋の追放一覧・検索・解除状態をつなぐ。モーダルを開く間だけ取得が有効になり、解除確認中はそちらがフォーカスを管理する。 */
 export function OpenChatBlacklistSmartModal({
     isOpen,
     roomId,
@@ -26,6 +27,7 @@ export function OpenChatBlacklistSmartModal({
     const modalRef = useRef<HTMLElement>(null);
     const releaseDialogRef = useRef<HTMLElement>(null);
 
+    // 一覧と解除確認が同時にフォーカスを拘束しないよう、選択状態で有効なトラップを切り替える。
     useModalFocusTrap(
         isOpen && blacklist.selectedBan === null,
         modalRef,
@@ -46,9 +48,11 @@ export function OpenChatBlacklistSmartModal({
         [locale],
     );
 
+    // フォームの通常遷移を止めてから、現在の入力で一覧の検索を実行する。
     const submitSearch = useCallback(
         (event: FormEvent<HTMLFormElement>) => {
             event.preventDefault();
+
             void blacklist.search();
         },
         [blacklist],

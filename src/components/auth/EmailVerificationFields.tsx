@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { AuthErrorMessage, AuthField, authSecondaryClass } from "@/components/auth/AuthFormParts";
 import type { useEmailVerification } from "@/hooks/auth/useEmailVerification";
 
+/** メールの確認コード送信・入力・確認を表示する。再送待ち、期限切れ、確認済みの状態は渡されたコントローラーから読む。 */
 export default function EmailVerificationFields({ verification, canSend, disabled = false }: {
     verification: ReturnType<typeof useEmailVerification>;
     canSend: boolean;
@@ -12,6 +13,8 @@ export default function EmailVerificationFields({ verification, canSend, disable
 }) {
     const t = useTranslations("Auth");
     const v = verification;
+
+    // 確認済みの状態ではコード操作を隠し、未確認ならチャレンジが届いてから確認欄を表示する。
     return (
         <div className="space-y-3 rounded-2xl border border-slate-200 p-4 dark:border-white/10">
             {v.verified ? (
@@ -56,7 +59,10 @@ export default function EmailVerificationFields({ verification, canSend, disable
                                 type="button"
                                 className={`${authSecondaryClass} w-full`}
                                 onClick={() => void v.verify()}
-                                disabled={disabled || v.busy || v.expired || !/^\d{6}$/.test(v.code)}
+                                disabled={
+                                    disabled || v.busy || v.expired ||
+                                    !/^\d{6}$/.test(v.code)
+                                }
                             >
                                 {t("verifyCode")}
                             </button>

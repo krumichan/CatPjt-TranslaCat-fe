@@ -275,6 +275,7 @@ export const LEVEL_TEST_HISTORY_DETAIL = {
     ],
 };
 
+/** 지정한 측정 문항과 상태를 브라우저 모의 API에 등록한다. 문항의 진행 상태와 현재 문항 번호가 일치하도록 구성한다. */
 export async function mockLanguageLearningLevelTest(
     page: Page,
     question: LevelTestQuestion = LEVEL_TEST_QUESTION,
@@ -282,6 +283,8 @@ export async function mockLanguageLearningLevelTest(
     await page.route("**/api/v1/language-learning/level-test/status", (route) =>
         fulfillApiJson(route, responseDto(LEVEL_TEST_STATUS)),
     );
+
+    // 진입 상태를 고정한 뒤 현재 문항의 진행 여부와 번호를 세션 fixture에 반영한다.
     const session = {
         ...LEVEL_TEST_SESSION,
         currentQuestionNumber: question.questionNumber,

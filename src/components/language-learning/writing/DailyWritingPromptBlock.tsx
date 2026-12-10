@@ -12,6 +12,7 @@ interface DailyWritingPromptBlockProps {
     showFocusReason?: boolean;
 }
 
+/** 出題形式に応じたラベルと原文を表示する。ガイド付きの場合は与件・必須意図・制約を表示し、指定により出題理由を省く。 */
 export function DailyWritingPromptBlock({
     item,
     writingType,
@@ -19,6 +20,8 @@ export function DailyWritingPromptBlock({
     showFocusReason = true,
 }: DailyWritingPromptBlockProps) {
     const t = useTranslations("LanguageLearning.writing.item");
+
+    // 保存された原文の内容は保ち、課題形式に応じたラベルだけを切り替える。
     const promptLabel =
         writingType === "TRANSLATION"
             ? t("promptLabel.TRANSLATION")

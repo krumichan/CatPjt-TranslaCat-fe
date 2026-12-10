@@ -6,12 +6,18 @@ type Props = {
     fileName: string;
 };
 
+// 정규화 좌표 네 개가 이미지 안에 있고 반대 모서리가 양의 크기를 만드는지 확인한다.
 function validRegion(region: number[] | null): region is [number, number, number, number] {
-    return Boolean(region && region.length === 4
+    return Boolean(
+        region
+        && region.length === 4
         && region.every((value) => Number.isFinite(value) && value >= 0 && value <= 1)
-        && region[0] < region[2] && region[1] < region[3]);
+        && region[0] < region[2]
+        && region[1] < region[3]
+    );
 }
 
+/** 기기에 준비된 영수증 미리보기를 표시한다. 좌표 검사를 통과한 범위만 원본 사진 위에 겹쳐 그린다. */
 export default function ReceiptSourcePreview({ previewUrl, sourceRegion, fileName }: Props) {
     const t = useTranslations("AccountBook.detail.transactionModal.receipt.review");
     return <section className="mb-4 rounded-xl border border-blue-200 bg-blue-50/60 p-3 dark:border-blue-500/30 dark:bg-blue-500/10"
@@ -28,7 +34,8 @@ export default function ReceiptSourcePreview({ previewUrl, sourceRegion, fileNam
                     className="max-h-80 max-w-full object-contain" />
                 {validRegion(sourceRegion) && <span aria-hidden="true" className="pointer-events-none absolute border-2 border-amber-400 bg-amber-300/15 shadow-[0_0_0_9999px_rgba(0,0,0,0.18)]"
                     style={{
-                        left: `${sourceRegion[0] * 100}%`, top: `${sourceRegion[1] * 100}%`,
+                        left: `${sourceRegion[0] * 100}%`,
+                        top: `${sourceRegion[1] * 100}%`,
                         width: `${(sourceRegion[2] - sourceRegion[0]) * 100}%`,
                         height: `${(sourceRegion[3] - sourceRegion[1]) * 100}%`,
                     }} />}

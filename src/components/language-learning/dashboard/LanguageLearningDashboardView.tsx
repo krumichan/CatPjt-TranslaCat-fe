@@ -82,7 +82,9 @@ const DASHBOARD_MOBILE_DEFAULTS: Record<DashboardSectionKey, boolean> = {
     recommendation: false,
 };
 
-
+/**
+ * 受け取った学習指標とプロフィールを表示する。表示の開閉を保存し、期間・活動種別・提案の変更は呼び出し元に渡す。
+ */
 export function LanguageLearningDashboardView({
     dashboard,
     profile,
@@ -101,6 +103,8 @@ export function LanguageLearningDashboardView({
 }: LanguageLearningDashboardViewProps) {
     const t = useTranslations("LanguageLearning.dashboard");
     const common = useTranslations("LanguageLearning.common");
+
+    // 概要全体・プロフィールと、その中の個別パネルは別々の開閉状態を持つ。
     const majorDisclosure = usePersistentDisclosureMap<MajorSectionKey>({
         storageKey: "translacat.language-learning.dashboard.major",
         desktopDefaults: MAJOR_DESKTOP_DEFAULTS,
@@ -113,12 +117,14 @@ export function LanguageLearningDashboardView({
     });
 
     const setMajorSectionOpen = majorDisclosure.setOpen;
+    // プロフィールを指す URL では保存された閉じ状態より、直接移動の指定を優先する。
     useEffect(() => {
         if (window.location.hash === "#learning-profile") {
             setMajorSectionOpen("profile", true);
         }
     }, [setMajorSectionOpen]);
 
+    // 一つのパネルが失敗してもほかの指標を残せるように、個別にエラー境界を用意する。
     const widgetFallback = (
         <section className="rounded-3xl border border-amber-200 bg-amber-50 p-5 text-sm font-bold text-amber-800 dark:border-amber-400/20 dark:bg-amber-500/10 dark:text-amber-200">
             {t("widgetFailed")}

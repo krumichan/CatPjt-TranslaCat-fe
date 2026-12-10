@@ -9,6 +9,9 @@ import { Link } from "@/navigation";
 import type { DashboardRecommendation } from "@/types/language-learning/dashboard";
 import type { DisclosureControlProps } from "@/types/language-learning/disclosure";
 
+/**
+ * 入力順で有効な提案を二件まで表示し、非表示の操作は対象の提案 ID を呼び出し元に返す。
+ */
 export function DashboardRecommendationWidget({
     data,
     dismissingId,
@@ -21,6 +24,8 @@ export function DashboardRecommendationWidget({
     disclosure: DisclosureControlProps;
 }) {
     const t = useTranslations("LanguageLearning.dashboard");
+
+    // 表示対象を先に絞り、終了済みの提案が上限内の枠を取らないようにする。
     const visible = data.filter((item) => item.status === "ACTIVE").slice(0, 2);
     const contentId = "dashboard-recommendations-content";
 

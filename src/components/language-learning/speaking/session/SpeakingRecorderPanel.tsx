@@ -12,12 +12,15 @@ import {
 } from "@/constants/language-learning/speaking";
 import type { SpeakingSessionController } from "@/hooks/language-learning/speaking/useSpeakingSessionController";
 
+/** マイク許可、録音、試聴、送信をセッション状態に合わせて表示する。録音と送信はコントローラーに委ね、操作不能な間は対応するボタンを止める。 */
 export function SpeakingRecorderPanel({
     controller,
 }: {
     controller: SpeakingSessionController;
 }) {
     const t = useTranslations("LanguageLearning.speaking.session.recorder");
+
+    // ローカルの録音状態を使って開始・停止・プレビューを表示し、送信可否はセッション側の検証結果から読む。
     const recorder = controller.recorder;
 
     return (

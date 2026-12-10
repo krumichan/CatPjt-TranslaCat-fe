@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { parseEvidence } from "@/features/language-learning/speaking/evaluationParser";
 import type { SpeakingMetric } from "@/types/language-learning/speaking";
 
+/** 一項目の評価状態・点数・根拠を表示する。参照可能な発話の根拠を選ぶと識別子を親へ渡す。 */
 export function SpeakingEvaluationMetricCard({
     metric,
     onEvidence,
@@ -14,6 +15,8 @@ export function SpeakingEvaluationMetricCard({
     onEvidence: (turnId: string, turnIndex?: number) => void;
 }) {
     const t = useTranslations("LanguageLearning.speaking.evaluation");
+
+    // 根拠は先に読み取るが、点数の有無は評価状態と組み合わせて判定する。
     const evidence = parseEvidence(metric.evidenceJson);
     const evaluable = metric.state === "EVALUATED" && metric.score !== null;
 

@@ -54,6 +54,7 @@ const DEFAULT_ACTIVE_FILTERS: Record<InvitationFilterType, boolean> = {
     ACCOUNT_BOOK: true,
 };
 
+/** 가계부 초대와 송수신 친구 요청을 결합하고 선택한 분류만 표시한다. 조회 중이거나 한 출처가 실패해도 읽은 항목은 보존한다. */
 export default function NotificationInvitationPanel({
     accountBookInvitations,
     isAccountBookInvitationLoading,
@@ -79,6 +80,7 @@ export default function NotificationInvitationPanel({
         DEFAULT_ACTIVE_FILTERS,
     );
 
+    // 출처별 ID에 종류를 붙여 충돌을 피하고, 카드가 원본 요청에 조작을 전달할 수 있게 숫자 ID도 보존한다.
     const items = useMemo<UnifiedInvitationItem[]>(() => {
         const receivedFriendItems = receivedFriendRequests.map((request) => {
             const requester = getRequesterProfile(request);
@@ -146,6 +148,7 @@ export default function NotificationInvitationPanel({
         t,
     ]);
 
+    // 필터를 적용하기 전에 건수를 계산해 숨긴 분류에도 남은 요청 수가 표시되게 한다.
     const counts = useMemo<Record<InvitationFilterType, number>>(() => {
         return {
             FRIEND:
@@ -186,6 +189,7 @@ export default function NotificationInvitationPanel({
         setActiveFilters(DEFAULT_ACTIVE_FILTERS);
     };
 
+    // 한 출처라도 표시할 항목이 있으면 전체를 기다림이나 오류 화면으로 바꾸지 않는다.
     if (isAnyLoading && !hasAnyInvitation) {
         return (
             <div className="rounded-2xl bg-slate-50 px-4 py-8 text-center text-sm font-bold text-slate-500 ring-1 ring-slate-200 dark:bg-black/20 dark:text-slate-300 dark:ring-0">

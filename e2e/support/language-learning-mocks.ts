@@ -342,9 +342,10 @@ export const LANGUAGE_LEARNING_DASHBOARD = {
     },
 } satisfies LanguageLearningDashboard;
 
+/** 学習画面の共通認証、設定、測定と関連データをモック化する。特定の学習モードの fixture は個別に追加する。 */
 export async function mockLanguageLearningBase(page: Page) {
     await mockCommonPageDependencies(page);
-    // Language-learning mock tests must not connect to a live backend WebSocket.
+    // 共通認証に続けて接続を置き換え、モード画面を開く前に実 WebSocket への接続を防ぐ。
     await mockIdleWebSocket(page);
     await page.route("**/api/v1/language-learning/settings", (route) =>
         fulfillApiJson(route, responseDto(LANGUAGE_LEARNING_SETTING)),
@@ -641,10 +642,13 @@ export const LANGUAGE_LEARNING_LISTENING_HISTORY_DETAIL: ListeningHistoryDetail 
     ],
 };
 
+/** リスニングのポリシー、準備済みセットと受験応答をモック登録する。画面を開く前に試験ページに適用する。 */
 export async function mockLanguageLearningListening(page: Page) {
     await page.route("**/api/v1/language-learning/listening/policy", (route) =>
         fulfillApiJson(route, responseDto(LANGUAGE_LEARNING_LISTENING_POLICY)),
     );
+
+    // ポリシーを登録した後、再開可能な受験と未準備のモードを一覧に再現する。
     await page.route("**/api/v1/language-learning/listening/today/status", (route) =>
         fulfillApiJson(route, responseDto([
             { learningMode: "DICTATION", dailySetId: 701, latestSessionId: 702, status: "READY", latestSessionStatus: "IN_PROGRESS", completedItemCount: 1, evaluatedItemCount: 1, submittedItemCount: 1, terminalItemCount: 1, answerRevealedItemCount: 0, physicalItemCount: 5, readyItemCount: 5, targetItemCount: 5, completed: false },
@@ -943,8 +947,11 @@ export const LANGUAGE_LEARNING_ADMIN_SETTING = {
     levelTestQuestionPoolReplenishmentEnabled: false,
 };
 
+/** スピーキングのトピック、当日の状態、会話の応答を登録する。変更するセッションはページ試験ごとにコピーする。 */
 export async function mockLanguageLearningSpeaking(page: Page) {
     const detail: SpeakingSessionDetail = structuredClone(LANGUAGE_LEARNING_SPEAKING_DETAIL);
+
+    // 先に詳細のコピーを作り、入力が変更されても別テストのトピックや状態に影響しないようにする。
     await page.route("**/api/v1/language-learning/speaking/topics**", (route) =>
         fulfillApiJson(route, responseDto(LANGUAGE_LEARNING_SPEAKING_TOPICS)),
     );

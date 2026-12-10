@@ -12,9 +12,12 @@ interface LevelTestResultViewProps {
 }
 
 /** 自己選択の初期得点と、通常の実測結果を別の説明で表示する。 */
+/** 確定したレベル結果と履歴へのリンクを表示する。自己選択の初期値と実測結果を区別し、利用できない点数に空欄を示す。 */
 export function LevelTestResultView({ result }: LevelTestResultViewProps) {
     const t = useTranslations("LanguageLearning.levelTest.result");
     const levelTestT = useTranslations("LanguageLearning.levelTest");
+
+    // 結果の種別を先に判断して自己選択の説明と実測の技能別スコアを出し分ける。
     const selfSelected = result.sessionType === "SELF_SELECTED";
 
     return (

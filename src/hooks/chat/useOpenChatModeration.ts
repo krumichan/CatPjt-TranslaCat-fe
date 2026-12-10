@@ -34,6 +34,9 @@ const CONFLICT_ERROR_CODES = new Set([
     "OPEN_CHAT_ROOM_CLOSED",
 ]);
 
+/**
+ * 管理 API のエラーを理由入力・権限・対象状態の表示コードに変換する。未知の応答には共通の処理失敗を返す。
+ */
 function mapModerationError(error: unknown): OpenChatModerationErrorCode {
     switch (getApiErrorCode(error)) {
         case "OPEN_CHAT_BAN_REASON_REQUIRED":
@@ -58,6 +61,10 @@ function mapModerationError(error: unknown): OpenChatModerationErrorCode {
     }
 }
 
+/**
+ * 公開チャットで管理者の任命・解除・退出制限を確認し、送信の成否とエラーを返す。
+ * 受理された操作は渡されたコールバックで画面へ反映し、権限や対象の競合では状態を再取得する。
+ */
 export function useOpenChatModeration({
     roomId,
     onMemberUpdated,
@@ -111,6 +118,7 @@ export function useOpenChatModeration({
             return false;
         }
 
+        // 退出制限だけに理由が必要なため、その分岐の入力を送信前に確認する。
         const normalizedReason = reason.trim();
         if (action === "BAN") {
             if (!normalizedReason) {
@@ -123,6 +131,7 @@ export function useOpenChatModeration({
             }
         }
 
+        // UI の描画更新より先にロックして、同じ操作が重複して送られないようにする。
         submitLockRef.current = true;
         setIsSubmitting(true);
         setErrorCode(null);
@@ -157,6 +166,7 @@ export function useOpenChatModeration({
             const apiErrorCode = getApiErrorCode(error);
             setErrorCode(mapModerationError(error));
 
+            // 権限と対象が変わった失敗では、次の操作に必要なサーバー状態を読み直す。
             if (apiErrorCode && CONFLICT_ERROR_CODES.has(apiErrorCode)) {
                 await onReloadState();
             }

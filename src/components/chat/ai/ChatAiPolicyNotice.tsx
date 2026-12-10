@@ -10,6 +10,7 @@ interface ChatAiPolicyNoticeProps {
     aiEnabled: boolean;
 }
 
+/** 部屋の AI 利用方針を表示する。無効の場合は無効時の案内を優先し、有効なら受け取った公開区分の説明を使う。 */
 export function ChatAiPolicyNotice({
     disclosureType,
     aiEnabled,

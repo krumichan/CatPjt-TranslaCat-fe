@@ -11,7 +11,10 @@ export const CONVERSION_WARNING_CODES = new Set([
     "DATE_REQUIRES_REVIEW",
 ]);
 
-/** 解析結果を編集用に変換し、支払根拠から確定できる原金額を補う。 */
+/**
+ * 画像の解析結果を編集可能な領収書の配列に変換する。
+ * 支払い情報から原金額を補えた場合は、算出した金額に対応する換算結果を再取得する状態で返す。
+ */
 export function createReceiptReview(
     response: AccountBookReceiptAnalysisResponse,
     sourceImageId = "legacy-source",
@@ -20,6 +23,7 @@ export function createReceiptReview(
     reviewAssisted = false
 ): ReceiptReviewItem[] {
     return response.receipts.map((item, index) => {
+        // 画像・解析リビジョン・領収書で編集対象を特定し、分析結果を編集項目の初期値にする。
         const review: ReceiptReviewItem = {
             clientId: `${sourceImageId}:${analysisRevision}:${item.receiptId}`,
             registrationReceiptId: `${sourceImageId}:${analysisRevision}:${index + 1}`,
@@ -64,10 +68,12 @@ export function createReceiptReview(
             amountCorrection: null,
             analysisTraceId: response.analysisTraceId ?? null,
         };
-        // 원금액이 빠졌을 때만 결제 근거와 총액의 대조로 복구한다.
+        // 原金額が未入力の場合に限り、支払い情報と合計から金額の補完を試みる。
         const hasPaymentFacts = review.paymentBreakdown.length > 0
             || (review.cashTendered?.trim() && review.change?.trim());
-        if (review.originalAmount.trim() || !hasPaymentFacts || review.reviewStatus === "EXCLUDED"
+        if (review.originalAmount.trim()
+            || !hasPaymentFacts
+            || review.reviewStatus === "EXCLUDED"
             || review.amountPolicyVersion !== "receipt-book-amount-v1") {
             return review;
         }
@@ -77,11 +83,15 @@ export function createReceiptReview(
             return review;
         }
 
-        // 보완된 금액은 기존 환산 결과와 분리하고 재확인을 거친다.
+        // 補完後の金額で取り直すため、解析時に付いた換算結果を無効にする。
         return { ...reconciled, conversionStale: true, conversion: staleConversion(reconciled) };
     });
 }
 
+/**
+ * 画像内でユーザーが選んだ領域から空の編集項目を作成する。
+ * 必須項目の入力、確認リビジョンの確定、帳簿通貨の換算を経るまでは登録待ちの状態で返す。
+ */
 export function createManualReceiptReview(
     sourceImageId: string,
     analysisRevision: number,
@@ -123,6 +133,7 @@ export function createManualReceiptReview(
         detectedLanguage: null,
         status: "NEEDS_REVIEW",
         analysisWarnings: ["USER_ADDED_RECEIPT_REGION"],
+        // 初回の換算に必要な帳簿通貨だけ引き継ぎ、金額とレートは空欄にする。
         conversion: {
             accountBookCurrencyCode,
             convertedAmount: null,

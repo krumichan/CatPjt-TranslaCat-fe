@@ -36,19 +36,23 @@ export class CameraRequestError extends Error {
     }
 }
 
-/** HTTP 개발 미리보기에서도 세션을 넘어서 재사용되지 않는 UUID를 만든다. */
+/** 요청 식별용 무작위 UUID v4를 만든다. HTTP 미리보기에서도 호출할 수 있으며 값을 보관하지 않는다. */
 export function newCameraRequestId(): string {
     const bytes = crypto.getRandomValues(new Uint8Array(16));
     bytes[6] = ((bytes[6] ?? 0) & 0x0f) | 0x40;
     bytes[8] = ((bytes[8] ?? 0) & 0x3f) | 0x80;
+
+    // 버전과 variant 비트를 먼저 정한 뒤 같은 바이트를 UUID 표기 순서로 직렬화한다.
     const hex = Array.from(bytes, (value) => value.toString(16).padStart(2, "0")).join("");
     return [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20)].join("-");
 }
 
-/** 인증이 고정된 요청만 보내고 화면에 내부 오류 본문을 노출하지 않는다. */
+/** 지정 세션으로 요청을 전송하며 화면 취소 또는 30초 제한을 적용한다. 실패에는 HTTP 상태와 허용된 단어장 코드만 전달한다. */
 async function send(path: string, init: RequestInit, scope: CameraRequestScope): Promise<Response> {
     const signal = AbortSignal.any([scope.signal, AbortSignal.timeout(30_000)]);
     const response = await apiClient(path, { ...init, signal, cache: "no-store" }, scope.sessionId);
+
+    // 단어장의 400에서만 커서 복구에 쓰는 코드를 확인하고 다른 오류 응답의 본문은 노출하지 않는다.
     if (!response.ok) {
         const wordbookInputError = response.status === 400 && path.split("?")[0] === WORDS;
         const error = wordbookInputError
@@ -60,17 +64,21 @@ async function send(path: string, init: RequestInit, scope: CameraRequestScope):
     return response;
 }
 
-/** 응답 봉투의 값만 추출한다. */
+/** 성공 응답 봉투의 body를 반환한다. 본문이 null 또는 누락이면 UI에 502 계약 오류를 전달한다. */
 async function read<T>(path: string, init: RequestInit, scope: CameraRequestScope): Promise<T> {
     const response = await send(path, init, scope);
+
+    // HTTP 성공을 확인한 뒤에만 데이터 본문을 읽어 실패 응답을 결과로 해석하지 않는다.
     const result = await response.json() as { body?: T | null };
     if (result.body == null) throw new CameraRequestError(502);
     return result.body;
 }
 
-/** 대기 중인 화면이 취소되면 조회 타이머를 해제한다. */
+/** 다음 OCR 조회 전 800ms 대기한다. 이미 취소됐거나 대기 중 취소되면 같은 취소 이유로 실패한다. */
 function waitForPoll(signal: AbortSignal): Promise<void> {
     signal.throwIfAborted();
+
+    // 정상 타이머와 취소 핸들러가 각각 반대쪽 대기를 정리해 화면이 닫힌 뒤 조회하지 않게 한다.
     return new Promise((resolve, reject) => {
         const timer = setTimeout(() => {
             signal.removeEventListener("abort", abort);
@@ -127,7 +135,7 @@ export async function recognizeCameraImage(
     }
 }
 
-/** 화면에서 선택한 표현만 번역하고 같은 요청의 표현 ID를 유지한다. */
+/** 선택 구간을 전송하고 입력 ID 순서로 번역 결과를 돌려준다. 해당 요청에 없는 번역은 null, 응답 요청 ID 불일치는 502다. */
 export async function translateCameraSegments(
     segments: CameraSegment[],
     pair: CameraLanguagePair,
@@ -138,6 +146,8 @@ export async function translateCameraSegments(
         method: "POST",
         body: JSON.stringify({ ...pair, requestId, mode: "STILL", segments }),
     }, scope);
+
+    // 응답이 같은 요청인지 판정한 뒤 원래 선택 순서로 조립해 처리 순서가 UI에 번지지 않게 한다.
     if (result.requestId !== requestId) throw new CameraRequestError(502);
     return segments.map(({ id }) => {
         const line = result.segments.find((item) => item.id === id);
@@ -159,10 +169,11 @@ export async function saveWordbookEntry(
     }, scope);
 }
 
-/** 현재 계정의 단어장을 서버가 발급한 커서로 이어서 조회한다. */
+/** 지정한 세션의 단어장을 최대 30개씩 조회한다. 커서를 생략하면 첫 페이지이고 HTTP/본문 오류는 호출자에 전달한다. */
 export function readWordbook(cursor: string | null, scope: CameraRequestScope): Promise<WordbookPage> {
     const query = new URLSearchParams({ limit: "30" });
     if (cursor) query.set("cursor", cursor);
+
     return read(`${WORDS}?${query}`, {}, scope);
 }
 

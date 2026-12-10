@@ -9,6 +9,7 @@ type SettingsSubPageHeaderProps = {
     guideTopic?: GuideTopic;
 };
 
+/** 設定詳細の見出しと戻る操作を表示する。ヘルプの項目が指定された場合だけリンクを追加する。 */
 export default function SettingsSubPageHeader({
     eyebrow,
     title,

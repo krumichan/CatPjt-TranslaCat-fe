@@ -8,6 +8,7 @@ import type {
     SpeakingPracticeMode,
 } from "@/types/language-learning/speaking";
 
+/** 練習モードとサーバーの評価条件から、必要な発話数・時間・認識率の進捗を表示する。充足の判定には丸め前の値を使う。 */
 export function SpeakingEvaluationProgress({
     eligibility,
     practiceMode,
@@ -16,8 +17,12 @@ export function SpeakingEvaluationProgress({
     practiceMode: SpeakingPracticeMode;
 }) {
     const t = useTranslations("LanguageLearning.speaking.session.eligibility");
+
+    // 表示用の割合を計算し、閾値の比較は元の値で行うことで丸めによる誤判定を避ける。
     const sttRatioPercent = eligibility.validSttTurnRatio * 100;
     const requiredSttRatioPercent = eligibility.requiredSttTurnRatio * 100;
+
+    // 発話数または問題数を先頭にし、時間の条件がある場合だけ入力秒数を表示する。
     const items = [
         {
             key: "turns",

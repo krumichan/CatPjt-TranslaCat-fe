@@ -8,9 +8,11 @@ import { useFriendListConfirmActions } from "@/hooks/friends/useFriendListConfir
 import { useFriendListPageModals } from "@/hooks/friends/useFriendListPageModals";
 import { useFriendProfilePreview } from "@/hooks/friends/useFriendProfilePreview";
 
+/** 친구 목록과 검색·모달·선택 상태를 연결한다. 프로필과 목록에서 실행하는 채팅·삭제·차단이 같은 목록 상태를 공유하도록 구성한다. */
 export default function FriendListWorkspace() {
     const friendList = useFriendList();
 
+    // 목록의 채팅 시작 상태를 프로필에서도 공유해 같은 대상에 중복 요청하지 않도록 한다.
     const profilePreview = useFriendProfilePreview({
         isStartingChat: friendList.isStartingChat,
         startDirectChat: friendList.startDirectChat,
@@ -18,6 +20,7 @@ export default function FriendListWorkspace() {
 
     const modals = useFriendListPageModals();
 
+    // 목록과 모달의 상태를 함께 읽어 확인 대상이 처리 중일 때 닫기와 요청을 제어한다.
     const confirmActions = useFriendListConfirmActions({
         confirmTarget: modals.confirmTarget,
         deletingFriendUserId:

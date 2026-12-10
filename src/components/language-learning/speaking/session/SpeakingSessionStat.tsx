@@ -2,6 +2,7 @@
 
 import { Clock3 } from "lucide-react";
 
+/** セッション統計の見出しと整形済みの値を定義リストの項目として表示する。 */
 export function SpeakingSessionStat({
     icon: Icon,
     label,

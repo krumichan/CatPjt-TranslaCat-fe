@@ -21,7 +21,18 @@ interface Props {
     onApply: (item: ParagraphWritingItem, preparation: WritingPreparation) => Promise<void>;
 }
 
-export function WritingPreparationPanel({ owner, loginSessionId, writingType, busy, plan, openRequest, run, onUse, onApply }: Props) {
+/** 현재 로그인에 한정해 작문 후보를 만들고 저장 결과를 조회한다. 생성·복구는 사용자 조작으로 실행하며, 결과를 새 계획에 쓰거나 아직 답하지 않은 원문에 적용하도록 부모에 전달한다. */
+export function WritingPreparationPanel({
+    owner,
+    loginSessionId,
+    writingType,
+    busy,
+    plan,
+    openRequest,
+    run,
+    onUse,
+    onApply
+}: Props) {
     const t = useTranslations("WritingPreparation");
     const service = useMemo(() => createWritingPreparationService(loginSessionId), [loginSessionId]);
     const [prepared, setPrepared] = useState<WritingPreparation | null>(null);
@@ -33,8 +44,11 @@ export function WritingPreparationPanel({ owner, loginSessionId, writingType, bu
     const [storageFailed, setStorageFailed] = useState(false);
     const mounted = useRef(false);
     const pendingRef = useRef<string | null>(null);
+
+    // 재전송용 요청은 계정과 로그인 세션에 묶어 이전 로그인 상태에 섞이지 않게 한다.
     const storageKey = `writing-preparation:${owner}:${loginSessionId}`;
 
+    /** 현재 대기 요청과 일치하는 서버 응답을 화면에 반영한다. 확정 상태만 복구 명령을 지우고, 조회 키는 URL에 남긴다. */
     const accept = useCallback((value: WritingPreparation) => {
         if (!mounted.current) return;
         // 다른 원본의 조회가 전송 불명인 유료 명령의 복구 키를 지우지 못하게 한다.
@@ -94,20 +108,26 @@ export function WritingPreparationPanel({ owner, loginSessionId, writingType, bu
         }
     }, [accept, openRequest, run, service]);
 
+    /** 요청 키와 복구에 필요한 입력을 먼저 기록한 뒤 후보 생성을 요청한다. 응답을 받으면 같은 키의 상태만 반영한다. */
     async function send(request: WritingPreparationRequest) {
         // 전송 전 키를 보관해 응답 유실 뒤에도 같은 키로 복구한다. 새 키 자동 재시도는 없다.
         pendingRef.current = request.requestKey;
         setPendingKey(request.requestKey);
         setPendingRequest(request);
         try { window.sessionStorage.setItem(storageKey, JSON.stringify(request)); } catch { setStorageFailed(true); }
+
+        // 새로고침이 발생해도 먼저 같은 요청을 조회할 수 있도록 URL을 갱신한 뒤 서버를 호출한다.
         const url = new URL(window.location.href);
         url.searchParams.set("preparationKey", request.requestKey);
         window.history.replaceState(null, "", url);
         accept(await service.prepare(request));
     }
 
-    const replacementItem = prepared?.repairOfRequestKey ? plan?.items.find((item) =>
-        !item.answered && item.preparationRequestKey === prepared.repairOfRequestKey) : undefined;
+    const replacementItem = prepared?.repairOfRequestKey
+        ? plan?.items.find((item) =>
+            !item.answered && item.preparationRequestKey === prepared.repairOfRequestKey
+        )
+        : undefined;
     const pending = pendingKey !== null;
     return <section className="space-y-3 rounded-xl border border-amber-300 p-4" data-testid="writing-preparation-panel">
         <h2 className="font-bold">{t("title")}</h2>

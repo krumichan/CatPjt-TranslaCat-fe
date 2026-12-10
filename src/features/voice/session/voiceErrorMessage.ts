@@ -4,6 +4,7 @@ export function isVoiceLanguageRejection(errorCode: string | null): boolean {
         || errorCode === "VOICE_AI_LANGUAGE_UNDETERMINED";
 }
 
+/** 실시간 및 저장 음성 구간의 오류에서 화면 번역 키를 선택한다. 서버 단계가 없을 때도 알려진 공개 오류 코드는 분류한다. */
 export function voiceErrorMessageKey(errorCode: string, stage?: string | null) {
     // 원문은 보존하되 입력 언어 정책과 번역 서버 실패를 서로 다른 안내로 표시한다.
     if (errorCode === "VOICE_AI_UNSUPPORTED_LANGUAGE") return "live.unsupportedLanguage";

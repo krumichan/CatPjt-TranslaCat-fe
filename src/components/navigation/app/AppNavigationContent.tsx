@@ -16,6 +16,7 @@ interface AppNavigationContentProps {
     onNavigate?: () => void;
 }
 
+/** 現在のパスとセッションに応じて利用可能なナビゲーション項目を表示する。選択時は親から渡された動作を呼ぶ。 */
 export function AppNavigationContent({
     isCollapsed,
     onNavigate,
@@ -23,6 +24,8 @@ export function AppNavigationContent({
     const pathname = usePathname();
     const t = useTranslations("Navigation");
     const { data: session } = useSession();
+
+    // セッションから表示に必要な役割を先に決める。管理対象への実際の権限は各入口が判定する。
     const isAdmin = session?.user?.role === "ADMIN";
 
     return (

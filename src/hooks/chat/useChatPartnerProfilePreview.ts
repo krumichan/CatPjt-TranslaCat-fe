@@ -14,6 +14,9 @@ interface UseChatPartnerProfilePreviewResult {
     applyPresence: (publicId: string, online: boolean) => void;
 }
 
+/**
+ * 呼び出し元が渡した相手プロフィールの表示状態を管理する。オンライン状態の通知は同じ公開 ID のプロフィールだけに反映する。
+ */
 export function useChatPartnerProfilePreview(): UseChatPartnerProfilePreviewResult {
     const [previewPartner, setPreviewPartner] =
         useState<DirectPartnerProfile | null>(null);
@@ -25,6 +28,7 @@ export function useChatPartnerProfilePreview(): UseChatPartnerProfilePreviewResu
         [],
     );
 
+    // イベント受信時の最新の選択を参照し、別の相手や閉じたプレビューに反映しない。
     const applyPresence = useCallback((publicId: string, online: boolean) => {
         setPreviewPartner((current) =>
             current?.publicId === publicId ? { ...current, online } : current,

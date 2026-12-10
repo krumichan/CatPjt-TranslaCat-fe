@@ -22,6 +22,9 @@ import type { AccountAuthentication, GoogleAccountPurpose } from "@/types/auth";
 
 const cardClass = "space-y-5 rounded-3xl border border-slate-200 bg-white p-6 dark:border-white/10 dark:bg-slate-900";
 
+/** 로그인 수단과 서버의 재인증 상태를 표시하고 Google 연결·재인증과 비밀번호 추가를 시작한다.
+ * 인증에 실패하면 해당 단계의 오류를 표시하고 만료된 증명은 다시 받을 수 있게 한다.
+ */
 export default function AccountAuthenticationSettings() {
     const t = useTranslations("Auth");
     const locale = useLocale();
@@ -35,11 +38,14 @@ export default function AccountAuthenticationSettings() {
     const [error, setError] = useState<string | null>(null);
     const [saved, setSaved] = useState(false);
     const verification = useEmailVerification(account?.email ?? "", true);
+
+    // OAuth 복귀 상태는 표시용으로만 읽는다. 사용 가능한 로그인 수단은 서버 응답으로 채운다.
     const googleResult = query.get("google");
     const googleError = googleResult && !["linked", "reauthenticated"].includes(googleResult)
         ? googleResult
         : null;
 
+    /** 현재 계정의 로그인 수단과 재인증 가능 상태를 다시 조회한다. */
     const reload = useCallback(async () => {
         setLoading(true);
         try {
@@ -56,6 +62,7 @@ export default function AccountAuthenticationSettings() {
         void reload();
     }, [reload]);
 
+    /** 연결 또는 재인증의 목적을 서버에 먼저 저장하고 OAuth를 연다. 실패하면 현재 비밀번호를 지운다. */
     const startGoogle = async (purpose: GoogleAccountPurpose) => {
         setBusy(true);
         setError(null);
@@ -76,6 +83,7 @@ export default function AccountAuthenticationSettings() {
         }
     };
 
+    /** 이메일 증명이 있는 새 비밀번호를 저장한다. 성공 뒤 입력과 증명을 초기화하고 현재 계정 정보를 확인한다. */
     const addPassword = async (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
         setError(null);

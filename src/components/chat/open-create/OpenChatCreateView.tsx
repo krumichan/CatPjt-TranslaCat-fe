@@ -10,9 +10,11 @@ interface OpenChatCreateViewProps {
     controller: UseOpenChatCreateResult;
 }
 
+/** 部屋設定、オーナーのプロフィール、確認用の要約を組み合わせる。作成・再試行・移動の状態は受け取ったコントローラーに従う。 */
 export function OpenChatCreateView({
     controller,
 }: OpenChatCreateViewProps) {
+    // 編集中の入力と送信結果を別々に受け取り、部分成功後も作成済みの部屋を指せるようにする。
     const { roomForm, submission } = controller;
 
     return (

@@ -23,6 +23,7 @@ interface UserSearchResultCardProps {
     onBlockUser?: () => Promise<boolean>;
 }
 
+/** 조회된 상대의 공개 정보와 관계에 맞는 동작을 표시한다. 친구 요청이나 차단의 결과는 부모에서 받은 성공·오류 코드로 표시한다. */
 export default function UserSearchResultCard({
     result,
     isSendingRequest,

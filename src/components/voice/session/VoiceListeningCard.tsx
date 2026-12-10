@@ -3,6 +3,7 @@
 import type { VoiceChannel } from "@/types/voice";
 import { useTranslations } from "next-intl";
 
+/** 音声チャンネルの待機状態と途中の発話を表示する。 */
 export function VoiceListeningCard({
     channel,
     sequence,

@@ -6,6 +6,7 @@ import type { ChatNotificationChatItem as ChatNotificationChatItemType } from "@
 import { CheckCheck } from "lucide-react";
 import { useTranslations } from "next-intl";
 
+/** 채팅방의 최근 메시지와 미확인 수를 표시한다. 방 열기와 읽음 조작은 별도이며, 방으로 이동할 때 첫 미확인 ID를 전달할 수 있다. */
 export default function ChatNotificationItem({
     item,
     isMarkingRead,
@@ -22,6 +23,7 @@ export default function ChatNotificationItem({
     const hasAvatar = Boolean(item.roomAvatarUrl?.trim());
     const senderName = item.latestMessage.senderDisplayName?.trim();
 
+    /** 방을 열 때 미확인 메시지 시작점이 있으면 쿼리에 넣고, 이동 요청 뒤 알림 창을 닫는다. */
     const handleOpenRoom = () => {
         const search = new URLSearchParams();
         if (item.firstUnreadMessageId !== null) {
@@ -31,6 +33,7 @@ export default function ChatNotificationItem({
             );
         }
 
+        // 읽음 요청 없이 이동만 수행해 채팅 화면이 미확인 시작점을 직접 사용할 수 있게 한다.
         const query = search.toString();
         router.push(
             `/chat/rooms/${item.roomId}${query ? `?${query}` : ""}`,

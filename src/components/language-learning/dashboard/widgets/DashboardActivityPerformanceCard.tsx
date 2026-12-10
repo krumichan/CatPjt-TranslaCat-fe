@@ -13,6 +13,9 @@ interface DashboardActivityPerformanceCardProps {
     href: string | null;
 }
 
+/**
+ * 指定された活動の達成数・目標・最近のスコアを表示し、渡された学習ページへ案内する。
+ */
 export function DashboardActivityPerformanceCard({
     name,
     icon: Icon,
@@ -22,7 +25,10 @@ export function DashboardActivityPerformanceCard({
     const t = useTranslations("LanguageLearning.dashboard");
     const target = data.today?.target ?? 0;
     const completed = data.today?.completed ?? 0;
-    const percent = target <= 0 ? 0 : Math.min(100, Math.round((completed / target) * 100));
+
+    // 目標が未設定なら 0 とし、超過達成でも進捗バーの幅は 100% に収める。
+    const percent =
+        target <= 0 ? 0 : Math.min(100, Math.round((completed / target) * 100));
 
     return (
         <article

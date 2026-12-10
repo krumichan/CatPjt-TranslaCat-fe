@@ -20,13 +20,16 @@ export function AutoPracticeLimitsForm() {
     });
     const limits = edited ?? query.data?.limits;
 
-    /** 古い表示を残したまま、保存に成功した値だけをキャッシュに採用する。 */
+    /** 入力された一日上限をまとめて保存する。成功時にサーバーが返した値を表示し、失敗時は編集内容を再試行に残す。 */
     async function save(event: FormEvent) {
+        // ネイティブ送信を止め、値の未取得と多重送信を先に除外する。
         event.preventDefault();
         if (limits == null || state === "saving") return;
         setState("saving");
         try {
             const saved = await autoPracticeService.saveLimits(limits);
+
+            // サーバーの確定値を反映してから編集状態を片付ける。
             await query.mutate(saved, false);
             setEdited(null);
             setState("saved");

@@ -12,6 +12,7 @@ interface ChatPartnerProfilePreviewModalProps {
     onClose: () => void;
 }
 
+/** 友達との個別チャット相手のプロフィールプレビューを表示する。取得状態・プロフィールと閉じる操作は親から受け取る。 */
 export function ChatPartnerProfilePreviewModal({
     isOpen,
     partner,

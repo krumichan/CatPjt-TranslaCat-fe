@@ -13,6 +13,7 @@ interface LevelTestHistoryDetailViewProps {
 }
 
 /** 受験していない自己選択の履歴は設問を捏造せず、初期値であることを明示する。 */
+/** 取得済みのテスト履歴の概要と、問題・回答・評価・再生可否を表示する。自己選択の結果には実測問題の詳細を表示しない。 */
 export function LevelTestHistoryDetailView({ detail }: LevelTestHistoryDetailViewProps) {
     const t = useTranslations("LanguageLearning.levelTest.history");
     const sessionT = useTranslations("LanguageLearning.levelTest.session");
@@ -58,6 +59,7 @@ export function LevelTestHistoryDetailView({ detail }: LevelTestHistoryDetailVie
                     const answerText = userAnswerText(item);
                     const hasFeedback = item.strengths.length > 0 || item.improvements.length > 0 || item.detailedFeedback.length > 0;
                     const sentenceOrder = item.itemType === "GRAMMAR_SENTENCE_ORDER";
+                    // 単一選択の旧履歴と複数キーの現在の履歴を一つにまとめてから、選択肢の表示状態を決める。
                     const selectedKeys = new Set([
                         ...(item.selectedOptionKey ? [item.selectedOptionKey] : []),
                         ...item.selectedOptionKeys,

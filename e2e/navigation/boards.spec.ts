@@ -58,6 +58,7 @@ const OPINION = {
 };
 
 // 유형은 같아도 게시판 ID마다 목록이 다르고 관리자 게시판은 역할에 따라 노출된다.
+// 역할에 따른 게시판 목록과 생성 요청을 모의 처리한다. 관리자 전용 목록은 플래그가 켜졌을 때만 포함한다.
 async function mockBoardLists(page: Page, administrator = false) {
     const directory: BoardForum[] = [
         { id: "MEMBER", type: "MEMBER", name: null },
@@ -69,6 +70,8 @@ async function mockBoardLists(page: Page, administrator = false) {
         directory.push({ id: "ADMIN", type: "ADMIN", name: null }, LEGACY_ADMIN);
     }
 
+
+    // 역할별 초기 목록을 만든 다음 조회와 생성 라우트를 등록해 요청에 따른 목록 변화를 재현한다.
     const creations: unknown[] = [];
     await page.route(/\/api\/v1\/boards$/, (route) => {
         if (route.request().method() === "POST") {

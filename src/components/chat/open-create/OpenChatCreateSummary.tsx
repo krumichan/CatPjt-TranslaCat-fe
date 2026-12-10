@@ -10,6 +10,7 @@ interface OpenChatCreateSummaryProps {
     maxMemberCount: string;
 }
 
+/** 部屋の名前・公開範囲・定員の入力中の値を確認用に表示する。空値を案内に置き換え、送信時の妥当性判定は行わない。 */
 export function OpenChatCreateSummary({
     name,
     visibility,

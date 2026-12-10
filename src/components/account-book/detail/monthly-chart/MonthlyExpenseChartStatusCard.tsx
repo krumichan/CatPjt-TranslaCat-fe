@@ -12,6 +12,7 @@ type MonthlyExpenseChartStatusCardProps = {
     currencyCode: CurrencyCode;
 };
 
+/** 월별 지출과 목표의 차액을 지정 통화의 상태 카드로 표시한다. 목표 없음, 초과, 잔액과 일치를 구분한다. */
 export default function MonthlyExpenseChartStatusCard({
     row,
     currencyCode,
@@ -21,6 +22,7 @@ export default function MonthlyExpenseChartStatusCard({
 
     const budgetDiff = getBudgetDiff(row);
 
+    // 같은 차액으로 제목 상태와 금액 설명을 선택해 요약 사이에 판정이 엇갈리지 않게 한다.
     const label =
         budgetDiff == null
             ? t("unsetLabel")

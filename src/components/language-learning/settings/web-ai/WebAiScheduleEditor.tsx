@@ -61,6 +61,10 @@ interface WebAiScheduleEditorProps {
     integration?: ReactNode;
 }
 
+/**
+ * 계획 초안과 조회 상태로 편집 폼을 구성한다. 값 변경은 새 초안으로 부모에게 전달하고 저장과 복사는 콜백에 맡긴다.
+ * 준비 상태와 입력 오류에 따라 편집 구역과 하단 작업을 표시한다.
+ */
 export function WebAiScheduleEditor({
     schedule,
     onChange,
@@ -84,7 +88,13 @@ export function WebAiScheduleEditor({
     integration,
 }: WebAiScheduleEditorProps) {
     const t = useTranslations("LanguageLearning.settings.webAi");
-    const languageOptions = useLanguageOptions([schedule.originLanguage, schedule.learningLanguage, schedule.feedbackLanguage]);
+    const languageOptions = useLanguageOptions([
+        schedule.originLanguage,
+        schedule.learningLanguage,
+        schedule.feedbackLanguage
+    ]);
+
+    // 편집을 열 때 초안에 들어 있는 세부 유형으로 첫 탭을 고른다. 선택된 유형이 없으면 쓰기부터 보여 준다.
     const actualPrompt = useRef<HTMLTextAreaElement>(null);
     const [activeDomain, setActiveDomain] = useState<string>(() =>
         WEB_AI_AREA_GROUPS.find((group) => schedule.areas.some((area) =>
@@ -92,6 +102,7 @@ export function WebAiScheduleEditor({
         ))?.domain ?? "WRITING",
     );
 
+    // 표시용 날짜만 중복 제거와 정렬을 적용한다. 별도 월말 선택은 숫자 날짜 뒤에 붙인다.
     const selectedMonthDates = [...new Set(schedule.monthDays)]
         .sort((a, b) => a - b)
         .map((day) => t("monthDayValue", { day }));
@@ -131,6 +142,7 @@ export function WebAiScheduleEditor({
         onChange({ ...schedule, areas });
     };
 
+    /** 초안에서 지정 유형의 한 난이도 수량만 바꿔 전달한다. 다른 유형과 예약 값은 보존한다. */
     const updateAreaCount = (
         code: WebAiAreaCode,
         difficulty: (typeof DIFFICULTIES)[number],

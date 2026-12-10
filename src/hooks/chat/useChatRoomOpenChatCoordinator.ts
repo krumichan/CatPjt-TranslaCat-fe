@@ -53,6 +53,10 @@ interface UseChatRoomOpenChatCoordinatorParams {
     onRemoteRoomClosed: () => void;
 }
 
+/**
+ * 公開チャットのプロフィール・参加者・役割更新を、部屋状態・メニュー・プレビューに反映する。
+ * 退出制限・閉鎖と再接続の処理を画面に公開し、公開チャットでのみ個人プロフィールを再取得する。
+ */
 export function useChatRoomOpenChatCoordinator({
     roomId,
     room,
@@ -96,6 +100,7 @@ export function useChatRoomOpenChatCoordinator({
         reload: reloadMyProfile,
     } = myProfile;
 
+    // 画面に表示中の更新を先に適用し、本人プロフィールと参加者一覧のキャッシュを並行して更新する。
     const applyProfileEverywhere = useCallback(
         async (
             nextProfile: OpenChatMemberProfile | OpenChatProfileSnapshot,
@@ -117,6 +122,7 @@ export function useChatRoomOpenChatCoordinator({
 
     const removeMemberEverywhere = useCallback(
         async (openChatMemberId: number) => {
+            // 古い役割表示を残さないよう、プロフィールとメニューから削除する前に役割を戻す。
             applyOpenChatRole(openChatMemberId, "MEMBER", false);
             removeOpenChatMember(openChatMemberId);
             removeMemberFromPreview(openChatMemberId);
@@ -147,6 +153,7 @@ export function useChatRoomOpenChatCoordinator({
     });
     const closeModeration = moderation.close;
 
+    // 遷移前に部屋を操作できるメニューとダイアログを閉じる。
     const handleBeforeBannedRedirect = useCallback(() => {
         closeModeration();
         closeMenu();
@@ -177,6 +184,7 @@ export function useChatRoomOpenChatCoordinator({
                 applyMyRole(openChatMemberId, role),
             ]);
 
+            // 自分が管理権限を失った場合は、表示の更新と合わせて管理操作のダイアログを閉じる。
             if (isCurrentUser && role === "MEMBER") {
                 closeModeration();
             }
@@ -206,6 +214,7 @@ export function useChatRoomOpenChatCoordinator({
     });
 
     const syncAfterReconnect = useCallback(async () => {
+        // メッセージは全種別で再取得し、公開チャットだけ独自のプロフィールと参加者を同期する。
         const tasks: Promise<unknown>[] = [syncLatestMessages()];
 
         if (isOpenRoom) {

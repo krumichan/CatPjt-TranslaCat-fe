@@ -27,6 +27,7 @@ const ASSISTANCE_ITEMS: Array<{
         { type: "SAMPLE_ANSWER", icon: MessageSquareQuote },
     ];
 
+/** 質問に対する支援の利用履歴と結果を表示する。質問があり他の支援を待っていないときだけ、新しい種類の要求を親へ渡す。 */
 export function SpeakingAssistancePanel({
     usage,
     results,
@@ -43,6 +44,8 @@ export function SpeakingAssistancePanel({
     onRequest: (type: AssistanceType) => Promise<unknown>;
 }) {
     const t = useTranslations("LanguageLearning.speaking.session.assistance");
+
+    // 種類ごとのボタンには、現在渡されている支援履歴から対象の件数だけを表示する。
     const usageCount = (type: AssistanceType) =>
         countSpeakingAssistanceUsage(usage, [type]);
 
@@ -68,7 +71,9 @@ export function SpeakingAssistancePanel({
                         <button
                             key={type}
                             type="button"
-                            disabled={!hasAssistantPrompt || loadingType !== null}
+                            disabled={
+                                !hasAssistantPrompt || loadingType !== null
+                            }
                             onClick={() => void onRequest(type)}
                             className={cn(
                                 "flex min-h-12 items-center gap-2 rounded-xl border px-3 py-2 text-left text-xs font-black transition",

@@ -16,6 +16,10 @@ interface UseChatLanguageSettingsFormParams {
     onClose?: () => void;
 }
 
+/**
+ * 渡された設定を初期値にして編集状態を維持する。保存時に値を正規化し、
+ * `onSave` が `true` を返した場合だけ `onClose` を呼ぶ。
+ */
 export function useChatLanguageSettingsForm({
     settings,
     onSave,
@@ -27,7 +31,6 @@ export function useChatLanguageSettingsForm({
         showOriginal: settings.showOriginal,
         showTranslation: settings.showTranslation,
     }));
-
 
     const setOriginalLanguageCode = useCallback((value: string) => {
         setForm((current) => ({
@@ -57,6 +60,7 @@ export function useChatLanguageSettingsForm({
         }));
     }, []);
 
+    // 編集途中の値から矛盾を正規化し、保存先で受理されたときだけ画面を閉じる。
     const handleSubmit = useCallback(async () => {
         const saved = await onSave(
             normalizeChatLanguageSettingsRequest({

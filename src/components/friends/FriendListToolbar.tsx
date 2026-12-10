@@ -18,6 +18,7 @@ type FriendListToolbarProps = {
     onGoToGroupChatCreate: () => Promise<boolean>;
 };
 
+/** 친구 목록의 검색과 차단 목록, 도움말, 그룹 선택 조작을 표시한다. 검색 값과 선택 인원은 상위 상태에서 받고 변경을 콜백으로 전달한다. */
 export default function FriendListToolbar({
     totalCount,
     filteredCount,
@@ -36,6 +37,7 @@ export default function FriendListToolbar({
 }: FriendListToolbarProps) {
     const t = useTranslations("Social.friendListPage");
 
+    // 검색은 항상 제공하고 그룹 만들기·선택 해제는 선택 모드와 인원수에 따라 제어한다.
     return (
         <div className="space-y-4">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">

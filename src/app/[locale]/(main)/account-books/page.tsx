@@ -10,9 +10,11 @@ import { useAccountBookListActions } from "@/hooks/account-book/list/useAccountB
 
 const FALLBACK_CATEGORY_NAME = "기타";
 
+/** 家計簿一覧の検索、取得結果、作成・編集などの画面を組み立てる。 */
 export default function AccountBooksPage() {
     const filters = useAccountBookListFilters();
 
+    // 検索欄は即時に更新し、データ取得には入力が落ち着いた後の値を渡す。
     const queries = useAccountBookListQueries({
         searchKeyword: filters.debouncedSearchKeyword,
         selectedCategory: filters.selectedCategory,
@@ -21,6 +23,7 @@ export default function AccountBooksPage() {
 
     const modals = useAccountBookListModals();
 
+    // モーダルの対象と一覧・カテゴリの更新処理を先に結び付けて、保存後の再取得先を揃える。
     const actions = useAccountBookListActions({
         mutateAccountBooks: queries.mutateAccountBooks,
         mutateAccountBookCategoryOptions:

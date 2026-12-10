@@ -25,6 +25,7 @@ interface OpenChatLifecycleDialogProps {
     onAcknowledgeClosed: () => void;
 }
 
+/** 公開ルームの退室・オーナー移譲・終了に応じた確認を表示する。終了済み通知は了承を使い、確認で行う更新は親へ委譲する。 */
 export function OpenChatLifecycleDialog({
     mode,
     candidates,
@@ -39,6 +40,8 @@ export function OpenChatLifecycleDialog({
     const t = useTranslations("ChatRoom.openLifecycle");
     const dialogRef = useRef<HTMLDivElement>(null);
     const isOpen = mode !== null;
+
+    // 終了済み通知の Esc を了承に結び付ける。ほかの操作では同じキーで閉じる処理を呼ぶ。
     useModalFocusTrap(
         isOpen,
         dialogRef,
@@ -49,6 +52,7 @@ export function OpenChatLifecycleDialog({
         return null;
     }
 
+    // 有効な操作が決まってから同じモードでタイトルと注意文を選ぶ。
     const title = t(`dialog.${mode}.title`);
     const description = t(`dialog.${mode}.description`);
 

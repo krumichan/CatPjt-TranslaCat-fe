@@ -17,6 +17,7 @@ interface OpenChatBanReleaseDialogProps {
     onRelease: () => void;
 }
 
+/** 選択した公開ルームの追放解除を確認する。対象がある場合にだけ開き、解除・閉じる処理と失敗表示は呼び出し元の状態を使う。 */
 export function OpenChatBanReleaseDialog({
     dialogRef,
     selectedBan,
@@ -31,6 +32,7 @@ export function OpenChatBanReleaseDialog({
         return null;
     }
 
+    // 対象とブラウザーの描画先を確認してから、一覧とは別の確認ダイアログを開く。
     return createPortal(
         <div
             className="fixed inset-0 z-[1400] flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-sm"

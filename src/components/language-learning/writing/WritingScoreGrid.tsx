@@ -4,8 +4,11 @@ import { useTranslations } from "next-intl";
 
 import type { WritingEvaluation } from "@/types/language-learning/daily";
 
+/** 作文評価に含まれる総合点と五つの指標を固定順で表示する。数値は受け取った評価の値を使う。 */
 export function WritingScoreGrid({ evaluation }: { evaluation: WritingEvaluation }) {
     const t = useTranslations("LanguageLearning.metrics");
+
+    // 総合点を先頭で目立たせ、残りの指標は全て同じ並びで比較できるようにする。
     const scores = [
         ["OVERALL", evaluation.overall],
         ["MEANING", evaluation.meaning],

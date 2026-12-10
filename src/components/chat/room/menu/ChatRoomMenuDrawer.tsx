@@ -94,6 +94,7 @@ interface ChatRoomMenuDrawerProps {
     onDismissSuccess: () => void;
 }
 
+/** チャットルームの設定・メンバー・招待操作のドロワーを表示する。呼び出し元の権限と開示区分に従い、一覧取得中の件数や識別子の表示を切り替える。 */
 export function ChatRoomMenuDrawer({
     isOpen,
     room,
@@ -135,6 +136,7 @@ export function ChatRoomMenuDrawer({
         useRef<HTMLButtonElement>(null);
     const [isLinkCopied, setIsLinkCopied] = useState(false);
 
+    // 開いている間だけ文書スクロールと Escape を制御し、閉じたら以前の overflow とリスナーを戻す。
     useEffect(() => {
         if (!isOpen) {
             return;
@@ -144,6 +146,7 @@ export function ChatRoomMenuDrawer({
             document.body.style.overflow;
         document.body.style.overflow = "hidden";
 
+        // ポータルが描画されたフレームの後で閉じるボタンに移動する。
         const focusTimer = window.setTimeout(() => {
             closeButtonRef.current?.focus();
         }, 0);
@@ -187,11 +190,16 @@ export function ChatRoomMenuDrawer({
             day: "numeric",
         }).format(new Date(value));
 
+    // 読み込みや取得失敗の間はサーバーの件数を使う。取得後は読み込んだ人と AI の合計に切り替える。
     const loadedHumanMemberCount =
         room.roomType === "OPEN" ? openMembers.length : members.length;
     const loadedMemberCount = loadedHumanMemberCount + aiMembers.length;
     const visibleMemberCount =
-        isLoading || loadErrorCode ? room.memberCount : loadedMemberCount;
+        isLoading || loadErrorCode
+            ? room.memberCount
+            : loadedMemberCount;
+
+    // AI の公開区分に合わせて個別の識別情報を表示するか決める。
     const hideHumanIdentifiers =
         aiDisclosureType === "PRIVATE" && aiMembers.length > 0;
     const showAiBadge = aiDisclosureType === "PUBLIC";

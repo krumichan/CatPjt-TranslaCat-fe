@@ -15,20 +15,26 @@ const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
 const ANALYSIS_API_BASE_URL = process.env.NEXT_PUBLIC_ACCOUNT_BOOK_ANALYSIS_API_URL;
 const DOCUMENT_API_BASE_URL = process.env.NEXT_PUBLIC_DOCUMENT_TRANSLATION_API_URL;
 
-/** 문서 전용 HTTPS API base를 검증한다. 미설정이면 기존 Core 입구를 사용한다. */
+/** 문서 전용 HTTPS 입구를 반환한다. 미설정이면 undefined이고 주소가 공개 API 계약에서 벗어나면 설정 오류다. */
 export function documentTranslationApiBaseUrl(): string | undefined {
     const configured = DOCUMENT_API_BASE_URL?.trim();
     if (!configured) return undefined;
 
     const base = new URL(configured);
-    if (base.protocol !== "https:" || base.username || base.password || base.search || base.hash
-        || base.pathname.replace(/\/+$/, "") !== "/api/v1") {
+    if (
+        base.protocol !== "https:"
+        || base.username
+        || base.password
+        || base.search
+        || base.hash
+        || base.pathname.replace(/\/+$/, "") !== "/api/v1"
+    ) {
         throw new Error("Invalid document translation API base URL");
     }
     return base.href.replace(/\/+$/, "");
 }
 
-// 닮은 prefix의 다른 API에는 인증된 문서 요청의 origin을 적용하지 않는다.
+/** 정해진 HTTP 메서드와 문서 경로에만 전용 API 주소를 적용할 수 있는지 반환한다. */
 function isDocumentApiRequest(path: string, method = "GET"): boolean {
     const uuid = "[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}";
     const verb = method.toUpperCase();
@@ -37,6 +43,7 @@ function isDocumentApiRequest(path: string, method = "GET"): boolean {
             || new RegExp(`^/document-translations/${uuid}/(?:cancel|retry)$`, "i").test(path));
 }
 
+/** 메서드에 맞는 가계부 분석 경로에서만 전용 원점을 사용한다. 미설정이나 다른 경로는 공용 API 주소를 유지한다. */
 function requestApiBaseUrl(endpoint: string, method = "GET") {
     // 긴 분석과 그 결과 조회만 별도 원점으로 보내고 다른 업무 API는 유지한다.
     const path = endpoint.split("?")[0];
@@ -123,6 +130,7 @@ export const apiClient = async (
     return response;
 };
 
+/** 인증 실패를 세션 관리자에 전달한다. 요청 도중 지정된 로그인 세션이 바뀌면 종료 이벤트를 보내기 전에 취소 오류를 낸다. */
 async function notifyRequestUnauthorized(expectedLoginSessionId?: string, signal?: AbortSignal | null) {
     // 이전 계정의 늦은 인증 실패가 현재 계정을 로그아웃시키지 않게 다시 확인한다.
     if (expectedLoginSessionId) {
@@ -136,6 +144,7 @@ async function notifyRequestUnauthorized(expectedLoginSessionId?: string, signal
     notifyAuthUnauthorized();
 }
 
+/** 브라우저의 현재 로그인 세션을 읽는다. 신호가 있는 호출은 세션 조회를 기다리는 동안에도 취소될 수 있다. */
 async function requestSession(signal?: AbortSignal | null) {
     if (!signal) {
         return getSession();
@@ -149,6 +158,7 @@ async function requestSession(signal?: AbortSignal | null) {
         signal.addEventListener("abort", onAbort, { once: true });
     });
 
+    // 조회가 끝나는 시점과 취소를 경합시켜 다른 브라우저 요청과 같은 종료 규약을 사용한다.
     try {
         return await Promise.race([getSession(), aborted]);
     } finally {
@@ -162,6 +172,7 @@ function unauthorizedResponse(): Response {
     });
 }
 
+/** 임시 세션 실패를 503으로 표현한다. 재시도 시각은 밀리초로 받아 최소 1초, 없으면 5초의 Retry-After를 제공한다. */
 function temporarilyUnavailableResponse(
     retryAt?: number,
 ): Response {

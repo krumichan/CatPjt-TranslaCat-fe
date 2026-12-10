@@ -4,6 +4,7 @@ import NovelLocalizedText from "@/components/novel/NovelLocalizedText";
 import type { NovelTextValue } from "@/features/novel/localeText";
 import { novelTranslation, type NovelTargetLanguage } from "@/features/novel/translationLanguage";
 
+/** 선택한 언어로 소설 필드를 표시한다. 학습 화면에서는 원문과 번역을 분리하며 필요할 때 번역 부재를 안내한다. */
 export default function NovelBilingualField({ value, locale, targetLanguage = "ko", showPendingTranslation = false }: {
     value: NovelTextValue;
     locale: string;

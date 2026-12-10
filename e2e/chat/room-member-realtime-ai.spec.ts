@@ -27,6 +27,7 @@ function aiDisplayMember() {
     };
 }
 
+/** OPEN ルームに入る前にオーナーの公開プロフィールを登録し、メンバー更新試験で権限を固定する。 */
 async function mockOpenMyProfile(page: Page) {
     await page.route(/.*\/chat\/open-rooms\/501\/me\/profile$/, (route) =>
         fulfillApiJson(

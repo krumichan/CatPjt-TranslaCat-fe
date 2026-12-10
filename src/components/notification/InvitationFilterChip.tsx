@@ -12,6 +12,7 @@ type FilterChipProps = {
     inactiveClassName?: string;
 };
 
+/** 필터의 이름·건수·선택 상태를 표시한다. 클릭하면 상태 변경은 호출자가 처리한다. */
 export function InvitationFilterChip({
     label,
     count,

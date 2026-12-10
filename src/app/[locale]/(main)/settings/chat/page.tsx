@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import ChatDefaultLanguageSettingsSection from "@/components/settings/chat/ChatDefaultLanguageSettingsSection";
 import SettingsSubPageHeader from "@/components/settings/SettingsSubPageHeader";
 
+/** 현재 화면 언어로 채팅 기본 언어 설정과 관련 가이드 진입점을 제공한다. */
 export default function ChatSettingsPage() {
     const t = useTranslations("Settings.chatPage");
 

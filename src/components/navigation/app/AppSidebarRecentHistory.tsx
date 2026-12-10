@@ -22,6 +22,7 @@ import { recentNovelEnglishText } from "@/features/novel/recentView";
 
 const DISPLAY_LIMIT = 5;
 
+/** 認証済みユーザーの最近見た項目を表示する。応答が失敗した場合、または履歴がない場合は対応する表示を返す。 */
 export function AppSidebarRecentHistory() {
     const t = useTranslations("Navigation.recent");
     const { status } = useSession();
@@ -36,6 +37,7 @@ export function AppSidebarRecentHistory() {
         "loading" | "ready" | "error"
     >("loading");
 
+    // 認証が確定してから履歴を読み、前の購読で到着が遅れた応答は表示しない。
     useEffect(() => {
         let isActive = true;
 
@@ -60,6 +62,8 @@ export function AppSidebarRecentHistory() {
             };
         }
 
+
+        // 認証を確認した後だけ取得し、表示上限に収まる件数を出す。
         recentViewService
             .getTop10()
             .then((items) => {

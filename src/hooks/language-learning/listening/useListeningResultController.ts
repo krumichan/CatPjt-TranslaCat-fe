@@ -13,6 +13,7 @@ import type {
     ListeningTaskType,
 } from "@/types/language-learning/listening";
 
+/** 指定セッションの公式評価進捗と、評価の再試行・練習開始・報告を返す。進行中の操作がある場合は新しい操作を受け付けない。 */
 export function useListeningResultController(sessionId: number) {
     const router = useRouter();
     const [busyKey, setBusyKey] = useState<string | null>(null);
@@ -54,6 +55,7 @@ export function useListeningResultController(sessionId: number) {
         reviewQuery.data?.map((row) => [row.attempt.attemptId, row]),
     ), [reviewQuery.data]);
 
+    // 練習回答を除いてから選択課題ごとの評価を集計し、公式結果の件数に混ぜない。
     const evaluationState = useMemo(() => {
         const result = resultQuery.data;
         const official = result?.attempts.filter((attempt) =>
@@ -91,6 +93,7 @@ export function useListeningResultController(sessionId: number) {
         };
     }, [resultQuery.data]);
 
+    // 失敗した課題を識別してから再試行し、操作中の表示を他の課題と区別する。
     const retryEvaluation = useCallback(async (attemptId: number, taskType: ListeningTaskType) => {
         const key = `retry-${attemptId}-${taskType}`;
         if (busyKey) return false;
@@ -127,6 +130,7 @@ export function useListeningResultController(sessionId: number) {
         }
     }, [busyKey, resultQuery, sessionId]);
 
+    // 公式結果と別の練習を開始するため、対象問題と課題の選択をサーバーへ渡す。
     const startPractice = useCallback(async (itemId: number, selectedTaskTypes: ListeningTaskType[]) => {
         if (busyKey) return false;
         setBusyKey(`practice-${itemId}`);
@@ -146,6 +150,7 @@ export function useListeningResultController(sessionId: number) {
         }
     }, [busyKey, router, sessionId]);
 
+    // 報告は評価の再実行とは別の公開操作で、実行中の他の操作が終わるまで待つ。
     const report = useCallback(async (
         taskResponseId: number,
         reasonCode: ListeningEvaluationReportReason,

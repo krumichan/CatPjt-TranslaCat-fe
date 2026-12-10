@@ -7,12 +7,15 @@ import { responseDto } from "../support/mock-data";
 
 type Submission = { itemId: number; answer: string; contentRevision?: string; status: number };
 
+// 문항 revision과 제출 기록을 한 브라우저 시험에 격리한다. legacy에서만 응답의 revision 필드를 생략한다.
 async function prepareRevisionServer(page: Page, legacy = false) {
     await mockLanguageLearningBase(page);
     let revision = "original";
     const submissions: Submission[] = [];
     const accepted = new Map<number, string>();
     const revisionFor = (itemId: number) => `${revision}-${itemId}`;
+
+    // 공유 상태를 만든 뒤 각 조회마다 현재 revision과 제출 상태로 일일 세트를 구성한다.
     const dailySet = () => ({
         ...LANGUAGE_LEARNING_DAILY_SET,
         status: accepted.size === 5 ? "COMPLETED" : "READY",

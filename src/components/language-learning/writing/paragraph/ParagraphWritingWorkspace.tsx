@@ -13,6 +13,7 @@ import { ParagraphWritingItemCard } from "./ParagraphWritingItemCard";
 import { ParagraphWritingProgress } from "./ParagraphWritingProgress";
 import { WritingPreparationPanel } from "./WritingPreparationPanel";
 
+/** 로그인 세션의 문단 작문 계획과 이력을 연다. 초안은 소유자·계획·문항·콘텐츠 리비전별로 읽고 쓴다. */
 export function ParagraphWritingWorkspace({ owner, loginSessionId }: { owner: string; loginSessionId: string }) {
     const t = useTranslations("ParagraphWriting");
     const service = useMemo(() => createParagraphWritingService(loginSessionId), [loginSessionId]);
@@ -41,6 +42,7 @@ export function ParagraphWritingWorkspace({ owner, loginSessionId }: { owner: st
         return () => { mounted.current = false; };
     }, []);
 
+    // 서버 계획을 채택하면 같은 리비전의 로컬 초안과 현재 메모리 편집 내용을 맞춘 뒤 주소를 교체한다.
     const acceptPlan = useCallback((next: ParagraphWritingPlan) => {
         // 계정 전환·다른 화면 이동 뒤의 늦은 응답은 URL이나 현재 화면을 바꾸지 않는다.
         if (!mounted.current) return;
@@ -54,6 +56,8 @@ export function ParagraphWritingWorkspace({ owner, loginSessionId }: { owner: st
         } catch {
             setDraftUnavailable(true);
         }
+
+        // 다시 읽기 전에 화면에서 입력한 값이 있으면 저장소에서 읽은 값보다 우선한다.
         setDrafts((previous) => ({ ...loaded, ...previous }));
         setPlan(next);
         setType(next.writingType);
@@ -86,6 +90,7 @@ export function ParagraphWritingWorkspace({ owner, loginSessionId }: { owner: st
         }
     }, []);
 
+    // 편집·저장 명령은 한 번에 하나만 실행한다. 실패 화면을 갱신하고 종료된 화면에는 로딩 상태를 쓰지 않는다.
     const perform = useCallback(async (operation: () => Promise<void>) => {
         if (inFlight.current) return;
         inFlight.current = true;
@@ -108,8 +113,14 @@ export function ParagraphWritingWorkspace({ owner, loginSessionId }: { owner: st
             if (!active) return;
             setConfig(loadedConfig);
             setTarget(String(loadedConfig.defaultTargetItemCount));
+
+            // 주소의 계획 ID는 설정 복원 뒤 검사해 이미 저장된 계획만 다시 연다.
             const savedId = new URL(window.location.href).searchParams.get("planId");
-            if (savedId && /^-?\d+$/.test(savedId) && Number.isSafeInteger(Number(savedId))) {
+            if (
+                savedId
+                && /^-?\d+$/.test(savedId)
+                && Number.isSafeInteger(Number(savedId))
+            ) {
                 inFlight.current = true;
                 setBusy(true);
                 try {
@@ -130,6 +141,7 @@ export function ParagraphWritingWorkspace({ owner, loginSessionId }: { owner: st
         return () => { active = false; };
     }, [acceptPlan, handleError, service]);
 
+    // 다른 유형으로 전환한다. 이전 유형의 계획·미리보기·선택을 비우고 주소의 복원 ID를 제거한다.
     function chooseType(next: DailyWritingType) {
         setType(next);
         setPlan(null);
@@ -137,15 +149,20 @@ export function ParagraphWritingWorkspace({ owner, loginSessionId }: { owner: st
         setError(null);
         setPage(0);
         setCatalogIds(undefined);
+
+        // 새로고침에서 이전 유형의 계획을 다시 복원하지 않도록 화면 상태를 먼저 분리하고 주소를 정리한다.
         const url = new URL(window.location.href);
         url.searchParams.delete("planId");
         window.history.replaceState(null, "", url);
     }
 
+    // 현재 계획의 문항 리비전으로 초안을 저장한다. 기기 저장소가 실패해도 지금 편집한 답은 화면에 유지한다.
     function changeDraft(item: ParagraphWritingItem, answer: string) {
         if (!plan) return;
         const key = paragraphDraftKey(owner, plan.dailySetId, item.itemId, item.contentRevision);
         setDrafts((previous) => ({ ...previous, [key]: answer }));
+
+        // 저장소 쓰기 전에 화면 상태부터 반영해 저장소 사용이 불가능한 경우에도 답을 잃지 않게 한다.
         try {
             writeParagraphDraft(window.localStorage, key, answer);
         } catch {
@@ -236,6 +253,7 @@ export function ParagraphWritingWorkspace({ owner, loginSessionId }: { owner: st
                         onPreparation={item.preparationRequestKey ? () => setOpenPreparation((previous) => ({ key: item.preparationRequestKey!, sequence: (previous?.sequence ?? 0) + 1 })) : undefined}
                         onRetryFeedback={(answerId) => void perform(async () => { acceptPlan(await service.retryFeedback(answerId)); })}
                         onSubmit={() => void perform(async () => {
+                            // 현재 리비전으로 제출한 답이 서버에서 승인된 뒤에만 해당 초안을 비운다.
                             const saved = await service.submit(item.itemId, drafts[key] ?? "", item.contentRevision);
                             acceptPlan(saved);
                             changeDraft(item, "");

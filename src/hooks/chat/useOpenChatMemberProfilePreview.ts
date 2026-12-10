@@ -9,6 +9,10 @@ import type {
     OpenChatProfileSnapshot,
 } from "@/types/chat";
 
+/**
+ * 指定の公開チャットの参加者プロフィールを取得し、選択・読み込み・失敗状態と更新操作を返す。
+ * 取得中に到着したプロフィールとオンライン状態の新しい通知を優先し、過去の取得が表示を巻き戻さないようにする。
+ */
 export function useOpenChatMemberProfilePreview(roomId: number) {
     const [selectedMemberId, setSelectedMemberId] =
         useState<number | null>(null);
@@ -27,6 +31,7 @@ export function useOpenChatMemberProfilePreview(roomId: number) {
 
     const openProfile = useCallback(
         async (openChatMemberId: number) => {
+            // HTTP 開始時点の二つの通知バージョンを記録し、待機中の変更だけを後から上書きする。
             const sequence = ++requestSequenceRef.current;
             const patchVersionAtRequest =
                 profilePatchVersionRef.current.get(openChatMemberId) ?? 0;
@@ -44,10 +49,12 @@ export function useOpenChatMemberProfilePreview(roomId: number) {
                         openChatMemberId,
                     );
 
+                // 別の参加者が選ばれた場合は、更新を組み合わせる前にこの応答を破棄する。
                 if (sequence !== requestSequenceRef.current) {
                     return false;
                 }
 
+                // 最新のプロフィールを先に組み合わせ、別通路のオンライン通知を最後に適用する。
                 const latestPatchVersion =
                     profilePatchVersionRef.current.get(
                         openChatMemberId,
@@ -103,6 +110,7 @@ export function useOpenChatMemberProfilePreview(roomId: number) {
         return openProfile(selectedMemberId);
     }, [openProfile, selectedMemberId]);
 
+    // 選択を閉じる前に世代を進め、進行中の取得から表示が復元されないようにする。
     const closeProfile = useCallback(() => {
         requestSequenceRef.current += 1;
         setSelectedMemberId(null);
@@ -125,6 +133,8 @@ export function useOpenChatMemberProfilePreview(roomId: number) {
                     nextProfile.openChatMemberId,
                 ) ?? 0;
 
+
+            // API が待機中でも照合できるように、現在の表示を変更する前に通知の版と値を保存する。
             profilePatchVersionRef.current.set(
                 nextProfile.openChatMemberId,
                 previousVersion + 1,
@@ -146,6 +156,7 @@ export function useOpenChatMemberProfilePreview(roomId: number) {
 
     const applyPresence = useCallback(
         (openChatMemberId: number, online: boolean) => {
+            // プロフィールとは別にオンライン状態を記録し、片方の通知で他方を巻き戻さない。
             const previousVersion =
                 presencePatchVersionRef.current.get(openChatMemberId) ?? 0;
             presencePatchVersionRef.current.set(

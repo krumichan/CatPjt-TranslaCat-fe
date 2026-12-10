@@ -19,6 +19,7 @@ const subscribeToPortal = () => () => { };
 const getPortalElement = () => document.getElementById("bottom-ui-portal");
 const getServerPortalElement = () => null;
 
+/** 편집 과정의 유효성 오류와 결과를 하단 고정 영역에 표시한다. 저장·복사를 콜백으로 위임하고 포털이 준비되기 전에는 표시를 미룬다. */
 export function WebAiScheduleEditorFooter({
     onSave,
     onCopy,
@@ -30,6 +31,7 @@ export function WebAiScheduleEditorFooter({
 }: WebAiScheduleEditorFooterProps) {
     const t = useTranslations("LanguageLearning.settings.webAi");
     const workflow = useTranslations("LanguageLearning.webAiWorkflow");
+    // 서버 스냅샷은 null을 반환해 렌더링 중 DOM 조회를 피하고, 브라우저에서 AppShell 포털을 얻는다.
     const portalElement = useSyncExternalStore(
         subscribeToPortal,
         getPortalElement,

@@ -8,6 +8,7 @@ import { Link } from "@/navigation";
 import { cn } from "@/lib/utils";
 import type { SpeakingStartPageController } from "@/hooks/language-learning/speaking/useSpeakingStartPageController";
 
+/** 登録済みキーワードを使う方法と自由入力を切り替える。キーワードの取得状態とプレビューを表示し、選択・入力はコントローラーに委ねる。 */
 export function SpeakingTopicSelector({
     controller,
 }: {

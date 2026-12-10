@@ -18,13 +18,17 @@ interface SystemKeywordListProps {
     manager: LanguageLearningKeywordManager;
 }
 
+/** 管理コントローラーの公開キーワードを話題ごとに表示し、選択変更はコントローラーへ委ねる。 */
 export function SystemKeywordList({ manager }: SystemKeywordListProps) {
     const t = useTranslations("LanguageLearning.settings.keywords");
     const [expandedTopicIds, setExpandedTopicIds] = useState<Set<number>>(
         () => new Set(),
     );
+
+    // 最初の取得前は空の一覧として組み立て、展開状態はデータ取得と別に保持する。
     const { keywords, topics, ungrouped } = groupSystemKeywords(manager.data?.systemKeywords ?? []);
 
+    /** 現在の展開状態を複製し、指定された話題の展開だけを切り替える。 */
     const toggleExpanded = (topicId: number) => {
         setExpandedTopicIds((current) => {
             const next = new Set(current);
@@ -34,6 +38,7 @@ export function SystemKeywordList({ manager }: SystemKeywordListProps) {
         });
     };
 
+    /** 表示ラベルと選択状態を描画する。選択処理中または無効な項目では操作を受け付けない。 */
     const renderKeywordButton = (keyword: LanguageLearningKeyword) => {
         const primaryText = getKeywordPrimaryText(keyword);
         const secondaryText = getKeywordSecondaryText(keyword);

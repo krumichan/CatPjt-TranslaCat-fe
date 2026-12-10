@@ -12,12 +12,14 @@ interface ProfileImageSettingsProps {
     onProfileChange: (profile: UserProfile) => void;
 }
 
+/** プロフィール画像と背景画像を別々に編集する。サーバーが返したプロフィールの更新は同じ親コールバックへ渡す。 */
 export default function ProfileImageSettings({
     profile,
     onProfileChange,
 }: ProfileImageSettingsProps) {
     const t = useTranslations("Social.profilePage.image");
 
+    // 選択と通信の状態を画像の種類ごとに作り、一方のプレビューや処理中表示をもう一方と共有しない。
     const profileSlot = useProfileImageSlot({
         kind: "profile",
         onProfileChange,

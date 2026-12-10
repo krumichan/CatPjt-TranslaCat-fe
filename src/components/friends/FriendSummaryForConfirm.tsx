@@ -6,6 +6,7 @@ type FriendSummaryForConfirmProps = {
     friend: Friend;
 };
 
+/** 삭제·차단 확인 창에서 대상 친구의 사진·닉네임·공개 ID를 표시한다. 사진이 없을 때는 기본 아이콘을 사용한다. */
 export default function FriendSummaryForConfirm({
     friend,
 }: FriendSummaryForConfirmProps) {

@@ -9,6 +9,7 @@ interface ProfilePageErrorProps {
     onRetry: () => void;
 }
 
+/** プロフィール取得エラーの見出しと案内を表示し、再取得を親コールバックに委ねる。 */
 export default function ProfilePageError({
     title,
     description,

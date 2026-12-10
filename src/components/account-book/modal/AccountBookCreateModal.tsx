@@ -20,6 +20,9 @@ type AccountBookCreateModalProps = {
     onSubmit: (values: CreateAccountBookFormValues) => void | Promise<void>;
 };
 
+/** 新規家計簿の入力を検証し、分類と通貨、任意の月次目標を作成コールバックへ渡す。
+ * 成功したときだけ入力を消して閉じる。失敗時は修正や再試行のため下書きを保持する。
+ */
 export default function AccountBookCreateModal({
     isOpen,
     categoryOptions,
@@ -52,8 +55,10 @@ export default function AccountBookCreateModal({
     const [isSubmitting, setIsSubmitting] = useState(false);
     const isSubmittingRef = useRef(false);
 
+    // 候補が後から届いたときは現在の入力を優先し、未選択の場合にだけ基準通貨を使う。
     const effectiveCurrencyCode = currencyCode || defaultCurrencyCode;
 
+    // 送信前に必須項目と任意金額を検証し、分類の選択肢と直接入力で必要な値を切り替える。
     const canSubmit = useMemo(() => {
         if (!name.trim()) {
             return false;
@@ -105,6 +110,7 @@ export default function AccountBookCreateModal({
         onClose();
     };
 
+    /** 現在の有効な下書きを一度だけ送信し、保存の成否に合わせて開閉状態を扱う。 */
     const handleSubmit = async (event: SyntheticEvent) => {
         event.preventDefault();
 
@@ -112,6 +118,7 @@ export default function AccountBookCreateModal({
             return;
         }
 
+        // 表示が更新されるより前にロックして、短い間隔の送信でも作成リクエストを重ねない。
         isSubmittingRef.current = true;
         setIsSubmitting(true);
 
@@ -131,6 +138,7 @@ export default function AccountBookCreateModal({
                     : undefined,
             });
 
+            // 保存成功を待った後でだけ下書きを消す。
             resetForm();
             onClose();
         } catch (error) {

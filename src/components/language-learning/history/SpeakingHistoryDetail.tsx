@@ -17,6 +17,7 @@ import {
 import type { SpeakingHistoryDetail as SpeakingHistoryDetailType } from "@/types/language-learning/history";
 import { useTranslations } from "next-intl";
 
+/** 保存済みの会話、採点・コーチングと発話の根拠を表示する。根拠を選ぶと対応する発話へ移動できる。 */
 export function SpeakingHistoryDetail({
     detail,
 }: {
@@ -37,6 +38,8 @@ export function SpeakingHistoryDetail({
     );
     const assistanceUsage = flattenSpeakingAssistanceUsage(detail.turns);
 
+
+    // 根拠の参照先が保存済みの会話にある場合だけ、その発話に移動する。
     const jumpToTurn = (turnId: string, turnIndex?: number) => {
         const turn = detail.turns.find(
             (item) =>

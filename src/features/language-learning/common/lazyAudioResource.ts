@@ -12,7 +12,10 @@ interface LazyAudioResourceOptions {
 
 const EMPTY_SNAPSHOT: LazyAudioSnapshot = { url: null, loading: false, failed: false };
 
-/** A component-scoped resource. Creation is inert; activation belongs to the hook's effect. */
+/**
+ * コンポーネントごとの音声リソースを返す。呼び出し元は副作用内で有効化し、解除関数で URL を解放する。
+ * load は同時取得を共有する。現行リクエストの失敗はスナップショットに記録する。
+ */
 export function createLazyAudioResource({
     fetchBlob,
     createObjectURL = (blob) => URL.createObjectURL(blob),
@@ -29,6 +32,7 @@ export function createLazyAudioResource({
         listeners.forEach((listener) => listener());
     };
 
+    // 通信完了より先に世代を無効化し、外した画面に古い結果が反映されないようにする。
     const deactivate = () => {
         active = false;
         generation += 1;
@@ -39,13 +43,15 @@ export function createLazyAudioResource({
         listeners.forEach((listener) => listener());
     };
 
+    // 有効な画面だけが取得できる。URL がない間は進行中の Promise を共有する。
     const load = (): Promise<void> => {
         if (!active || snapshot.url) return Promise.resolve();
         if (pending) return pending;
         const requestGeneration = ++generation;
         const isCurrent = () => active && generation === requestGeneration;
         update({ url: null, loading: true, failed: false });
-        // Schedule the fetch after pending is assigned, including synchronously throwing fetchers.
+
+        // 取得関数が同期的に例外を送出しても、先に pending を記録して同じ失敗経路で扱う。
         pending = Promise.resolve()
             .then(() => isCurrent() ? fetchBlob() : null)
             .then((blob) => {
@@ -59,6 +65,8 @@ export function createLazyAudioResource({
             .finally(() => {
                 if (isCurrent()) pending = null;
             });
+
+        // 同じ世代の結果だけを処理し、取得待ちの呼び出し元に完了を共有する。
         return pending;
     };
 

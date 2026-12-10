@@ -8,6 +8,7 @@ interface TextAnswerPanelProps {
     controller: LevelTestSessionController;
 }
 
+/** 現在の問題の記述式回答を編集する。問題の文字数上限が取得済みであればそれを使い、親の回答状態へ変更を送る。 */
 export function TextAnswerPanel({ controller }: TextAnswerPanelProps) {
     const t = useTranslations("LanguageLearning.levelTest.session");
     const maxLength = controller.question?.maxAnswerLength ?? 3000;

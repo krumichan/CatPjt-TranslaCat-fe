@@ -21,6 +21,7 @@ interface DailyWritingItemCardProps {
     onSubmit: () => void;
 }
 
+/** 一問の課題、入力、直近の回答と評価を表示する。入力・送信は親へ委ね、提出可否と処理中のロックに従う。 */
 export function DailyWritingItemCard({
     item,
     writingType,
@@ -34,6 +35,8 @@ export function DailyWritingItemCard({
     onSubmit,
 }: DailyWritingItemCardProps) {
     const t = useTranslations("LanguageLearning.writing.item");
+
+    // 最後に提出した試行を基準に待機・失敗・結果を決め、表示中の下書きとは分けて扱う。
     const latestAttempt = item.attempts.at(-1) ?? null;
     const evaluationStatus = latestAttempt?.evaluationStatus ?? null;
     const evaluation = latestAttempt?.evaluation ?? null;

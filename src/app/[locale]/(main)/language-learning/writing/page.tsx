@@ -6,7 +6,11 @@ export default async function LanguageLearningWritingRoutePage({
     searchParams,
 }: { searchParams: Promise<{ preparedDate?: string | string[]; preparedType?: string | string[] }> }) {
     const { preparedDate, preparedType } = await searchParams;
-    const validType = preparedType === "TRANSLATION" || preparedType === "GUIDED" || preparedType === "FREE";
+
+    // 自動出題のリンクは日付と作文タイプがそろった場合だけ適用する。
+    const validType = preparedType === "TRANSLATION"
+        || preparedType === "GUIDED"
+        || preparedType === "FREE";
     const prepared: PreparedWritingSelection | undefined =
         typeof preparedDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(preparedDate) && validType
         ? { date: preparedDate, type: preparedType }

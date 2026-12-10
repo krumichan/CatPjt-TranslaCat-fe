@@ -69,9 +69,11 @@ export function documentUploadError(file: File): string | undefined {
     return DOCUMENT_FORMATS.some((format) => format === suffix) ? undefined : "UNSUPPORTED_FORMAT";
 }
 
-/** 교차 원점 헤더에 의존하지 않고 번역 언어와 원래 확장자를 반영한다. */
+/** 작업 메타데이터로 결과 다운로드 이름을 반환한다. 이름의 경로·제어 문자를 치환하고 번역 언어와 결과 확장자를 붙인다. */
 export function documentResultFileName(job: Pick<DocumentJob, "fileName" | "targetLanguage" | "format">): string {
     const cleanName = job.fileName.replace(/[/\\\u0000-\u001f\u007f]/g, "_");
     const basename = cleanName.replace(/\.[^.]+$/, "").trim() || "translation";
+
+    // 한 번 정리한 기본 이름에 실제 결과 형식을 붙여 원래 확장자를 중복하지 않는다.
     return [basename, job.targetLanguage, job.format].join(".");
 }

@@ -22,6 +22,7 @@ interface LevelTestDomainStepperProps {
     questionNumber: number;
 }
 
+/** 問題番号から対応する技能区間を表示し、現在の区間を読み上げ対象のステップとして示す。 */
 export function LevelTestDomainStepper({
     questionNumber,
 }: LevelTestDomainStepperProps) {

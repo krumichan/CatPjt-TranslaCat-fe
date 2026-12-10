@@ -24,6 +24,10 @@ type ConfirmModalProps = {
     onConfirm: () => void | Promise<void>;
 };
 
+/**
+ * 確認操作を表示し、`onConfirm` が成功した場合に `onClose` を呼ぶ。
+ * 外部または内部の処理中は再送信と閉じる操作を止め、失敗時にも内部の送信状態を解除する。
+ */
 export default function ConfirmModal({
     isOpen,
     title,
@@ -47,6 +51,7 @@ export default function ConfirmModal({
     const isLoading = externalLoading || isSubmitting;
     const hasHelp = Boolean(helpMessage);
 
+    // 開いている間だけ Escape を取り込み、補助説明が開いていれば先に閉じる。
     useEffect(() => {
         if (!isOpen) {
             return;
@@ -70,12 +75,14 @@ export default function ConfirmModal({
         };
     }, [isHelpOpen, isLoading, isOpen, onClose]);
 
+    // 閉じた時点で補助説明を初期化し、次に開くときへ持ち越さない。
     useEffect(() => {
         if (!isOpen) {
             setIsHelpOpen(false);
         }
     }, [isOpen]);
 
+    // Hooks の呼び出しを保ち、ブラウザーで開いているときだけポータルを描画する。
     if (!isOpen || typeof document === "undefined") {
         return null;
     }
@@ -93,6 +100,7 @@ export default function ConfirmModal({
             return;
         }
 
+        // 連続操作を抑えてから外部処理を待ち、成功したときだけダイアログを閉じる。
         try {
             setIsSubmitting(true);
             await onConfirm();
@@ -110,6 +118,7 @@ export default function ConfirmModal({
         onClose();
     };
 
+    // 本文を document.body に置き、呼び出し元の積層コンテキストから切り離す。
     return createPortal(
         <div
             className={`fixed inset-0 ${overlayLayerClassName} flex items-center justify-center bg-slate-900/50 px-4 py-6 backdrop-blur-sm dark:bg-black/60`}

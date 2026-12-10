@@ -30,6 +30,7 @@ export async function fulfillApiJson(
     await fulfillJson(route, body, status);
 }
 
+/** 指定ユーザーと役割の認証応答をブラウザーに登録する。同じログイン ID を共通 fixture と共有する。 */
 export async function mockAuthenticatedSession(
     page: Page,
     user: E2ETestUser = TEST_USERS.A,
@@ -130,12 +131,15 @@ export async function mockNotificationBackground(page: Page): Promise<void> {
     );
 }
 
+/** 共通ページのセッション、通知とバックグラウンド要求をスタブ化する。開く前に呼び出して実際のサービスに依存しない状態を作る。 */
 export async function mockCommonPageDependencies(
     page: Page,
     user: E2ETestUser = TEST_USERS.A,
     role: "USER" | "ADMIN" = "USER",
 ): Promise<void> {
     await mockAuthenticatedSession(page, user, role);
+
+    // 先にログイン応答を固定し、そのログインを前提とする画面裏側の問い合わせを準備する。
     await mockNotificationBackground(page);
 
     /*
@@ -161,6 +165,7 @@ export async function mockIdleWebSocket(page: Page): Promise<void> {
     });
 }
 
+/** 取得した POST 本文を JSON として返す。空なら null、JSON として読み取れないときは元の文字列を返す。 */
 export function requestBody(route: Route): unknown {
     const raw = route.request().postData();
     if (!raw) return null;

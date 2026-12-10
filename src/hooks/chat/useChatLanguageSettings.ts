@@ -35,6 +35,10 @@ interface UseChatLanguageSettingsResult {
     ) => Promise<boolean>;
 }
 
+/**
+ * 指定された部屋の設定と現在の値の取得元を返す。
+ * 部屋設定がなければ利用者またはシステムの既定値を使い、保存成功後は部屋独自の設定に切り替える。
+ */
 export function useChatLanguageSettings(
     roomId: number,
 ): UseChatLanguageSettingsResult {
@@ -52,6 +56,7 @@ export function useChatLanguageSettings(
     const [saveErrorCode, setSaveErrorCode] =
         useState<ChatLanguageSettingsSaveErrorCode | null>(null);
 
+    // 部屋設定を読む前に継承元を解決し、部屋設定が取得できない場合にも表示できる値を用意する。
     const reload = useCallback(async () => {
         setIsLoading(true);
         setLoadErrorCode(null);
@@ -77,6 +82,7 @@ export function useChatLanguageSettings(
             loadedDefaultSettings = toSystemDefaultChatLanguageSettings();
         }
 
+        // 継承値をこの部屋に結び付けた上で、部屋独自の設定が有効かを確認する。
         const fallbackSettings = toRoomScopedLanguageSettings(
             roomId,
             loadedDefaultSettings,
@@ -87,6 +93,8 @@ export function useChatLanguageSettings(
             const roomSettings = await chatService.getMyLanguageSettings(
                 roomId,
             );
+
+            // 部屋設定の応答を受けても、上書き無効なら取得元は継承元のままにする。
             const roomSettingsSource: ChatLanguageSettingsSource =
                 roomSettings.roomLanguageSettingApplied
                     ? "ROOM_OVERRIDE"
@@ -113,6 +121,7 @@ export function useChatLanguageSettings(
         }
     }, [roomId]);
 
+    // 正規化した値をこの部屋へ保存し、API が返した値で画面を更新する。
     const saveSettings = useCallback(
         async (request: ChatLanguageSettingsUpdateRequest) => {
             setIsSaving(true);
@@ -141,6 +150,7 @@ export function useChatLanguageSettings(
         [roomId],
     );
 
+    // 部屋が切り替わるたび、その部屋で使う値を取り直す。
     useEffect(() => {
         void reload();
     }, [reload]);

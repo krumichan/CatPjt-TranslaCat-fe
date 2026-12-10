@@ -4,6 +4,9 @@ import { useTranslations } from "next-intl";
 
 import type { ListeningChoiceOption } from "@/types/language-learning/listening";
 
+/**
+ * 提示された選択肢と現在の回答を表示し、選択したキーを呼び出し元へ返す。正解表示は渡された `correctOptionKey` を使う。
+ */
 export function ListeningChoiceAnswerPanel({
     question,
     options,

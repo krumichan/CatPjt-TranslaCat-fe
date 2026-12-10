@@ -16,10 +16,14 @@ import { getCurrentMonthValue } from "@/utils/account-book/detail/month";
 import { canManageAccountBookMembers } from "@/utils/account-book/accountBookPermission";
 import AccountBookLeaveSmartAction from "@/components/account-book/detail/leave/AccountBookLeaveSmartAction";
 
+/** URL の家計簿を読み込み、月別の集計・固定費・明細を同じ通貨設定で表示する。
+ * 取得していない家計簿については明細を描画せず、管理操作の表示は取得した権限に従う。
+ */
 export default function AccountBookDetailPage() {
     const t = useTranslations("AccountBook.detail");
     const params = useParams<{ accountBookId: string }>();
 
+    // URL の識別子を数値に変換し、有限の値が得られた場合だけ取得キーを作る。
     const accountBookId = Number(params.accountBookId);
     const isValidAccountBookId = Number.isFinite(accountBookId);
 
@@ -43,6 +47,7 @@ export default function AccountBookDetailPage() {
         },
     });
 
+    // 所有権と通貨精度は取得済みの家計簿から確定し、子セクション間で同じ値を使う。
     const canManageMembers = canManageAccountBookMembers(accountBookDetail);
     const currencyCode = accountBookDetail?.currencyCode ?? "JPY";
 

@@ -25,6 +25,9 @@ interface CustomKeywordItemProps {
     onDeactivate: () => void;
 }
 
+/**
+ * 一件のキーワードを表示し、編集状態では変更・保存・取消を呼び出し元へ渡す。親トピックが候補にないときは保存したキーを表示する。
+ */
 export function CustomKeywordItem({
     keyword,
     isEditing,
@@ -42,6 +45,7 @@ export function CustomKeywordItem({
     onDeactivate,
 }: CustomKeywordItemProps) {
     const t = useTranslations("LanguageLearning.settings.keywords");
+    // 現在の候補を ID で引き、表示名が取れない既存の親にも保存キーを残す。
     const parentTopic = systemTopics.find(
         (topic) => topic.id === keyword.parentKeywordId,
     );

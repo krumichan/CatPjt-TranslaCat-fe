@@ -11,11 +11,13 @@ interface LevelTestResultSmartPageProps {
     sessionId: number;
 }
 
+/** 指定セッションの結果を取得して表示する。取得中や失敗時は結果カードに未取得の値を渡さず再試行を案内する。 */
 export function LevelTestResultSmartPage({ sessionId }: LevelTestResultSmartPageProps) {
     const t = useTranslations("LanguageLearning.levelTest");
     const common = useTranslations("LanguageLearning.common");
     const controller = useLevelTestResultController(sessionId);
 
+    // ロード状態を先に処理してから、取得済みの結果を詳細表示へ渡す。
     const content = controller.isLoading ? (
         <LanguageLearningStateCard
             variant="loading"

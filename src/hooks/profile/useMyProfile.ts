@@ -60,6 +60,7 @@ function normalizeNullable(value: string): string | null {
     return trimmed.length > 0 ? trimmed : null;
 }
 
+/** プロフィールと編集フォームを返す。保存時に入力を検証し、読み込み・保存・入力エラーを別に公開する。 */
 export function useMyProfile(): UseMyProfileResult {
     const [profile, setProfile] = useState<UserProfile | null>(null);
     const [form, setForm] = useState<ProfileFormState>(DEFAULT_FORM);
@@ -74,6 +75,7 @@ export function useMyProfile(): UseMyProfileResult {
     >({});
     const [isSaved, setIsSaved] = useState(false);
 
+    // 取得したプロフィールからフォームの初期値を作り、編集前の基準も更新する。
     const reload = useCallback(async () => {
         setIsLoading(true);
         setLoadErrorCode(null);
@@ -162,6 +164,7 @@ export function useMyProfile(): UseMyProfileResult {
         return Object.keys(errors).length === 0;
     }, [form]);
 
+    // 入力を検証してから API に送り、成功時はサーバーが返した値を編集の基準に使う。
     const saveProfile = useCallback(async () => {
         setSaveErrorCode(null);
         setIsSaved(false);

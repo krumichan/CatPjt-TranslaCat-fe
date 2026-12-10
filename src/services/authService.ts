@@ -17,6 +17,7 @@ export class AuthRequestError extends Error {
     }
 }
 
+/** 서버의 인증 API에 선택적 토큰과 JSON 본문을 보낸다. 성공 본문을 반환하고 연결·응답 오류는 인증 오류로 전달한다. */
 export async function requestServerAuth<T>(
     endpoint: string,
     body?: unknown,
@@ -73,9 +74,12 @@ export const authService = {
         return requestServerAuth<AuthTokens>("/auth/login", { email, password });
     },
 
+    /** 갱신 토큰으로 새 인증 토큰을 요청한다. 통신 장애와 API의 갱신 거절을 갱신 오류로 전달한다. */
     async refreshAccessToken(refreshToken: string) {
         let response: Response;
 
+
+        // 기존 갱신 토큰만 전송하고, 연결 실패는 응답의 상태 코드와 별도로 처리한다.
         try {
             response = await fetch(`${SERVER_API_URL}/auth/token/refresh`, {
                 method: "POST",

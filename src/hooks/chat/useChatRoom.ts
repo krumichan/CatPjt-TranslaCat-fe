@@ -183,6 +183,10 @@ const mergeMessageTranslation = (
         };
     });
 
+/**
+ * 対象の部屋とメッセージを取得し、ページ移動・送信・翻訳・既読の更新操作を返す。
+ * 初回に未読位置を指定するとその前後を表示し、取得できない場合は最新ページに戻る。
+ */
 export function useChatRoom(
     roomId: number,
     initialFirstUnreadMessageId: number | null = null,
@@ -262,6 +266,7 @@ export function useChatRoom(
         setLoadNewerErrorCode(null);
         const presencePatchVersionAtRequest =
             directPresencePatchVersionRef.current;
+        // 初回だけ未読位置を使い、通常の再取得は履歴側を閲覧中のメッセージを維持する。
         const shouldUseInitialAnchor =
             !hasLoadedSuccessfullyRef.current &&
             normalizedFirstUnreadMessageId !== null;
@@ -303,6 +308,7 @@ export function useChatRoom(
 
             removedOpenChatMemberIdsRef.current.clear();
 
+            // 取得開始後のオンライン通知を先に適用し、遅い直接チャットの応答で元に戻さない。
             const latestDirectPresence = latestDirectPresenceRef.current;
             let resolvedRoom = roomResponse;
 
@@ -330,6 +336,7 @@ export function useChatRoom(
                 return;
             }
 
+            // ページを入れ替える場合だけメッセージと前後のカーソルを同じ取得結果に揃える。
             setMessages(
                 sortMessagesById(messageResult.response.messages),
             );

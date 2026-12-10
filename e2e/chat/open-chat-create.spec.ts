@@ -21,6 +21,7 @@ const ONE_PIXEL_PNG = Buffer.from(
     "base64",
 );
 
+/** OPEN ルームの作成成功応答を作る。指定された公開設定とニックネームを反映し、作成者をオーナーとして返す。 */
 function openChatCreateResponse({
     name = "일본어 고양이방",
     description = "함께 대화하는 OPEN 채팅방",
@@ -34,6 +35,7 @@ function openChatCreateResponse({
     maxMemberCount?: number;
     nickname?: string;
 } = {}) {
+    // 作成成功時点のオーナー情報を先に作り、ルームの応答と初期プロフィールを揃える。
     const ownerProfile = makeOpenChatProfile({
         openChatMemberId: 811,
         memberCode: "OC-OWNER",
@@ -63,6 +65,7 @@ function openChatCreateResponse({
     };
 }
 
+/** 作成成功後の遷移先を再現する。空メッセージ、オーナー権限、ルーム固有プロフィールを遷移前に登録する。 */
 async function mockCreatedRoomDestination(page: Page) {
     await mockIdleWebSocket(page);
     await mockChatRoomBase(page, {
@@ -79,6 +82,7 @@ async function mockCreatedRoomDestination(page: Page) {
         messages: [],
     });
 
+    // 公開プロフィールを自分の照会とメンバー一覧の両方で再利用する。
     const profile = makeOpenChatProfile({
         openChatMemberId: 811,
         memberCode: "OC-OWNER",
@@ -111,6 +115,7 @@ function isCreateRequest(route: Route): boolean {
     );
 }
 
+/** 作成画面が開いた後に必須の名前・説明・ルーム別ニックネームを入力する。送信と検証は各テストに委ねる。 */
 async function fillRequiredFields(
     page: Page,
     {
@@ -125,6 +130,8 @@ async function fillRequiredFields(
 ) {
     await page.getByLabel("방 이름").fill(name);
     await page.getByLabel("방 설명").fill(description);
+
+    // ルームの情報と分け、参加者としての表示名を入力する。
     await page.getByLabel("방별 닉네임").fill(nickname);
 }
 

@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { Link } from "@/navigation";
 import type { SpeakingSessionDetail } from "@/types/language-learning/speaking";
 
+/** 進行中のセッション詳細を受け取り、課題と経過を表示して同じセッションの再開リンクを提供する。 */
 export function SpeakingActiveSessionCard({
     detail,
 }: {

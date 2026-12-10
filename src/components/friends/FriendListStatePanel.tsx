@@ -19,6 +19,7 @@ const ICONS: Record<FriendListStatePanelVariant, React.ReactNode> = {
     empty: <SearchX className="h-8 w-8" aria-hidden="true" />,
 };
 
+/** 친구 목록의 대기·오류·빈 상태를 표시한다. 버튼 문구와 동작을 모두 받았을 때만 조작을 제공한다. */
 export default function FriendListStatePanel({
     variant,
     title,

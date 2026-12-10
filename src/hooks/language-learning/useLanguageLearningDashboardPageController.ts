@@ -10,6 +10,7 @@ import { languageLearningProfileService } from "@/services/language-learning/lan
 import { listeningService } from "@/services/language-learning/listeningService";
 import type { DashboardPeriod, DashboardSourceFilter } from "@/types/language-learning/dashboard";
 
+/** 현재 학습 언어의 대시보드와 프로필, 최근 측정 그리고 재조회·추천 해제 동작을 반환한다. 조회는 활성 언어를 기준으로 한다. */
 export function useLanguageLearningDashboardPageController() {
     const entry = useLanguageLearningEntryState();
     const [period, setPeriod] = useState<DashboardPeriod>("30d");
@@ -58,6 +59,7 @@ export function useLanguageLearningDashboardPageController() {
         ) ?? null
         : null;
 
+    // 서버에서 해당 추천을 해제한 뒤 관련 조회를 갱신해 이전 추천 목록이 계속 표시되지 않게 한다.
     const dismissRecommendation = useCallback(async (recommendationId: number) => {
         if (dismissingId !== null) return false;
         setDismissingId(recommendationId);

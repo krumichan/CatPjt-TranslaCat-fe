@@ -13,6 +13,7 @@ type FriendSearchModalProps = {
     onClose: () => void;
 };
 
+/** 공개 ID로 친구를 검색하는 모달을 표시한다. 검색 호출은 조회 훅에 맡기고, 도움말이 함께 열렸으면 Escape로 도움말부터 닫는다. */
 export default function FriendSearchModal({
     isOpen,
     onClose,
@@ -22,6 +23,7 @@ export default function FriendSearchModal({
     const userSearch = usePublicIdUserSearch();
     const [isHelpModalOpen, setIsHelpModalOpen] = useState(false);
 
+    // 열린 창의 단축키를 등록하고 도움말을 검색보다 먼저 닫도록 현재 열림 상태를 반영한다.
     useEffect(() => {
         const handleKeyDown = (event: KeyboardEvent) => {
             if (event.key === "Escape") {
@@ -49,11 +51,13 @@ export default function FriendSearchModal({
         return null;
     }
 
+    /** 브라우저의 폼 이동을 막고 현재 공개 ID로 검색을 요청한다. */
     const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
         event.preventDefault();
         await userSearch.search();
     };
 
+    // 아직 검색도 하지 않은 화면에 결과 영역을 띄우지 않고, 시작 이후에는 대기와 빈 결과도 보여 준다.
     const shouldShowResultArea =
         userSearch.isSearching ||
         userSearch.result !== null ||

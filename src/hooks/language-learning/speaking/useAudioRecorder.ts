@@ -21,6 +21,7 @@ interface UseAudioRecorderOptions {
     navigationConfirmMessage?: string;
 }
 
+/** マイクで制限時間まで録音し、状態・経過秒数・確定 Blob とプレビュー URL を返す。start は開始不可・取消・失敗で false。 */
 export function useAudioRecorder({
     maxSeconds,
     warningSeconds = 5,
@@ -73,6 +74,7 @@ export function useAudioRecorder({
         recorder.stop();
     }, []);
 
+    // 新しい世代で開始し、古い許可要求や録音イベントが今回の状態を上書きしないようにする。
     const start = useCallback(async () => {
         if (startingRef.current || recorderRef.current?.state === "recording") {
             return false;
@@ -100,6 +102,7 @@ export function useAudioRecorder({
             recorderRef.current = recorder;
             startedAtRef.current = Date.now();
 
+            // 開始前にデータと停止の受け取りを登録して、最後の断片までまとめてからプレビューを公開する。
             recorder.addEventListener("dataavailable", (event) => {
                 if (epoch !== epochRef.current) return;
                 if (event.data.size > 0) {
@@ -138,6 +141,7 @@ export function useAudioRecorder({
                 setState("ERROR");
             });
 
+            // イベントを接続した後で録音を始め、画面の経過表示と上限停止を設定する。
             recorder.start(250);
             setState("RECORDING");
 
@@ -174,6 +178,7 @@ export function useAudioRecorder({
         stop,
     ]);
 
+    // 世代を先に無効化し、停止時の古いコールバックに結果を公開させずに資源を解放する。
     const reset = useCallback(() => {
         epochRef.current++;
         pendingStreamRef.current?.abort();
@@ -191,6 +196,7 @@ export function useAudioRecorder({
         setState("IDLE");
     }, [clearPreview, clearTimers, releaseStream, stop]);
 
+    // 録音中だけ離脱を確認し、画面を外す際にイベントを解除する。
     useEffect(() => {
         const preventNavigation = (event: BeforeUnloadEvent) => {
             if (state !== "RECORDING") return;

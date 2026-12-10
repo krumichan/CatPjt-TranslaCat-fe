@@ -13,6 +13,7 @@ import { scrollToTop } from "@/utils/scroll";
 import { ROUTES, to } from "@/constants/routes";
 import { useAppRouter } from "@/hooks/useAppRouter";
 
+/** 소설 플랫폼을 읽어 사용자 선택에 맞는 장르와 검색 진입을 제공한다. */
 export default function PlatformSelectPage() {
     // 1. Hooks & Router (환경 설정)
     const router = useAppRouter();
@@ -35,9 +36,7 @@ export default function PlatformSelectPage() {
     const sectionRef = useRef<HTMLDivElement>(null);
     const topRef = useRef<HTMLDivElement>(null);
 
-    // 5. Interaction Hooks (스크롤 락 등)
-
-    // 6. Side Effects (데이터 패칭 및 스크롤 제어)
+    // 최초 화면에서는 플랫폼만 읽는다. 장르는 실제로 플랫폼을 선택한 뒤 요청한다.
     useEffect(() => {
         const fetchPlatforms = async () => {
             try {
@@ -52,7 +51,7 @@ export default function PlatformSelectPage() {
         fetchPlatforms();
     }, []);
 
-    // 7. Event Handlers
+    /** 선택한 플랫폼의 장르를 불러온다. 플랫폼이 바뀌면 기존 장르를 지우고 새 목록이 표시된 뒤 스크롤한다. */
     const handlePlatformSelect = async (platform: Platform) => {
         const isNew = selectedPlatform?.id !== platform.id;
         setSelectedPlatform(platform);
@@ -82,6 +81,7 @@ export default function PlatformSelectPage() {
         }
     };
 
+    /** 선택된 플랫폼과 공백을 정리한 검색어로 첫 결과 페이지를 연다. 둘 중 하나라도 비어 있으면 이동하지 않는다. */
     const handleSearch = (query: string) => {
         if (!query.trim() || !selectedPlatform) return;
 

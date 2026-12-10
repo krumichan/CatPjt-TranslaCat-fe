@@ -1,10 +1,12 @@
 import type { ReceiptBlockingField } from "./receiptReview";
 import type { ReceiptRowState } from "@/types/accountBookReceiptReview";
 
+/** 검토 행의 편집용 ID와 입력 칸을 조합해 포커스를 보낼 DOM 식별자를 반환한다. */
 export function receiptFieldId(clientId: string, field: ReceiptBlockingField): string {
     return `receipt-${clientId}-${field}`;
 }
 
+/** 검토 행의 처리 단계에 맞춰 밝은 테마와 어두운 테마의 배경 클래스를 반환한다. */
 export function receiptRowClassName(state: ReceiptRowState): string {
     switch (state) {
         case "PENDING":

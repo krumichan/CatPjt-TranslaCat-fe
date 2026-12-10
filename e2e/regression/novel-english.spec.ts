@@ -25,11 +25,19 @@ const snapshot = (target: Target, state = "SUCCEEDED") => {
         jobId: state === "SOURCE_READY" ? null : `${target}-job`, eventSequence: done ? 4 : partial ? 2 : 0, durableComplete: done
     };
 };
+// 5 秒のモノラル PCM の無音 WAV を Base64 で返す。音声合成なしでブラウザーの再生を試験する。
 function silentWav() {
     const wav = Buffer.alloc(44 + 160_000);
-    wav.write("RIFF", 0); wav.writeUInt32LE(wav.length - 8, 4); wav.write("WAVEfmt ", 8);
-    wav.writeUInt32LE(16, 16); wav.writeUInt16LE(1, 20); wav.writeUInt16LE(1, 22);
+    wav.write("RIFF", 0);
+    wav.writeUInt32LE(wav.length - 8, 4);
+    wav.write("WAVEfmt ", 8);
+
+    wav.writeUInt32LE(16, 16);
+    wav.writeUInt16LE(1, 20);
+    wav.writeUInt16LE(1, 22);
     wav.writeUInt32LE(16000, 24); wav.writeUInt32LE(32000, 28); wav.writeUInt16LE(2, 32); wav.writeUInt16LE(16, 34);
+
+    // PCM の形式を確定した後にデータ領域の長さを記録し、ブラウザーが無音をデコードできるようにする。
     wav.write("data", 36); wav.writeUInt32LE(wav.length - 44, 40);
     return wav.toString("base64");
 }

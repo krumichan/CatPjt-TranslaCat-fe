@@ -11,6 +11,7 @@ import en from "../../../../../../../messages/en/writingParagraph.json";
 
 export const dynamic = "force-dynamic";
 
+/** 로컬 검수 플래그가 설정된 주소에서만 문단 작문 화면을 연다. 현재 화면 언어의 검수 메시지를 주입한다. */
 export default async function ParagraphWritingRoutePage({
     params,
 }: {

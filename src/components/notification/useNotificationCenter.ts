@@ -28,6 +28,7 @@ const NOTIFICATION_QUERY_CONFIG = {
     dedupingInterval: 5000,
 };
 
+/** 채팅·지원·초대의 상태와 탭별 미확인 수를 제공한다. 읽음 처리와 초대 조작을 출처별로 호출하고 실패 알림·진행 상태·재조회를 관리한다. */
 export function useNotificationCenter() {
     const t = useTranslations("Notifications");
     const [activeTab, setActiveTab] =
@@ -42,6 +43,7 @@ export function useNotificationCenter() {
     const [processingFriendRequestAction, setProcessingFriendRequestAction] =
         useState<FriendRequestAction | null>(null);
 
+    // 읽음 상태는 채팅과 고객지원에서 관리하며, 초대 캐시는 각 요청 종류에 대해 별도로 조회한다.
     const chatNotification = useChatNotifications();
     const supportNotification = useSupportNotifications();
 
@@ -79,6 +81,7 @@ export function useNotificationCenter() {
         config: NOTIFICATION_QUERY_CONFIG,
     });
 
+    // 받은 요청만 새 초대로 계산한다. 내가 보낸 대기 요청은 목록에 남더라도 미확인 수에는 넣지 않는다.
     const invitationUnreadCount = useMemo(() => {
         return accountBookInvitations.length + receivedFriendRequests.length;
     }, [
@@ -99,6 +102,7 @@ export function useNotificationCenter() {
         INVITATION: invitationUnreadCount,
     } satisfies Record<NotificationTab, number>;
 
+    /** 출처별 알림을 다시 읽는다. 한 요청의 실패는 각 조회 상태에 남겨 다른 목록의 갱신을 기다릴 수 있게 한다. */
     const refreshNotifications = async () => {
         // 일부 출처의 조회가 실패해도 나머지 알림을 표시하고 각 패널에서 오류를 안내한다.
         await Promise.allSettled([
@@ -130,6 +134,7 @@ export function useNotificationCenter() {
         return succeeded;
     };
 
+    /** 채팅과 미확인 지원 활동을 읽음으로 기록하고 모든 결과가 성공했는지 반환한다. */
     const handleMarkAllActivitiesAsRead = async (): Promise<boolean> => {
         // 활동 탭의 모든 출처를 각각 저장하고, 한쪽 실패가 다른 결과를 숨기지 않게 한다.
         const results = await Promise.all([
@@ -147,6 +152,7 @@ export function useNotificationCenter() {
         return succeeded;
     };
 
+    /** 가계부 초대를 수락한다. 서버 성공 뒤 캐시에서 해당 ID를 빼고 원격 결과로 새로 확인한다. */
     const handleAcceptInvitation = async (invitationId: number) => {
         if (processingAccountBookInvitationId !== null) {
             return;
@@ -178,6 +184,7 @@ export function useNotificationCenter() {
         }
     };
 
+    /** 가계부 초대를 거절한다. 실패는 화면에 알리고 요청 종료 시 해당 분류의 작업 잠금을 해제한다. */
     const handleRejectInvitation = async (invitationId: number) => {
         if (processingAccountBookInvitationId !== null) {
             return;
@@ -209,6 +216,7 @@ export function useNotificationCenter() {
         }
     };
 
+    /** 받은 친구 요청의 수락을 실행하고 성공한 항목만 받은 요청 캐시에서 제거한 뒤 다시 읽는다. */
     const handleAcceptFriendRequest = async (requestId: number) => {
         if (processingFriendRequestId !== null) {
             return;
@@ -242,6 +250,7 @@ export function useNotificationCenter() {
         }
     };
 
+    /** 받은 친구 요청을 거절하고 해당 목록을 갱신한다. 처리 중인 작업이 있으면 새 요청을 시작하지 않는다. */
     const handleRejectFriendRequest = async (requestId: number) => {
         if (processingFriendRequestId !== null) {
             return;
@@ -275,6 +284,7 @@ export function useNotificationCenter() {
         }
     };
 
+    /** 사용자가 보낸 친구 요청을 취소하고 보낸 요청 목록만 무효화한다. 실패 시 오류를 표시한다. */
     const handleCancelFriendRequest = async (requestId: number) => {
         if (processingFriendRequestId !== null) {
             return;
@@ -284,6 +294,7 @@ export function useNotificationCenter() {
             setProcessingFriendRequestId(requestId);
             setProcessingFriendRequestAction("CANCEL");
 
+            // 저장 성공 뒤에만 보낸 목록에서 제거한다. 실패했을 때는 사용자가 같은 요청을 다시 선택할 수 있다.
             await friendRequestService.cancelFriendRequest(requestId);
 
             await mutateSentFriendRequests((currentData) => {

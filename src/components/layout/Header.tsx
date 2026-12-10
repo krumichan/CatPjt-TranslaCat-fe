@@ -14,6 +14,7 @@ interface HeaderProps {
     onOpenMobileNavigation: () => void;
 }
 
+/** 共用ヘッダーを表示する。モバイルの開閉状態をアクセシビリティ属性に反映し、開く操作は親のコールバックに渡す。 */
 export default function Header({
     isMobileNavigationOpen,
     onOpenMobileNavigation,

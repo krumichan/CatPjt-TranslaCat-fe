@@ -3,11 +3,14 @@
 import { useTranslations } from "next-intl";
 import type { ParagraphWritingPlan } from "@/types/language-learning/paragraphWriting";
 
+/** 計画の保存済み進捗と供給不足、難易度配分を表示する。提出数とフィードバック済み数は別の値として扱う。 */
 export function ParagraphWritingProgress({ plan }: { plan: ParagraphWritingPlan }) {
     const t = useTranslations("ParagraphWriting");
     const counts = [
-        ["targetCount", plan.targetItemCount], ["acquiredCount", plan.acquiredItemCount],
-        ["submittedCount", plan.submittedItemCount], ["feedbackCount", plan.feedbackCompletedItemCount],
+        ["targetCount", plan.targetItemCount],
+        ["acquiredCount", plan.acquiredItemCount],
+        ["submittedCount", plan.submittedItemCount],
+        ["feedbackCount", plan.feedbackCompletedItemCount],
         ["remainingCount", plan.remainingItemCount],
     ] as const;
 

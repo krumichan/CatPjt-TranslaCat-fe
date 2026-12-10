@@ -33,6 +33,9 @@ const BOOLEAN_FIELDS = [
     "levelTestQuestionPoolReplenishmentEnabled",
 ] as const;
 
+/**
+ * 学習ポリシーの入力・検証・保存状態をコントローラーから受けて表示する。取得失敗ではフォームの代わりに再試行を出す。
+ */
 export function AdminLanguageLearningSettingsForm({
     controller,
 }: {
@@ -40,6 +43,7 @@ export function AdminLanguageLearningSettingsForm({
 }) {
     const t = useTranslations("LanguageLearning.admin");
 
+    // 既存のポリシーを取得してから値を表示し、取得できない場合は入力を作らない。
     if (controller.isLoading) {
         return (
             <section className="rounded-3xl border border-slate-200 bg-white/90 p-6 text-sm text-slate-500 dark:border-white/10 dark:bg-slate-900/75">
@@ -65,6 +69,7 @@ export function AdminLanguageLearningSettingsForm({
         );
     }
 
+    // 共通設定と会話設定を同じフォーム状態に結び、一つの保存操作で反映する。
     const form = controller.form;
 
     return (

@@ -22,6 +22,7 @@ function getSessionStorage(): Storage | null {
     }
 }
 
+/** 同じ作成条件で試行を再開するためのキーを返す。セッションストレージに保存できなければ新しいキーを返す。 */
 export function getOrCreateSpeakingSessionIdempotencyKey(
     fingerprint: string,
 ): string {
@@ -30,6 +31,7 @@ export function getOrCreateSpeakingSessionIdempotencyKey(
     if (!storage) return fallback();
 
     try {
+        // 前の条件と一致する場合だけ再利用し、別の条件の作成と結び付けない。
         const stored = storage.getItem(SESSION_CREATE_STORAGE_KEY);
         if (stored) {
             const parsed = JSON.parse(stored) as StoredCreateAttempt;
@@ -42,6 +44,7 @@ export function getOrCreateSpeakingSessionIdempotencyKey(
             }
         }
 
+        // 新しい試行と判断した後で条件とキーを保存し、そのキーを呼び出し元へ渡す。
         const idempotencyKey = fallback();
         storage.setItem(
             SESSION_CREATE_STORAGE_KEY,
@@ -65,6 +68,7 @@ function turnStorageKey(sessionId: number, turnIndex: number): string {
     return `language-learning:speaking:${sessionId}:turn:${turnIndex}`;
 }
 
+/** セッションとターンごとの再送キーと、完了時に呼び出し元が削除する保存キーを返す。保存が使えない場合は新規採番する。 */
 export function getOrCreateSpeakingTurnIdempotencyKey(
     sessionId: number,
     turnIndex: number,
@@ -73,6 +77,7 @@ export function getOrCreateSpeakingTurnIdempotencyKey(
     const storage = getSessionStorage();
 
     try {
+        // 録音送信を再試行するとき、保存済みのキーを先に確認して二重作成を防ぐ。
         const existing = storage?.getItem(storageKey);
         if (existing) {
             return { storageKey, idempotencyKey: existing };

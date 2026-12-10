@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 
 import type { LearningEvidenceItem } from "@/types/language-learning/historyEvidence";
 
+/** 活動の出典、言語、評価規則、根拠の制限を表示する。詳細が利用できる場合だけ活動 ID で再確認を開ける。 */
 export function LearningEvidenceCard({ item, onOpen }: { item: LearningEvidenceItem; onOpen: (activityId: string) => void }) {
     const t = useTranslations("LanguageLearning.history.evidence");
     const sourceT = useTranslations("LanguageLearning.history.unified.source");

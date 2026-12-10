@@ -12,6 +12,7 @@ interface ChatAiDisclosureBadgeProps {
     compact?: boolean;
 }
 
+/** AI が有効な部屋に公開区分を表示する。有効でなければ描画せず、件数ラベルは数字を受け取った場合にだけ出す。 */
 export function ChatAiDisclosureBadge({
     aiEnabled,
     disclosureType,
@@ -24,6 +25,7 @@ export function ChatAiDisclosureBadge({
         return null;
     }
 
+    // 公開区分から表示内容を決める。コンパクト表示でもアイコン以外の区分表示を維持する。
     const isPrivate = disclosureType === "PRIVATE";
     const Icon = isPrivate ? EyeOff : Eye;
 

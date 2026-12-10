@@ -31,6 +31,7 @@ const TABS: {
         },
     ];
 
+/** 채팅·활동·초대 탭의 선택 상태와 각각의 건수를 표시한다. 클릭한 탭 키를 상위 상태에 전달한다. */
 export default function NotificationCenterTabs({
     activeTab,
     tabCounts,

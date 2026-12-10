@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 
+/** 呼び出し元が集計した一種類の支援について、説明と件数を表示する。 */
 export function SpeakingAssistanceSummaryItem({
     title,
     description,

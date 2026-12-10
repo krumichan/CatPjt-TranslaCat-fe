@@ -21,6 +21,7 @@ const ICON_CLASS = {
     lg: "h-12 w-12",
 } as const;
 
+/** 公開ルーム用の画像と代替アイコンを指定サイズで表示する。画像がない場合も呼び出し元の説明を代替表示に渡す。 */
 export function OpenChatAvatar({
     profileImageUrl,
     alt,

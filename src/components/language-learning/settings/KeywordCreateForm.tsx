@@ -21,6 +21,9 @@ interface KeywordCreateFormProps {
     onSubmit: () => void;
 }
 
+/**
+ * 種別・親トピック・語句を入力する追加フォームを表示する。編集と送信を呼び出し元へ委ね、作成中やエラーの状態を表示する。
+ */
 export function KeywordCreateForm({
     text,
     type,

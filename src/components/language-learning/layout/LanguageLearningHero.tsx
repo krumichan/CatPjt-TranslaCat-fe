@@ -13,6 +13,7 @@ interface LanguageLearningHeroProps {
     guideTopic?: GuideHelpTopic;
 }
 
+/** 학습 화면 제목과 설명을 표시하고, 호출자가 도움말 주제를 넘긴 경우 제목 옆에 링크를 표시한다. */
 export function LanguageLearningHero({
     title,
     description,

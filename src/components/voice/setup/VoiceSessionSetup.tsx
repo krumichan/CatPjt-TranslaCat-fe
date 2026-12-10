@@ -21,6 +21,7 @@ interface VoiceSessionSetupProps {
     controller: VoiceLiveSessionController;
 }
 
+/** 音声翻訳を開始する前のモード・言語・履歴保存設定を表示する。変更・開始は渡されたコントローラーに委ねる。 */
 export function VoiceSessionSetup({ controller }: VoiceSessionSetupProps) {
     const t = useTranslations("Voice");
     const { setup, channels } = controller;

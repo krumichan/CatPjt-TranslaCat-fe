@@ -12,6 +12,7 @@ type ExpenseGoalSummaryGridProps = {
     exceededAmountLabel: string;
 };
 
+/** 현재 지출과 목표 잔액을 같은 통화로 표시한다. 초과 상태라면 잔여 금액 자리에 초과 금액과 문구를 표시한다. */
 export default function ExpenseGoalSummaryGrid({
     currencyCode,
     expenseAmount,

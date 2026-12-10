@@ -12,6 +12,7 @@ type AccountInfoCardProps = {
     publicId?: string | null;
 };
 
+/** アカウントの表示情報と管理リンクを描画する。公開 ID がある場合だけクリップボードへコピーできる。 */
 export default function AccountInfoCard({
     name,
     email,
@@ -22,6 +23,7 @@ export default function AccountInfoCard({
     const authT = useTranslations("Auth");
     const [copied, setCopied] = useState(false);
 
+    /** 公開 ID をコピーし、クリップボードへの書き込みが終わってから成功状態を表示する。 */
     const handleCopy = async () => {
         if (!publicId) {
             return;

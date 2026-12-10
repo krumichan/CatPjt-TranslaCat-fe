@@ -12,6 +12,7 @@ import type {
 const HISTORY_PAGE_SIZE = 20;
 const SEGMENT_PAGE_SIZE = 100;
 
+/** 音声翻訳の保存履歴と選択セッションの発話を読み、追加読み込みと履歴の操作を返す。発話の結果はセッション ID ごとに保持する。 */
 export function useVoiceHistory() {
     const [extraItems, setExtraItems] = useState<VoiceSessionResponse[]>([]);
     const [extraNextCursor, setExtraNextCursor] = useState<string | null | undefined>(
@@ -31,6 +32,7 @@ export function useVoiceHistory() {
         config: { revalidateOnMount: true },
     });
 
+    // 初回取得と追加ページを合わせ、重複 ID は最初の項目を残す。
     const items = useMemo(() => {
         const base = historyQuery.data?.items ?? [];
         const seen = new Set<string>();
@@ -69,6 +71,7 @@ export function useVoiceHistory() {
         }
     }, [nextCursor]);
 
+    // 発話を同じセッションのカーソルで順に読み、収集した結果を同じ ID の下に反映する。
     const loadSegments = useCallback(async (sessionId: string) => {
         setLoadingSessionId(sessionId);
         try {

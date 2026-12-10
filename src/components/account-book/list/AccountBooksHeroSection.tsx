@@ -13,6 +13,7 @@ type AccountBooksHeroSectionProps = {
     onOpenCreateModal: () => void;
 };
 
+/** 家計簿一覧の案内と検索条件を表示し、検索・カテゴリ変更・新規作成を親へ渡す。 */
 export default function AccountBooksHeroSection({
     searchKeyword,
     selectedCategory,

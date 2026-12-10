@@ -10,6 +10,7 @@ import ProfilePageSkeleton from "@/components/profile/ProfilePageSkeleton";
 import SettingsSubPageHeader from "@/components/settings/SettingsSubPageHeader";
 import { useMyProfile } from "@/hooks/profile/useMyProfile";
 
+/** 自分のプロフィールの取得・編集・画像設定を表示する。読込中、取得失敗、正常表示を区別する。 */
 export default function ProfilePageContent() {
     const t = useTranslations("Social.profilePage");
 
@@ -30,6 +31,8 @@ export default function ProfilePageContent() {
         applyImageProfileUpdate,
     } = useMyProfile();
 
+
+    // プロフィールが揃った場合にだけ編集フォームを作り、画像更新も取得元の状態へ反映する。
     return (
         <main className="space-y-6 pt-24">
             <SettingsSubPageHeader

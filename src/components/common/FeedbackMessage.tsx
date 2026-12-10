@@ -25,6 +25,7 @@ const DEFAULT_ROLE_BY_VARIANT: Record<FeedbackMessageVariant, "alert" | "status"
     info: "note",
 };
 
+/** 指定された状態の文面を表示し、`role` に上書きがなければ状態に対応する通知の役割を使う。 */
 export default function FeedbackMessage({
     children,
     variant = "info",
@@ -32,6 +33,7 @@ export default function FeedbackMessage({
     role,
 }: FeedbackMessageProps) {
     const roleValue = role ?? DEFAULT_ROLE_BY_VARIANT[variant];
+
 
     return (
         <p

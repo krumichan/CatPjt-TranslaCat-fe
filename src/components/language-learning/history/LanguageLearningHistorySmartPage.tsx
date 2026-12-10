@@ -8,11 +8,13 @@ import { LearningEvidencePanel } from "@/components/language-learning/history/Le
 import { LanguageLearningPageLayout } from "@/components/language-learning/layout/LanguageLearningPageLayout";
 import { useLearningHistoryPageController } from "@/hooks/language-learning/useLearningHistoryPageController";
 
+/** 保存済み学習履歴と根拠検索を同じページに表示する。根拠を選ぶと対応する活動の詳細へ移動する。 */
 export function LanguageLearningHistorySmartPage() {
     const t = useTranslations("LanguageLearning.history");
     const common = useTranslations("LanguageLearning.common");
     const controller = useLearningHistoryPageController();
 
+    // 一覧を取得していない段階では読込・再取得案内を先に出し、取得後に履歴の内容を描画する。
     const content = controller.isLoading ? (
         <LanguageLearningStateCard
             variant="loading"

@@ -5,12 +5,18 @@ import type { WebAiConnection, WebAiPlan, WebAiPlanRequest, WebAiResult, WebAiRe
 
 const BASE = "/language-learning/web-ai";
 
+/** オプションのログイン識別子を固定して Web AI の計画・連携・実行 API を返す。エラーは共通の応答パーサーに渡す。 */
 export function createWebAiLearningService(expectedLoginSessionId?: string) {
     async function request<T>(path: string, method = "GET", body?: unknown): Promise<T> {
-        const response = await apiClient(`${BASE}${path}`, { method, ...(body === undefined ? {} : { body: JSON.stringify(body) }) }, expectedLoginSessionId);
+        const response = await apiClient(
+            `${BASE}${path}`,
+            { method, ...(body === undefined ? {} : { body: JSON.stringify(body) }) },
+            expectedLoginSessionId
+        );
         return parseResponseBody<T>(response, "WebAiLearning");
     }
 
+    // ログイン条件と応答の扱いを共有してから、計画と実行の各リクエストを公開する。
     return {
         listPlans: () => request<{ plans: WebAiPlan[] }>("/plans"),
         createPlan: (body: WebAiPlanRequest) => request<WebAiPlan>("/plans", "POST", body),

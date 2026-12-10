@@ -15,6 +15,7 @@ type FriendHelpModalProps = {
     onClose: () => void;
 };
 
+/** 친구 검색 또는 친구 목록에 맞는 도움말을 표시한다. 브라우저에서 열렸을 때만 모달을 만들고 닫기 조작은 상위 화면에 전달한다. */
 export default function FriendHelpModal({
     isOpen,
     variant,
@@ -22,6 +23,7 @@ export default function FriendHelpModal({
 }: FriendHelpModalProps) {
     const t = useTranslations("Social.friendListPage.help");
 
+    // 열린 모달의 닫기 단축키를 등록하고, 닫힐 때 이벤트와 스크롤 제한을 해제한다.
     useEffect(() => {
         const handleKeyDown = (event: KeyboardEvent) => {
             if (event.key === "Escape") {
@@ -42,6 +44,7 @@ export default function FriendHelpModal({
         return null;
     }
 
+    // 어느 화면에서 열었는지에 따라 설명과 항목을 고른 뒤 같은 포털에서 표시한다.
     const items =
         variant === "friendSearch"
             ? [

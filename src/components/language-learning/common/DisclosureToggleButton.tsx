@@ -2,6 +2,7 @@
 
 import { ChevronDown } from "lucide-react";
 
+/** 一項目の開閉を切り替える。対象のコンテンツ ID を指定された場合はボタンの aria-controls に結び付ける。 */
 export function DisclosureToggleButton({
     isOpen,
     onToggle,

@@ -24,6 +24,7 @@ interface ProfileEditFormProps {
     onSave: () => Promise<boolean>;
 }
 
+/** ニックネームと自己紹介の下書きを表示し、変更・初期化・保存を親に渡す。公開 ID は読み取り専用で表示する。 */
 export default function ProfileEditForm({
     form,
     profile,
@@ -42,6 +43,7 @@ export default function ProfileEditForm({
         "Social.profilePage.validation",
     );
 
+    /** ブラウザーのフォーム遷移を防いでから、親の保存が完了するまで待つ。 */
     const handleSubmit = async (
         event: SyntheticEvent<HTMLFormElement>,
     ) => {

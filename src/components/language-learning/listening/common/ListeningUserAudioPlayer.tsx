@@ -13,6 +13,9 @@ interface ListeningUserAudioPlayerProps {
     errorLabel: string;
 }
 
+/**
+ * 指定された回答の録音が利用可能で保持期間内なら、ボタン操作に応じて録音を取得する。取得後にプレーヤーを表示し、失敗時は警告を出す。
+ */
 export function ListeningUserAudioPlayer({
     taskResponseId,
     available,
@@ -21,6 +24,7 @@ export function ListeningUserAudioPlayer({
     loadingLabel,
     errorLabel,
 }: ListeningUserAudioPlayerProps) {
+    // 回答 ID に紐づく録音だけを取得し、利用不可や期限切れの録音には要求を送らない。
     const { url: audioUrl, loading, failed, load } = useLazyAudioResource({
         resourceId: taskResponseId,
         fetcher: listeningService.fetchUserAudio,

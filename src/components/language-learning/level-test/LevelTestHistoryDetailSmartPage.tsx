@@ -11,11 +11,13 @@ interface LevelTestHistoryDetailSmartPageProps {
     sessionId: number;
 }
 
+/** 指定セッションの詳細を取得する。結果が読めたときだけ、回答・評価と音声の表示を詳細ビューに渡す。 */
 export function LevelTestHistoryDetailSmartPage({ sessionId }: LevelTestHistoryDetailSmartPageProps) {
     const t = useTranslations("LanguageLearning.levelTest.history");
     const common = useTranslations("LanguageLearning.common");
     const controller = useLevelTestHistoryDetailController(sessionId);
 
+    // 送られたセッション ID の取得状態をもとに、読み込み・再試行・詳細の順で分岐する。
     const content = controller.isLoading ? (
         <LanguageLearningStateCard
             variant="loading"

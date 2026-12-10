@@ -27,6 +27,10 @@ interface UseOpenChatRoomEventHandlersParams {
     onRoomClosed: () => void;
 }
 
+/**
+ * 指定した公開チャットの役割変更・公開プロフィール・退出制限・閉鎖を処理する。
+ * 更新時刻を比較できる役割とプロフィールは後から届いた過去の通知を破棄する。
+ */
 export function useOpenChatRoomEventHandlers({
     roomId,
     currentOpenChatMemberId,
@@ -45,6 +49,7 @@ export function useOpenChatRoomEventHandlers({
                 return;
             }
 
+            // 部屋が同じでも対象者の古い役割通知は使わない。
             const occurredAt = new Date(event.occurredAt).getTime();
             const previousOccurredAt =
                 latestRoleEventAtRef.current.get(
@@ -81,6 +86,7 @@ export function useOpenChatRoomEventHandlers({
                 return;
             }
 
+            // まず削除処理を開始し、退出制限が本人に適用された場合だけ専用通知に進む。
             void onRemoveMember(event.targetOpenChatMemberId);
 
             if (
@@ -104,6 +110,7 @@ export function useOpenChatRoomEventHandlers({
                 return;
             }
 
+            // プロフィールの時刻を役割とは別に比べて、別種の通知まで抑止しない。
             const occurredAt = new Date(event.occurredAt).getTime();
             const previousOccurredAt =
                 latestProfileEventAtRef.current.get(

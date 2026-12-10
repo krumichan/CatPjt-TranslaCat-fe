@@ -23,6 +23,7 @@ const COMMON_METRICS: SpeakingMetricType[] = [
 
 const SPEAKING_METRICS: SpeakingMetricType[] = ["FLUENCY", "PRONUNCIATION", "INTERACTION"];
 
+/** 取得済みの採点結果、根拠、会話記録を表示する。結果がなければ空表示を返し、根拠の選択時は該当発話までスクロールする。 */
 export function SpeakingEvaluationResult({
     controller,
 }: {
@@ -32,12 +33,17 @@ export function SpeakingEvaluationResult({
     const evaluation = controller.evaluation;
     if (!evaluation) return null;
 
+    // 保存結果の補助項目を表示用に読み取り、指標は種別で参照できるよう揃える。
     const strengths = parseTextList(evaluation.strengthsJson);
     const improvements = parseTextList(evaluation.improvementsJson);
     const expressions = parseRecommendedExpressions(evaluation.recommendedExpressionsJson);
     const pronunciation = parsePronunciationPractice(evaluation.pronunciationPracticeJson);
-    const metricsByType = new Map(evaluation.metrics.map((metric) => [metric.metricType, metric]));
 
+    const metricsByType = new Map(
+        evaluation.metrics.map((metric) => [metric.metricType, metric])
+    );
+
+    /** 現在のセッションで発話を照合してから表示位置へ移動する。見つからなければ画面を動かさない。 */
     const jumpToTurn = (turnId: string, turnIndex?: number) => {
         const matchedTurn = controller.session?.turns.find(
             (turn) => String(turn.id) === turnId || turn.turnIndex === turnIndex,

@@ -32,6 +32,10 @@ interface UseChatDefaultLanguageSettingsResult {
     ) => Promise<boolean>;
 }
 
+/**
+ * 利用者の既定の言語設定と取得元を公開し、再取得と保存の操作を返す。
+ * 未登録の場合だけシステム既定値を採用し、通信エラーは読み込み失敗として公開する。
+ */
 export function useChatDefaultLanguageSettings(): UseChatDefaultLanguageSettingsResult {
     const [settings, setSettings] =
         useState<ChatDefaultLanguageSettings | null>(null);
@@ -45,6 +49,7 @@ export function useChatDefaultLanguageSettings(): UseChatDefaultLanguageSettings
     const [saveErrorCode, setSaveErrorCode] =
         useState<ChatDefaultLanguageSettingsSaveErrorCode | null>(null);
 
+    // 再取得のたび前回の保存表示を消し、新しい応答で設定の取得元を決める。
     const reload = useCallback(async () => {
         setIsLoading(true);
         setIsSaved(false);
@@ -60,6 +65,7 @@ export function useChatDefaultLanguageSettings(): UseChatDefaultLanguageSettings
             setSettings(resolvedSettings);
             setResolvedSource("DEFAULT");
         } catch (error) {
+            // 未登録は有効な状態なので、保存するまでシステム既定値を表示する。
             if (isChatApiNotFoundError(error)) {
                 const systemSettings = toSystemDefaultChatLanguageSettings();
                 setSettings(systemSettings);
@@ -79,6 +85,7 @@ export function useChatDefaultLanguageSettings(): UseChatDefaultLanguageSettings
         }
     }, []);
 
+    // 入力を正規化して保存し、成功時だけサーバーが確定した値に表示を更新する。
     const saveSettings = useCallback(
         async (request: ChatDefaultLanguageSettingsUpdateRequest) => {
             setIsSaving(true);
@@ -112,6 +119,7 @@ export function useChatDefaultLanguageSettings(): UseChatDefaultLanguageSettings
         [],
     );
 
+    // 初回の表示でも保存済みの最新値を取得する。
     useEffect(() => {
         void reload();
     }, [reload]);

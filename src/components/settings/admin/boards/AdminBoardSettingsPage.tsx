@@ -30,9 +30,11 @@ export default function AdminBoardSettingsPage() {
         { shouldRetryOnError: false },
     );
 
-    // 서버에서 성공한 카테고리를 현재 목록에 추가한 다음 서버 목록과 동기화한다.
+    /** 선택한 유형에 게시판 카테고리를 생성한다. 서버가 돌려준 항목을 중복 없이 표시하고 목록을 다시 조회한다. */
     async function create(name: string, type: BoardTopicType) {
         const created = await directory.create(name, type);
+
+        // 확정된 ID로 현재 캐시를 먼저 갱신해야 재조회 동안 새 항목이 사라지거나 중복되지 않는다.
         await mutate((current) => [
             ...(current ?? []).filter(({ id }) => id !== created.id),
             created,

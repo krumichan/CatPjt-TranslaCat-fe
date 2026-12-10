@@ -37,6 +37,7 @@ async function requestBoard<T>(path: string, session: string, options: RequestIn
 }
 
 /** 로그인한 사용자가 열 수 있는 게시판을 조회하고 관리자가 독립 게시판을 개설한다. */
+/** 指定ログインで掲示板の一覧・作成・投稿の所属掲示板を検索する API を返す。各操作に同じセッションを渡す。 */
 export function boardDirectory(session: string) {
     return {
         list: () => requestBoard<BoardForum[]>("", session),
@@ -51,6 +52,7 @@ export function boardDirectory(session: string) {
 
 /** 선택한 게시판 ID와 로그인 세션을 고정한 게시글 API를 만든다. */
 export function boardService(forumId: string, session: string) {
+    // 이 호출 묶음이 선택한 게시판과 세션에 상대 경로를 연결한다. 게시판 ID는 하나의 URL 구간으로 인코딩한다.
     function request<T>(path: string, options: RequestInit = {}) {
         return requestBoard<T>(`/${encodeURIComponent(forumId)}${path}`, session, options);
     }
@@ -64,10 +66,12 @@ export function boardService(forumId: string, session: string) {
         return request<T>(path, { method, body: body && JSON.stringify(body) });
     }
 
+    // 답글 ID가 있으면 같은 게시글 아래 답글 경로를 만들고, 생략하면 게시글 경로를 반환한다.
     function pathFor(post: string, reply?: string) {
         return reply ? `/posts/${post}/replies/${reply}` : `/posts/${post}`;
     }
 
+    /** 파일을 분할 전송하고 서버가 확정한 첨부 ID를 반환한다. 재시작용 ID와 진행률을 알리고, 전송 취소와 실패는 호출자에게 전달한다. */
     async function upload(
         file: File,
         previousId: string | undefined,
@@ -83,6 +87,8 @@ export function boardService(forumId: string, session: string) {
                 body: JSON.stringify({ filename: file.name, bytes: file.size }),
                 signal,
             });
+
+        // 이 자리에서 업로드 ID를 먼저 남겨 다음 파트가 실패해도 같은 작업으로 재시도할 수 있게 한다.
         remember(upload.id);
         if (upload.ready) {
             progress(1);
@@ -99,6 +105,7 @@ export function boardService(forumId: string, session: string) {
                     method: "POST",
                     signal,
                 });
+                // 서명 URL을 받은 파트 번호의 바이트 범위만 전송한다. 호출자 취소 신호는 두 요청에 같이 적용한다.
                 const start = (number - 1) * upload.partBytes;
                 const response = await fetch(url, {
                     method: "PUT",
@@ -152,6 +159,7 @@ export function boardService(forumId: string, session: string) {
 
 export type BoardApi = ReturnType<typeof boardService>;
 
+/** 게시판 요청 오류를 화면 메시지 키로 바꾼다. API가 보내는 세부 코드가 없으면 알려진 상태 코드나 일반 실패를 사용한다. */
 export function boardError(error: unknown) {
     if (error instanceof ApiResponseError) {
         switch (error.errorCode) {
@@ -161,6 +169,7 @@ export function boardError(error: unknown) {
             case "BOARD_FORUM_DUPLICATE": return "duplicateForum";
         }
 
+        // 구체적인 게시판 코드에 해당하지 않을 때만 공통 접근·요청 제한 상태로 분류한다.
         if (error.status === 429) return "retryLater";
         if (error.status === 403 || error.status === 404) return "accessError";
     }

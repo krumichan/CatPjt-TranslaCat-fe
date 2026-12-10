@@ -10,13 +10,22 @@ import { LanguageLearningDashboardView } from "@/components/language-learning/da
 import { LanguageLearningPageLayout } from "@/components/language-learning/layout/LanguageLearningPageLayout";
 import { useLanguageLearningDashboardPageController } from "@/hooks/language-learning/useLanguageLearningDashboardPageController";
 
+/**
+ * 学習設定とレベルテストの状態を先に確認し、条件を満たしたときにダッシュボードを表示する。
+ * プロフィールへの直リンクでは必要なデータが揃ってから対象へスクロールする。
+ */
 export function LanguageLearningDashboardSmartPage() {
     const t = useTranslations("LanguageLearning.dashboard");
     const common = useTranslations("LanguageLearning.common");
     const controller = useLanguageLearningDashboardPageController();
 
+    // ローディング中は描画されていないことがあるため、プロフィールと概要が揃ってから移動する。
     useEffect(() => {
-        if (controller.isLoadingData || !controller.dashboard || controller.isLoadingProfile) return;
+        if (
+            controller.isLoadingData ||
+            !controller.dashboard ||
+            controller.isLoadingProfile
+        ) return;
         if (window.location.hash !== "#learning-profile") return;
 
         const frame = window.requestAnimationFrame(() => {
@@ -29,6 +38,7 @@ export function LanguageLearningDashboardSmartPage() {
         return () => window.cancelAnimationFrame(frame);
     }, [controller.dashboard, controller.isLoadingData, controller.isLoadingProfile]);
 
+    // 入場条件を先に処理し、セットアップ画面とダッシュボード用データの失敗を区別する。
     const content = (() => {
         if (controller.entry.isLoading) {
             return <LanguageLearningStateCard variant="loading" title={common("loadingTitle")} message={t("loading")} />;
@@ -38,6 +48,8 @@ export function LanguageLearningDashboardSmartPage() {
         }
         if (!controller.entry.setting?.configured) return <LanguageLearningOnboardingCard mode="SETTING" />;
         if (controller.entry.levelStatus?.profileState === "LEVEL_TEST_REQUIRED") return <LanguageLearningOnboardingCard mode="LEVEL_TEST" />;
+
+        // 設定とテストの確認後は、概要データだけを対象とする読み込み・再取得を使う。
         if (controller.isLoadingData) {
             return <LanguageLearningStateCard variant="loading" title={common("loadingTitle")} message={t("loadingData")} />;
         }

@@ -12,6 +12,7 @@ interface DictRegistrationModalProps {
     onSuccess?: (surface: string, reading: string) => void;
 }
 
+/** 선택한 표기와 읽기를 등록하는 사전 모달을 표시한다. 표기 입력을 갱신하며 유효한 제출은 대기 상태와 실패 여부를 반영한다. */
 export default function DictRegistrationModal({
     isOpen,
     onClose,
@@ -24,12 +25,12 @@ export default function DictRegistrationModal({
     const [submitError, setSubmitError] = useState(false);
     const [mounted, setMounted] = useState(false);
 
-    // SSR 대응: 클라이언트에서만 Portal이 작동하도록
+    // 모달은 document.body에 붙이므로 브라우저에서 마운트된 후에만 연다.
     useEffect(() => {
         setMounted(true);
     }, []);
 
-    // initialSurface가 바뀌면 (예: 본문에서 다른 단어 클릭 시) 반영
+    // 본문에서 다른 표현을 선택하면 제출 전에 초기 표기를 새 선택으로 맞춘다.
     useEffect(() => {
         setSurface(initialSurface);
         setSubmitError(false);
@@ -71,7 +72,7 @@ export default function DictRegistrationModal({
         }
     };
 
-    // 실제 렌더링은 body 하단으로 Portal 처리!
+    // 등록 동작을 준비한 뒤 모달을 독립된 Portal에 배치한다.
     return createPortal(
         <div className="fixed inset-0 z-9999 flex items-center justify-center p-6 bg-black/40 backdrop-blur-sm animate-in fade-in duration-200">
             {/* 배경 클릭 시 닫기 */}

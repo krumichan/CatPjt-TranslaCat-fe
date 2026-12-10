@@ -38,6 +38,7 @@ function createRequestFingerprint(draft: SpeakingSessionDraft): string {
     return JSON.stringify(draft);
 }
 
+/** 話す練習の入力と開始可否を返す。開始時は同じ試行のキーを使ってセッションを準備し、成功すると練習画面へ移動する。 */
 export function useSpeakingStartPageController() {
     const router = useRouter();
     const locale = useLocale();
@@ -59,6 +60,7 @@ export function useSpeakingStartPageController() {
     const [isCreating, setIsCreating] = useState(false);
     const [createError, setCreateError] = useState(false);
 
+    // 設定済みのアカウントだけ、キーワード・既存セッション・モード状態を読み込める。
     const canLoad = entry.setting?.configured === true;
     const keywordQuery = useQuery({
         keys: canLoad
@@ -118,6 +120,7 @@ export function useSpeakingStartPageController() {
             .sort((left, right) => left.sortOrder - right.sortOrder);
     }, [keywordQuery.data]);
 
+    // 現在の設定と入力から開始条件を決める。直前の評価の状態も条件に入れる。
     const minGoal = entry.setting?.minDailySpeakingGoalMinutes ?? 3;
     const maxGoal = entry.setting?.maxDailySpeakingGoalMinutes ?? 20;
     const hasTopic = useCustomTopic
@@ -136,6 +139,7 @@ export function useSpeakingStartPageController() {
         targetMinutes <= maxGoal &&
         Boolean(voiceId);
 
+    // 開始条件から要求本文を確定してから再送キーを取得し、違う入力の試行と混ぜない。
     const createSession = useCallback(async () => {
         if (!isValid || isCreating) return false;
 

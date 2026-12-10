@@ -48,6 +48,10 @@ const normalizeRooms = (
 const normalizeEmail = (email: string | null | undefined) =>
     email?.trim().toLowerCase() ?? null;
 
+/**
+ * 対応するチャット部屋を更新時刻の新しい順で返し、未読状態をリアルタイム通知で反映する。
+ * 初回と再接続時にはサーバーの一覧を取り直す。
+ */
 export function useChatRooms(): UseChatRoomsResult {
     const { data: session } = useSession();
     const [rooms, setRooms] = useState<ChatRoomListItem[]>([]);
@@ -82,6 +86,7 @@ export function useChatRooms(): UseChatRoomsResult {
                 currentUserEmail !== null &&
                 normalizeEmail(message.senderEmail) === currentUserEmail;
 
+            // システム通知や本人の送信は未読を増やさず、他の利用者から届いた部屋だけ更新する。
             if (isSystemMessage || isCurrentUserMessage) {
                 return;
             }
@@ -102,6 +107,7 @@ export function useChatRooms(): UseChatRoomsResult {
                     };
                 });
 
+                // 更新時刻が変わった場合だけ並べ直し、対象外の通知で順序を変更しない。
                 return updated
                     ? sortRoomsByUpdatedAtDesc(nextRooms)
                     : currentRooms;
@@ -131,6 +137,7 @@ export function useChatRooms(): UseChatRoomsResult {
         [rooms],
     );
 
+    // 取得済みの部屋だけ購読し、接続の空白で取り逃した変化は全件の再取得で補う。
     useChatRoomsRealtime({
         roomIds,
         accessToken: session?.accessToken ?? null,

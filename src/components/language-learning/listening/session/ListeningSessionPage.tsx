@@ -13,18 +13,28 @@ import { ReferenceAudioPlayer } from "@/components/language-learning/listening/s
 import { useListeningSessionController } from "@/hooks/language-learning/listening/useListeningSessionController";
 import { Link } from "@/navigation";
 
+/**
+ * 指定の聴解セッションを取得し、準備・期限切れ・評価待ち・回答の画面を表示する。
+ * 現在の課題に必要な入力だけを出し、補助・回答・音声操作をコントローラーへ渡す。
+ */
 export function ListeningSessionPage({ sessionId }: { sessionId: number }) {
     const t = useTranslations("LanguageLearning.listening");
     const common = useTranslations("LanguageLearning.common");
     const controller = useListeningSessionController(sessionId);
 
+    // 読み込み中・取得失敗を先に処理し、セッションがない状態で回答フォームを使わない。
     if (controller.isLoading) {
         return <LanguageLearningPageLayout guideTopic="language-learning/listening" title={t("session.title")} description={t("session.description")}><LanguageLearningStateCard variant="loading" title={common("loadingTitle")} message={t("session.loading")} /></LanguageLearningPageLayout>;
     }
     if (!controller.session || (controller.loadError && controller.attempt && !controller.item)) {
         return <LanguageLearningPageLayout guideTopic="language-learning/listening" title={t("session.title")} description={t("session.description")}><LanguageLearningStateCard variant="error" title={common("loadFailedTitle")} message={t("session.loadFailed")} actionLabel={common("retry")} onAction={() => void controller.reload()} /></LanguageLearningPageLayout>;
     }
-    if (controller.session.status === "ABANDONED" || controller.actionErrorCode === "LISTENING_SESSION_EXPIRED") {
+
+    // 期限切れでは準備中の案内より新規セッションの導線を優先する。
+    if (
+        controller.session.status === "ABANDONED" ||
+        controller.actionErrorCode === "LISTENING_SESSION_EXPIRED"
+    ) {
         return (
             <LanguageLearningPageLayout guideTopic="language-learning/listening" title={t("session.title")} description={t("session.description")}>
                 <section className="rounded-3xl border border-amber-200 bg-amber-50 p-6 dark:border-amber-400/20 dark:bg-amber-500/10">
@@ -54,6 +64,7 @@ export function ListeningSessionPage({ sessionId }: { sessionId: number }) {
         );
     }
 
+    // 課題を確認できた場合のみ描画へ進み、評価中の再入力は抑止する。
     const item = controller.item;
     const attempt = controller.attempt;
     const evaluating = ["SUBMITTED", "EVALUATING"].includes(attempt.status);

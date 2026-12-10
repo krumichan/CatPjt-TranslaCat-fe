@@ -23,6 +23,7 @@ type ExpenseGoalEditModalProps = {
     ) => void | Promise<void>;
 };
 
+/** 선택 기간의 초기값으로 지출 목표 편집 창을 연다. 연월과 양수 금액을 모두 검증한 뒤 onSave에 정규화한 값을 넘긴다. */
 export default function ExpenseGoalEditModal({
     selectedMonth,
     currencyCode,
@@ -41,6 +42,7 @@ export default function ExpenseGoalEditModal({
         initialGoalAmount ? String(initialGoalAmount) : ""
     );
 
+    // 브라우저 기본 제출을 멈추고 연월·금액을 검사한다. 오류가 있으면 해당 항목을 안내하고 저장 콜백을 호출하지 않는다.
     const handleSubmit = async (event: SyntheticEvent<HTMLFormElement>) => {
         event.preventDefault();
 
@@ -49,6 +51,7 @@ export default function ExpenseGoalEditModal({
             return;
         }
 
+        // 자리수가 맞을 때만 숫자로 읽고, 그다음 고정된 연도와 월 범위를 확인한다.
         const parsedYear = Number(targetYear);
         const parsedMonth = Number(targetMonth);
 
@@ -70,6 +73,7 @@ export default function ExpenseGoalEditModal({
             return;
         }
 
+        // 연월 검증을 끝낸 후 금액의 빈 입력과 숫자 계약을 구별한다. 양수 문자열은 정밀도를 유지해 전달한다.
         const trimmedGoalAmount = goalAmount.trim();
 
         if (!trimmedGoalAmount) {

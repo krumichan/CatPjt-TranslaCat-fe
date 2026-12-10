@@ -5,6 +5,7 @@ type FriendListEmptyStateProps = {
     onOpenFriendSearch: () => void;
 };
 
+/** 저장된 친구가 없을 때 검색 안내를 표시하고 검색 열기 동작을 호출자에게 위임한다. */
 export default function FriendListEmptyState({
     onOpenFriendSearch,
 }: FriendListEmptyStateProps) {

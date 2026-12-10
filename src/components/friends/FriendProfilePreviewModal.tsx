@@ -15,6 +15,7 @@ type FriendProfilePreviewModalProps = {
     onStartDirectChat: () => Promise<boolean>;
 };
 
+/** 친구의 공개 프로필과 일대일 채팅 시작 조작을 표시한다. 대상이 없거나 채팅 요청 중일 때는 같은 요청을 새로 시작할 수 없게 한다. */
 export default function FriendProfilePreviewModal({
     isOpen,
     friend,
@@ -26,13 +27,13 @@ export default function FriendProfilePreviewModal({
         "Social.friendListPage.profilePreview",
     );
 
+    // 공용 프로필 창에 필요한 공개 정보만 추려 친구 전용 안내와 채팅 버튼을 덧붙인다.
     const profile = friend
         ? {
             publicId: friend.publicId,
             displayName: friend.nickname,
             profileImageUrl: friend.profileImageUrl,
-            profileBackgroundImageUrl:
-                friend.profileBackgroundImageUrl,
+            profileBackgroundImageUrl: friend.profileBackgroundImageUrl,
             bio: friend.bio,
         }
         : null;

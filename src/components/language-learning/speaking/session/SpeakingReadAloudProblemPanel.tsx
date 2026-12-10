@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 import { CheckCircle2, CircleDashed, Mic, Sparkles } from "lucide-react";
 import { useTranslations } from "next-intl";
 
+/** 音読の現在問題、採用済み回数、再録音、評価依頼の状態を表示する。追加録音と評価はコントローラーの可否に従って依頼する。 */
 export function SpeakingReadAloudProblemPanel({
     controller,
 }: {
@@ -13,6 +14,8 @@ export function SpeakingReadAloudProblemPanel({
 }) {
     const t = useTranslations("LanguageLearning.speaking.session.readAloudProblem");
     const problem = controller.readAloudActiveProblemIndex;
+
+    // 評価に採用できる発話と録音総数を分け、進捗表示と追加録音の上限にそれぞれ使う。
     const included = controller.readAloudIncludedTurns.length;
     const totalAttempts = controller.readAloudActiveTurns.length;
     const rerecord = controller.rerecordTargetTurn;
@@ -90,7 +93,11 @@ export function SpeakingReadAloudProblemPanel({
             <button
                 type="button"
                 onClick={() => void controller.evaluateReadAloudProblem()}
-                disabled={!controller.readAloudCanEvaluate || controller.isBusy || Boolean(rerecord)}
+                disabled={
+                    !controller.readAloudCanEvaluate ||
+                    controller.isBusy ||
+                    Boolean(rerecord)
+                }
                 className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-3 text-sm font-black text-white transition hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-40"
             >
                 <Sparkles className="h-4 w-4" aria-hidden="true" />

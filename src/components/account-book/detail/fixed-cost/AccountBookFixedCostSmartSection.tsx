@@ -14,6 +14,7 @@ type AccountBookFixedCostSmartSectionProps = {
     currencyCode: CurrencyCode;
 };
 
+/** 한 가계부와 월의 고정비 컨트롤러를 목록·생성·편집·삭제 확인 화면에 연결한다. 확인을 거친 작업만 컨트롤러의 삭제를 호출한다. */
 export default function AccountBookFixedCostSmartSection({
     accountBookId,
     selectedMonth,
@@ -40,7 +41,8 @@ export default function AccountBookFixedCostSmartSection({
         deletingFixedCost,
         handleDeleteFixedCost
     } = useAccountBookFixedCostController({
-        accountBookId, selectedMonth,
+        accountBookId,
+        selectedMonth,
     });
 
     return (

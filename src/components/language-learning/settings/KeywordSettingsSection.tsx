@@ -15,6 +15,9 @@ interface KeywordSettingsSectionProps {
     manager: LanguageLearningKeywordManager;
 }
 
+/**
+ * 標準と利用者キーワードを表示し、追加・編集・無効化の入力を管理する。保存が成功した操作だけ入力や編集状態を解除する。
+ */
 export function KeywordSettingsSection({
     manager,
 }: KeywordSettingsSectionProps) {
@@ -29,6 +32,7 @@ export function KeywordSettingsSection({
         number | null
     >(null);
 
+    // 親候補には有効なルートトピックだけを表示し、子トピックや無効な項目を選ばせない。
     const systemTopics = (manager.data?.systemKeywords ?? []).filter(
         (keyword) =>
             keyword.active &&
@@ -43,6 +47,7 @@ export function KeywordSettingsSection({
         setEditParentKeywordId(keyword.parentKeywordId ?? null);
     };
 
+    // 空入力を先に除外し、保存が成功するまで編集途中の文字列を保持する。
     const submitCreate = async () => {
         if (!text.trim()) return;
 
@@ -56,6 +61,7 @@ export function KeywordSettingsSection({
         }
     };
 
+    // 既存の行の ID で更新を行い、成功した場合だけ編集表示を閉じる。
     const submitEdit = async (keyword: LanguageLearningKeyword) => {
         if (!editText.trim()) return;
 

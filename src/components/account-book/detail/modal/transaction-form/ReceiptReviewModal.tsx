@@ -10,7 +10,9 @@ type Props = {
     onClose: () => void;
 };
 
+/** 元ページ上に領収書の確認内容を表示する。閉じ方と復帰先の要素は呼び出し元が渡す。 */
 export default function ReceiptReviewModal({ title, children, returnFocusRef, onClose }: Props) {
+    // ポータルを描画する前に、閉じる操作と元のフォーカス位置を同じダイアログ参照に結び付ける。
     const dialogRef = useReceiptReviewModal({ returnFocusRef, onClose });
 
     return createPortal(

@@ -15,6 +15,7 @@ type Params = {
     selectedMonth: string;
 };
 
+/** 한 가계부의 고정비 목록·편집을 관리한다. 선택한 월의 생성 자격과 거래 생성 상태는 목록과 별도로 관리한다. */
 export function useAccountBookFixedCostController({ accountBookId, selectedMonth }: Params) {
     const t = useTranslations("AccountBook.detail");
     const selectedYearMonth = parseSelectedMonthValue(selectedMonth);
@@ -56,6 +57,8 @@ export function useAccountBookFixedCostController({ accountBookId, selectedMonth
             revalidateIfStale: true,
         },
     });
+
+    // 고정비 설정은 전체 기간에서도 조회한다. 거래 생성 후보는 실제 연월을 선택해 키를 만들 수 있을 때만 받는다.
     const { data: fixedCostGenerationTargets, mutate: mutateFixedCostGenerationTargets, } = useQuery({
         keys: selectedYearMonth
             ? accountBookDetailQueryKeys.fixedCostGenerationTargets(accountBookId, selectedYearMonth.year, selectedYearMonth.month)
@@ -176,6 +179,7 @@ export function useAccountBookFixedCostController({ accountBookId, selectedMonth
         }
     };
 
+    // 선택 월의 고정비 거래를 생성한다. 진행 중 재요청을 건너뛰고 성공하면 후보와 거래 요약을 갱신한다.
     const handleGenerateFixedCostTransactions = async () => {
         if (!selectedYearMonth || isGeneratingFixedCostTransactions) {
             return;
@@ -189,6 +193,8 @@ export function useAccountBookFixedCostController({ accountBookId, selectedMonth
                     month: selectedYearMonth.month,
                 }
             );
+
+            // 서버 생성이 끝난 뒤 기존 후보를 먼저 비워 같은 항목이 다시 선택되지 않게 하고 거래 변동을 다시 조회한다.
             await mutateFixedCostGenerationTargets(
                 (currentData) => currentData
                     ? {

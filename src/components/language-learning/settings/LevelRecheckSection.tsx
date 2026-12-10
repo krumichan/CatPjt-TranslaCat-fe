@@ -8,10 +8,12 @@ import { LearningMyPageCard, learningMyPageActionClass } from "@/components/lang
 import { Link } from "@/navigation";
 import type { LevelTestStatus } from "@/types/language-learning/level";
 
-/** 初回測定の有無に合わせて、共通のレベルテスト入口に案内する。 */
+/** 測定状態から初回案内または再測定案内を表示する。状態未取得時も共通のテスト入口を使う。 */
 export function LevelRecheckSection({ status }: { status: LevelTestStatus | null }) {
     const t = useTranslations("LanguageLearning.settings.recheck");
     const myPage = useTranslations("LanguageLearning.settings.myPage");
+
+    // 完了フラグで説明とリンク文言を揃え、再測定の推奨表示は別のフラグに従う。
     const completed = status?.initialLevelTestCompleted;
 
     return (

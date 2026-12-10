@@ -6,6 +6,7 @@ interface BrandWordmarkProps {
     priority?: boolean;
 }
 
+/** 전달된 대체 텍스트와 로딩 우선순위로 로고를 표시한다. 다크 테마의 보조 이미지는 접근성 이름을 반복하지 않는다. */
 export default function BrandWordmark({
     alt = "",
     className,

@@ -4,6 +4,7 @@ import { AlertCircle, Loader2, RefreshCw, X } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 
+/** メンバープロフィールの読み込みや取得失敗を表示する。呼び出し元が閉じる操作と再試行を指定し、表示先はブラウザーのポータルを使う。 */
 export function ChatMemberProfileStateDialog({
     isLoading,
     hasError,
@@ -26,6 +27,7 @@ export function ChatMemberProfileStateDialog({
     const closeButtonRef =
         useRef<HTMLButtonElement>(null);
 
+    // 表示後に閉じるボタンへフォーカスし、Escape の待機と遅延処理はビューを片付けるときに解除する。
     useEffect(() => {
         const focusTimer = window.setTimeout(() => {
             closeButtonRef.current?.focus();

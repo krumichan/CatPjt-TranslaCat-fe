@@ -24,6 +24,7 @@ const ONE_PIXEL_PNG = Buffer.from(
     "base64",
 );
 
+/** プロフィールと背景の固定 URL に最小 PNG を返す。テストが外部 CDN に依存しないよう遷移前に呼ぶ。 */
 async function mockAiImageAssets(page: Page) {
     await page.route(
         /https:\/\/cdn\.example\.com\/mika-(?:profile|background)\.png$/,
@@ -36,6 +37,7 @@ async function mockAiImageAssets(page: Page) {
     );
 }
 
+/** ルーム内メッセージと詳細モーダルで共通の AI プロフィールを返す。識別子と画像 URL を固定する。 */
 function makeAiMember() {
     return {
         aiMemberId: AI_MEMBER_ID,
@@ -54,6 +56,7 @@ function makeAiMember() {
     };
 }
 
+/** AI を送信者にしたルームメッセージを作る。本文、翻訳、未読人数を試験ケースに合わせて指定できる。 */
 function makeAiMessage({
     id,
     content = "今日は京都の話でもしてみる？",
@@ -78,12 +81,14 @@ function makeAiMessage({
     });
 }
 
+/** AI 公開区分を返す設定ルートと、同じ AI のプロフィール詳細ルートを登録する。画面遷移前に呼ぶ。 */
 async function mockAiDisplayApi(
     page: Page,
     disclosureType: "PUBLIC" | "PRIVATE",
 ) {
     const aiMember = makeAiMember();
 
+    // メッセージ表示を決める公開設定を用意し、詳細を開いた時も同じルーム内の AI を返す。
     await page.route(/.*\/chat\/rooms\/501\/ai-settings$/, (route) =>
         fulfillApiJson(
             route,
@@ -105,6 +110,7 @@ async function mockAiDisplayApi(
     );
 }
 
+/** OPEN ルームの自分のプロフィールを参加者として返す。AI プロフィール試験のルーム文脈を固定する。 */
 async function mockOpenMyProfile(page: Page) {
     const myProfile = makeOpenChatProfile({
         openChatMemberId: 91,

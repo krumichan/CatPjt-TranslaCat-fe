@@ -36,11 +36,13 @@ export function channelsForVoiceMode(mode: VoiceMode): VoiceChannel[] {
     }
 }
 
+/** 選択済み設定をサーバーの作成要求に変換する。手動入力のときだけ、モードで有効なチャンネルの言語を送る。 */
 export function toVoiceSessionCreateRequest(
     setup: VoiceSessionSetupState,
 ): VoiceSessionCreateRequest {
     const manualSourceLanguages: Partial<Record<VoiceChannel, VoiceLanguage>> = {};
 
+    // 自動判定に切り替えた後も画面には手動値が残り得るため、モード確認後に必要な値だけコピーする。
     if (setup.sourceLanguageMode === "MANUAL") {
         for (const channel of channelsForVoiceMode(setup.mode)) {
             const language = setup.manualSourceLanguages[channel];

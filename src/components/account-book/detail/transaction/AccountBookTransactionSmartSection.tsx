@@ -19,6 +19,9 @@ type AccountBookTransactionSmartSectionProps = {
     onChangeSelectedMonth: (value: string) => void;
 };
 
+/** 選択月の明細・絞り込みと、明細ごとの作成・編集・詳細・削除確認を結び付ける。
+ * 新規入力の開閉は親と同期し、領収書の分析や保存はコントローラーへ委ねる。
+ */
 export default function AccountBookTransactionSmartSection({
     accountBookId,
     selectedMonth,
@@ -28,6 +31,8 @@ export default function AccountBookTransactionSmartSection({
     onChangeSelectedMonth,
 }: AccountBookTransactionSmartSectionProps) {
     const t = useTranslations("AccountBook.detail");
+
+    // 先に期間と検索のコントローラーから一覧と操作対象を取り出し、表示と更新で同じ行を使う。
     const {
         keyword,
         filterType,

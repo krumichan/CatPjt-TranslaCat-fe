@@ -22,12 +22,14 @@ function tokenValue(
     return null;
 }
 
+/** 음성 인식 원문과 토큰으로 읽기 표기를 표시한다. 토큰이 비어 있거나 원문을 재구성하지 못하는 경우 원문을 그대로 표시한다. */
 export function VoiceReadingText({
     text,
     tokens,
     className = "",
 }: VoiceReadingTextProps) {
     const textClassName = className ? `whitespace-pre-wrap ${className}` : "whitespace-pre-wrap";
+
     if (!Array.isArray(tokens) || tokens.length === 0) {
         return <span className={textClassName}>{text}</span>;
     }

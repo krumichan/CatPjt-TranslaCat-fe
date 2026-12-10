@@ -59,6 +59,7 @@ type ChannelRuntime = {
 };
 type UseVoiceLiveSessionOptions = { onCompleted?: () => void | Promise<void> };
 
+/** 음성 번역 설정과 연결 상태, 시작·완료·초기화 동작을 반환한다. 세션별 입력과 소켓을 관리하고 완료 후 선택적인 이력 갱신을 호출한다. */
 export function useVoiceLiveSession(options: UseVoiceLiveSessionOptions = {}) {
     const [setup, setSetup] = useState<VoiceSessionSetupState>(DEFAULT_VOICE_SESSION_SETUP);
     const [phase, setPhase] = useState<VoiceLivePhase>("IDLE");
@@ -81,6 +82,7 @@ export function useVoiceLiveSession(options: UseVoiceLiveSessionOptions = {}) {
     const onCompletedRef = useRef(options.onCompleted);
     onCompletedRef.current = options.onCompleted;
 
+    // 채널 소켓의 전송 상태에 따라 해당 캡처를 멈추거나 재개한다.
     const setChannelState = useCallback((channel: VoiceChannel, state: VoiceClientChannelState) => {
         if (mountedRef.current) dispatch({ type: "CHANNEL_STATE", channel, state });
         const runtime = runtimesRef.current.get(channel);
@@ -142,6 +144,7 @@ export function useVoiceLiveSession(options: UseVoiceLiveSessionOptions = {}) {
         setSetup((current) => ({ ...current, manualSourceLanguages: { ...current.manualSourceLanguages, [channel]: language } }));
     }, []);
 
+    // 현재 시작 작업의 소유권을 먼저 확보한 다음 브라우저 권한, 서버 세션 및 채널 연결을 준비한다.
     const start = useCallback(async () => {
         if (busyRef.current || phase === "STREAMING"
             || (sessionRef.current && !["COMPLETED", "FAILED"].includes(sessionRef.current.status))) return false;
@@ -265,6 +268,7 @@ export function useVoiceLiveSession(options: UseVoiceLiveSessionOptions = {}) {
         }
     }, [cleanupRuntime, phase, setChannelState, setup]);
 
+    // 종료 요청 동안 마지막 발화가 서버에 저장될 수 있게 연결을 보유한 뒤 로컬 자원을 정리한다.
     const complete = useCallback(async () => {
         const activeSession = sessionRef.current;
         if (!activeSession || busyRef.current || phase === "COMPLETED") return false;

@@ -9,6 +9,7 @@ interface VoiceSessionHistoryProps {
     controller: VoiceHistoryController;
 }
 
+/** 履歴一覧を読み込み状態・空状態・失敗に合わせて描画し、追加取得と選択をコントローラーへ委ねる。 */
 export function VoiceSessionHistory({ controller }: VoiceSessionHistoryProps) {
     const t = useTranslations("Voice");
 

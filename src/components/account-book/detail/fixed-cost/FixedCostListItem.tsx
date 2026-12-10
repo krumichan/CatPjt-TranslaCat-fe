@@ -16,6 +16,7 @@ type FixedCostListItemProps = {
     onChangeActive: () => void | Promise<void>;
 };
 
+/** 고정비의 상태, 납부일과 기간, 현재 금액을 표시한다. 사용자가 고른 작업은 해당 행에 연결된 메뉴 콜백으로 전달한다. */
 export default function FixedCostListItem({
     fixedCost,
     currencyCode,

@@ -9,11 +9,13 @@ import { Link } from "@/navigation";
 import { WebAiPlanPrerequisiteChecklist } from "@/components/language-learning/settings/web-ai/WebAiPlanPrerequisiteChecklist";
 import type { WebAiPlanPrerequisites } from "@/hooks/language-learning/useWebAiPlanPrerequisites";
 
-/** 두 계획 방식의 공통 준비 상태와 통합 계획 관리 링크를 표시한다. */
+/** 두 계획 방식의 공통 준비 상태를 표시한다. 준비가 끝난 사용자에게 계획 관리 링크를 제공한다. */
 export function WebAiScheduleSettingsEntry({ prerequisites }: { prerequisites: WebAiPlanPrerequisites }) {
     const t = useTranslations("LanguageLearning.settings.webAiEntry");
     const plans = useTranslations("LanguageLearning.learningPlans");
     const myPage = useTranslations("LanguageLearning.settings.myPage");
+
+    // 준비 상태가 바뀌어도 같은 안내 문구를 유지하고 링크의 활성 여부만 바꾼다.
     const action = (
         <>
             {t("action")}

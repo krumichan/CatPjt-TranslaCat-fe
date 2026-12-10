@@ -5,6 +5,7 @@ import { canRetryReadAloudEvaluation, readAloudEvaluationStatusKey } from "@/fea
 import type { SpeakingReadAloudProblemEvaluation } from "@/types/language-learning/speaking";
 import { SpeakingEvidenceNotice } from "@/components/language-learning/speaking/evaluation/SpeakingEvidenceNotice";
 
+/** 読み上げ一問の評価状態を表示する。再評価可能な場合だけ問題番号を再試行のコールバックへ渡す。 */
 export function SpeakingReadAloudEvaluationItem({ item, retrying, retryError, onRetry }: {
     item: SpeakingReadAloudProblemEvaluation;
     retrying: boolean;
@@ -12,6 +13,8 @@ export function SpeakingReadAloudEvaluationItem({ item, retrying, retryError, on
     onRetry: (problemIndex: number) => void;
 }) {
     const t = useTranslations("LanguageLearning.speaking.evaluation.problemResults");
+
+    // 問題別の採点が確定して数値もあるときだけ得点を表示する。
     const showScore = item.status === "EVALUATED" && item.overallScore != null;
     return (
         <article data-testid={`speaking-problem-result-${item.problemIndex}`} className="rounded-2xl border border-slate-200 p-4 dark:border-white/10">

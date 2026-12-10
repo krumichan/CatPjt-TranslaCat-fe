@@ -13,7 +13,18 @@ import type { WebAiPlanTransfer } from "@/hooks/language-learning/useWebAiPlanTr
 
 const BUTTON = "inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-blue-200 bg-blue-50 px-3 py-2 text-xs font-black text-blue-700 disabled:cursor-not-allowed disabled:opacity-50 dark:border-blue-400/20 dark:bg-blue-500/10 dark:text-blue-200";
 
-export function WebAiPlanIntegration({ saved, ready = true, transfer, onCopy, onAction, onPrerequisitesChanged }: {
+/**
+ * 저장한 계획의 연결 키 발급·폐기와 결과 가져오기를 표시한다. 상단 복사와 같은 전송 상태를 받는다.
+ * 요청 상태와 API 오류를 화면에 표시하고, 설정·키워드가 부족하면 상위 화면에 알린다.
+ */
+export function WebAiPlanIntegration({
+    saved,
+    ready = true,
+    transfer,
+    onCopy,
+    onAction,
+    onPrerequisitesChanged
+}: {
     saved: boolean;
     ready?: boolean;
     transfer: WebAiPlanTransfer;
@@ -31,12 +42,15 @@ export function WebAiPlanIntegration({ saved, ready = true, transfer, onCopy, on
     const connection = transfer.connection;
     const working = busy || transfer.busy;
 
+    /** 진행 중인 작업이 없을 때 콜백을 실행한다. 요청 오류는 화면에 표시하고 입력은 보존한다. */
     const perform = async (action: () => Promise<void>) => {
         if (working) return;
         // 연동·가져오기 요청은 한 번에 하나씩 처리하고 실패 시 기존 입력과 프롬프트를 유지한다.
         setBusy(true);
         setNotice(null);
         onAction();
+
+        // 진행 상태와 기존 안내를 정리한 뒤 실행하고, 실패하면 재시도에 필요한 오류를 표시한다.
         try {
             await action();
         } catch (error) {
@@ -74,6 +88,7 @@ export function WebAiPlanIntegration({ saved, ready = true, transfer, onCopy, on
         setNotice("promptPrepared");
     });
 
+    /** 현재 입력을 해석해 서버로 보낸다. 해석 실패 시 요청 없이 오류를 표시한다. */
     const importResult = () => {
         // 형식 오류는 전송 전에 안내한다. 실제 문항 검증과 점수 판정은 서버에서 수행한다.
         let body;

@@ -17,6 +17,7 @@ type TransactionTableViewProps = {
     t: ReturnType<typeof useTranslations>;
 };
 
+/** 明細を取引日の降順で表示する。通貨表示と詳細操作は共通にし、編集・削除は指定された場合だけ表示する。 */
 export default function TransactionTableView({
     transactions,
     currencyCode,
@@ -26,6 +27,8 @@ export default function TransactionTableView({
     t,
 }: TransactionTableViewProps) {
     const formatAmount = useAmountFormatter();
+
+    // 表の順序だけを変え、カード表示やキャッシュで共有している受け取り配列を変更しない。
     const sortedTransactions = [...transactions].sort((a, b) =>
         b.transactionDate.localeCompare(a.transactionDate)
     );
@@ -111,7 +114,9 @@ export default function TransactionTableView({
                                     </td>
 
                                     <td className="max-w-40 truncate px-4 py-3 text-slate-500 dark:text-slate-400">
-                                        {transaction.storeName ? `${t(transaction.type === "INCOME" ? "labels.incomeSource" : "labels.storeName")}: ${transaction.storeName}` : "-"}
+                                        {transaction.storeName
+                                            ? `${t(transaction.type === "INCOME" ? "labels.incomeSource" : "labels.storeName")}: ${transaction.storeName}`
+                                            : "-"}
                                     </td>
 
                                     <TransactionTableMemoCell

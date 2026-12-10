@@ -16,6 +16,10 @@ interface UseFriendListItemMenuParams {
     onOpenBlockConfirmModal: (friend: Friend) => void;
 }
 
+/**
+ * 指定された友だちカードのメニュー状態と参照を返す。
+ * メニュー操作がカード本体へ伝わらないようにし、閉じた後に対象の確認を開く。
+ */
 export function useFriendListItemMenu({
     friend,
     onOpenDeleteConfirmModal,
@@ -24,6 +28,7 @@ export function useFriendListItemMenu({
     const [isMenuOpen, setIsMenuOpen] = useState(false);
     const menuRef = useRef<HTMLDivElement | null>(null);
 
+    // メニュー外のクリックを拾い、カードが外れたら文書の購読を解除する。
     useEffect(() => {
         const handleMouseDown = (event: globalThis.MouseEvent) => {
             if (!menuRef.current) {
@@ -57,6 +62,7 @@ export function useFriendListItemMenu({
         [],
     );
 
+    // カードの選択を抑止し、メニューを閉じてから確認へ切り替える。
     const openDeleteConfirmModal = useCallback(
         (event: MouseEvent<HTMLButtonElement>) => {
             event.stopPropagation();

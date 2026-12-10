@@ -6,6 +6,7 @@ type Props = {
     item: ReceiptReviewItem;
 };
 
+/** OCR 원본 금액과 서버 환산 결과를 함께 표시한다. 요청일·적용일과 반올림 근거를 제공하고 환율이 없으면 빈 값을 표시한다. */
 export default function ReceiptReviewConversionSummary({ item }: Props) {
     const t = useTranslations("AccountBook.detail.transactionModal");
     const conversion = item.conversion;

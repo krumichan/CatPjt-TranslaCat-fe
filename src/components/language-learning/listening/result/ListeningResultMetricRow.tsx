@@ -4,6 +4,9 @@ import { resolveListeningResultMetric } from "@/features/language-learning/liste
 
 import { useTranslations } from "next-intl";
 
+/**
+ * 指標の項目名と値を表示する。既知の指標名は翻訳し、数値として受け取った値だけを丸める。
+ */
 export function ListeningResultMetricRow({ metric }: { metric: Record<string, unknown> }) {
     const t = useTranslations("LanguageLearning.listening.result.metrics");
     const { key: metricKey, value, known } = resolveListeningResultMetric(metric);

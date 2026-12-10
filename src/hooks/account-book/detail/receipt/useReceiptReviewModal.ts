@@ -5,10 +5,12 @@ type Params = {
     onClose: () => void;
 };
 
+/** 영수증 검토 모달에 키보드 포커스를 가둔다. 닫으면 배경의 접근성을 복원하고 원래 요소 또는 검토 목록에 포커스를 돌려준다. */
 export function useReceiptReviewModal({ returnFocusRef, onClose }: Params) {
     const dialogRef = useRef<HTMLDivElement>(null);
     useEffect(
         () => {
+            // 모달을 열기 전에 돌아갈 요소와 배경의 기존 상태를 캡처한다. 그다음 배경을 키보드와 보조 기술에서 제외한다.
             const parent = document.getElementById("transaction-form-dialog");
             const returnFocusTarget = returnFocusRef.current;
             const previousAriaHidden = parent?.getAttribute("aria-hidden");
@@ -23,6 +25,7 @@ export function useReceiptReviewModal({ returnFocusRef, onClose }: Params) {
                 0
             );
 
+            // Escape는 이 모달만 닫고 Tab은 렌더링 이후 활성 상태를 다시 읽어 첫 요소와 마지막 요소 사이를 순환한다.
             const onKeyDown = (event: KeyboardEvent) => {
                 if (event.key === "Escape") {
                     event.preventDefault();
@@ -58,6 +61,8 @@ export function useReceiptReviewModal({ returnFocusRef, onClose }: Params) {
                     else
                         parent.setAttribute("aria-hidden", previousAriaHidden);
                 }
+
+                // 먼저 배경을 다시 활성화한다. 그다음 원래 요소가 DOM에 남아 있을 때 포커스를 복원할 수 있다.
                 window.setTimeout(
                     () => {
                         if (returnFocusTarget?.isConnected)

@@ -47,6 +47,7 @@ const PROFILE_MOBILE_DEFAULTS: Record<ProfileSectionKey, boolean> = {
     vocabularyMastery: false,
 };
 
+/** 学習プロフィールと最後のレベル確認を表示し、各セクションの開閉状態をブラウザーに保存する。 */
 export function LanguageLearningProfileView({
     profile,
     levelStatus,
@@ -66,6 +67,7 @@ export function LanguageLearningProfileView({
         mobileDefaults: PROFILE_MOBILE_DEFAULTS,
     });
 
+    // 開閉状態を読み込んでからボタンと内容 ID を結び付け、個別操作と一括操作に同じ状態を使う。
     const toggleProps = (key: ProfileSectionKey, contentId: string) => ({
         isOpen: disclosure.state[key],
         onToggle: () => disclosure.toggle(key),

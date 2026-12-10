@@ -10,7 +10,7 @@ import type { ReceiptReviewContentProps, ReceiptReviewListProps } from "./receip
 
 type Props = ReceiptReviewListProps & ReceiptReviewContentProps;
 
-/** Presentation only; editing and request orchestration live in the controller. */
+/** 현재 검토 상태와 편집 컨트롤러를 받아 목록·오류와 상세 편집 창을 표시한다. 헤더·등록 버튼을 스크롤 본문 밖에 두고 카테고리 재시도는 전달받은 동작에 위임한다. */
 export default function ReceiptReviewList({
     review,
     controller,

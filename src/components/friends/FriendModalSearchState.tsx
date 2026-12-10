@@ -6,6 +6,7 @@ type ModalSearchStateProps = {
     variant?: "default" | "error";
 };
 
+/** 검색 모달 안에서 받은 안내문을 기본 또는 오류 상태로 표시한다. */
 export function FriendModalSearchState({
     title,
     description,

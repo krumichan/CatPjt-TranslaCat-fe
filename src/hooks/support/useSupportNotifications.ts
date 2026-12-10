@@ -17,6 +17,7 @@ const QUERY_CONFIG = {
     dedupingInterval: 5000,
 };
 
+/** 현재 계정의 고객센터 알림과 요약, 개별·일괄 읽음 동작을 반환한다. 권한별 캐시와 처리 중 표시를 관리한다. */
 export function useSupportNotifications() {
     const { data: session, status } = useSession();
     const userKey = session?.user?.publicId ?? session?.user?.email;
@@ -49,6 +50,7 @@ export function useSupportNotifications() {
         ]);
     }, [mutateList, mutateSummary]);
 
+    // 한 건의 읽음 처리 동안 중복 동작을 막고 완료한 뒤 목록과 요약을 맞춘다.
     const markAsRead = useCallback(async (item: SupportNotification) => {
         if (item.isRead) {
             return true;

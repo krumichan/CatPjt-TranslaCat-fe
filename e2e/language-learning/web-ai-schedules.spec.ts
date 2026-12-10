@@ -25,6 +25,7 @@ async function openWebPlanEditor(page: Parameters<typeof mockLanguageLearningBas
     await page.getByTestId("learning-plan-method-picker").getByRole("button", { name: /^웹 AI/ }).click();
 }
 
+// 웹 UI에서 번역 작문 계획을 저장하고 확인 메시지를 기다린 뒤, 후속 테스트에 편집기와 하단 버튼 위치를 반환한다.
 async function createReadyPlan(page: Parameters<typeof mockLanguageLearningBase>[0]) {
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.goto("/language-learning/settings/web-ai");
@@ -32,12 +33,15 @@ async function createReadyPlan(page: Parameters<typeof mockLanguageLearningBase>
     const editor = page.getByTestId("web-ai-schedule-editor");
     await editor.getByRole("textbox", { name: "계획 이름" }).fill("실무 작문 복사 검증");
     await editor.getByRole("checkbox", { name: "번역 작문" }).check();
+
+    // 필수 선택을 마친 후 저장해 이후 복사 동작이 준비된 계획을 가리키게 한다.
     const footer = page.getByTestId("web-ai-schedule-footer");
     await footer.getByRole("button", { name: "학습 계획 저장" }).click();
     await expect(footer.getByRole("status")).toContainText("저장했습니다");
     return { editor, footer };
 }
 
+// 고정 헤더의 아래쪽과 설정 영역의 위쪽 좌표를 비교해 처음 콘텐츠가 겹치지 않는지 검증한다.
 async function expectSettingsBelowHeader(page: Parameters<typeof mockLanguageLearningBase>[0]) {
     // 검증: 고정 헤더가 설정 화면의 첫 콘텐츠를 가리지 않는다.
     const header = await page.getByTestId("app-header").boundingBox();

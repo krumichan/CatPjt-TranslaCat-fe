@@ -24,6 +24,7 @@ const parseHeader = (frame: string, name: string): string | null => {
     return line ? line.slice(name.length + 1).trim() : null;
 };
 
+/** 브라우저의 STOMP 연결을 시험용으로 등록하고 대상 구독의 관찰·메시지 전달 함수를 반환한다. 활성 수신자가 없으면 전달 실패를 보고한다. */
 export async function mockStompBroker(
     page: Page,
     options: StompMockOptions = {},
@@ -162,6 +163,7 @@ export async function mockStompBroker(
     };
 }
 
+/** 指定ソケットに購読先と JSON 本文を持つ STOMP MESSAGE を送る。明示的な購読 ID がなければ試験の既定値を使う。 */
 export function sendStompJson(
     ws: WebSocketRoute,
     destination: string,
@@ -171,6 +173,8 @@ export function sendStompJson(
     const subscriptionId =
         subscriptionIdsBySocket.get(ws)?.get(destination) ?? "sub-0";
 
+
+    // 本文と購読 ID を確定してから実際のフレームを組み立てる。
     ws.send(
         [
             "MESSAGE",

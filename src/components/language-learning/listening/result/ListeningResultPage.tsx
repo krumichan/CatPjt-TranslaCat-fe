@@ -10,11 +10,15 @@ import { ListeningTaskResultCard } from "@/components/language-learning/listenin
 import { useListeningResultController } from "@/hooks/language-learning/listening/useListeningResultController";
 import { Link } from "@/navigation";
 
+/**
+ * 指定した聴解セッションの評価状況・結果・再試行を表示する。処理中は総合スコアを隠し、失敗した課題の再試行を操作に応じて実行する。
+ */
 export function ListeningResultPage({ sessionId }: { sessionId: number }) {
     const t = useTranslations("LanguageLearning.listening");
     const common = useTranslations("LanguageLearning.common");
     const controller = useListeningResultController(sessionId);
 
+    // 結果が準備されていない間に評価集計を参照せず、取得中とエラーを先に処理する。
     if (controller.isLoading) {
         return <LanguageLearningPageLayout guideTopic="language-learning/listening" title={t("result.title")} description={t("result.description")}><LanguageLearningStateCard variant="loading" title={common("loadingTitle")} message={t("result.loading")} /></LanguageLearningPageLayout>;
     }
@@ -24,10 +28,13 @@ export function ListeningResultPage({ sessionId }: { sessionId: number }) {
 
     const result = controller.result;
     const evaluationState = controller.evaluationState;
+    // 正式対象がない場合をゼロとしてから、評価済みの割合と未完了の表示を決める。
     const evaluationPercent = evaluationState.officialCount <= 0
         ? 0
         : Math.round((evaluationState.evaluatedItemCount / evaluationState.officialCount) * 100);
-    const showEvaluationStatus = evaluationState.hasInFlightEvaluation || evaluationState.failedTaskCount > 0;
+    const showEvaluationStatus =
+        evaluationState.hasInFlightEvaluation ||
+        evaluationState.failedTaskCount > 0;
     const retryAllBusy = controller.busyKey === `retry-all-${sessionId}`;
 
     return (

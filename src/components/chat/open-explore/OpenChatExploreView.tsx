@@ -22,10 +22,13 @@ interface OpenChatExploreViewProps {
     controller: OpenChatExploreController;
 }
 
+/** 公開ルームの検索と結果を表示する。最初の読み込みと次ページの追加読み込み・失敗を分け、既存結果を残したまま再試行できるようにする。 */
 export function OpenChatExploreView({
     controller,
 }: OpenChatExploreViewProps) {
     const t = useTranslations("OpenChatExplore");
+
+    // 検索語、現在表示している結果、追加読み込みの状態を同じコントローラーから受け取る。
     const {
         keyword,
         rooms,

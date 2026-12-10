@@ -12,6 +12,7 @@ export const metadata: Metadata = {
     title: "TranslaCat · App sign-in", referrer: "no-referrer", robots: { index: false, follow: false },
 };
 
+/** URL の要求 ID と現在の Web セッションからモバイル承認画面を用意する。有効なログインでだけ画面に渡す承認情報を発行する。 */
 export default async function MobileSignInPage({ params, searchParams }: {
     params: Promise<{ locale: string }>;
     searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -19,6 +20,8 @@ export default async function MobileSignInPage({ params, searchParams }: {
     const { locale } = await params;
     const query = await searchParams;
     const requestId = Object.keys(query).length === 1 && validMobileRequestId(query.requestId) ? query.requestId : null;
+
+    // クエリを検証し、該当する要求のときだけログイン状態と一時トークンを準備する。
     let csrfToken: string | null = null;
     let account: { name: string | null; email: string | null; publicId: string } | null = null;
     let unavailable = false;

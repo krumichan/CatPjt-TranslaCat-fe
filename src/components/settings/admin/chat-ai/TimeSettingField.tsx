@@ -5,6 +5,7 @@ interface TimeSettingFieldProps {
     onChange: (value: string) => void;
 }
 
+/** 保存された時刻を時・分まで表示する。変更時は入力欄から受け取った値を親へ渡す。 */
 export function TimeSettingField({
     label,
     help,

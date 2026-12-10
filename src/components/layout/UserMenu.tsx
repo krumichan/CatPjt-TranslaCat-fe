@@ -19,6 +19,7 @@ import {
 import { Link } from "@/navigation";
 import { notifyAuthSignOutStarted } from "@/lib/authEvents";
 
+/** 現在の認証状態に応じてユーザーメニューを表示する。ログアウト時は認証終了を通知し、現在の言語の入口へ戻る。 */
 export default function UserMenu() {
     const { data: session, status } = useSession();
     const t = useTranslations("Navigation");
@@ -27,6 +28,7 @@ export default function UserMenu() {
     const [isOpen, setIsOpen] = useState(false);
     const menuRef = useRef<HTMLDivElement>(null);
 
+    // メニューを開いている間だけ閉じるための画面イベントを受け取る。
     useEffect(() => {
         if (!isOpen) {
             return;
@@ -70,6 +72,7 @@ export default function UserMenu() {
         };
     }, [isOpen]);
 
+    // メニューを閉じて終了を先に通知し、セッションのログアウト要求を送る。
     const handleLogout = async () => {
         setIsOpen(false);
         notifyAuthSignOutStarted();

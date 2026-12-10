@@ -94,6 +94,7 @@ export const SUPPORT_RECIPIENT: SupportUser = {
     publicId: TEST_USERS.B.publicId,
 };
 
+/** 고객센터 모의 API와 역할별 로그인 상태를 등록한다. 필요하면 답변 알림을 추가하고 시험의 초기 상태를 구성한다. */
 export async function mockSupportCenter(
     page: Page,
     {
@@ -108,6 +109,8 @@ export async function mockSupportCenter(
     await mockCommonPageDependencies(page, TEST_USERS.A, role);
     await mockIdleWebSocket(page);
 
+
+    // 공통 화면 요청을 먼저 고정한 뒤, 이 브라우저에서만 변경할 고객센터 상태를 만든다.
     const state = {
         inquiries: [
             {

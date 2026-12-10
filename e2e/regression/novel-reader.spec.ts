@@ -9,13 +9,18 @@ import { installNativeMediaObserver, nativeMediaObservation, nativeClickToPlayin
 test.use({ locale: "ko-KR" });
 
 const wavPath = process.env.NOVEL_TEST_WAV ?? "C:/workspace/project-cat/.codex-workspace/verification/shared/novel-20261004/ai/openai-speech-ko.wav";
+// 로컬에 WAV 검증 입력이 있으면 사용하고, 없으면 브라우저 재생용 4.55초 무음 PCM을 Base64로 만든다.
 function wavFixture() {
     if (fs.existsSync(wavPath)) return fs.readFileSync(wavPath).toString("base64");
     // 일반 CI는 유료 API 없이 4.55초 PCM fixture를 사용한다. 실제 provider 검증은 live suite가 담당한다.
     const pcm = Buffer.alloc(44 + 145600);
-    pcm.write("RIFF", 0); pcm.writeUInt32LE(pcm.length - 8, 4); pcm.write("WAVEfmt ", 8);
+    pcm.write("RIFF", 0);
+    pcm.writeUInt32LE(pcm.length - 8, 4);
+    pcm.write("WAVEfmt ", 8);
     pcm.writeUInt32LE(16, 16); pcm.writeUInt16LE(1, 20); pcm.writeUInt16LE(1, 22);
     pcm.writeUInt32LE(16000, 24); pcm.writeUInt32LE(32000, 28); pcm.writeUInt16LE(2, 32); pcm.writeUInt16LE(16, 34);
+
+    // PCM 형식을 쓴 뒤 실제 버퍼와 같은 데이터 길이를 기록한다.
     pcm.write("data", 36); pcm.writeUInt32LE(pcm.length - 44, 40);
     return pcm.toString("base64");
 }

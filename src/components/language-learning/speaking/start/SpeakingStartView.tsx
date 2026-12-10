@@ -9,12 +9,15 @@ import { SpeakingPracticeModeSelector } from "@/components/language-learning/spe
 import { SpeakingTopicSelector } from "@/components/language-learning/speaking/start/SpeakingTopicSelector";
 import type { SpeakingStartPageController } from "@/hooks/language-learning/speaking/useSpeakingStartPageController";
 
+/** 再開できるセッションと日次利用量、新しい練習の入力を表示する。入力が有効で送信中でない場合だけ開始要求を渡す。 */
 export function SpeakingStartView({
     controller,
 }: {
     controller: SpeakingStartPageController;
 }) {
     const t = useTranslations("LanguageLearning.speaking.start");
+
+    // 日次の制限値は進行中セッションが返した集計を使い、取得できていない場合は表示を省く。
     const usage = controller.activeSession?.dailyUsage;
 
     return (

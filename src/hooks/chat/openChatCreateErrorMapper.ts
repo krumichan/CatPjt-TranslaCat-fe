@@ -10,6 +10,10 @@ export interface OpenChatCreateApiErrorResult {
     profileError?: string;
 }
 
+/**
+ * 作成 API のエラーをフォーム項目またはプロフィール用のエラーに変換する。
+ * 対応するコードがない場合は空の結果を返し、呼び出し元に既定の扱いを委ねる。
+ */
 export function mapOpenChatCreateApiError(
     error: unknown,
 ): OpenChatCreateApiErrorResult {

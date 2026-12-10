@@ -30,6 +30,7 @@ type MonthlyExpenseChartProps = {
     isLoading?: boolean;
 };
 
+/** 월별 지출과 목표를 입력 통화로 그린다. 조회 중과 데이터 없음은 따로 표시하고 툴팁의 금액은 원래 십진 필드를 사용한다. */
 export default function MonthlyExpenseChart({
     chartItems,
     currencyCode,
@@ -42,18 +43,21 @@ export default function MonthlyExpenseChart({
         maximumFractionDigits: 1,
     });
 
-    const chartData = chartItems.map((item): MonthlyExpenseChartRow & { expensePlot: number; goalPlot: number | null } => ({
-        ...item,
-        monthLabel: t("monthLabel", { month: item.month }),
-        // Numeric coordinates are only for drawing; preserve the decimal source fields.
-        expensePlot: Number(item.expenseAmount),
-        goalPlot: item.expenseGoalAmount == null ? null : Number(item.expenseGoalAmount),
-    }));
+    const chartData = chartItems.map(
+        (item): MonthlyExpenseChartRow & { expensePlot: number; goalPlot: number | null } => ({
+            ...item,
+            monthLabel: t("monthLabel", { month: item.month }),
+            // 그래프의 좌표만 숫자로 바꾼다. 상세 금액과 상태는 원래 십진 값이 필요하므로 같은 행에 남긴다.
+            expensePlot: Number(item.expenseAmount),
+            goalPlot: item.expenseGoalAmount == null ? null : Number(item.expenseGoalAmount),
+        })
+    );
 
     const latestStatusItem = getLatestBudgetStatusItem(chartData);
     const hasData = hasMonthlyChartData(chartData);
     const chartYear = chartItems[0]?.year;
 
+    // 읽는 중에는 부분 캐시를 빈 차트로 판단하지 않는다. 조회가 끝난 뒤에만 빈 상태를 표시한다.
     if (isLoading) {
         return (
             <section className="min-w-0 rounded-3xl border border-slate-200 bg-white p-3 sm:p-5 shadow-sm dark:border-white/10 dark:bg-zinc-900/90 dark:shadow-black/30">

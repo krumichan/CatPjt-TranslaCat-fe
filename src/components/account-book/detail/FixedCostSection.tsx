@@ -19,6 +19,7 @@ type FixedCostSectionProps = {
     onChangeActive: (fixedCostId: number, active: boolean) => void | Promise<void>;
 };
 
+/** 고정비 목록과 상세 창을 표시한다. 로딩·오류·빈 목록을 구분하고 작성·수정·삭제·활성 전환은 전달받은 콜백에 위임한다. */
 export default function FixedCostSection({
     fixedCosts,
     currencyCode,
@@ -96,7 +97,10 @@ export default function FixedCostSection({
                             onClickEdit={() => onClickEditFixedCost(fixedCost)}
                             onClickDelete={() => onClickDeleteFixedCost(fixedCost)}
                             onChangeActive={() =>
-                                onChangeActive(fixedCost.id, !fixedCost.active)
+                                onChangeActive(
+                                    fixedCost.id,
+                                    !fixedCost.active
+                                )
                             }
                         />
                     ))}

@@ -29,6 +29,7 @@ interface ChatAiMemberProfileModalProps {
     onClose: () => void;
 }
 
+/** 公開可能な AI プロフィールを表示する。呼び出し元が取得状態と再試行を管理し、AI バッジと言語は公開区分の場合だけ表示する。 */
 export function ChatAiMemberProfileModal({
     isOpen,
     profile,
@@ -41,12 +42,14 @@ export function ChatAiMemberProfileModal({
     const t = useTranslations("ChatAi.profile");
     const dialogRef = useRef<HTMLElement>(null);
 
+    // 表示しない場合もフックの順序を維持し、フォーカス管理の有効化は isOpen に任せる。
     useModalFocusTrap(isOpen, dialogRef, onClose);
 
     if (!isOpen || typeof document === "undefined") {
         return null;
     }
 
+    // メンバー情報を描画する前に公開区分を確定し、バッジと言語に同じ条件を使う。
     const isPublic = disclosureType === "PUBLIC";
 
     return createPortal(
@@ -131,6 +134,7 @@ export function ChatAiMemberProfileModal({
                                             })}
                                             className="absolute inset-0 h-full w-full object-cover object-center"
                                             onError={(event) => {
+                                                // 画像だけを外して、下にある既定のアイコンを残す。
                                                 event.currentTarget.style.display =
                                                     "none";
                                             }}

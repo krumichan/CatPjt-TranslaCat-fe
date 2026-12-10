@@ -22,10 +22,24 @@ interface WebAiPlanCopyButtonProps {
 const PRIMARY_BUTTON = "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-blue-600 px-4 py-2 text-sm font-black text-white transition hover:bg-blue-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 disabled:cursor-not-allowed disabled:opacity-50";
 const SECONDARY_BUTTON = "inline-flex min-h-11 items-center justify-center rounded-xl border border-blue-200 bg-blue-50 px-4 py-2 text-sm font-black text-blue-700 transition hover:bg-blue-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 disabled:cursor-not-allowed disabled:opacity-50 dark:border-blue-400/20 dark:bg-blue-500/10 dark:text-blue-200";
 
-export function WebAiPlanCopyButton({ plan, store, contextKey, locale, api, disabled, onPrerequisitesChanged }: WebAiPlanCopyButtonProps) {
+/**
+ * 指定プランの送信文を共有ストアから用意し、利用者の操作でプレビューを開いてコピーする。
+ * 準備とクリップボードの失敗は別々に表示し、前提条件の不足は呼び出し元に通知する。
+ */
+export function WebAiPlanCopyButton({
+    plan,
+    store,
+    contextKey,
+    locale,
+    api,
+    disabled,
+    onPrerequisitesChanged
+}: WebAiPlanCopyButtonProps) {
     const t = useTranslations("LanguageLearning.settings.webAi");
     const workflow = useTranslations("LanguageLearning.webAiWorkflow");
     const transfer = useWebAiPlanTransfer({ store, plan, contextKey, locale, api });
+
+    // 非同期準備の完了時に、現在のカードと開いたダイアログが同じか照合する。
     const dialog = useRef<HTMLDialogElement>(null);
     const textarea = useRef<HTMLTextAreaElement>(null);
     const mounted = useRef(false);
@@ -45,6 +59,7 @@ export function WebAiPlanCopyButton({ plan, store, contextKey, locale, api, disa
         currentContext.current = `${plan.id}:${contextKey}`;
     }, [plan.id, contextKey]);
 
+    /** 現在のプランの送信文をコピーする。ダイアログを閉じた後に届いた準備結果による書き込みは行わない。 */
     const copyPrompt = async () => {
         if (disabled || transfer.busy || copying.current || !dialog.current) return;
 
@@ -66,7 +81,10 @@ export function WebAiPlanCopyButton({ plan, store, contextKey, locale, api, disa
                 } catch (error) {
                     if (isCurrent()) setNotice("prepareFailed");
                     const code = getApiErrorCode(error);
-                    if (mounted.current && (code === "WEB_AI_SETTINGS_REQUIRED" || code === "WEB_AI_KEYWORDS_REQUIRED")) {
+                    if (
+                        mounted.current &&
+                        (code === "WEB_AI_SETTINGS_REQUIRED" || code === "WEB_AI_KEYWORDS_REQUIRED")
+                    ) {
                         onPrerequisitesChanged?.();
                     }
                     return;

@@ -7,6 +7,7 @@ type TransactionTypeSelectorProps = {
     disabled?: boolean;
 };
 
+/** 支出・収入の選択状態を表示する。変更禁止時は両方の操作を無効にする。 */
 export default function TransactionTypeSelector({
     type,
     onChange,

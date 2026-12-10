@@ -39,6 +39,9 @@ const FOCUSABLE_SELECTOR = [
     "[tabindex]:not([tabindex='-1'])",
 ].join(",");
 
+/** 공개 프로필과 호출자가 넣은 동작을 모달에서 표시한다.
+ * 작업 중에는 바깥 클릭과 Escape로 닫히지 않는다. 열린 동안 키보드 이동을 모달 안에 유지한다.
+ */
 export default function UserProfilePreviewModal({
     isOpen,
     profile,
@@ -59,6 +62,7 @@ export default function UserProfilePreviewModal({
             return;
         }
 
+        // 배경 스크롤을 막고 다음 렌더에서 닫기 버튼이 준비된 뒤 포커스를 이동한다.
         const previousOverflow = document.body.style.overflow;
         document.body.style.overflow = "hidden";
 
@@ -80,6 +84,8 @@ export default function UserProfilePreviewModal({
                 return;
             }
 
+
+            // Tab을 누른 시점의 활성 요소를 모아 처리 상태로 버튼이 바뀌어도 현재 경계를 사용한다.
             const focusableElements = Array.from(
                 dialogRef.current.querySelectorAll<HTMLElement>(
                     FOCUSABLE_SELECTOR,
@@ -93,7 +99,7 @@ export default function UserProfilePreviewModal({
             const firstElement = focusableElements[0];
             const lastElement =
                 focusableElements[
-                focusableElements.length - 1
+                    focusableElements.length - 1
                 ];
 
             if (
@@ -113,6 +119,8 @@ export default function UserProfilePreviewModal({
 
         document.addEventListener("keydown", handleKeyDown);
 
+
+        // 모달이 닫히거나 효과가 다시 실행되기 전에 타이머·스크롤·리스너를 원래 상태로 돌린다.
         return () => {
             window.clearTimeout(focusTimer);
             document.body.style.overflow = previousOverflow;

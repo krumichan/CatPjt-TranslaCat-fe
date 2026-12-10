@@ -70,11 +70,13 @@ export async function resizeReceiptImage(
     return toReceiptImageFile(file, blob);
 }
 
+// 파일을 임시 URL로 디코딩한다. 성공과 실패 모두에서 임시 URL을 해제한 뒤 호출을 완료한다.
 function loadImage(file: File): Promise<HTMLImageElement> {
     return new Promise((resolve, reject) => {
         const image = new Image();
         const objectUrl = URL.createObjectURL(file);
 
+        // src를 설정하기 전에 처리기를 등록해 즉시 완료되는 디코딩 결과도 놓치지 않는다.
         image.onload = () => {
             URL.revokeObjectURL(objectUrl);
             resolve(image);
@@ -89,6 +91,7 @@ function loadImage(file: File): Promise<HTMLImageElement> {
     });
 }
 
+// 캔버스 인코딩의 비동기 결과를 반환한다. 인코더가 파일을 만들 수 없으면 null이 전달된다.
 function canvasToBlob(
     canvas: HTMLCanvasElement,
     type: string,
@@ -99,6 +102,7 @@ function canvasToBlob(
     });
 }
 
+// 원본의 이름 앞부분을 보존하고 인코딩된 JPEG 바이트를 업로드할 새 File로 구성한다.
 function toReceiptImageFile(originalFile: File, blob: Blob): File {
     const filename = originalFile.name.replace(/\.[^.]+$/, "") || "receipt";
 

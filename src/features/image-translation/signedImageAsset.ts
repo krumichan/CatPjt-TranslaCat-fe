@@ -15,8 +15,11 @@ export function signedImageAssetUrl(
         if (!value) return null;
         const url = new URL(value);
         const local = ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
-        if (url.username || url.password || url.hash || (url.protocol !== "https:" && !(url.protocol === "http:" && local))
-            || ASSET_PATH.exec(url.pathname)?.[1] !== action) {
+        if (
+            url.username || url.password || url.hash
+            || (url.protocol !== "https:" && !(url.protocol === "http:" && local))
+            || ASSET_PATH.exec(url.pathname)?.[1] !== action
+        ) {
             return null;
         }
 
@@ -25,8 +28,14 @@ export function signedImageAssetUrl(
             const expected = new URL(allowedOrigin);
             if (expected.href !== expected.origin + "/" || url.origin !== expected.origin) return null;
         }
-        if (url.searchParams.getAll("ticket").length !== 1 || !url.searchParams.get("ticket")
-            || url.searchParams.getAll("expires").length !== 1 || !/^[1-9][0-9]{0,15}$/.test(url.searchParams.get("expires") ?? "")) {
+
+        // 원점과 동작을 확인하고 나서 티켓과 만료 값이 각각 한 번만 주어졌는지 검사한다.
+        if (
+            url.searchParams.getAll("ticket").length !== 1
+            || !url.searchParams.get("ticket")
+            || url.searchParams.getAll("expires").length !== 1
+            || !/^[1-9][0-9]{0,15}$/.test(url.searchParams.get("expires") ?? "")
+        ) {
             return null;
         }
         return url;

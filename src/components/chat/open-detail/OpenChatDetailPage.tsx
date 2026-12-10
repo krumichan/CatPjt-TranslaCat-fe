@@ -10,11 +10,14 @@ interface OpenChatDetailPageProps {
     showBannedNotice?: boolean;
 }
 
+/** 公開ルームの詳細と参加ダイアログをまとめる。参加完了や参加条件の変化を現在の詳細に反映し、未取得の部屋をダイアログに渡さない。 */
 export function OpenChatDetailPage({
     roomId,
     showBannedNotice = false,
 }: OpenChatDetailPageProps) {
     const detail = useOpenChatRoomDetail(roomId);
+
+    // 詳細を先に読み、参加後の置き換えと再照会を同じ部屋に接続する。
     const join = useOpenChatJoin({
         roomId,
         room: detail.room,

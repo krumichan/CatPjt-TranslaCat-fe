@@ -8,6 +8,7 @@ type ExpenseGoalAmountInputProps = {
     onChange: (value: string) => void;
 };
 
+/** 통화 코드를 붙인 목표 금액 입력을 표시한다. 입력 콜백에는 정수부 구분자를 적용하고 소수 자릿수를 유지한 문자열을 전달한다. */
 export default function ExpenseGoalAmountInput({
     currencyCode,
     value,

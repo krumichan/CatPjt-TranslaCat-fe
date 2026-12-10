@@ -7,11 +7,14 @@ import type { ReaderSnapshot, ReaderTimings } from "../../src/types/novel/reader
 
 const enabled = process.env.NOVEL_RELEASE_REGRESSION_LIVE_E2E === "1";
 const digest = (value: string) => createHash("sha256").update(value, "utf8").digest("hex");
+// 지정된 절대 증빙 디렉터리에 새 결과 경로를 마련한다. 이름이 겹치면 기존 증거를 보호하고 유료 재실행을 차단한다.
 function evidenceFile(name: string) {
     const root = process.env.NOVEL_LIVE_ARTIFACT_DIR ?? "";
     if (!path.isAbsolute(root)) throw new Error("ABSOLUTE_EVIDENCE_REQUIRED");
     fs.mkdirSync(root, { recursive: true });
     const file = path.join(root, `${name}.json`);
+
+    // 증빙을 쓰기 전에 같은 결과가 있는지 검사해 중복 실행을 멈춘다.
     if (fs.existsSync(file)) throw new Error("EXISTING_EVIDENCE_NO_PAID_RERUN");
     return file;
 }

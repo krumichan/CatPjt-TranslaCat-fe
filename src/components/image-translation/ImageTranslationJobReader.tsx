@@ -24,11 +24,12 @@ export function ImageTranslationJobReader({ job, messages, sessionId, busy, onRe
         : [];
     const retryIds = retryable.map((page) => page.pageId).filter((id) => !skippedRetries.has(id));
 
-    // 재시도 대상에서 제외할지 선택하고 새 조회가 올 때도 나머지 선택을 유지한다.
+    // 지정 페이지를 재시도에 포함하거나 제외한다. 다른 페이지의 선택은 유지한다.
     function toggleRetry(pageId: string, included: boolean) {
         const next = new Set(skippedRetries);
         if (included) next.delete(pageId);
         else next.add(pageId);
+
         setSkippedRetries(next);
     }
 

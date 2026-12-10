@@ -11,6 +11,7 @@ export default async function ImageTranslationPage({
 }) {
     if (!IMAGE_TRANSLATION_ENABLED) notFound();
 
+    // 진입 허용을 확인한 뒤에만 복원 후보를 읽어 이미지 번역 세션으로 넘긴다.
     const { job } = await searchParams;
     return <ImageTranslationSession initialJobId={parseImageJobId(job)} />;
 }

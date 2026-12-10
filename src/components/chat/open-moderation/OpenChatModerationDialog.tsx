@@ -21,6 +21,7 @@ interface OpenChatModerationDialogProps {
     onSubmit: () => Promise<boolean>;
 }
 
+/** 対象メンバーと操作の確認を表示する。追放の場合は理由を入力し、送信中は閉じる操作を保留する。 */
 export function OpenChatModerationDialog({
     action,
     target,
@@ -34,6 +35,8 @@ export function OpenChatModerationDialog({
     const t = useTranslations("ChatRoom.openModeration.dialog");
     const dialogRef = useRef<HTMLElement>(null);
     const isOpen = action !== null && target !== null;
+
+    // 処理中は Escape と背景クリックも同じ閉じる制限を使う。
     const close = useCallback(() => {
         if (!isSubmitting) {
             onClose();
@@ -46,6 +49,7 @@ export function OpenChatModerationDialog({
         return null;
     }
 
+    // 対象と処理が確定してから、追放の場合にだけ必要な入力を組み立てる。
     const isBan = action === "BAN";
 
     return createPortal(

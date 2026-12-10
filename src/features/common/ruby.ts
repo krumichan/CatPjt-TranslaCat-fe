@@ -9,11 +9,14 @@ function decodeEntities(value: string): string {
     });
 }
 
+/** 텍스트에서 허용된 ruby·줄바꿈 구조만 읽어 렌더링 노드를 반환한다. 나머지 입력은 텍스트로 넘긴다. */
 export function parseRuby(value: string): RubyNode[] {
     // 속성 없는 ruby 태그만 구조로 변환한다. 나머지 HTML처럼 보이는 원문은 React 텍스트로 남긴다.
     const root: RubyNode[] = [];
     const stack: { tag: string; children: RubyNode[] }[] = [{ tag: "root", children: root }];
     const tokens = value.split(/(<\/?(?:ruby|rb|rt|rp)>|<br\s*\/?>)/g);
+
+    // 태그의 여닫힘이 순서대로 맞아야 부모 노드를 바꾼다. 지원하지 않는 조각은 현재 부모에 텍스트로 추가한다.
     for (const token of tokens) {
         if (!token) continue;
         const tag = /^<(ruby|rb|rt|rp)>$/.exec(token)?.[1];

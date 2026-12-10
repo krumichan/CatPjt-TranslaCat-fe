@@ -23,6 +23,7 @@ const ACTION_ICONS = {
     BAN: Ban,
 } satisfies Record<OpenChatModerationAction, typeof Ban>;
 
+/** 親から許可されたモデレーション操作をメニューまたはパネルで表示する。対象操作は選択時に親へ通知し、操作がない場合は描画しない。 */
 export function OpenChatMemberModerationActions({
     target,
     actions,
@@ -33,6 +34,7 @@ export function OpenChatMemberModerationActions({
     const [isOpen, setIsOpen] = useState(false);
     const containerRef = useRef<HTMLDivElement>(null);
 
+    // メニューが開いた間だけ外側のクリックを監視し、閉じるか外れた時点で監視を外す。
     useEffect(() => {
         if (!isOpen) {
             return;
@@ -54,6 +56,7 @@ export function OpenChatMemberModerationActions({
         return null;
     }
 
+    // 親が確定した操作だけボタンにして、パネルとメニューで同じ動作を使う。
     const buttons = actions.map((action) => {
         const Icon = ACTION_ICONS[action];
         const isDanger = action === "BAN";

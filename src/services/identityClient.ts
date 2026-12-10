@@ -5,7 +5,12 @@ export class IdentityError extends Error {
     }
 }
 
-export async function identityRequest<T>(path: string, body?: unknown, signal?: AbortSignal): Promise<T> {
+/** クライアントから認証ルートをキャッシュせずに呼ぶ。本文がある場合は POST、ない場合は GET で送り、失敗時は IdentityError を返す。 */
+export async function identityRequest<T>(
+    path: string,
+    body?: unknown,
+    signal?: AbortSignal
+): Promise<T> {
     let response: Response;
     try {
         response = await fetch(path, {

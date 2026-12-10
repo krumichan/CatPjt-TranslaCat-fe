@@ -4,6 +4,7 @@ import type { VoiceLiveSessionController } from "@/hooks/voice/useVoiceLiveSessi
 import type { VoiceChannel } from "@/types/voice";
 import { useTranslations } from "next-intl";
 
+/** 指定チャンネルの接続と音声入力メーターを表示する。同じチャンネルのライブ状態だけを読む。 */
 export function VoiceChannelStatus({
     channel,
     controller,

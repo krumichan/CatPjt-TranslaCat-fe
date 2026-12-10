@@ -7,6 +7,7 @@ import { usePathname } from "next/navigation";
 import AuthSessionGuard from "@/components/auth/AuthSessionGuard";
 import { isPublicGuidePath } from "@/lib/authPolicy";
 
+/** 앱 경로에 인증 세션 공급자와 세션 검사기를 연결한다. 공개 가이드 경로의 자식은 세션 조회 없이 렌더링한다. */
 export default function AuthContext({
     children,
 }: {

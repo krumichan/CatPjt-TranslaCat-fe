@@ -22,12 +22,17 @@ const source = () => ({
     totalSegments: 2, completedSegments: 2, state: "SUCCEEDED", jobId: "kakuyomu-job", eventSequence: 1, durableComplete: true
 });
 
+// 유료 호출 없이 재생 시험에 쓸 10초 모노 PCM WAV를 Base64로 반환한다.
 function silentWavFixture() {
     // UI 재생 이벤트만 검증하는 유료 호출 없는 PCM fixture다. 실제 OpenAI 음성 검증과 구분한다.
     const pcm = Buffer.alloc(44 + 320_000);
-    pcm.write("RIFF", 0); pcm.writeUInt32LE(pcm.length - 8, 4); pcm.write("WAVEfmt ", 8);
+    pcm.write("RIFF", 0);
+    pcm.writeUInt32LE(pcm.length - 8, 4);
+    pcm.write("WAVEfmt ", 8);
     pcm.writeUInt32LE(16, 16); pcm.writeUInt16LE(1, 20); pcm.writeUInt16LE(1, 22);
     pcm.writeUInt32LE(16000, 24); pcm.writeUInt32LE(32000, 28); pcm.writeUInt16LE(2, 32); pcm.writeUInt16LE(16, 34);
+
+    // 헤더에 선언한 형식으로 읽을 수 있도록 마지막에 PCM 길이를 기록한다.
     pcm.write("data", 36); pcm.writeUInt32LE(pcm.length - 44, 40);
     return pcm.toString("base64");
 }

@@ -32,6 +32,10 @@ interface UseChatRoomsRealtimeParams {
     onReconnectSyncRequested: () => Promise<void>;
 }
 
+/**
+ * 현재 로그인 세션의 채팅방·읽음 및 선택적 알림 채널을 구독한다.
+ * 연결 전 세션을 다시 확인하고, 재연결에서 놓친 동안의 상태는 호출자의 동기화 콜백으로 복구한다.
+ */
 export function useChatRoomsRealtime({
     roomIds,
     accessToken,
@@ -47,6 +51,7 @@ export function useChatRoomsRealtime({
     const seenSessionRef = useRef<string | null>(null);
     const connectionGenerationRef = useRef(0);
 
+    // 방 목록 순서가 바뀌거나 ID가 중복되어도 같은 구독을 다시 연결하지 않는다.
     const roomIdKey = Array.from(new Set(roomIds))
         .sort((a, b) => a - b)
         .join(",");
@@ -64,7 +69,8 @@ export function useChatRoomsRealtime({
 
     const connectionKey = useMemo(() => {
         if (
-            !accessToken || !loginSessionId ||
+            !accessToken ||
+            !loginSessionId ||
             (normalizedRoomIds.length === 0 &&
                 !shouldSubscribeNotifications)
         ) {
@@ -152,6 +158,7 @@ export function useChatRoomsRealtime({
     );
 
     useEffect(() => {
+        // 먼저 연결 세대를 바꿔 이전 콜백을 무효화하고, 계정이 바뀐 경우 중복 제거 기록도 초기화한다.
         const generation = ++connectionGenerationRef.current;
         if (seenSessionRef.current !== loginSessionId) {
             seenSessionRef.current = loginSessionId;
@@ -248,6 +255,7 @@ export function useChatRoomsRealtime({
 
                 hasConnectedOnceRef.current = true;
 
+                // 최신 인증 값으로 채널을 다시 구독한 뒤 서버 동기화를 요청해 누락 범위를 줄인다.
                 for (const roomId of normalizedRoomIds) {
                     client.subscribe(
                         `/topic/chat/rooms/${roomId}`,
@@ -306,6 +314,7 @@ export function useChatRoomsRealtime({
 
         client.activate();
 
+        // 지연 예약·세션 조회·이벤트 순으로 정리한 다음 기존 연결을 닫는다.
         return () => {
             cancelSessionRetry();
             sessionLookupAbort.abort();

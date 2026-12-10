@@ -13,6 +13,7 @@ import { WritingHistoryDetail } from "@/components/language-learning/history/Wri
 import { WebAiResultDetail } from "@/components/language-learning/history/WebAiResultDetail";
 import type { LearningHistoryPageController } from "@/hooks/language-learning/useLearningHistoryPageController";
 
+/** 選択中の活動と取得状態に応じて履歴の詳細を描画する。不明な種類や取得失敗は状態カードへ渡す。 */
 export function LanguageLearningHistoryView({
     controller,
 }: {
@@ -22,6 +23,7 @@ export function LanguageLearningHistoryView({
     const common = useTranslations("LanguageLearning.common");
 
     let detailContent;
+    // 詳細の種類を解釈する前に、未選択・読込中・取得失敗を順に判定する。
     if (!controller.selectedActivityId) {
         detailContent = (
             <section className="rounded-3xl border border-slate-200 bg-white/90 p-10 text-center shadow-sm dark:border-white/10 dark:bg-slate-900/75">

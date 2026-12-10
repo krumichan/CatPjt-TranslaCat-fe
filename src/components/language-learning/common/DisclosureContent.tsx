@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 
+/** 親の開閉状態に合わせて内容の表示とアクセシビリティ状態を切り替える。内容は開閉で再マウントしない。 */
 export function DisclosureContent({
     id,
     isOpen,

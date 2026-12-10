@@ -12,6 +12,7 @@ type Props = {
     onSelectRegion: (sourceImageId: string) => void;
 };
 
+/** 대기열의 한 원본을 미리보기, 분석 상태와 함께 표시한다. 작업 버튼은 현재 상태가 허용한 경우에만 보이며 콜백에는 원본 이미지 ID를 전달한다. */
 export default function ReceiptFileQueueItem({
     item,
     reviewAssisted,
@@ -71,16 +72,19 @@ export default function ReceiptFileQueueItem({
                         <RotateCcw size={16} />
                     </button>
                 )}
-                {reviewAssisted && item.previewUrl && item.status !== "analyzing" && (
-                    <button
-                        type="button"
-                        onClick={() => onSelectRegion(item.sourceImageId)}
-                        aria-label={t("receipt.review.addMissingReceipt")}
-                        className="rounded p-1 text-blue-600"
-                    >
-                        <ScanLine size={16} />
-                    </button>
-                )}
+                {reviewAssisted
+                    && item.previewUrl
+                    && item.status !== "analyzing"
+                    && (
+                        <button
+                            type="button"
+                            onClick={() => onSelectRegion(item.sourceImageId)}
+                            aria-label={t("receipt.review.addMissingReceipt")}
+                            className="rounded p-1 text-blue-600"
+                        >
+                            <ScanLine size={16} />
+                        </button>
+                    )}
                 <button
                     type="button"
                     disabled={item.status === "analyzing"}

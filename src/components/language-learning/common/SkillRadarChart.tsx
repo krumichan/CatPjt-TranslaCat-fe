@@ -17,6 +17,7 @@ interface RadarMetricData {
     actualScore: number | null;
 }
 
+/** 評価済みの学習スキルをレーダーグラフに表示する。欠測は図形の座標にだけ 0 を使い、読み上げと得点表示には出さない。 */
 export function SkillRadarChart({
     scores,
     height = 280,
@@ -50,6 +51,7 @@ export function SkillRadarChart({
         },
     ];
 
+    // 描画用の座標と実測を分けた後、読み上げの説明と点のラベルは実測から作る。
     const scoreSummary = data
         .filter(({ actualScore }) => actualScore !== null)
         .map(({ metric, actualScore }) => `${metric}: ${actualScore}`)

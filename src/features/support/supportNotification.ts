@@ -1,5 +1,6 @@
 import type { SupportNotification } from "@/types/supportNotification";
 
+/** 알림이 가리키는 가계부 분석 또는 고객센터 상세 주소를 반환한다. 같은 상세의 새 알림도 구분할 수 있게 알림 ID를 포함한다. */
 export function supportNotificationHref(item: SupportNotification): string {
     if (item.targetType === "ACCOUNT_BOOK") {
         const params = new URLSearchParams({
@@ -9,6 +10,8 @@ export function supportNotificationHref(item: SupportNotification): string {
         return `/account-books/${item.targetId}?${params.toString()}`;
     }
 
+
+    // 가계부 경로를 분기한 후에는 남은 대상 유형에 해당하는 고객센터 탭을 선택한다.
     const tabs = {
         INQUIRY: "inquiries",
         NOTICE: "notices",

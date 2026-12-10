@@ -18,6 +18,9 @@ const TRANSLATED_METRICS = new Set([
     "EXPRESSION", "OVERALL",
 ]);
 
+/**
+ * 渡された改善項目を活動別のラベルとともに表示し、項目がなければ空の案内を出す。
+ */
 export function DashboardWeaknessInsightsWidget({
     data,
     disclosure,

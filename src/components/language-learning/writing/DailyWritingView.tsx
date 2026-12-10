@@ -13,11 +13,18 @@ interface DailyWritingViewProps {
     controller: DailyWritingPageController;
 }
 
+/** 日次セット取得後に、段階的な問題表示と個別・一括評価を管理する画面を構成する。再生成・入力・提出はコントローラーへ委ねる。 */
 export function DailyWritingView({ controller }: DailyWritingViewProps) {
     const t = useTranslations("LanguageLearning.writing");
     const common = useTranslations("LanguageLearning.common");
+
+    // 読み込んだセットを基準とし、全問の生成と完了数の両方が揃ってから完了表示を出す。
     const dailySet = controller.dailySet!;
-    const isCompleted = controller.allItemsGenerated && controller.completedCount >= dailySet.sentenceCount;
+    const isCompleted =
+        controller.allItemsGenerated &&
+        controller.completedCount >= dailySet.sentenceCount;
+
+    // 提出または採点が進行中のセットを置き換えないよう、再生成の条件をまとめて確認する。
     const canRegenerate =
         ["READY", "COMPLETED"].includes(dailySet.status) &&
         controller.remainingRegenerations > 0 &&
@@ -32,6 +39,8 @@ export function DailyWritingView({ controller }: DailyWritingViewProps) {
         0,
         controller.bulkPendingCount - controller.bulkFilledCount,
     );
+
+    // 個別送信と一括送信の状態を共有し、同じ問題の入力・提出に重なる操作を出さない。
     const interactionLocked =
         controller.submittingItemId !== null || controller.isSubmittingAll;
     const bulkIsEvaluating =

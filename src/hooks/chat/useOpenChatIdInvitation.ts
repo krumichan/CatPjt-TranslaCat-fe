@@ -23,10 +23,12 @@ const PENDING_ATTEMPT_TTL_MS = 30 * 60_000;
 const MAX_PENDING_ATTEMPTS = 256;
 const pendingAttempts = new Map<string, { requestId: string; expiresAt: number }>();
 
+/** 세션·방·대상 조합에 대해 유효한 재시도 ID를 가져오거나 만든다. 만료값을 지우고 모듈 캐시 크기를 제한한다. */
 function getPendingAttempt(scopeKey: string, targetPublicId: string): {
     key: string;
     requestId: string;
 } {
+    // 재사용하기 전에 만료값을 제거해야 시간 범위를 넘어 동일 요청으로 이어지지 않는다.
     const now = Date.now();
     for (const [key, attempt] of pendingAttempts) {
         if (attempt.expiresAt <= now) {
@@ -43,6 +45,7 @@ function getPendingAttempt(scopeKey: string, targetPublicId: string): {
         expiresAt: now + PENDING_ATTEMPT_TTL_MS,
     });
 
+    // 최근 선택을 갱신한 뒤 저장 순서상 오래된 시도를 제거한다.
     while (pendingAttempts.size > MAX_PENDING_ATTEMPTS) {
         const oldestKey = pendingAttempts.keys().next().value;
         if (oldestKey === undefined) {
@@ -60,6 +63,7 @@ function clearPendingAttempt(key: string, requestId: string): void {
     }
 }
 
+// 초대 요청의 서버 오류와 인증·서비스 상태를 양식의 표시 코드로 변환한다.
 function mapInvitationError(error: unknown): OpenChatIdInvitationErrorCode {
     const code = getApiErrorCode(error);
 
@@ -84,6 +88,8 @@ function mapInvitationError(error: unknown): OpenChatIdInvitationErrorCode {
     ) {
         return "NOT_ALLOWED";
     }
+
+    // 도메인 오류를 우선 읽고 없는 경우에만 인증·서비스 상태를 일반 메시지에 연결한다.
     if (error instanceof ApiResponseError && error.status === 503) {
         return "UNAVAILABLE";
     }
@@ -93,6 +99,7 @@ function mapInvitationError(error: unknown): OpenChatIdInvitationErrorCode {
     return "FAILED";
 }
 
+/** 현재 세션의 방 초대 입력과 전송을 제어한다. 호출자의 화면 권한을 확인하고 모호하게 끝난 요청 ID를 같은 대상의 재시도에 보존한다. */
 export function useOpenChatIdInvitation(roomId: number, canInvite: boolean) {
     const { data: session } = useSession();
     const loginSessionId = session?.loginSessionId ?? null;
@@ -169,6 +176,7 @@ export function useOpenChatIdInvitation(roomId: number, canInvite: boolean) {
             return false;
         }
 
+        // 대상과 세션을 확인한 뒤 전송 키를 확정한다. 호출 전 동기 잠금을 설정해 같은 렌더 사이의 클릭도 막는다.
         const { key: attemptKey, requestId } = getPendingAttempt(
             scopeKey,
             normalizedId,
@@ -200,6 +208,7 @@ export function useOpenChatIdInvitation(roomId: number, canInvite: boolean) {
                 return false;
             }
 
+            // 같은 세션·방에 도착한 확정 응답만 양식에 적용하고 그때 재시도 키를 해제한다.
             setSuccessCode(result.duplicate ? "ALREADY_SENT" : "SENT");
             setTargetPublicId("");
             clearPendingAttempt(attemptKey, requestId);

@@ -15,6 +15,7 @@ interface UserSearchFormProps {
     onClear: () => void;
 }
 
+/** 公開 ID の入力値を親と同期し、検索と結果の消去をコールバックに委ねる。必須入力のエラーを入力欄のそばに表示する。 */
 export default function UserSearchForm({
     publicId,
     isSearching,
@@ -26,6 +27,7 @@ export default function UserSearchForm({
     const t = useTranslations("Social.userSearchPage.form");
     const tMessages = useTranslations("Social.userSearchPage.messages");
 
+    /** フォームのページ遷移を止めてから検索の完了を待つ。 */
     const handleSubmit = async (event: SyntheticEvent<HTMLFormElement>) => {
         event.preventDefault();
         await onSubmit();

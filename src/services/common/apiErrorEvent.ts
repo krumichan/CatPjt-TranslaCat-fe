@@ -7,6 +7,7 @@ export interface ApiResponseErrorEventDetail {
     url: string;
 }
 
+/** ブラウザーの購読者へ API エラーイベントを送る。window がない実行環境では何も送らない。 */
 export function dispatchApiResponseError(
     detail: ApiResponseErrorEventDetail,
 ): void {

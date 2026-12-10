@@ -3,6 +3,7 @@
 import { useQuery } from "@/hooks/useQuery";
 import { languageLearningLevelService } from "@/services/language-learning/languageLearningLevelService";
 
+/** 正の有限なセッション ID の現在の測定結果を読む。再取得している間は以前の値を保持し、未取得なら null を返す。 */
 export function useLevelTestResultController(sessionId: number) {
     const resultQuery = useQuery({
         keys: ["language-learning-level-result", sessionId] as const,

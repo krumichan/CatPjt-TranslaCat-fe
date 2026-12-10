@@ -51,6 +51,7 @@ export type ExpenseRankingSelection = AccountBookRankingChartItem & {
     excludedGroupKeys?: (string | null)[];
 };
 
+/** 차트 표시 행과 상세 조회에 쓰는 그룹 키를 함께 반환한다. 합산 행에는 원본 키와 제외 조건을 모두 보존한다. */
 export function buildPieChartSelections(
     items: AccountBookRankingChartItem[],
     totalAmount: number | string,
@@ -65,7 +66,10 @@ export function buildPieChartSelections(
         const members = isCombined
             ? items.slice(visibleCount)
             : [items[index]];
-        const groupKey = (member: AccountBookRankingChartItem) => member.groupKey === undefined ? member.name : member.groupKey;
+
+        // 서버 키를 우선하고 키가 없는 이전 응답만 표시명으로 식별한다. null은 명시한 그룹 키로 보존한다.
+        const groupKey = (member: AccountBookRankingChartItem) =>
+            member.groupKey === undefined ? member.name : member.groupKey;
 
         return {
             ...item,

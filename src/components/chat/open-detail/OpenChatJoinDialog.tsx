@@ -29,6 +29,7 @@ interface OpenChatJoinDialogProps {
     onSubmit: (value: OpenChatProfileFormValue) => Promise<boolean>;
 }
 
+/** 公開ルーム参加時のプロフィール入力と、参加後に画像だけが残る場合の案内を表示する。送信・再試行は親の処理に委ねる。 */
 export function OpenChatJoinDialog({
     isOpen,
     room,
@@ -42,6 +43,8 @@ export function OpenChatJoinDialog({
 }: OpenChatJoinDialogProps) {
     const t = useTranslations("OpenChatDetail");
     const dialogRef = useRef<HTMLDivElement>(null);
+
+    // 閉じる分岐の前に同じ順序でフックを呼び、表示中のキャンセルとフォーカスをダイアログに揃える。
     useModalFocusTrap(isOpen, dialogRef, onClose);
 
     if (!isOpen || typeof document === "undefined") {

@@ -8,6 +8,7 @@ interface DisabledActionProps {
     danger?: boolean;
 }
 
+/** 操作できない関係状態のアイコンとラベルを表示する。 */
 export function UserSearchDisabledAction({
     icon,
     label,

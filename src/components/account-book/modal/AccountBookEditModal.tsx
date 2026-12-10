@@ -16,6 +16,7 @@ type AccountBookEditModalProps = {
     ) => void | Promise<void>;
 };
 
+/** 選択した家計簿があるときだけ編集ポータルを開く。対象 ID が変わると別の入力状態でマウントする。 */
 export default function AccountBookEditModal({
     isOpen,
     accountBook,
@@ -23,7 +24,11 @@ export default function AccountBookEditModal({
     onClose,
     onSubmit,
 }: AccountBookEditModalProps) {
-    if (!isOpen || !accountBook || typeof document === "undefined") {
+    if (
+        !isOpen ||
+        !accountBook ||
+        typeof document === "undefined"
+    ) {
         return null;
     }
 

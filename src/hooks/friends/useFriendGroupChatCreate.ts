@@ -27,6 +27,9 @@ interface UseFriendGroupChatCreateResult {
     backToFriendList: () => void;
 }
 
+/**
+ * セッションに保存した選択を正の整数 ID の重複しない配列にする。未設定や壊れた JSON では空配列を返す。
+ */
 function parseSelectedFriendUserIds(value: string | null): number[] {
     if (!value) {
         return [];
@@ -39,6 +42,7 @@ function parseSelectedFriendUserIds(value: string | null): number[] {
             return [];
         }
 
+        // 保存値は画面から書き換えられるため、有効な ID だけを一意にして返す。
         return Array.from(
             new Set(
                 parsed.filter(
@@ -54,6 +58,10 @@ function parseSelectedFriendUserIds(value: string | null): number[] {
     }
 }
 
+/**
+ * 友だち一覧から引き継いだ選択でグループ作成フォームを管理する。
+ * 現在も有効な相手だけを選択に残し、作成成功後に選択を消して新しい部屋に移動する。
+ */
 export function useFriendGroupChatCreate(): UseFriendGroupChatCreateResult {
     const router = useRouter();
 
@@ -65,6 +73,7 @@ export function useFriendGroupChatCreate(): UseFriendGroupChatCreateResult {
     const [errorCode, setErrorCode] =
         useState<FriendGroupChatCreateErrorCode | null>(null);
 
+    // 保存選択が空なら照会は不要で、選択があれば最新の友だちとブロックを突き合わせる。
     const loadSelectedFriends = useCallback(async () => {
         setIsLoading(true);
         setErrorCode(null);
@@ -99,6 +108,7 @@ export function useFriendGroupChatCreate(): UseFriendGroupChatCreateResult {
                     !blockedIdSet.has(friend.friendUserId),
             );
 
+            // 一覧・ブロックの両方が揃ってから表示と保存済み選択を更新する。
             setSelectedFriends(validSelectedFriends);
 
             const validIdSet = new Set(
@@ -192,6 +202,7 @@ export function useFriendGroupChatCreate(): UseFriendGroupChatCreateResult {
         [isCreating],
     );
 
+    // 作成中の重複を防ぎ、名前とサーバーに送る選択を確認してからリクエストする。
     const createGroup = useCallback(async () => {
         if (isCreating) {
             return false;
@@ -222,6 +233,7 @@ export function useFriendGroupChatCreate(): UseFriendGroupChatCreateResult {
                 ),
             });
 
+            // 部屋が作成されてから入力の引き継ぎを消し、失敗時には再試行できるようにする。
             window.sessionStorage.removeItem(
                 GROUP_SELECTED_MEMBER_IDS_STORAGE_KEY,
             );

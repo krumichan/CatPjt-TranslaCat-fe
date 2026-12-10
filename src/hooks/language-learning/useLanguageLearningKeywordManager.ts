@@ -10,6 +10,7 @@ import { languageLearningKeywordService } from "@/services/language-learning/lan
 import type { KeywordType } from "@/types/language-learning/common";
 import type { LanguageLearningKeyword } from "@/types/language-learning/keyword";
 
+/** 학습 키워드 목록·작업 상태와 사용자 키워드 편집 및 공용 키워드 선택을 반환한다. 실패는 작업 오류 코드로 노출한다. */
 export function useLanguageLearningKeywordManager() {
     const uiLocale = useLocale();
     const query = useQuery({
@@ -29,6 +30,7 @@ export function useLanguageLearningKeywordManager() {
         notifyLanguageLearningSetupUpdated();
     }, [mutate]);
 
+    // 새 사용자 키워드는 목록을 낙관적으로 교체하지 않고 서버 응답 후 목록을 갱신한다.
     const createCustom = useCallback(
         async (
             text: string,
@@ -118,6 +120,7 @@ export function useLanguageLearningKeywordManager() {
         [busyKeywordId, refresh],
     );
 
+    // 공용 키워드 정의와 개인 선택 상태를 구분해 계정의 선택만 바꾼다.
     const toggleSystem = useCallback(
         async (keyword: LanguageLearningKeyword) => {
             if (busyKeywordId !== null) return false;

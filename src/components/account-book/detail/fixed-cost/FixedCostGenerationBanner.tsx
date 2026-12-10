@@ -14,6 +14,7 @@ type FixedCostGenerationBannerProps = {
     onClickGenerate: () => void | Promise<void>;
 };
 
+/** 선택 월에 고정비 생성 후보가 있으면 건수와 합계를 표시한다. 작업 중에는 생성 버튼을 비활성화한다. */
 export default function FixedCostGenerationBanner({
     generationTargets,
     currencyCode,
@@ -27,7 +28,10 @@ export default function FixedCostGenerationBanner({
         return null;
     }
 
-    const totalAmount = sumDecimalAmounts(generationTargets.targets.map((target) => target.amount));
+    // 후보가 있을 때만 금액을 저장 정밀도로 합산해 화면 통화 형식으로 표시한다.
+    const totalAmount = sumDecimalAmounts(
+        generationTargets.targets.map((target) => target.amount)
+    );
 
     return (
         <section

@@ -21,12 +21,16 @@ const DOMAINS = [
     ["SPEAKING", 3],
 ] as const;
 
-/** サーバーが自己選択を許可した初回テストでは、実測の開始・再開と自己選択を提示する。 */
+/** 取得済みのレベル状態を受け取り、初回・再測定の開始または続きからの再開を表示する。自己選択は初回の利用条件でのみ表示する。 */
 export function LevelTestReadyCard({ controller }: LevelTestReadyCardProps) {
     const t = useTranslations("LanguageLearning.levelTest");
     const status = controller.status!;
     const isInitial = !status.initialLevelTestCompleted;
-    const showSelfSelection = isInitial && (status.selfSelectionAvailable ?? !status.activeSessionId);
+
+    // 新しい可否フィールドを優先し、古い応答で値がない場合は進行中セッションの有無を使う。
+    const showSelfSelection =
+        isInitial &&
+        (status.selfSelectionAvailable ?? !status.activeSessionId);
 
     return (
         <div className="space-y-5">

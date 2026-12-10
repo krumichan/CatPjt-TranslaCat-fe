@@ -1,5 +1,6 @@
 "use client";
 
+/** 親が管理する AI 設定値を入力欄に表示し、変更された文字列を通知する。入力の長さ上限は呼び出し元が指定する。 */
 export function ChatAiTextField({
     label,
     value,

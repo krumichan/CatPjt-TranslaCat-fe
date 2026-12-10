@@ -3,8 +3,12 @@
 import { Link } from "@/navigation";
 import { useTranslations } from "next-intl";
 
+/**
+ * 旧語彙練習ページに終了案内を表示し、読解の練習と学習履歴への移動を提供する。
+ */
 export function VocabularyRetirementNotice() {
     const t = useTranslations("LanguageLearning.vocabulary.retired");
+
     return (
         <section className="rounded-3xl border border-slate-200 bg-white/90 p-5 dark:border-white/10 dark:bg-slate-900/75" role="status">
             <h2 className="text-lg font-black text-slate-900 dark:text-white">{t("title")}</h2>

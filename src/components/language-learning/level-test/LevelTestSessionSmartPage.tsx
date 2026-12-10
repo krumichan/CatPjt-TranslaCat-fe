@@ -11,11 +11,13 @@ interface LevelTestSessionSmartPageProps {
     sessionId: number;
 }
 
+/** 指定のセッションを読み込み、現在の問題を表示する。提出後に次の問題を取得できなかった場合は専用の再取得操作を案内する。 */
 export function LevelTestSessionSmartPage({ sessionId }: LevelTestSessionSmartPageProps) {
     const t = useTranslations("LanguageLearning.levelTest");
     const common = useTranslations("LanguageLearning.common");
     const controller = useLevelTestSessionController(sessionId);
 
+    // 提出後の問題取得エラーを一般の初期ロード失敗と区別し、現在の回答をやり直さずに回復できる選択肢を表示する。
     const content = controller.isLoading ? (
         <LanguageLearningStateCard
             variant="loading"

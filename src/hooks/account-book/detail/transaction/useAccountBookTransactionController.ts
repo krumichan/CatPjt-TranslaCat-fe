@@ -20,6 +20,7 @@ type Params = {
     onChangeSelectedMonth: (value: string) => void;
 };
 
+/** 한 가계부의 거래 필터·폼 상태와 조회·저장 작업을 연결한다. 저장·삭제가 실패하면 안내를 표시하고 폼으로 오류를 돌려준다. */
 export function useAccountBookTransactionController({
     accountBookId,
     selectedMonth,
@@ -51,6 +52,8 @@ export function useAccountBookTransactionController({
         mutateCategories
     } = queries;
 
+
+    // 필터마다 전체 페이지 수가 다르므로 조건을 바꾼 뒤 첫 페이지에서 조회를 시작한다.
     const handleChangeFilterType = (value: TransactionFilterType) => {
         setFilterType(value);
         setTransactionPage(0);
@@ -84,9 +87,12 @@ export function useAccountBookTransactionController({
         }
     };
 
+    // 서버가 반환한 거래를 현재 캐시에 먼저 반영하고 그 거래를 참조하는 목록과 요약을 다시 읽는다.
     const handleUpdateTransaction = async (transactionId: number, values: CreateTransactionFormValues) => {
         try {
             const updatedTransaction = await accountBookTransactionService.updateTransaction(accountBookId, transactionId, toTransactionUpdateRequest(values));
+
+            // 확정한 행만 현재 페이지의 같은 ID에 교체한다. 서버 계산이 필요한 관련 정보는 이후 갱신한다.
             await mutateTransactions(
                 (currentData) => {
                     if (!currentData) {
@@ -113,6 +119,7 @@ export function useAccountBookTransactionController({
         }
     };
 
+    // 삭제 대상을 캡처해 서버에서 지운 뒤 현재 페이지와 관련 집계를 갱신한다. 고정비 거래이면 생성 후보도 다시 본다.
     const handleDeleteTransaction = async () => {
         if (!deletingTransaction) {
             return;
@@ -140,6 +147,8 @@ export function useAccountBookTransactionController({
                 },
                 false
             );
+
+            // 삭제가 확인됐으므로 대화상자를 닫고 집계를 갱신한다. 이후에는 최초 대상의 종류로 후속 작업을 판단한다.
             setDeletingTransaction(null);
             await revalidation.revalidateTransactionRelated();
             if (targetTransaction.sourceType === "FIXED_COST") {

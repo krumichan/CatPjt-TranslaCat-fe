@@ -3,11 +3,14 @@ import { useAmountFormatter } from "@/components/account-book/AccountBookCurrenc
 import type { CurrencyCode } from "@/types/accountBook";
 import type { SpendingSavingsScenario } from "@/types/accountBookAnalysis";
 
+/** 分析結果の節約見込みと前提を受け取った通貨で表示する。合算結果では個別取引の率を表示しない。 */
 export default function SpendingAnalysisSavings({ savings, currencyCode, total = false, showEstimate = true }: {
     savings: SpendingSavingsScenario; currencyCode: CurrencyCode; total?: boolean; showEstimate?: boolean;
 }) {
     const t = useTranslations("AccountBook.detail.spendingAnalysis");
     const formatAmount = useAmountFormatter();
+
+    // 数値を再計算せず、分析が返した見込み・幅・内訳を同じ通貨表示に揃える。
     const amount = (value: string) => formatAmount(value, currencyCode);
     return <div className="min-w-0 rounded-2xl bg-violet-50 p-4 dark:bg-violet-500/10" data-testid={total ? "spending-savings-total" : "spending-savings"}>
         {showEstimate && <>

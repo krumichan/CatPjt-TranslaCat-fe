@@ -6,10 +6,13 @@ import { SpeakingAssistanceSummaryItem } from "@/components/language-learning/sp
 import type { SpeakingTurn } from "@/types/language-learning/speaking";
 import { useTranslations } from "next-intl";
 
+/** セッションの発話一覧を受け取り、支援の種類ごとの利用回数と合計を表示する。 */
 export function SpeakingAssistanceSummary({ turns }: { turns: SpeakingTurn[] }) {
     const t = useTranslations(
         "LanguageLearning.speaking.evaluation.assistanceSummary",
     );
+
+    // 種類ごとの回数と合計に同じ発話集計を使い、表示する件数を揃える。
     const summary = summarizeSpeakingAssistanceUsage(turns);
 
     return (

@@ -41,6 +41,7 @@ type PieChartItem = ExpenseRankingSelection & {
     plotAmount: number;
 };
 
+/** 지정 가계부의 카테고리·매장별 지출 분포를 그린다. 선택한 조각의 그룹 식별자와 기간을 상세 거래 창에 넘긴다. */
 export default function ExpenseRankingChart({
     accountBookId,
     type,
@@ -57,6 +58,7 @@ export default function ExpenseRankingChart({
     const typeKey = type === "CATEGORY" ? "category" : "store";
     const title = t(`${typeKey}.title`);
 
+    // 로딩을 먼저 확인해야 아직 응답이 없는 상태를 거래가 없는 기간으로 표시하지 않는다.
     if (isLoading) {
         return (
             <RankingChartMessageCard
@@ -102,7 +104,7 @@ export default function ExpenseRankingChart({
     ).map((item, index) => ({
         ...item,
         color: PIE_COLORS[index % PIE_COLORS.length],
-        // Recharts geometry is approximate; labels and tooltips retain item.amount.
+        // 그래프에 필요한 숫자 좌표만 별도로 만든다. 금액 표시와 상세 조회에는 원래 정밀도와 그룹 키를 사용한다.
         plotAmount: Number(item.amount),
     }));
 
@@ -204,9 +206,15 @@ export default function ExpenseRankingChart({
                 </div>
             </div>
             {selection && (
-                <ExpenseRankingTransactionsModal accountBookId={accountBookId} type={type}
-                    selection={selection} year={chart.year} month={chart.month}
-                    currencyCode={currencyCode} onClose={closeTransactions} />
+                <ExpenseRankingTransactionsModal
+                    accountBookId={accountBookId}
+                    type={type}
+                    selection={selection}
+                    year={chart.year}
+                    month={chart.month}
+                    currencyCode={currencyCode}
+                    onClose={closeTransactions}
+                />
             )}
         </section>
     );

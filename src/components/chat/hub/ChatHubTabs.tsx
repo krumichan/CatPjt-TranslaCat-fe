@@ -31,12 +31,14 @@ export function getChatHubTabPanelId(tab: ChatHubTab) {
     return TAB_PANEL_IDS[tab];
 }
 
+/** 親が選んだタブを表示し、クリックとキーボード操作を通知する。矢印キーは循環し、Home/End は端のタブを選ぶ。 */
 export function ChatHubTabs({
     activeTab,
     onTabChange,
 }: ChatHubTabsProps) {
     const t = useTranslations("ChatHub.tabs");
 
+    // 選択通知と同じイベント中にフォーカスを移さず、次の描画フレームで対応するボタンを探す。
     const focusTab = (tab: ChatHubTab) => {
         window.requestAnimationFrame(() => {
             document.getElementById(TAB_BUTTON_IDS[tab])?.focus();
@@ -48,6 +50,7 @@ export function ChatHubTabs({
         focusTab(tab);
     };
 
+    // タブ内で扱うキーだけ既定動作を止め、選択先とフォーカス先を同じタブに揃える。
     const handleKeyDown = (
         event: React.KeyboardEvent<HTMLButtonElement>,
         currentTab: ChatHubTab,
@@ -61,7 +64,7 @@ export function ChatHubTabs({
             event.preventDefault();
             const nextTab =
                 CHAT_HUB_TABS[
-                (currentIndex + 1) % CHAT_HUB_TABS.length
+                    (currentIndex + 1) % CHAT_HUB_TABS.length
                 ];
             selectTab(nextTab);
             return;
@@ -74,8 +77,8 @@ export function ChatHubTabs({
             event.preventDefault();
             const previousTab =
                 CHAT_HUB_TABS[
-                (currentIndex - 1 + CHAT_HUB_TABS.length) %
-                CHAT_HUB_TABS.length
+                    (currentIndex - 1 + CHAT_HUB_TABS.length) %
+                        CHAT_HUB_TABS.length
                 ];
             selectTab(previousTab);
             return;

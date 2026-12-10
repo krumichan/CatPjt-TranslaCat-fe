@@ -32,6 +32,10 @@ interface UseOpenChatCreateRoomFormResult {
     ) => void;
 }
 
+/**
+ * 部屋名・説明・公開範囲・定員の入力管理と検証、サーバーからの項目エラー適用を返す。
+ * 入力に問題がある場合は表示順で最初の項目にフォーカスする。
+ */
 export function useOpenChatCreateRoomForm({
     isDisabled,
     isLocked,
@@ -53,6 +57,7 @@ export function useOpenChatCreateRoomForm({
         useState<OpenChatCreateRoomFieldErrors>({});
 
     const focusField = useCallback((field: OpenChatCreateRoomField) => {
+        // 項目エラーの状態が変わった後のフレームで対象の入力にフォーカスする。
         window.requestAnimationFrame(() => {
             switch (field) {
                 case "name":
@@ -123,6 +128,7 @@ export function useOpenChatCreateRoomForm({
         [clearFieldError],
     );
 
+    // 照合に使う値だけを正規化し、画面上の編集内容は保持する。
     const validate = useCallback(() => {
         const nextErrors: OpenChatCreateRoomFieldErrors = {};
         const normalizedName = name.trim();
@@ -160,6 +166,7 @@ export function useOpenChatCreateRoomForm({
             nextErrors.maxMemberCount = "MAX_MEMBER_COUNT_INVALID";
         }
 
+        // すべてのエラーを表示してから、画面順で先頭の修正箇所だけへ移動する。
         setFieldErrors(nextErrors);
         onInputChanged();
 

@@ -11,6 +11,7 @@ interface OpenChatCreateHeaderProps {
     onBack: () => void;
 }
 
+/** 公開ルーム作成の案内と戻る操作を表示する。部屋 ID がある場合は作成済みの部屋を開くラベルと部分成功の通知を表示する。 */
 export function OpenChatCreateHeader({
     createdRoomId,
     isSubmitting,

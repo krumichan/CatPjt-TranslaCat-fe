@@ -8,6 +8,7 @@ import type { useSupportNotifications } from "@/hooks/support/useSupportNotifica
 import { Link } from "@/navigation";
 import type { ChatNotificationActivityItem } from "@/types/chatNotification";
 
+/** 채팅과 고객지원 활동을 시간 내림차순으로 표시한다. 일부 소스의 실패에도 확보한 알림은 유지하고 전체 읽음 조작을 상위 상태로 전달한다. */
 export default function ChatActivityNotificationPanel({
     items,
     unreadCount,
@@ -43,10 +44,13 @@ export default function ChatActivityNotificationPanel({
     ].sort((left, right) =>
         right.item.createdAt.localeCompare(left.item.createdAt),
     );
+
+    // 정렬한 항목의 개수와 별도로 서버의 미확인 수를 합쳐 전체 읽음 가능 여부를 표시한다.
     const combinedUnreadCount = unreadCount + supportNotification.unreadCount;
     const processingAll = isProcessingAll || supportNotification.isProcessingAll;
     const hasError = Boolean(error || supportNotification.error);
 
+    // 읽어 둔 목록이 없는 경우에만 대기나 오류를 전체 화면에 표시한다.
     if (
         (isLoading || supportNotification.isLoading) &&
         activities.length === 0

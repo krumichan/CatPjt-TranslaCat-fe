@@ -4,9 +4,28 @@ import type { PracticeQuestion } from "@/types/language-learning/practice";
 import { GripVertical, RotateCcw } from "lucide-react";
 import { useTranslations } from "next-intl";
 
-export function PracticeOrderingPanel({ question, selection, editable, onToggle, onReset, t }: { question: PracticeQuestion; selection: string[]; editable: boolean; onToggle: (key: string) => void; onReset: () => void; t: ReturnType<typeof useTranslations> }) {
+/**
+ * 指定した問題の並べ替え候補を選択順と未選択に分けて表示する。編集可能な場合だけ項目の移動や初期化を呼び出し元へ返す。
+ */
+export function PracticeOrderingPanel({
+    question,
+    selection,
+    editable,
+    onToggle,
+    onReset,
+    t
+}: {
+    question: PracticeQuestion;
+    selection: string[];
+    editable: boolean;
+    onToggle: (key: string) => void;
+    onReset: () => void;
+    t: ReturnType<typeof useTranslations>
+}) {
+    // 選択済みの順番はそのままにし、候補のテキストだけをキーで引く。
     const byKey = new Map(question.options.map((option) => [option.key, option]));
     const remaining = question.options.filter((option) => !selection.includes(option.key));
+
     return (
         <div className="mt-5 space-y-4">
             <div className="min-h-24 rounded-2xl border-2 border-dashed border-slate-200 bg-slate-50 p-3 dark:border-white/10 dark:bg-white/5">

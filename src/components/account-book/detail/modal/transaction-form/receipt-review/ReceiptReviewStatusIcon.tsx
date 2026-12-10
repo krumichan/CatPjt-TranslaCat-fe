@@ -5,6 +5,7 @@ type Props = {
     state: ReceiptRowState;
 };
 
+/** 검토 행의 상태에 맞는 아이콘을 반환한다. 변환 대기는 로더, 등록 준비는 확인 표시, 나머지 상태는 오류 표시를 사용한다. */
 export default function ReceiptReviewStatusIcon({ state }: Props) {
     if (state === "PENDING") {
         return (

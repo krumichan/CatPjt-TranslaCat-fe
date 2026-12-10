@@ -26,10 +26,13 @@ function read<T>(file: string): T {
     return JSON.parse(fs.readFileSync(path.join(runtime, file), "utf8")) as T;
 }
 
+// 고정 QA 사례와 계획을 찾고 계획의 실제 소유자 입력을 반환한다. 한 부분이라도 없으면 오류를 낸다.
 function fixture(id: string, failureTest = false): { source: FixedCase; plan: FixedPlan; user: QaUser } {
     const file = id.startsWith("T") ? "../fixed-translation-regression.json" : "../fixed-feedback-cases.json";
     const source = read<{ cases: FixedCase[] }>(file).cases.find((row) => row.id === id);
     const plan = read<{ plans: FixedPlan[] }>("fixed-plans.json").plans.find((row) => row.caseId === id && row.failureTest === failureTest);
+
+    // 계획을 먼저 결정하고 그 계획의 계정만 선택해 다른 사용자로 결과를 검토하지 않도록 한다.
     const user = read<QaUser[]>("private/users.json").find((row) => row.label === plan?.ownerLabel);
     if (!source || !plan || !user) throw new Error(`Fixed owned QA fixture missing: ${id}/${failureTest}`);
     return { source, plan, user };
@@ -40,6 +43,7 @@ function calls(): number {
     return fs.existsSync(file) ? fs.readFileSync(file, "utf8").trim().split("\n").filter(Boolean).length : 0;
 }
 
+// 격리 시험 사용자로 지정 브라우저 컨텍스트에 로그인 상태를 준비한다.
 async function authenticate(context: BrowserContext, user: QaUser): Promise<void> {
     // 실제 scratch BE login의 JWT를 정상 서명한 NextAuth cookie에 담는다.
     const token = await encode({
@@ -48,14 +52,19 @@ async function authenticate(context: BrowserContext, user: QaUser): Promise<void
             accessToken: user.accessToken, refreshToken: user.refreshToken, accessTokenExpires: Date.now() + 3600_000,
         }
     });
+
+    // 발급받은 인증 정보로 세션을 구성한 뒤 해당 테스트 브라우저에만 연결한다.
     await context.addCookies([{
         name: "next-auth.session-token", value: token, url: baseURL, httpOnly: true,
         secure: false, sameSite: "Lax", expires: Math.floor(Date.now() / 1000) + 3600
     }]);
 }
 
+// 지정 문항의 답변을 UI로 제출하고 성공 응답에 있는 최신 계획을 반환한다.
 async function submit(page: Page, itemId: number, answer: string): Promise<ParagraphWritingPlan> {
     await page.getByLabel("나의 답안", { exact: true }).fill(answer);
+
+    // 버튼 클릭 전 대상 문항의 응답 대기를 등록해 빠른 응답을 놓치지 않는다.
     const received = page.waitForResponse((response) => response.url() === `${api}/plans/items/${itemId}/answers` && response.request().method() === "POST");
     await page.getByRole("button", { name: "답안 저장 후 참고 보기", exact: true }).click();
     const response = await received;
@@ -63,10 +72,13 @@ async function submit(page: Page, itemId: number, answer: string): Promise<Parag
     return (await response.json() as { body: ParagraphWritingPlan }).body;
 }
 
+// 서버 피드백의 요구 상태·근거·수정 제안이 해당 답변 카드에 표시되는지 확인한다.
 async function assertDisplayed(page: Page, result: ParagraphFeedbackResult, answerId: number): Promise<void> {
     const feedback = page.getByTestId(`paragraph-feedback-${answerId}`);
     await expect(feedback).toBeVisible();
     await expect(feedback.getByText(texts.feedbackReferenceOnly, { exact: true })).toBeVisible();
+
+    // 해당 답변 카드가 열린 후에 요구 사항과 부분 근거의 표시를 원본 응답과 대조한다.
     for (const row of result.observations) {
         await expect(feedback.getByText(`${row.requirementId} · ${texts.requirementStates[row.status]}`, { exact: true })).toBeVisible();
         for (const [index, part] of (row.requirementParts ?? []).entries()) {

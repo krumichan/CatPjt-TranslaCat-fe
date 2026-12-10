@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 import type { CuratedWritingReference } from "@/types/language-learning/curatedWriting";
 
+/** 提出済みの問題に紐づく確認項目、複数の参考解答と補足を表示する。参考情報を開く条件は呼び出し元が確認する。 */
 export function ParagraphWritingReference({ reference }: { reference: CuratedWritingReference }) {
     const t = useTranslations("ParagraphWriting");
 

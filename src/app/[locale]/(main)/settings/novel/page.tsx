@@ -8,7 +8,7 @@ import { novelUiText } from "@/features/novel/uiText";
 import { novelVoice } from "@/features/novel/translationLanguage";
 import { useNovelPreferences } from "@/hooks/novel/useNovelPreferences";
 
-/** 같은 브라우저의 소설 목록과 본문에 적용할 개인 설정을 편집한다. */
+/** 현재 계정의 소설 번역 언어·정렬·낭독 보이스를 브라우저 설정에 저장한다. 저장값을 읽기 전에는 편집 입력을 표시하지 않는다. */
 export default function NovelSettingsPage() {
     const locale = useLocale();
     const t = useTranslations("Settings");
@@ -16,6 +16,8 @@ export default function NovelSettingsPage() {
     const labels = novelUiText(locale);
     const japanese = locale === "ja" || locale === "learning";
 
+
+    // 설정 UI의 언어를 먼저 확정한다. 작품의 번역 대상이 바뀌어도 설정 안내는 현재 UI 언어로 유지한다.
     const description = japanese ? "小説の翻訳言語、一覧の表示順、読み上げの声を設定します。"
         : locale === "en" ? "Choose your translation language, list order, and narration voice."
         : "소설의 번역 언어, 목록 표시 순서, 낭독 보이스를 설정합니다.";

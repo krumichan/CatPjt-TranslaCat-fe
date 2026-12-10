@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 
 import { useAudioPlayback } from "@/hooks/language-learning/speaking/useAudioPlayback";
 
+/** 指定 URL の音声再生・停止を表示し、操作を再生フックへ渡す。速度指定を優先し、URL がなければ利用不可を表示する。 */
 export function AudioPlaybackButton({
     url,
     slow = false,
@@ -18,6 +19,7 @@ export function AudioPlaybackButton({
     compact?: boolean;
 }) {
     const t = useTranslations("LanguageLearning.speaking.audio");
+    // URL の有無が変わってもフックの呼び出し順を維持し、音源がなければ操作を表示しない。
     const playback = useAudioPlayback(url);
 
     if (!url) {

@@ -15,6 +15,9 @@ type AccountBookMemberManageModalProps = {
     onClose: () => void;
 };
 
+/** 指定された家計簿のメンバーと招待をブラウザーのモーダルで管理する。
+ * 削除は別の確認画面を通し、送信中の状態や閉じる操作はフックに委ねる。
+ */
 export default function AccountBookMemberManageModal({
     accountBookId,
     accountBookName,
@@ -27,6 +30,7 @@ export default function AccountBookMemberManageModal({
         onClose,
     });
 
+    // フックの呼び出し順は保ち、DOM を使えない実行環境でだけポータルを作らない。
     if (typeof document === "undefined") {
         return null;
     }

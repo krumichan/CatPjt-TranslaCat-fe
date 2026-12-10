@@ -8,6 +8,7 @@ type HelpItemProps = {
     description: string;
 };
 
+/** 호출자가 전달한 아이콘·제목·설명으로 도움말 한 항목을 표시한다. */
 export function FriendHelpItem({ icon, title, description }: HelpItemProps) {
     return (
         <div className="rounded-2xl border border-slate-200 bg-slate-50 p-4 dark:border-white/10 dark:bg-white/5">

@@ -11,6 +11,7 @@ const FOCUSABLE_SELECTOR = [
     '[tabindex]:not([tabindex="-1"])',
 ].join(",");
 
+/** 開いているモーダルにフォーカスを留め、Escape で閉じる。閉じたら元のスクロールとフォーカスを復元する。 */
 export function useModalFocusTrap(
     isOpen: boolean,
     containerRef: RefObject<HTMLElement | null>,
@@ -21,6 +22,7 @@ export function useModalFocusTrap(
             return;
         }
 
+        // 初期フォーカスを移す前に現在要素とスクロール状態を保存する。
         const previousActiveElement =
             document.activeElement instanceof HTMLElement
                 ? document.activeElement
@@ -36,6 +38,7 @@ export function useModalFocusTrap(
             firstFocusable?.focus();
         }, 0);
 
+        // Tab のたびに現在アクセスできる要素を確認し、動的に増減する項目にも対応する。
         const handleKeyDown = (event: KeyboardEvent) => {
             if (event.key === "Escape") {
                 event.preventDefault();

@@ -10,10 +10,13 @@ interface OpenChatOwnerProfileSectionProps {
     controller: OpenChatCreateSubmissionController;
 }
 
+/** オーナープロフィール送信と検証結果を表示する。親の部屋入力検証を提出前に実行し、作成済みの部屋ではプロフィール再試行のラベルを使う。 */
 export function OpenChatOwnerProfileSection({
     controller,
 }: OpenChatOwnerProfileSectionProps) {
     const t = useTranslations("OpenChatCreate");
+
+    // 既に部屋が作られたかと画像・プロフィールの進捗を同じ送信状態から取り、再試行と新規作成を画面で区別する。
     const {
         createdRoomId,
         isSubmitting,

@@ -16,6 +16,7 @@ interface OpenChatRoomFormSectionProps {
     controller: OpenChatCreateRoomFormController;
 }
 
+/** 部屋名・説明・公開区分・人数を親の状態で編集する。処理中などに無効化された場合と、作成後に固定された場合は入力を止める。 */
 export function OpenChatRoomFormSection({
     controller,
 }: OpenChatRoomFormSectionProps) {
@@ -37,6 +38,8 @@ export function OpenChatRoomFormSection({
         changeVisibility,
         changeMaxMemberCount,
     } = controller;
+
+    // すべての入力で同じ編集条件を使う。プロフィール再試行中でも部屋の値を変更させない。
     const fieldsDisabled = isDisabled || isLocked;
 
     return (

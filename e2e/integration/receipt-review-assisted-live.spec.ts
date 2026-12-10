@@ -16,12 +16,15 @@ type Correction = {
     amount?: string;
 };
 
+// 대상 영수증 행의 원본 미리보기와 수정 필드를 확인하고 검토를 진행한다. 누락된 화면이나 저장 결과는 시험을 실패시킨다.
 async function correctAndReview(page: Page, rows: Locator, correction: Correction) {
     const row = rows.filter({ hasText: correction.marker }).first();
     await expect(row).toBeVisible();
     await row.getByRole("button", { name: "확인·수정", exact: true }).click();
     const editor = page.getByTestId("receipt-review-editor");
     await expect(editor.getByTestId("receipt-source-preview")).toBeVisible();
+
+    // 편집기와 원본이 표시된 후에만 대상 영수증의 보정 값을 입력한다.
     await editor.getByRole("textbox", { name: "거래명", exact: true }).fill(correction.title);
     await editor.getByRole("textbox", { name: "점포명", exact: true }).fill(correction.storeName);
     await editor.getByText("영수증 결제·환율 세부 정보", { exact: true }).click();

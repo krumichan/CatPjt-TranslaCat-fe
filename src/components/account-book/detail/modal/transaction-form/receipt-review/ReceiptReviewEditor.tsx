@@ -7,6 +7,7 @@ type Props = ReceiptReviewContentProps & Pick<
     ReceiptReviewListProps, "categoryStatus" | "onRetryCategories" | "sourcePreviews"
 >;
 
+/** 開いている候補の一時編集を描画する。候補の版がずれた場合は警告を表示し、適用を止める。 */
 export default function ReceiptReviewEditor({
     review,
     controller,
@@ -22,6 +23,8 @@ export default function ReceiptReviewEditor({
         categoryOptions,
         returnFocusRef
     } = controller;
+
+    // 一時編集が存在する場合に限って元画像と現在の一覧位置を照合する。
     if (!activeDraft)
         return null;
     const index = review.items.findIndex((item) => item.clientId === activeDraft.item.clientId);

@@ -10,6 +10,7 @@ import { useModalFocusTrap } from "@/hooks/useModalFocusTrap";
 
 type InvitationState = ReturnType<typeof useOpenChatIdInvitation>;
 
+/** 公開 ID による部屋の招待を表示する。入力・送信中・結果不明の状態は同じコントローラーから読み、再送を含む操作をそこへ通知する。 */
 export function OpenChatIdInvitationModal({
     invitation,
 }: {
@@ -19,6 +20,7 @@ export function OpenChatIdInvitationModal({
     const dialogRef = useRef<HTMLDivElement>(null);
     useModalFocusTrap(invitation.isOpen, dialogRef, invitation.close);
 
+    // フォーカス管理を先に設定し、描画が必要なブラウザーの場合にポータルを開く。
     if (!invitation.isOpen || typeof document === "undefined") {
         return null;
     }

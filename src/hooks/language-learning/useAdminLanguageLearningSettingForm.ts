@@ -6,6 +6,7 @@ import { useQuery } from "@/hooks/useQuery";
 import { adminLanguageLearningSettingService } from "@/services/language-learning/adminLanguageLearningSettingService";
 import type { LanguageLearningAdminSetting } from "@/types/language-learning/setting";
 
+/** 管理者の学習ポリシー設定を読み、検証・編集・保存と状態を返す。保存は有効な設定だけを送信する。 */
 export function useAdminLanguageLearningSettingForm() {
     const query = useQuery({
         keys: ["admin-language-learning-settings"] as const,
@@ -23,6 +24,7 @@ export function useAdminLanguageLearningSettingForm() {
         }
     }, [query.data]);
 
+    // 保存前に設定値の範囲だけでなく上下限の組み合わせを確認する。
     const isValid = useMemo(() => {
         if (!form) return false;
 
@@ -110,6 +112,7 @@ export function useAdminLanguageLearningSettingForm() {
         [],
     );
 
+    // 入力を固定してから保存する。応答が確定した後に画面と読み込みキャッシュを更新する。
     const save = useCallback(async () => {
         if (!form || !isValid || isSaving) return false;
 

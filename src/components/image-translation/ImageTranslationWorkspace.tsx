@@ -12,13 +12,14 @@ import { ImageTranslationInputs, panelStyle, quietButton } from "./ImageTranslat
 import { ImageTranslationJobReader } from "./ImageTranslationJobReader";
 import { ImageTranslationPageSelection } from "./ImageTranslationPageSelection";
 
-// 서버의 내부 오류나 승인되지 않은 주소를 화면 문구로 그대로 복사하지 않는다.
+// 이미지 작업의 읽기·변경·전송 오류를 화면 문구로 바꾼다. 응답의 내부 값은 표시하지 않고 기존 스냅샷의 유무로 읽기 안내를 고른다.
 function failureMessage(
     error: unknown,
     messages: ImageTranslationMessages,
     stage: "read" | "action" | "upload",
     hasSnapshot: boolean,
 ): string {
+    // 메시지는 원인과 요청 단계에 맞는 알려진 항목을 먼저 고른다. 매핑이 없으면 단계의 공통 문구를 쓴다.
     if (error instanceof ImageTranslationRequestError) {
         if (error.status === 410 || error.code === "UPLOAD_EXPIRED") return messages.expired;
         if (stage === "upload") return messages.uploadFailed;
@@ -34,12 +35,14 @@ function failureMessage(
     return hasSnapshot ? messages.retryReadFailed : messages.unavailable;
 }
 
-/** 인증 세션 단위로 업로드 작업과 열람 주소를 관리한다. */
+/** 현재 로그인 세션의 이미지 작업을 입력부터 결과까지 보여 준다. 서버가 돌려준 작업 단계와 리비전으로 읽기·시작·재시도 동작을 연결한다. */
 export function ImageTranslationWorkspace({ initialJobId, sessionId }: { initialJobId?: string; sessionId?: string }) {
     const locale = useLocale();
     const messages = getImageTranslationMessages(locale);
     const state = useImageJob(initialJobId, sessionId);
     const { job, jobId, busy, readFailure, workFailure, uploadProgress } = state;
+
+    // 진행 표시와 제공할 조작을 현재 스냅샷에서 파생한다. 업로드 오류는 함께 발생한 조회 오류보다 먼저 보여 준다.
     const completed = job ? job.counts.ready + job.counts.noText : 0;
     const remaining = job ? job.counts.pending + job.counts.running : 0;
     const readerStates = ["QUEUED", "RUNNING", "SUCCEEDED", "PARTIAL_FAILED", "FAILED", "CANCELLED"];

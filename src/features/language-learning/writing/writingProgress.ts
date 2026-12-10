@@ -38,6 +38,7 @@ export function resolveHistoryWritingType(
     );
 }
 
+/** 3 種類の日次作文に対し、採点・活動 ID が空の未開始状態を新しいオブジェクトで返す。 */
 export function createEmptyWritingTypeProgress(): Record<
     DailyWritingType,
     DailyWritingTypeProgress

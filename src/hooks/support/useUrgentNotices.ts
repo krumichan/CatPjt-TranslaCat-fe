@@ -11,6 +11,7 @@ import {
 import { useQuery } from "@/hooks/useQuery";
 import { supportService } from "@/services/support/supportService";
 
+/** 현재 로그인에서 볼 긴급 공지와 닫기·영구 숨김 동작을 반환한다. 영구 숨김이 실패하면 공지를 유지하고 재시도할 수 있다. */
 export function useUrgentNotices(owner: string, loginSessionId: string) {
     const scope = urgentNoticeScope(owner, loginSessionId);
     const mounted = useRef(true);
@@ -36,7 +37,11 @@ export function useUrgentNotices(owner: string, loginSessionId: string) {
             keepPreviousData: false,
         },
     });
-    const notices = (query.data ?? []).filter((item) => item.noticeType === "URGENT" && !closedIds.has(String(item.id)));
+
+    // 현재 로그인으로 닫은 항목을 제외하고 남은 첫 긴급 공지를 보여 준다.
+    const notices = (query.data ?? []).filter((item) =>
+        item.noticeType === "URGENT" && !closedIds.has(String(item.id))
+    );
     const notice = notices[0] ?? null;
 
     useEffect(() => {

@@ -63,9 +63,12 @@ function isPathActive(pathname: string, href: string) {
         : pathname.startsWith(href);
 }
 
+/** 현재 학습 경로에 맞춰 선택된 메뉴를 표시한다. 오늘 학습의 하위 경로와 개별 탭의 선택 상태를 함께 계산한다. */
 export function LanguageLearningTabNavigation() {
     const pathname = usePathname();
     const t = useTranslations("LanguageLearning.navigation");
+
+    // 개별 링크를 그리기 전 현재 경로가 오늘 학습 묶음에 속하는지 확인한다.
     const learningActive = LEARNING_MODE_ITEMS.some((item) =>
         pathname.startsWith(item.href),
     );

@@ -40,7 +40,10 @@ function toFormValue(
         learningLanguage:
             setting.pendingLearningLanguage ?? setting.learningLanguage ?? "ja",
         feedbackLanguage:
-            setting.pendingFeedbackLanguage ?? setting.feedbackLanguage ?? setting.originLanguage ?? "ko",
+            setting.pendingFeedbackLanguage ??
+            setting.feedbackLanguage ??
+            setting.originLanguage ??
+            "ko",
         timezone:
             setting.pendingTimezone ??
             setting.timezone ??
@@ -50,6 +53,8 @@ function toFormValue(
         dailySpeakingGoalMinutes:
             setting.pendingDailySpeakingGoalMinutes ??
             setting.dailySpeakingGoalMinutes,
+
+        // 音声は有効な現在値から選ぶ。保存された ID が既存の選択肢にない場合は既定値を使う。
         speakingVoiceId: SPEAKING_VOICE_OPTIONS.some((voice) => voice.id === setting.speakingVoiceId)
             ? (setting.speakingVoiceId ?? SPEAKING_VOICE_OPTIONS[0].id)
             : SPEAKING_VOICE_OPTIONS[0].id,

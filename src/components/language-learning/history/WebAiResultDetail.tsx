@@ -11,6 +11,9 @@ import { getApiErrorCode } from "@/services/common/responseParser";
 import type { WebAiResult } from "@/types/language-learning/webAi";
 import { webAiVerificationPollDelay } from "@/features/language-learning/web-ai/verificationPolling";
 
+/** 저장된 외부 AI 피드백의 구조화·원문 보기와 검증 상태를 표시한다.
+ * 대기 중에는 같은 결과를 제한 시간 동안 다시 읽고, 유료 재검증은 사용자가 누른 경우에만 요청한다.
+ */
 export function WebAiResultDetail({ result, onReload }: { result: WebAiResult; onReload: (signal?: AbortSignal) => Promise<void> }) {
     const t = useTranslations("LanguageLearning.webAiWorkflow");
     const areaT = useTranslations("LanguageLearning.settings.webAi.areas");
@@ -35,6 +38,7 @@ export function WebAiResultDetail({ result, onReload }: { result: WebAiResult; o
         let timer: ReturnType<typeof setTimeout> | undefined;
         let activeRequest: AbortController | null = null;
         let attempt = 0;
+        // 상세를 여러 번 읽더라도 첫 조회 시각을 기준으로 대기 예산을 계산한다.
         const startedAt = Date.now();
 
         // 완료 상태가 오거나 화면·계정이 바뀌면 예약과 진행 중인 상세 조회를 함께 취소한다.
@@ -72,6 +76,7 @@ export function WebAiResultDetail({ result, onReload }: { result: WebAiResult; o
         };
     }, [result.id, pending, session?.loginSessionId, pollRevision]);
 
+    /** 같은 결과의 재검증을 요청한 뒤 최신 상태를 읽는다. 두 작업이 성공하면 같은 결과의 읽기 대기를 재개한다. */
     const retry = async () => {
         setBusy(true);
         setError(null);
@@ -97,6 +102,7 @@ export function WebAiResultDetail({ result, onReload }: { result: WebAiResult; o
         }
     };
 
+    /** 재검증을 발생시키지 않고 저장 결과를 다시 읽는다. 성공하면 조회 대기 상태를 초기화한다. */
     const reload = async () => {
         setError(null);
         try {

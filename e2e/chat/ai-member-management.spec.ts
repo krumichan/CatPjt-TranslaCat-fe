@@ -47,6 +47,7 @@ type MockRoomAiSetting = {
     revivalEnabled: boolean;
 };
 
+/** 指定した識別子と表示名から、固定時刻で同じチャットルームの AI メンバーを作る。言語省略時は日本語を使う。 */
 function makeAiMember({
     aiMemberId,
     nickname,
@@ -73,6 +74,7 @@ function makeAiMember({
     };
 }
 
+/** 初期メンバー一人と投稿許可を持つ公開 AI 設定を作る。呼び出し元で試験ケースの設定に上書きできる。 */
 function makeRoomAiSetting(): MockRoomAiSetting {
     return {
         chatRoomId: ROOM_ID,
@@ -109,6 +111,10 @@ async function mockRoomMemberMenu(page: Page): Promise<void> {
     );
 }
 
+/**
+ * 指定ページの AI メンバーと設定 API に、テストごとに独立した状態を登録する。
+ * 書き込みを許可した場合だけ状態を更新し、設定 PATCH の本文は検証用に返す。
+ */
 async function mockAiRoomApi(
     page: Page,
     {
@@ -119,6 +125,7 @@ async function mockAiRoomApi(
         disclosureType?: "PUBLIC" | "PRIVATE";
     } = {},
 ) {
+    // 一覧と設定の初期状態を揃え、各ルートから同じ保存内容を参照する。
     let members: MockAiMember[] = [
         makeAiMember({ aiMemberId: 11, nickname: "미야" }),
     ];
@@ -128,6 +135,7 @@ async function mockAiRoomApi(
     };
     const patches: Record<string, unknown>[] = [];
 
+    // 一覧取得と追加を受け付け、追加成功時は設定の人数も反映して次の取得と揃える。
     await page.route(/.*\/chat\/rooms\/501\/ai-members$/, async (route) => {
         const method = route.request().method();
         if (method === "GET") {
@@ -165,9 +173,12 @@ async function mockAiRoomApi(
         return route.fallback();
     });
 
+    // 個別操作は現在の ID を確認してから更新する。削除後は一覧と有効状態を同時に揃える。
     await page.route(/.*\/chat\/rooms\/501\/ai-members\/(\d+)$/, async (route) => {
         const method = route.request().method();
-        const match = new URL(route.request().url()).pathname.match(/ai-members\/(\d+)$/);
+        const match = new URL(route.request().url()).pathname.match(
+            /ai-members\/(\d+)$/
+        );
         const id = Number(match?.[1]);
         const member = members.find((item) => item.aiMemberId === id);
         if (!member) return route.fallback();
@@ -250,6 +261,7 @@ async function mockAiRoomApi(
         },
     );
 
+    // 設定の PATCH は適用前の本文を記録し、送信項目の差分を試験で比較できるようにする。
     await page.route(/.*\/chat\/rooms\/501\/ai-settings$/, async (route) => {
         const method = route.request().method();
         if (method === "GET") {

@@ -10,7 +10,7 @@ interface LevelTestSelfSelectionCardProps {
     onSelect: (band: LevelSelfSelectionBand) => Promise<boolean>;
 }
 
-/** 初回だけB1〜B3を明示的に選び、実測ではない初期得点で学習を開始する。 */
+/** 初回の自己選択として B1〜B3 の候補から一つを受け付ける。決定までは送信せず、送信可否と確定処理は呼び出し元に従う。 */
 export function LevelTestSelfSelectionCard({ disabled, onSelect }: LevelTestSelfSelectionCardProps) {
     const t = useTranslations("LanguageLearning.levelTest");
     const [selected, setSelected] = useState<LevelSelfSelectionBand | null>(null);
@@ -42,7 +42,9 @@ export function LevelTestSelfSelectionCard({ disabled, onSelect }: LevelTestSelf
                 <button
                     type="button"
                     disabled={disabled || selected === null}
-                    onClick={() => { if (selected) void onSelect(selected); }}
+                    onClick={() => {
+                        if (selected) void onSelect(selected);
+                    }}
                     className="rounded-xl bg-blue-600 px-5 py-3 text-sm font-black text-white transition hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-60"
                 >
                     {disabled ? t("selfSelection.saving") : t("selfSelection.confirm")}

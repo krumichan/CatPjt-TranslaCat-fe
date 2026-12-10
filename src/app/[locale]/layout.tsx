@@ -40,6 +40,7 @@ export const metadata: Metadata = {
     },
 };
 
+/** ルートのロケールと翻訳メッセージを読み、子ページに共有の画面構造を提供する。 */
 export default async function RootLayout(props: {
     children: React.ReactNode;
     params: Promise<{ locale: string }>;
@@ -47,6 +48,7 @@ export default async function RootLayout(props: {
     const { locale } = await props.params;
     const messages = await getMessages();
 
+    // ページを描画する前にリクエストに対応する翻訳を準備し、子の最初の表示から同じ設定を使う。
     return (
         <html lang={locale} suppressHydrationWarning>
             <body

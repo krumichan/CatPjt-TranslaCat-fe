@@ -10,6 +10,7 @@ type AccountBookCategorySectionProps = {
     onManageMembers: (accountBook: AccountBook) => void;
 };
 
+/** 한 분류의 이름과 장부 목록을 표시한다. 편집·삭제·참여자 관리는 상위에서 받은 콜백을 각 항목에 넘긴다. */
 export default function AccountBookCategorySection({
     category,
     onEditAccountBook,

@@ -7,6 +7,7 @@ import ReceiptInlineCategory from "./ReceiptInlineCategory";
 import { ReceiptInlineAmount } from "./ReceiptInlineAmountCell";
 import type { ReceiptReviewContentProps } from "./types";
 
+/** 검토 후보를 좁은 화면의 카드로 표시한다. 행 편집을 열 때 호출 버튼을 넘겨 이후 포커스를 복원할 수 있게 한다. */
 export default function ReceiptReviewCompactList({ review, controller }: ReceiptReviewContentProps) {
     const t = useTranslations("AccountBook.detail.transactionModal");
     const { hasInlineEdit, openEditor } = controller;
@@ -15,8 +16,13 @@ export default function ReceiptReviewCompactList({ review, controller }: Receipt
         <div className="space-y-2" data-testid="receipt-review-compact-list">
             {review.items.map((item, index) => {
                 const state = controller.getRowState(item);
-                const status = t(state === "PENDING" ? "receipt.review.statusRecalculating"
-                    : state === "READY" ? "receipt.review.statusReady" : "receipt.review.statusNeedsReview");
+                const status = t(
+                    state === "PENDING"
+                        ? "receipt.review.statusRecalculating"
+                        : state === "READY"
+                            ? "receipt.review.statusReady"
+                            : "receipt.review.statusNeedsReview"
+                );
                 return (
                     <article key={item.clientId} data-testid="receipt-review-card"
                         className={`grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-1 rounded-xl border border-slate-200 p-2.5 transition dark:border-white/10 ${receiptRowClassName(state)}`}>

@@ -17,6 +17,7 @@ interface UseQueryProps<TData, TKeys extends readonly unknown[]> {
     enabled?: boolean;
 }
 
+/** 有効な全キーで SWR の読み取りを開始し、データ・取得状態・エラーとキャッシュ更新関数を返す。無効な場合は読み込まない。 */
 export function useQuery<TData, const TKeys extends readonly unknown[]>({
     keys,
     fetcher,
@@ -48,8 +49,7 @@ export function useQuery<TData, const TKeys extends readonly unknown[]>({
         }
     );
 
-    // Keep polling effects subscribed across unrelated renders. The SWR bound
-    // mutator is stable; a fresh wrapper here would reset their timers each time.
+    // 更新関数の参照を保ち、データと無関係な描画で再取得タイマーが作り直されないようにする。
     const mutate = useCallback<UseQueryMutate<TData>>(async (
         data,
         shouldRevalidate = true

@@ -10,6 +10,7 @@ type AccountBookSearchPanelProps = {
     onChangeCategory: (value: string) => void;
 };
 
+/** 현재 검색어·분류와 장부 개수를 표시한다. 값이 바뀌면 상위 화면에 전달해 목록 필터를 적용하게 한다. */
 export default function AccountBookSearchPanel({
     searchKeyword,
     selectedCategory,

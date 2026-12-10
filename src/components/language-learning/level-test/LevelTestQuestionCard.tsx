@@ -24,11 +24,13 @@ function languageKey(value: string | null): string {
     return ["ko", "ja", "en"].includes(value) ? value : "other";
 }
 
+/** 読み込み済みの問題を進捗・指示・解答欄として表示する。受け取ったセッションと問題の状態から、回答と再評価の操作可否を決める。 */
 export function LevelTestQuestionCard({ controller }: LevelTestQuestionCardProps) {
     const t = useTranslations("LanguageLearning.levelTest");
     const question = controller.question!;
     // The DOM ref belongs to this view, not to the controller's render data.
     const headingRef = useRef<HTMLHeadingElement | null>(null);
+    // 問題 ID が変わったときにだけ見出しへフォーカスを移す。離れた画面から遅れて実行されないようタイマーを片付ける。
     useEffect(() => {
         const timer = window.setTimeout(() => headingRef.current?.focus(), 0);
         return () => window.clearTimeout(timer);
@@ -36,8 +38,11 @@ export function LevelTestQuestionCard({ controller }: LevelTestQuestionCardProps
     const progress = Math.round(
         (question.questionNumber / question.totalQuestions) * 100,
     );
+
+    // 問題とセッションのどちらかで評価中なら両者の表示が揃うまで評価中として扱う。
     const evaluating =
-        question.status === "EVALUATING" || controller.session?.status === "EVALUATING";
+        question.status === "EVALUATING" ||
+        controller.session?.status === "EVALUATING";
     const evaluationFailed = question.status === "EVALUATION_FAILED";
     const answerLanguage = languageKey(question.answerLanguage);
     const listeningLanguage = languageKey(controller.learningLanguage);

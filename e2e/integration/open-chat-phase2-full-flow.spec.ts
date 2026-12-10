@@ -30,6 +30,7 @@ type OpenChatMemberProfile = {
     active: boolean;
 };
 
+// API 応答からテストに使う body を返す。失敗した HTTP 応答は診断情報付きの例外で止める。
 async function unwrap<T>(response: APIResponse): Promise<T> {
     if (!response.ok()) {
         throw new Error(
@@ -50,6 +51,7 @@ async function getMyOpenProfile(
     );
 }
 
+// オーナーと部屋 ID があれば試験の部屋を閉じる。既に閉じた応答は許容し、後片付けの失敗を記録する。
 async function closeRoomQuietly(
     owner: RealUserSession | undefined,
     roomId: number | null,
@@ -70,6 +72,7 @@ async function closeRoomQuietly(
     }
 }
 
+// 部屋メニューを必要な場合だけ開き、メニューが描画されるまで待つ。
 async function ensureRoomMenuOpen(page: Page): Promise<void> {
     const drawer = page.getByTestId("chat-room-menu-drawer");
     if (!(await drawer.isVisible().catch(() => false))) {
@@ -78,6 +81,7 @@ async function ensureRoomMenuOpen(page: Page): Promise<void> {
     await expect(drawer).toBeVisible({ timeout: 20_000 });
 }
 
+// 実際の参加ダイアログで指定ニックネームの公開部屋に参加し、部屋の画面まで確認する。
 async function joinOpenRoom(
     session: RealUserSession,
     roomId: number,
@@ -104,6 +108,7 @@ async function joinOpenRoom(
     ).toBeVisible({ timeout: 30_000 });
 }
 
+// 指定参加者の画面で WebSocket の接続表示を待つ。時間切れには参加者とページの診断情報が残る。
 async function waitForConnected(session: RealUserSession): Promise<void> {
     const status = session.page.getByTestId("chat-websocket-status");
 
@@ -117,6 +122,7 @@ async function waitForConnected(session: RealUserSession): Promise<void> {
     ).toHaveText("WS: CONNECTED", { timeout: 30_000 });
 }
 
+// 送信者の UI でメッセージを 1 件送り、送信者と各受信者の表示を待って配送を確認する。
 async function sendMessageAndExpect(
     sender: RealUserSession,
     receivers: RealUserSession[],
@@ -128,6 +134,8 @@ async function sendMessageAndExpect(
         .getByRole("button", { name: "메시지 전송" })
         .click();
 
+
+    // まず送り手に表示されたことを確認し、その後で相手画面への反映も確かめる。
     await expect(sender.page.getByText(content)).toBeVisible({
         timeout: 30_000,
     });

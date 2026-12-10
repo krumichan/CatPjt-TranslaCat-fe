@@ -8,6 +8,7 @@ interface OpenChatRoleBadgeProps {
     className?: string;
 }
 
+/** 公開ルームで受け取った役割を翻訳済みラベルで表示する。役割ごとの見た目は同じ区分で選ぶ。 */
 export function OpenChatRoleBadge({
     role,
     className,

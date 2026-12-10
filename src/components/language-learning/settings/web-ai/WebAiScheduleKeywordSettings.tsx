@@ -19,6 +19,7 @@ interface WebAiScheduleKeywordSettingsProps {
 
 const CHIP_CLASS = "inline-flex min-h-9 max-w-full items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-bold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500";
 
+/** 현재 계획의 기본 또는 사용자 지정 키워드를 표시한다. 선택 변경은 초안 콜백에 전달하고 목록 재조회는 별도 콜백으로 요청한다. */
 export function WebAiScheduleKeywordSettings({
     keywordMode,
     keywords,
@@ -31,6 +32,8 @@ export function WebAiScheduleKeywordSettings({
     canRetry = true,
 }: WebAiScheduleKeywordSettingsProps) {
     const t = useTranslations("LanguageLearning.settings.webAi.keywordSettings");
+
+    // 기본 모드의 표시 목록과 사용자 지정 초안의 선택 상태를 따로 계산해 모드 전환 시 초안을 보존한다.
     const selectedKeys = new Set(keywords.map((keyword) => keyword.key));
     const displayedKeywords = keywordMode === "DEFAULT" ? defaultKeywords : keywords;
 

@@ -10,6 +10,7 @@ interface LanguageLearningStateCardProps {
     onAction?: () => void;
 }
 
+/** 読込・失敗・案内の状態を表示する。ラベルと操作が両方渡った場合にだけボタンを表示する。 */
 export function LanguageLearningStateCard({
     title,
     message,

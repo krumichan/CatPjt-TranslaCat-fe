@@ -10,6 +10,7 @@ interface SpeakingAnswerPanelProps {
     controller: LevelTestSessionController;
 }
 
+/** 口頭回答のマイク許可・録音・プレビューを表示する。繰り返し課題の参照音声は録音可否と独立して使える。 */
 export function SpeakingAnswerPanel({ controller }: SpeakingAnswerPanelProps) {
     const t = useTranslations("LanguageLearning.levelTest.session.speaking");
     const { microphone, recorder } = controller;
@@ -21,6 +22,7 @@ export function SpeakingAnswerPanel({ controller }: SpeakingAnswerPanelProps) {
         referencePlaybackLimit - controller.referencePlaybackCount,
     );
 
+    // マイクの許可確認に先立って繰り返し課題の参照パネルを作る。許可待ちでも参照情報は利用できる。
     const referenceAudioPanel = isRepeat ? (
         <div
             className="mb-4 rounded-2xl border border-cyan-200 bg-cyan-50/70 p-4 dark:border-cyan-500/20 dark:bg-cyan-500/5"
@@ -75,9 +77,13 @@ export function SpeakingAnswerPanel({ controller }: SpeakingAnswerPanelProps) {
         </div>
     ) : null;
 
+    // 録音操作を出す前に端末の権限を確認する。中断や時間切れには共通の回復案内を使う。
     if (!microphone.canRecord) {
-        const failureReason = microphone.failureReason === "TIMED_OUT" || microphone.failureReason === "CANCELLED"
-            ? "UNKNOWN" : microphone.failureReason;
+        const failureReason =
+            microphone.failureReason === "TIMED_OUT" ||
+            microphone.failureReason === "CANCELLED"
+                ? "UNKNOWN"
+                : microphone.failureReason;
         return (
             <>
                 {referenceAudioPanel}

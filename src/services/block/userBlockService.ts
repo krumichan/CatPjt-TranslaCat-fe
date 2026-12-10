@@ -14,6 +14,7 @@ type UserBlockApiResponse = {
     createdAt: string;
 };
 
+// ブロック行と相手のプロフィールを画面用に展開する。ブロックレコードの ID と相手の ID は別々に保持する。
 function toUserBlock(response: UserBlockApiResponse): UserBlock {
     return {
         id: response.id,

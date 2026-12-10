@@ -11,6 +11,7 @@ type NotificationCenterHeaderProps = {
     onClose: () => void;
 };
 
+/** 알림 제목과 탭별 건수를 표시한다. 탭 변경과 모달 닫기는 부모에게 전달한다. */
 export default function NotificationCenterHeader({
     activeTab,
     tabCounts,

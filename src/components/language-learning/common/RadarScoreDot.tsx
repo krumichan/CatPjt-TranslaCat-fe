@@ -10,6 +10,7 @@ const SCORE_LABEL_OFFSETS = [
     { dx: -10, dy: -4, textAnchor: "end" },
 ] as const;
 
+/** 座標と実測があるレーダーチャートの点に整数表示のラベルを描く。欠測の点は描画しない。 */
 export function RadarScoreDot({
     cx,
     cy,

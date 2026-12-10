@@ -19,7 +19,21 @@ interface Props {
     repairRequested?: boolean;
 }
 
-export default function NovelSentence({ segment, view, locale, targetLanguage = "ko", active, onJump, listening, repair, repairing, repairRequested }: Props) {
+/** 한 문장의 원문·번역 및 재생 선택 상태를 표시한다.
+ * 이동 콜백이 있으면 문장을 선택할 수 있고, 복구는 본문이 있는 실패 문장에만 요청한다.
+ */
+export default function NovelSentence({
+    segment,
+    view,
+    locale,
+    targetLanguage = "ko",
+    active,
+    onJump,
+    listening,
+    repair,
+    repairing,
+    repairRequested
+}: Props) {
     const labels = readerLabels(locale, targetLanguage);
     const translation = novelTranslation(segment, targetLanguage);
     const translated = segment.status === "SUCCEEDED" && translation !== null;
@@ -28,6 +42,8 @@ export default function NovelSentence({ segment, view, locale, targetLanguage = 
     const repairButton = useRef<HTMLButtonElement>(null);
     const requestedHere = useRef(false);
 
+
+    // 복구 결과로 버튼 상태가 바뀐 다음에도 사용자가 이동한 포커스는 유지한다.
     useEffect(() => {
         // 사용자가 누른 복구 버튼이 완료 상태로 바뀔 때, 리렌더가 지운 키보드 focus만 복원한다.
         if (!requestedHere.current || !repairRequested || segment.status !== "SUCCEEDED") return;

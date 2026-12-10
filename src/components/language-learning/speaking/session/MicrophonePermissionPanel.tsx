@@ -7,6 +7,7 @@ import type { useMicrophonePermission } from "@/hooks/language-learning/speaking
 
 type MicrophoneController = ReturnType<typeof useMicrophonePermission>;
 
+/** ブラウザーのマイク状態を表示する。未許可で操作可能なときは許可要求と待機中の取り消しをコントローラーに委ねる。 */
 export function MicrophonePermissionPanel({
     microphone,
 }: {
@@ -14,6 +15,7 @@ export function MicrophonePermissionPanel({
 }) {
     const t = useTranslations("LanguageLearning.speaking.session.microphone");
 
+    // 許可済みの場合は再要求の操作を出さず、接続済みの状態を表示する。
     if (microphone.state === "GRANTED") {
         return (
             <div className="flex items-center gap-2 rounded-xl bg-emerald-50 px-4 py-3 text-sm font-bold text-emerald-800 dark:bg-emerald-500/10 dark:text-emerald-200">
@@ -23,6 +25,7 @@ export function MicrophonePermissionPanel({
         );
     }
 
+    // 拒否と利用不可は操作を隠すが、理由に応じた案内は下で選ぶ。
     const blocked =
         microphone.state === "DENIED" || microphone.state === "UNAVAILABLE";
 

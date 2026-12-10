@@ -13,6 +13,10 @@ interface UseChatRoomReadStatusParams {
     enabled: boolean;
 }
 
+/**
+ * 表示中の部屋で、画面がアクティブなときに有効なメッセージ ID を既読として送る。
+ * 表示通知はまとめ、手動の既読は待ち時間を省く。サーバーが確定した位置より前へは戻さない。
+ */
 export function useChatRoomReadStatus({
     roomId,
     enabled,
@@ -41,6 +45,7 @@ export function useChatRoomReadStatus({
             return;
         }
 
+        // 有効な未送信の位置を選び、要求が重ならないようロックしてから送る。
         const targetMessageId = pendingMessageIdRef.current;
 
         if (
@@ -67,6 +72,7 @@ export function useChatRoomReadStatus({
             succeeded = true;
         } catch (error) {
             console.error("Failed to update chat read status.", error);
+            // 失敗した位置を戻し、待機中に見えたさらに新しい位置があればそちらを保持する。
             pendingMessageIdRef.current = Math.max(
                 pendingMessageIdRef.current ?? 0,
                 targetMessageId,
@@ -75,6 +81,7 @@ export function useChatRoomReadStatus({
             isRequestInFlightRef.current = false;
         }
 
+        // 成功応答に含まれる位置は送信待ちから消し、さらに進んだ分だけ次の要求にする。
         if (
             succeeded &&
             pendingMessageIdRef.current !== null &&
@@ -110,6 +117,7 @@ export function useChatRoomReadStatus({
                 messageId,
             );
 
+            // 背景にいる間は送信を予約せず、復帰時に最新の候補を使う。
             if (!isPageActiveRef.current) {
                 return;
             }
@@ -139,6 +147,7 @@ export function useChatRoomReadStatus({
                 pendingMessageIdRef.current ?? 0,
                 messageId,
             );
+            // 予約送信を止め、その候補を即時要求とまとめて重複を抑える。
             clearDebounceTimer();
             await flushReadRequest();
         },

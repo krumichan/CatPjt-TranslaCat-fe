@@ -43,6 +43,7 @@ const canNavigateToRoom = (item: ChatNotificationActivityItem) =>
     (item.notificationType === "CHAT_INVITATION" ||
         item.notificationType === "OPEN_CHAT_ROLE_CHANGED");
 
+/** 채팅 활동의 종류·읽음 상태·유효한 방 링크를 표시한다. 읽음 저장에 성공한 뒤 가능한 방으로 이동하고, 이동하지 않는 종류는 읽음만 처리한다. */
 export default function ChatActivityNotificationItem({
     item,
     isProcessing,
@@ -62,6 +63,7 @@ export default function ChatActivityNotificationItem({
     const reason = getPayloadString(item.payload, "reason");
     const isOpenInvitation = isOpenLinkInvitation(item);
     const openRoomId = getOpenInvitationRoomId(item);
+    // 공개 초대에서는 공개 방 ID를 검증하고, 일반 채팅 알림만 기존 방 이동 규칙을 사용한다.
     const canNavigate = hasOpenLinkInvitationMarker(item)
         ? openRoomId !== null
         : canNavigateToRoom(item);
@@ -93,11 +95,13 @@ export default function ChatActivityNotificationItem({
         }
     })();
 
+    /** 중복 조작을 막고 읽음 응답이 성공한 경우에만 알림 종류에 맞는 내부 경로를 연다. */
     const handleClick = async () => {
         if (!isActionable || isProcessing) {
             return;
         }
 
+        // 읽음 처리에 실패한 경우 현재 알림을 유지하기 위해 이동과 모달 닫기를 진행하지 않는다.
         const succeeded = await onMarkRead(item);
         if (!succeeded) {
             return;

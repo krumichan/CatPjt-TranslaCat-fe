@@ -10,12 +10,13 @@ import { DailyWritingTypeTabs } from "@/components/language-learning/writing/Dai
 import { DailyWritingView } from "@/components/language-learning/writing/DailyWritingView";
 import { useDailyWritingPageController, type PreparedWritingSelection } from "@/hooks/language-learning/useDailyWritingPageController";
 
-/** 自動出題のリンクがある場合に、保存済みの対象日を最初に表示する。 */
+/** 自動出題リンクの対象日・形式を優先して日次作問を開く。学習設定と測定の準備を確認し、失敗時の再取得を提供する。 */
 export function DailyWritingSmartPage({ prepared }: { prepared?: PreparedWritingSelection }) {
     const t = useTranslations("LanguageLearning.writing");
     const common = useTranslations("LanguageLearning.common");
     const controller = useDailyWritingPageController(prepared);
 
+    // 設定の待機・失敗・初期案内を処理してから、対象の問題を選ぶ画面へ進める。
     const content = (() => {
         if (controller.entry.isLoading) {
             return (
@@ -62,8 +63,12 @@ export function DailyWritingSmartPage({ prepared }: { prepared?: PreparedWriting
             );
         }
 
+        // 種類を選択した後は同じタブを保ち、対象セットがまだないときだけ生成の待機や再取得を表示する。
         let selectedContent;
-        if (!controller.dailySet && (controller.isLoadingDaily || controller.isDailyGenerating)) {
+        if (
+            !controller.dailySet &&
+            (controller.isLoadingDaily || controller.isDailyGenerating)
+        ) {
             selectedContent = (
                 <LanguageLearningStateCard
                     variant="loading"

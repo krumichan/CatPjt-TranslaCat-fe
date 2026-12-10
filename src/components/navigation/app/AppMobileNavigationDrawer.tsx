@@ -25,6 +25,7 @@ const FOCUSABLE_SELECTOR = [
     "[tabindex]:not([tabindex='-1'])",
 ].join(",");
 
+/** 開閉状態に従ってモバイルナビゲーションを表示する。開いている間は背景スクロールを止め、Escape・背景操作で親に閉じるよう通知する。 */
 export function AppMobileNavigationDrawer({
     isOpen,
     onClose,
@@ -39,6 +40,8 @@ export function AppMobileNavigationDrawer({
             return;
         }
 
+
+        // 開いたときにだけスクロールを保存・制限して、閉じる際に元の値へ戻す。
         const previousOverflow =
             document.body.style.overflow;
         document.body.style.overflow = "hidden";
@@ -61,6 +64,8 @@ export function AppMobileNavigationDrawer({
                 return;
             }
 
+
+            // 現在の項目を取得してから先頭と末尾を循環させ、Tab が背後の画面へ移らないようにする。
             const focusableElements = Array.from(
                 drawerRef.current.querySelectorAll<HTMLElement>(
                     FOCUSABLE_SELECTOR,

@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { Link } from "@/navigation";
 import type { DailyWritingItem } from "@/types/language-learning/daily";
 
+/** 完了済みセットの項目から最新評価の平均を表示する。数値がある項目だけを集計し、別の種類の選択は親へ渡す。 */
 export function DailyWritingCompletionCard({
     items,
     onChooseType,
@@ -14,6 +15,8 @@ export function DailyWritingCompletionCard({
     onChooseType: () => void;
 }) {
     const t = useTranslations("LanguageLearning.writing.completed");
+
+    // 項目ごとに一番新しい試行を選んでから数値だけを集め、未評価の項目を分母に含めない。
     const scores = items
         .map((item) => item.attempts.at(-1)?.evaluation?.overall)
         .filter((score): score is number => typeof score === "number");

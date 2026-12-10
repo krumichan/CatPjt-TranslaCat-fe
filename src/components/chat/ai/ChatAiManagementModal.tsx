@@ -25,6 +25,7 @@ interface ChatAiManagementModalProps {
     onClose: () => void;
 }
 
+/** AI ポリシーとメンバーを管理するダイアログを表示する。呼び出し元が権限と状態を渡し、変更・再取得はコントローラーへ委譲する。 */
 export function ChatAiManagementModal({
     isOpen,
     roomType,
@@ -34,6 +35,8 @@ export function ChatAiManagementModal({
     onClose,
 }: ChatAiManagementModalProps) {
     const t = useTranslations("ChatAi.management");
+
+    // 設定・メンバー・編集操作を一つの状態から取得し、保存中の制約も同じ情報で表示する。
     const {
         members,
         currentCount,
@@ -64,17 +67,20 @@ export function ChatAiManagementModal({
         updateSetting,
         reloadAll,
     } = controller;
+
+    // 既存プロフィールの言語も候補に残す。フックの呼び出しは閉じた場合の return より前に置く。
     const languageOptions = useLanguageOptions([form.originalLanguageCode]);
 
     if (!isOpen || typeof document === "undefined") return null;
 
-
+    // ブラウザーで開いたときだけポータルを作る。削除確認も同じダイアログの操作状態に従う。
     return createPortal(
         <>
             <div
                 data-testid="chat-ai-management-overlay"
                 className="fixed inset-0 z-1200 flex items-center justify-center bg-slate-950/65 px-3 py-5 backdrop-blur-sm sm:px-5"
                 onMouseDown={() => {
+                    // 背景クリックでも設定・メンバーの保存が終わるまでは閉じない。
                     if (!savingMember && !savingSettings) onClose();
                 }}
             >

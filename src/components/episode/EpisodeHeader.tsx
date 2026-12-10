@@ -6,6 +6,8 @@ interface Props {
     title: TranslationUnit;
     ln: (val: TranslationUnit) => string;
 }
+
+/** 話の識別子と、渡された翻訳関数で選んだルビ付きタイトルを表示する。 */
 export default function EpisodeHeader({ episodeIdentifier, title, ln }: Props) {
     return (
         <div

@@ -66,11 +66,14 @@ export function AutoPracticePlanEditor({ draft, workspace, prerequisites, busy, 
     const canSave = ready && !busy && !!draft.name.trim() && !!draft.studyTime
         && repeatReady && total > 0 && !overLimit && !unavailable;
 
-    /** チェックを入れた種類は Web AI と同様に標準 1 問から始める。 */
+    /** 分野を選ぶと標準 1 問で初期化し、選択を外すとその分野の内訳を削除して変更案を親へ渡す。 */
     function selectArea(area: PracticeArea, checked: boolean) {
+        // 現在の入力を複製して、変更した分野だけを新しい編集案へ反映する。
         const areas = { ...draft.areas };
         if (checked) areas[area] = { ...blank, standard: 1 };
         else delete areas[area];
+
+        // 完成した内訳を一度渡すので、親は他の分野を保ったまま合計を再計算できる。
         onChange({ ...draft, areas });
     }
 

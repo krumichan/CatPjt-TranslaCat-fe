@@ -2,6 +2,7 @@
 
 import type { BilingualMessage } from "@/types/language-learning/common";
 
+/** 対になっている説明を原語、学習言語の順で表示する。渡された本文をそのまま使う。 */
 export function WritingBilingualBlock({ item }: { item: BilingualMessage }) {
     return (
         <div className="rounded-xl bg-slate-50 px-4 py-3 dark:bg-white/5">

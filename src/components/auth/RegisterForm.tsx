@@ -15,6 +15,7 @@ import { validBirthDate, validPassword } from "@/lib/authPolicy";
 import { identityErrorCode, identityRequest } from "@/services/identityClient";
 import { Link, useRouter } from "@/navigation";
 
+/** 이메일 인증이 완료된 가입 입력을 서버에 전달한다. 가입 성공 후 로그인 화면으로 이동하고 만료된 이메일 증명은 다시 입력할 수 있게 한다. */
 export default function RegisterForm() {
     const t = useTranslations("Auth");
     const router = useRouter();
@@ -27,6 +28,7 @@ export default function RegisterForm() {
     const [error, setError] = useState<string | null>(null);
     const verification = useEmailVerification(email);
 
+    /** 이메일과 증명, 비밀번호와 필수 프로필 입력이 유효한지 검사한 다음 가입 요청을 보낸다. */
     const submit = async (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
         setError(null);

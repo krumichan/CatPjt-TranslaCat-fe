@@ -20,6 +20,7 @@ const languageOptions = [
     { value: "en", labelKey: "languages.en" },
 ];
 
+/** 領収書 OCR の行ごとの言語と有効状態を表示する。編集中の値は対象行と変更項目を一緒に親へ渡す。 */
 export default function ReceiptOcrSettingsSection({
     settings,
     isLoading,

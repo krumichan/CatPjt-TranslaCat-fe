@@ -65,6 +65,7 @@ interface ChatRoomInvitationModalProps {
     onReloadFriends: () => Promise<void>;
 }
 
+/** 部屋への招待、または個別チャットから複数人への変換時の参加者選択を表示する。友達・公開 ID を別に扱い、送信は親に委譲する。 */
 export function ChatRoomInvitationModal({
     isOpen,
     room,
@@ -97,6 +98,7 @@ export function ChatRoomInvitationModal({
         room.roomType === "DIRECT" &&
         room.sourceType === "FRIEND";
 
+    // 先に選び済みの友達 ID をまとめ、検索で表示が変わっても選択状態を維持する。
     const selectedSet = useMemo(
         () => new Set(selectedFriendUserIds),
         [selectedFriendUserIds],
@@ -122,6 +124,7 @@ export function ChatRoomInvitationModal({
         );
     }, [friends, searchKeyword]);
 
+    // 開いているときだけスクロールと Escape を管理し、閉じたら元の文書状態を復元する。
     useEffect(() => {
         if (!isOpen) {
             return;
@@ -167,6 +170,7 @@ export function ChatRoomInvitationModal({
         return null;
     }
 
+    // 入力欄の Enter は公開 ID の追加として扱う。フォームをそのまま送信しない。
     const handlePublicIdKeyDown = (
         event: KeyboardEvent<HTMLInputElement>,
     ) => {
@@ -178,6 +182,7 @@ export function ChatRoomInvitationModal({
         onAddPublicId();
     };
 
+    // 実際の送信ボタンは通常のページ遷移を止め、親が選択済みの対象を確認した後に実行する。
     const handleSubmit = async (
         event: SyntheticEvent<HTMLFormElement>,
     ) => {

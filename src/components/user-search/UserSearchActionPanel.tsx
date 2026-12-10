@@ -16,6 +16,7 @@ interface UserSearchActionPanelProps {
     onBlockUser?: () => Promise<boolean>;
 }
 
+/** 関係の状態に合う操作を表示する。友達申請、チャット開始、ブロックはそれぞれ許可された状態と親のコールバックが揃うときに使う。 */
 export default function UserSearchActionPanel({
     result,
     isSendingRequest,
@@ -26,6 +27,8 @@ export default function UserSearchActionPanel({
     onBlockUser,
 }: UserSearchActionPanelProps) {
     const t = useTranslations("Social.userSearchPage.actions");
+
+    // 自分自身や既にブロック済みの相手にはブロックを表示しない。この条件は複数の関係状態で共通にする。
     const canBlock =
         result.friendStatus !== "SELF" &&
         result.friendStatus !== "BLOCKED" &&

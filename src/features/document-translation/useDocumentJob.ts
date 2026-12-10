@@ -14,13 +14,15 @@ import { documentJobPath, documentResultFileName, isActiveDocumentJob, type Docu
 
 type Action = "cancel" | "retry" | "download";
 
-// 사용자 에이전트에 넘긴 뒤 URL을 지워 파일 데이터가 화면에 계속 남지 않게 한다.
+// 다운로드 이름으로 Blob을 브라우저에 넘기고 클릭에 쓴 링크를 뗀 뒤 임시 URL을 해제한다.
 function handOffToBrowser(blob: Blob, filename: string) {
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
     link.download = filename;
     document.body.append(link);
+
+    // 브라우저가 소비할 링크를 붙인 뒤 클릭하고, 클릭이 실패해도 만들어 둔 자원을 정리한다.
     try {
         link.click();
     } finally {
@@ -57,11 +59,12 @@ export function useDocumentJob(jobId: string, loginSessionId: string) {
             return;
         }
 
+        // 다른 조작이 들어오거나 상태 조회가 재개되기 전에 이 요청의 취소와 화면 상태를 먼저 소유한다.
         const controller = new AbortController();
         let timer: ReturnType<typeof setTimeout>;
         let failures = 0;
 
-        // 한 번에 한 상태 요청만 보낸다. 서버 정지 상태에 도달하면 자동 조회를 멈춘다.
+        // 현재 로그인과 작업 전용의 상태 조회 한 건을 수행한다. 다음 조회는 같은 세대와 활성 상태에서만 예약한다.
         async function readStatus() {
             let delay = 2_000;
             try {
@@ -93,6 +96,8 @@ export function useDocumentJob(jobId: string, loginSessionId: string) {
                     (apiError?.retryAt ?? 0) - Date.now(),
                 );
             }
+
+            // 응답 또는 오류를 처리한 뒤에만 다음 요청을 예약해 상태 조회가 겹치지 않게 한다.
             timer = setTimeout(() => void readStatus(), delay);
         }
 
@@ -111,7 +116,7 @@ export function useDocumentJob(jobId: string, loginSessionId: string) {
         setRevision((previous) => previous + 1);
     }
 
-    // 제어 요청은 서로 겹치지 않고, 브라우저에 파일을 넘기기 직전에 세션 취소를 다시 확인한다.
+    /** 현재 작업의 취소·재시도·다운로드를 실행한다. 요청은 한 번에 하나이며 결과는 로그인 세대가 유지될 때만 화면에 반영한다. */
     async function execute(nextAction: Action) {
         if (!job || pending.current || (retryAt !== undefined && retryAt > Date.now())) {
             return;
@@ -135,6 +140,7 @@ export function useDocumentJob(jobId: string, loginSessionId: string) {
                 setJob(updated);
                 refresh();
             } else {
+                // 결과를 확인하지 못한 재시도는 같은 요청 키를 이어 써 서버에 새 작업이 중복 생성되는 것을 막는다.
                 const key = retryKey.current ??= crypto.randomUUID();
                 const created = await retryDocumentJob(jobId, key, request);
                 controller.signal.throwIfAborted();
@@ -143,6 +149,8 @@ export function useDocumentJob(jobId: string, loginSessionId: string) {
         } catch (failure) {
             if (!controller.signal.aborted) {
                 const apiError = failure instanceof DocumentRequestError ? failure : undefined;
+
+                // 확정 실패만 재시도 키를 비운다. 결과 불명이라면 같은 작업을 조회할 수 있게 기존 키를 보존한다.
                 if (nextAction === "retry" && !isUncertainDocumentMutation(failure)) {
                     retryKey.current = null;
                 }

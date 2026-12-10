@@ -19,6 +19,9 @@ import { inclusiveAnalysisEnd } from "@/utils/account-book/spendingAnalysis";
 type Props = { accountBookId: number; selectedMonth: string; currencyCode: CurrencyCode };
 type EvidenceSelection = { finding: SpendingAnalysisFinding; result: SpendingAnalysisResponse; historical: boolean; portalTarget: HTMLDialogElement };
 
+/** 장부와 선택 월의 분석 요청·저장 이력·근거 상세를 같은 모달에 연결한다.
+ * 알림 링크는 기존 결과가 열렸을 때 읽음으로 기록하며, 근거 조회는 분석 당시 스냅샷을 사용한다.
+ */
 export default function AccountBookSpendingAnalysisSmartSection({ accountBookId, selectedMonth, currencyCode }: Props) {
     const t = useTranslations("AccountBook.detail.spendingAnalysis");
     const dialogRef = useRef<HTMLDialogElement>(null);
@@ -30,12 +33,16 @@ export default function AccountBookSpendingAnalysisSmartSection({ accountBookId,
     const commentId = useId();
     const titleId = useId();
     const [evidence, setEvidence] = useState<EvidenceSelection | null>(null);
+
+    // 근거 모달이 사라지고 배경이 다시 활성화된 뒤 원래 버튼에 포커스를 돌린다.
     const closeEvidence = useCallback(() => {
         setEvidence(null);
         const trigger = evidenceTrigger.current;
         evidenceTrigger.current = null;
         if (trigger) requestAnimationFrame(() => trigger.focus({ preventScroll: true }));
     }, []);
+
+    // 늦게 도착하는 저장 결과는 URL의 유효한 작업 ID가 열려 있는 동안에만 알림과 연결한다.
     const resultKey = analysis.result?.analysisId || analysis.result?.generatedAt;
     const search = useSearchParams();
     const linkedJobId = positiveId(search.get("spendingAnalysisJob"));
@@ -63,6 +70,8 @@ export default function AccountBookSpendingAnalysisSmartSection({ accountBookId,
     useEffect(() => {
         if (isOpen && resultKey) resultRef.current?.scrollIntoView({ block: "start" });
     }, [isOpen, resultKey]);
+
+    // 새 분석 결과가 로드돼도 이미 열린 근거는 열 때의 결과 및 통화 기준을 유지한다.
     const openEvidence = (finding: SpendingAnalysisFinding, historical = false) => {
         const portalTarget = dialogRef.current;
         if (!analysis.result || !portalTarget) return;
@@ -70,6 +79,7 @@ export default function AccountBookSpendingAnalysisSmartSection({ accountBookId,
         setEvidence({ finding, result: analysis.result, historical, portalTarget });
     };
 
+    // 현재 작업이 진행 중이거나 요청자가 사용자일 때 해당 작업의 기간과 상태를 표시한다.
     const job = analysis.job;
     const jobMessage = job && (analysis.jobActive || job.requestedByMe)
         ? t(`job.${job.status}`, { start: job.periodStart, end: inclusiveAnalysisEnd(job.periodEndExclusive) })
@@ -185,6 +195,7 @@ export default function AccountBookSpendingAnalysisSmartSection({ accountBookId,
     );
 }
 
+/** 알림에서 전달된 값을 양의 안전 정수로 검증한다. 값이 없거나 작업 번호로 쓸 수 없으면 null을 반환한다. */
 function positiveId(value: string | null): number | null {
     if (!value || !/^\d+$/.test(value)) return null;
     const id = Number(value);

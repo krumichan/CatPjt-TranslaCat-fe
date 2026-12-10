@@ -26,6 +26,7 @@ interface ChatMemberProfilePreviewModalProps {
     showPresence?: boolean;
 }
 
+/** 指定したチャット相手のプロフィールを表示する。読み込み・取得エラーを先に表示し、取得済みプロフィールにだけ友達操作を出す。 */
 export function ChatMemberProfilePreviewModal({
     isOpen,
     profile,
@@ -44,6 +45,7 @@ export function ChatMemberProfilePreviewModal({
         return null;
     }
 
+    // 結果が不明な間は状態表示を使い、古いプロフィールの操作を描画しない。
     if (isLoading || loadErrorCode || !profile) {
         return (
             <ChatMemberProfileStateDialog

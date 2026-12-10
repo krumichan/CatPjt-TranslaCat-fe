@@ -10,6 +10,8 @@ export default async function DocumentTranslationJobRoute({
     params: Promise<{ jobId: string }>;
 }) {
     const { jobId } = await params;
+
+    // 상세 화면을 마운트하기 전에 지원하는 작업 식별자 형식을 확인한다.
     if (!isDocumentJobId(jobId)) {
         notFound();
     }

@@ -14,10 +14,18 @@ type Props = {
     children: ReactNode;
 };
 
-export default function ExpenseRankingTransactionListDialog({ title, summary, onClose, portalTarget, children }: Props) {
+/** 순위 거래 목록을 지정 포털 또는 document.body에 표시한다. 열린 동안 포커스를 관리하고 닫기 요청은 부모에 전달한다. */
+export default function ExpenseRankingTransactionListDialog({
+    title,
+    summary,
+    onClose,
+    portalTarget,
+    children
+}: Props) {
     const t = useTranslations("AccountBook.detail.rankingChart.transactions");
     const dialogRef = useRef<HTMLElement>(null);
     const titleId = useId();
+    // 렌더링한 대화상자 참조로 포커스 범위를 만들어 같은 제목이 표시되고 읽히도록 연결한다.
     useModalFocusTrap(true, dialogRef, onClose);
 
     return createPortal(

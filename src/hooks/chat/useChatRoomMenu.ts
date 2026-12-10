@@ -60,6 +60,10 @@ interface UseChatRoomMenuResult {
     applyPresenceChanged: (event: ChatPresenceChangedEvent) => Promise<void>;
 }
 
+/**
+ * 指定の部屋のメニュー表示と参加者一覧を管理する。最初に開いたとき部屋の種類に応じて取得し、
+ * その後に届く役割やオンライン状態の更新を一覧に反映する。
+ */
 export function useChatRoomMenu({
     roomId,
     roomType,
@@ -78,6 +82,7 @@ export function useChatRoomMenu({
         ReadonlyMap<number, ChatRoomMemberRole>
     >(() => new Map());
 
+    // 部屋の種別で取得先を選び、メニューからの要求が来るまで参加者を取得しない。
     const { data, isLoading, isError, mutate } = useQuery<
         ChatRoomMenuData,
         readonly [string, number, ChatRoomType]
@@ -124,6 +129,7 @@ export function useChatRoomMenu({
         setIsOpen(false);
     }, []);
 
+    // サーバーの新しい一覧を基準にするため、再取得前に一時的な更新を消す。
     const reloadMembers = useCallback(async () => {
         setPendingOpenChatRoles(new Map());
         setPendingPresence({
@@ -228,6 +234,7 @@ export function useChatRoomMenu({
                 return;
             }
 
+            // 対象の部屋を確認した後、参加者ごとの通知時刻で到着順の逆転を除外する。
             const presenceEventKey = `${event.roomType}:${event.roomId}:${event.memberRef}`;
             const previousOccurredAt =
                 presenceOccurredAtByMemberRefRef.current.get(presenceEventKey);
@@ -308,6 +315,7 @@ export function useChatRoomMenu({
             ? pendingPresence.byMemberRef
             : EMPTY_PENDING_PRESENCE;
 
+    // OPEN の役割を先に反映してから別経路のオンライン状態を重ねる。
     const openMembersWithPendingRoles = useMemo(() => {
         const members = data?.openMembers ?? [];
 

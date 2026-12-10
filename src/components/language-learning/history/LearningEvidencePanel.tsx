@@ -9,11 +9,14 @@ import { useLearningEvidenceController } from "@/hooks/language-learning/useLear
 import type { LearningHistorySourceFilter } from "@/types/language-learning/history";
 import type { LearningEvidenceResultKind } from "@/types/language-learning/historyEvidence";
 
+/** 期間・活動種類・言語・評価規則で保存済みの根拠を探す。詳細を開く場合は選択した活動 ID を親へ渡す。 */
 export function LearningEvidencePanel({ onOpen }: { onOpen: (activityId: string) => void }) {
     const t = useTranslations("LanguageLearning.history.evidence");
     const sourceT = useTranslations("LanguageLearning.history.unified.source");
     const common = useTranslations("LanguageLearning.common");
     const controller = useLearningEvidenceController();
+
+    // フォームは検索下書きを編集し、適用するまでは現在の結果とページ状態を同じコントローラーで保つ。
     const inputClass = "mt-1 w-full min-w-0 rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-sm text-slate-900 dark:border-white/10 dark:bg-black/30 dark:text-white";
     const buttonClass = "rounded-xl border border-slate-300 px-3 py-2 text-sm font-bold text-slate-700 focus-visible:outline-2 focus-visible:outline-blue-600 disabled:opacity-40 dark:border-white/20 dark:text-slate-200";
 

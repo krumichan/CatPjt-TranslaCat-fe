@@ -11,6 +11,7 @@ interface UserSearchStatePanelProps {
     searchErrorCode: UserSearchErrorCode | null;
 }
 
+/** 検索中、該当なし、取得失敗、未検索を区別した案内を表示する。 */
 export default function UserSearchStatePanel({
     isSearching,
     hasSearched,
@@ -18,6 +19,7 @@ export default function UserSearchStatePanel({
 }: UserSearchStatePanelProps) {
     const t = useTranslations("Social.userSearchPage.state");
 
+    // 既存のエラーより現在の検索を先に表示し、実行中の条件を空結果と混同しない。
     if (isSearching) {
         return (
             <UserSearchStateCard

@@ -14,6 +14,7 @@ interface VoiceTranslationViewProps {
     controller: VoiceTranslationController;
 }
 
+/** 音声翻訳の開始設定・ライブ状態・履歴を描画する。操作とエラーは渡されたコントローラーから取得する。 */
 export function VoiceTranslationView({ controller }: VoiceTranslationViewProps) {
     const t = useTranslations("Voice");
     const liveError = controller.live.errorCode;

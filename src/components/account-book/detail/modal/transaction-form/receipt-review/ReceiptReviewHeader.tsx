@@ -2,6 +2,7 @@ import { useTranslations } from "next-intl";
 import type { ReceiptReviewContentProps } from "./types";
 import { GuideHelpLink } from "@/components/common/GuideHelpLink";
 
+/** 領収書確認の案内と一覧・表の切り替えを表示し、選択された表示方式をコントローラーに渡す。 */
 export default function ReceiptReviewHeader({ controller }: ReceiptReviewContentProps) {
     const t = useTranslations("AccountBook.detail.transactionModal");
     const { viewMode, setViewMode } = controller;

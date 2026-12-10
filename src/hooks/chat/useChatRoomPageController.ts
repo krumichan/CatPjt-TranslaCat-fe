@@ -22,6 +22,10 @@ import type { OpenChatRoomDetail } from "@/types/chat";
 import type { ChatPresenceChangedEvent } from "@/types/chatWebSocket";
 import { isOpenChatModerator } from "@/utils/chat/openChatModeration";
 
+/**
+ * 채팅방 ID와 진입 시 첫 미읽음 위치를 받아 메시지·읽음·멤버·초대·설정 상태를 화면에 연결한다.
+ * 권한과 방 종류에 따라 조작 및 실시간 구독을 활성화하고, 계정 범위가 유효할 때만 방장 위임 결과를 반영한다.
+ */
 export function useChatRoomPageController(
     roomId: number,
     initialFirstUnreadMessageId: number | null = null,
@@ -49,6 +53,7 @@ export function useChatRoomPageController(
     const openMemberProfilePreview =
         useOpenChatMemberProfilePreview(roomId);
 
+    // 방 정보와 현재 메시지에서 종류·접근 상태를 먼저 읽고 화면별 설정·관리 동작을 조합한다.
     const chatRoom = useChatRoom(roomId, initialFirstUnreadMessageId);
     const roomType = chatRoom.room?.roomType ?? null;
     const roomSourceType = chatRoom.room?.sourceType ?? null;
@@ -86,6 +91,7 @@ export function useChatRoomPageController(
             return;
         }
 
+        // 위임을 요청한 기존 방장의 새 역할부터 적용한다. 그 사이에 세션이 바뀌면 새 화면에 다음 역할을 쓰지 않는다.
         const previousOwnerId = detail.myOpenProfile?.openChatMemberId;
         if (previousOwnerId && detail.myRole) {
             chatRoom.applyOpenChatRole(previousOwnerId, detail.myRole, true);
@@ -142,6 +148,7 @@ export function useChatRoomPageController(
         openIdInvitation.open();
     }, [openIdInvitation, roomMenu]);
 
+    // 방을 읽을 수 있는 상태를 확인한 뒤에만 메시지 표시가 읽음 요청으로 이어지게 한다.
     const readStatus = useChatRoomReadStatus({
         roomId,
         enabled:
@@ -157,6 +164,7 @@ export function useChatRoomPageController(
             return false;
         }
 
+        // 최신 메시지 페이지가 확인된 뒤 그 메시지만 즉시 읽음 대상으로 사용한다.
         await readStatus.markReadImmediately(latestMessageId);
         return true;
     }, [chatRoom, readStatus]);
@@ -167,6 +175,7 @@ export function useChatRoomPageController(
                 return;
             }
 
+            // 현재 방과 종류가 맞는 이벤트만 남긴 뒤 참가자별 시간으로 오래된 갱신을 걸러낸다.
             const eventKey = `${event.roomId}:${event.roomType}:${event.memberRef}`;
             const previousOccurredAt =
                 presenceOccurredAtByMemberRefRef.current.get(eventKey);
@@ -182,6 +191,7 @@ export function useChatRoomPageController(
                 event.occurredAt,
             );
 
+            // 공용 방 상태를 먼저 갱신한 뒤 각 방 종류의 참가자 ID 규칙에 맞는 미리보기에 전달한다.
             chatRoom.applyPresenceChanged(event);
             void roomMenu.applyPresenceChanged(event);
 
@@ -231,6 +241,7 @@ export function useChatRoomPageController(
     );
 
     const syncAfterReconnect = useCallback(async () => {
+        // 접속이 끊긴 동안의 방과 메시지를 갱신하고, 그룹 메뉴가 열린 경우에만 참가자와 미리보기도 읽는다.
         const tasks: Promise<unknown>[] = [
             openChat.syncAfterReconnect(),
             chatRoom.reload(),

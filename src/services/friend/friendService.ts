@@ -2,6 +2,7 @@ import { apiClient } from "@/lib/apiClient";
 import { parseResponseBody } from "@/services/common/responseParser";
 import type { Friend, FriendApiResponse } from "@/types/social";
 
+// 友だちの関係 ID と相手のプロフィールを画面モデルに写す。未設定の自己紹介は null にそろえる。
 function toFriend(apiResponse: FriendApiResponse): Friend {
     return {
         id: apiResponse.id,

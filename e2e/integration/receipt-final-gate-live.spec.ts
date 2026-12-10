@@ -65,6 +65,7 @@ function sha256(value: Buffer) {
     return crypto.createHash("sha256").update(value).digest("hex");
 }
 
+// 기대값 비교를 위해 음수 없는 십진 문자열의 앞뒤 불필요한 0을 제거한다. 값이 없거나 다른 형식이면 null.
 function decimal(value: string | null) {
     if (value === null || !/^[0-9]+(?:\.[0-9]+)?$/.test(value)) return null;
     const [whole, fraction = ""] = value.split(".");

@@ -12,6 +12,8 @@ export function parseDocumentLoginPath(pathname: string): DocumentLoginReturn | 
         return undefined;
     }
 
+
+    // 지원 로캘을 확인한 다음 서비스 진입점 또는 UUID가 붙은 작업 주소만 반환한다.
     const href = "/" + segments.join("/");
     const jobPrefix = DOCUMENT_TRANSLATION_PATH + "/jobs/";
     const isJobPath = href.startsWith(jobPrefix) && isDocumentJobId(href.slice(jobPrefix.length));
@@ -29,6 +31,8 @@ export function parseDocumentLoginReturn(value: string | null, origin: string): 
         if (url.origin !== origin || url.username || url.password || url.search || url.hash) {
             return undefined;
         }
+
+        // 원점과 주소 부가 정보를 검증한 뒤에만 문서 작업 경로를 해석한다.
         return parseDocumentLoginPath(url.pathname);
     } catch {
         return undefined;

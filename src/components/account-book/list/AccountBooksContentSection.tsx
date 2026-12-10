@@ -12,6 +12,7 @@ type AccountBooksContentSectionProps = {
     onManageMembers: (accountBook: AccountBook) => void;
 };
 
+/** 取得中の表示を優先し、完了後は分類済みの一覧を表示する。エラーがあっても渡された既存の分類は表示できる。 */
 export default function AccountBooksContentSection({
     isLoading,
     isError,
@@ -22,6 +23,7 @@ export default function AccountBooksContentSection({
 }: AccountBooksContentSectionProps) {
     const t = useTranslations("AccountBook");
 
+    // 最初の取得が終わる前に空結果として描画しない。
     if (isLoading) {
         return (
             <div className="rounded-3xl border border-white/70 bg-white/80 p-8 text-center text-sm font-semibold text-slate-500 shadow-lg dark:border-white/10 dark:bg-slate-950/60 dark:text-slate-300">

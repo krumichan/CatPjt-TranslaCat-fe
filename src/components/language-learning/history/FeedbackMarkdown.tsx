@@ -2,6 +2,7 @@ import { Fragment } from "react";
 
 import { parseFeedbackMarkdown } from "@/features/language-learning/web-ai/feedbackMarkdown";
 
+/** 행 안에서 지원하는 강조와 코드만 React 노드로 만든다. 나머지 글자는 그대로 보존한다. */
 function inlineText(text: string) {
     // 텍스트와 강조·코드만 React 노드로 만든다. AI가 반환한 HTML은 문자열 그대로 표시된다.
     return text.split(/(`[^`\n]+`|\*\*[^*]+\*\*)/g).map((part, index) => {
@@ -15,7 +16,9 @@ function inlineText(text: string) {
     });
 }
 
+/** 피드백 본문을 지원하는 블록으로 나눠 표시한다. 모델이 보낸 HTML은 실행 가능한 요소로 해석하지 않는다. */
 export function FeedbackMarkdown({ markdown }: { markdown: string }) {
+    // 블록 종류부터 구분해 표·목록은 구조로 표현하고 코드 블록 안에서는 인라인 변환을 하지 않는다.
     const blocks = parseFeedbackMarkdown(markdown);
 
     return (

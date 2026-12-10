@@ -30,6 +30,7 @@ interface OpenChatDetailViewProps {
     onOpenJoin: () => void;
 }
 
+/** 取得状態と参加可否に応じた公開ルーム詳細を表示する。見つからない部屋には再試行を出さず、その他の取得失敗には再試行を提供する。 */
 export function OpenChatDetailView({
     room,
     showBannedNotice = false,
@@ -41,6 +42,7 @@ export function OpenChatDetailView({
     const t = useTranslations("OpenChatDetail");
     const locale = useLocale();
 
+    // 読み込み中と見つからない場合を先に処理する。部屋データがある場合だけ日時と参加案内を組み立てる。
     if (isLoading) {
         return (
             <main className="flex min-h-screen items-center justify-center bg-slate-50 px-4 dark:bg-slate-950">
@@ -97,6 +99,8 @@ export function OpenChatDetailView({
     const visibilityIcon =
         room.visibility === "PUBLIC" ? Globe2 : Link2;
     const VisibilityIcon = visibilityIcon;
+
+    // 満員・閉鎖・追放をまとめて扱い、参加できないケースで参加操作を案内しない。
     const isBlocked =
         room.joinBlockedReason === "ROOM_FULL" ||
         room.joinBlockedReason === "ROOM_CLOSED" ||

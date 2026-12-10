@@ -13,6 +13,7 @@ interface ChatAiSystemSettingsFormProps {
     controller: ChatAiSystemSettingsFormController;
 }
 
+/** 取得したチャット AI 設定を編集できるフォームにする。保存できる条件と入力値はコントローラーから受け取る。 */
 export function ChatAiSystemSettingsForm({
     controller,
 }: ChatAiSystemSettingsFormProps) {
@@ -33,6 +34,7 @@ export function ChatAiSystemSettingsForm({
         save,
     } = controller;
 
+    // 下書きがないときは取得状態を表示する。取得エラーなら空のフォームを出さず再取得を案内する。
     if (isLoading || !form) {
         if (isLoadError) {
             return (

@@ -9,6 +9,7 @@ import BrandWordmark from "@/components/layout/BrandWordmark";
 import { guideTranslations, isGuideLocale } from "@/lib/docs/i18n";
 import { guideSource } from "@/lib/docs/source";
 
+/** 지원 문서 언어에 맞는 목차와 검색·앱 링크를 제공하고, 지원하지 않는 언어는 404로 처리한다. */
 export default async function GuideLayout({
     children,
     params,
@@ -22,6 +23,7 @@ export default async function GuideLayout({
         notFound();
     }
 
+    // 문서와 서비스가 공유하는 언어별 주소를 사용해 홈과 로그인 링크를 같은 언어로 연결한다.
     const labels = {
         ko: {
             home: "서비스 홈",

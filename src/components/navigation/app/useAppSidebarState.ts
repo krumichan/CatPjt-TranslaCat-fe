@@ -15,6 +15,7 @@ function getServerSnapshot() {
     return false;
 }
 
+// 同じ文書と他のタブの更新を購読し、呼び出し元へ解除関数を返す。
 function subscribe(onStoreChange: () => void) {
     const handleStorage = (event: StorageEvent) => {
         if (event.key === STORAGE_KEY) {
@@ -26,6 +27,8 @@ function subscribe(onStoreChange: () => void) {
         onStoreChange();
     };
 
+
+    // 保存イベントと同じタブから送る通知を別々に登録する。
     window.addEventListener("storage", handleStorage);
     window.addEventListener(CHANGE_EVENT, handleLocalChange);
 
@@ -38,6 +41,7 @@ function subscribe(onStoreChange: () => void) {
     };
 }
 
+/** 保存されたサイドバー状態と開閉操作を返す。サーバーは開いた初期値を使い、ブラウザーで実際の保存値に同期する。 */
 export function useAppSidebarState() {
     const isCollapsed = useSyncExternalStore(
         subscribe,
@@ -45,6 +49,7 @@ export function useAppSidebarState() {
         getServerSnapshot,
     );
 
+    // 現在値の通知は保存後に行い、同じページの購読者が新しい値を読み取れるようにする。
     const setCollapsed = useCallback((collapsed: boolean) => {
         window.localStorage.setItem(
             STORAGE_KEY,

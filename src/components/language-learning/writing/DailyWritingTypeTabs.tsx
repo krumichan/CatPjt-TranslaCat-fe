@@ -8,6 +8,7 @@ import type { DailyWritingTypeProgress } from "@/types/language-learning/writing
 
 const TYPES: DailyWritingType[] = ["TRANSLATION", "GUIDED", "FREE"];
 
+/** 選択中の形式と各形式の完了・評価中状態をタブに表示する。切り替えは選択された形式を親へ通知する。 */
 export function DailyWritingTypeTabs({
     selected,
     onSelect,
@@ -29,6 +30,8 @@ export function DailyWritingTypeTabs({
                 const active = selected === type;
                 const completed = progress[type].state === "COMPLETED";
                 const evaluating = progress[type].state === "EVALUATING";
+
+
                 return (
                     <button
                         key={type}

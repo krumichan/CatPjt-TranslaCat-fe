@@ -3,6 +3,7 @@ type NotificationEmptyStateProps = {
     description: string;
 };
 
+/** 알림 패널에 표시할 항목이 없을 때 부모가 지정한 제목과 설명을 표시한다. */
 export default function NotificationEmptyState({
     title,
     description,

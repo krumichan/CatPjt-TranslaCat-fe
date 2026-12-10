@@ -13,6 +13,7 @@ import type {
 
 const pendingCompletions = new Map<string, Promise<VoiceSessionResponse>>();
 
+// 空でないパラメーターでパスのクエリを作る。数値の 0 は有効として残し、全て空なら元のパスを返す。
 function withQuery(
     path: string,
     params: Record<string, string | number | null | undefined>,

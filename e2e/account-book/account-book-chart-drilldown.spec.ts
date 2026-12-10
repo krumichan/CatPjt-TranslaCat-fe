@@ -30,6 +30,9 @@ function transaction(id: number, title: string, category = "생활", storeName =
     };
 }
 
+/** 차트와 거래 상세의 모의 API를 설치하고 캡처한 집계 필터와 예상 밖의 요청 기록을 돌려준다.
+ * 옵션을 켜면 상세 조회의 첫 시도만 실패하게 만들어 같은 필터로 재시도하는지 확인할 수 있다.
+ */
 async function mockCharts(page: Page, options: { failFirstChartRequest?: boolean } = {}) {
     const requests: ChartRequest[] = [];
     const unexpected: string[] = [];
@@ -59,6 +62,8 @@ async function mockCharts(page: Page, options: { failFirstChartRequest?: boolean
                     return;
                 }
             }
+
+            // 실제 차트 조회에서만 기록·실패를 적용한 뒤, 요청한 키와 페이지에 따라 구분되는 거래를 돌려준다.
             const filter = input.chartFilter;
             const pageIndex = input.pagination ? input.pagination.page - 1 : input.page ?? 0;
             let content = [transaction(1, "기본 거래")];
@@ -119,12 +124,14 @@ async function mockCharts(page: Page, options: { failFirstChartRequest?: boolean
     return { requests, unexpected };
 }
 
+/** 한국어 장부 상세를 열고 두 순위 차트에 예상한 개수의 항목이 나타날 때까지 기다린다. */
 async function openBook(page: Page) {
     await page.goto("/ko/account-books/1", { waitUntil: "domcontentloaded" });
     await expect(page.getByTestId("ranking-category-item")).toHaveCount(8);
     await expect(page.getByTestId("ranking-store-item")).toHaveCount(8);
 }
 
+/** 차트에서 연 근거 거래에 수정·삭제 버튼이 어느 라벨로도 표시되지 않는지 확인한다. */
 async function expectReadOnly(modal: Locator) {
     await expect(modal.getByRole("button", { name: "거래 수정", exact: true })).toHaveCount(0);
     await expect(modal.getByRole("button", { name: "거래 삭제", exact: true })).toHaveCount(0);

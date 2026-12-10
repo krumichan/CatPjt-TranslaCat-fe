@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { speakingAudioService } from "@/services/language-learning/speakingAudioService";
 
+/** 指定 URL の再生・一時停止と再生UIの状態を返す。初回の操作で音声を作り、URL 変更時にこのフックが確保した資源を解放する。 */
 export function useAudioPlayback(url: string | null) {
     const audioRef = useRef<HTMLAudioElement | null>(null);
     const objectUrlRef = useRef<string | null>(null);
@@ -13,6 +14,7 @@ export function useAudioPlayback(url: string | null) {
     const [duration, setDuration] = useState(0);
     const [error, setError] = useState(false);
 
+    // 音声を停止してから自分で作った URL を解放する。録音元が渡した URL の寿命は呼び出し元が管理する。
     const cleanup = useCallback(() => {
         audioRef.current?.pause();
         audioRef.current = null;
@@ -27,6 +29,7 @@ export function useAudioPlayback(url: string | null) {
 
     useEffect(() => cleanup, [cleanup, url]);
 
+    // 既存の音声要素を優先し、サーバー URL に限って音声データの取得を行う。
     const ensureAudio = useCallback(async () => {
         if (!url) return null;
         if (audioRef.current) return audioRef.current;
@@ -48,6 +51,7 @@ export function useAudioPlayback(url: string | null) {
             }
             audioRef.current = audio;
 
+            // 音声要素を確定してからイベントをつなぎ、ブラウザーの再生状況を画面へ反映する。
             audio.addEventListener("timeupdate", () => {
                 setCurrentTime(audio.currentTime);
             });
@@ -71,6 +75,7 @@ export function useAudioPlayback(url: string | null) {
         }
     }, [url]);
 
+    // 音声を準備した後で一時停止または再開を判定し、開始が成功した場合だけ再生状態にする。
     const toggle = useCallback(
         async (playbackRate = 1) => {
             const audio = await ensureAudio();

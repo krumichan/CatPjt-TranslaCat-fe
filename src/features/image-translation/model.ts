@@ -163,12 +163,13 @@ export function prepareInputSelection(kind: SourceKind, files: File[], rawLink: 
     return { source, files: uploads };
 }
 
-/** 선택 위치를 목록 안에서 한 칸 이동하고 원본 배열은 보존한다. */
+/** 지정한 페이지를 한 칸 이동한 새 배열을 반환한다. 페이지가 없거나 이동 범위를 넘으면 기존 배열을 반환한다. */
 export function moveImagePage(ids: string[], pageId: string, offset: -1 | 1): string[] {
     const index = ids.indexOf(pageId);
     const destination = index + offset;
     if (index < 0 || destination < 0 || destination >= ids.length) return ids;
 
+    // 경계를 통과한 경우에만 복사해 기존 선택 순서를 직접 바꾸지 않는다.
     const reordered = [...ids];
     [reordered[index], reordered[destination]] = [reordered[destination], reordered[index]];
     return reordered;

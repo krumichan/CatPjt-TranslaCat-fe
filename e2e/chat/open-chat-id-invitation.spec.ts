@@ -17,6 +17,7 @@ import { TEST_USERS } from "../support/test-users";
 const ROOM_ID = 901;
 const createdAt = "2026-10-22T00:00:00.000Z";
 
+/** 指定ルームへの未読招待を作る。外部 redirectUrl 付きでも、画面が招待 ID とルームの内部経路を使うケースを再現する。 */
 function makeInvitation(id: number, roomId = ROOM_ID) {
     return {
         id,

@@ -5,11 +5,16 @@ import { useTranslations } from "next-intl";
 
 import type { ListeningSessionController } from "@/hooks/language-learning/listening/useListeningSessionController";
 
+/**
+ * 現在の復唱課題を録音し、マイク許可・録音の開始と停止・確認送信をコントローラーに渡す。
+ * 取得済み音声がある場合は再録音回数が残る間だけ新しい録音を許可する。
+ */
 export function ListeningRepeatRecorderPanel({ controller }: { controller: ListeningSessionController }) {
     const t = useTranslations("LanguageLearning.listening.session.recorder");
     const task = controller.repeatTask;
     if (!task) return null;
 
+    // 課題の再録音回数を読み、許可状態と合わせて録音の操作を表示する。
     const remainingRerecord = Math.max(0, 2 - task.rerecordCount);
     const permission = controller.microphone;
     const recorder = controller.recorder;

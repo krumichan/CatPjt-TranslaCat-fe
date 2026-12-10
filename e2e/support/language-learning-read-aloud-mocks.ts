@@ -3,9 +3,12 @@ import type { SpeakingSessionDetail, SpeakingTurn } from "@/types/language-learn
 import { LANGUAGE_LEARNING_SPEAKING_DETAIL, LANGUAGE_LEARNING_SPEAKING_TURNS } from "./language-learning-mocks";
 
 /** Current READ_ALOUD policy: five problems, two required attempts, optional third. */
+/** 지정된 횟수만큼 녹음한 음독 세션 상세를 반환한다. 입력은 0~3회이며 각 호출은 기준 세션과 발화를 복제한다. */
 export function createReadAloudDetail(attemptCount: 0 | 1 | 2 | 3 = 2): SpeakingSessionDetail {
     const detail = structuredClone(LANGUAGE_LEARNING_SPEAKING_DETAIL);
     const scriptText = "明日は友達と映画を見に行きます。";
+
+    // 같은 문제에 속한 녹음의 순서를 먼저 만들어 이후 평가와 화면 변형에 사용한다.
     const turns: SpeakingTurn[] = Array.from({ length: attemptCount }, (_, index) => ({
         ...structuredClone(LANGUAGE_LEARNING_SPEAKING_TURNS[0]),
         id: 401 + index,

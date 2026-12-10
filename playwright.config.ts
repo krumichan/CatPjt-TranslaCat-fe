@@ -2,6 +2,7 @@ import { defineConfig, devices } from "@playwright/test";
 import fs from "node:fs";
 import path from "node:path";
 
+// ファイルがある場合だけテスト環境変数を読み込む。既に指定された変数を上書きせず、読み取りエラーは呼び出し元に渡す。
 function loadEnvFile(filePath: string): void {
     if (!fs.existsSync(filePath)) return;
 
@@ -18,6 +19,7 @@ function loadEnvFile(filePath: string): void {
             .trim()
             .replace(/^[\'\"]|[\'\"]$/g, "");
 
+        // 実行環境や先に読んだテスト専用ファイルの設定を優先する。
         if (process.env[key] === undefined) {
             process.env[key] = value;
         }

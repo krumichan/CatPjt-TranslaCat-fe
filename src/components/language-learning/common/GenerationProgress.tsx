@@ -14,9 +14,22 @@ interface GenerationProgressProps {
     onRetry?: () => void;
 }
 
-/** Generation progress is independent from answer/evaluation progress. */
-export function GenerationProgress({ readyCount, readyIndices, targetCount, generating, failureMessage, retrying, waiting, onRetry }: GenerationProgressProps) {
+/** 学習問題の生成状況と準備済みの位置を表示する。生成が完了して失敗がなければ表示しない。
+ * 構造確認による保留では再試行を出さず、その他の生成失敗時は親の再試行を使う。
+ */
+export function GenerationProgress({
+    readyCount,
+    readyIndices,
+    targetCount,
+    generating,
+    failureMessage,
+    retrying,
+    waiting,
+    onRetry
+}: GenerationProgressProps) {
     const t = useTranslations("LanguageLearning.generation");
+
+    // 構造判定の保留は通常の失敗と区別し、未生成の枠を残したまま待機理由を表示する。
     const deferred = failureMessage === "READING_B5_STRUCTURE_DEFERRED";
     if (readyCount >= targetCount && !failureMessage) return null;
     return (

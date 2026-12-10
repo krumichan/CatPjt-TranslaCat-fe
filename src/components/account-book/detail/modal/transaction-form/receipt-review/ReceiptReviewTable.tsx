@@ -2,8 +2,10 @@ import { useTranslations } from "next-intl";
 import ReceiptReviewTableRow from "./ReceiptReviewTableRow";
 import type { ReceiptReviewContentProps } from "./types";
 
+/** 保存されている候補順に確認表を表示する。選択と編集状態は一覧と共通のコントローラーを使う。 */
 export default function ReceiptReviewTable({ review, controller }: ReceiptReviewContentProps) {
     const t = useTranslations("AccountBook.detail.transactionModal");
+
     return (
         <div
             className="max-w-full overflow-x-auto overscroll-x-contain rounded-xl border border-slate-200 dark:border-white/10"

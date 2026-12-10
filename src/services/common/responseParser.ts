@@ -47,6 +47,7 @@ export class ApiResponseError extends Error {
     readonly failedStage: string | null;
     readonly resourceId: number | null;
 
+    /** API の失敗を公開状態とドメイン別のエラー情報にまとめ、未提供の値には既定値を使う。 */
     constructor({
         status,
         domainName,
@@ -89,12 +90,14 @@ export function getApiErrorCode(error: unknown): string | null {
     return error instanceof ApiResponseError ? error.errorCode : null;
 }
 
+/** 成功時にレスポンスの業務データを返す。失敗は応答から公開エラー情報を取得し、画面へ通知して例外を送出する。 */
 export async function parseResponseBody<T>(response: Response, domainName: string): Promise<T> {
     if (!response.ok) {
         const errorResponse = await safeJson<ApiErrorResponseDto>(response);
         const body = errorResponse?.body;
         const errorCode = body?.errorCode ?? body?.code ?? null;
 
+        // 例外の送出より先にブラウザーの監視側へ公開情報を通知する。
         dispatchApiResponseError({
             status: response.status,
             domainName,

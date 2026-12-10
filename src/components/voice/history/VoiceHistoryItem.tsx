@@ -7,12 +7,14 @@ import { Pencil, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState, type ChangeEvent } from "react";
 
+// 時刻はブラウザーのロケールで表示する。空値はハイフン、解釈できない値は元の文字列を返す。
 function formatDate(value: string | null) {
     if (!value) return "-";
     const date = new Date(value);
     return Number.isNaN(date.getTime()) ? value : date.toLocaleString();
 }
 
+/** 履歴のセッション項目を表示し、選択・タイトル変更・削除を共有コントローラーに渡す。処理中は対象セッションを区別する。 */
 export function VoiceHistoryItem({
     item,
     controller,
@@ -26,6 +28,7 @@ export function VoiceHistoryItem({
     const selected = controller.selectedSessionId === item.id;
     const busy = controller.actionSessionId === item.id;
 
+    // 保存応答を受けてから編集状態を閉じ、失敗時は修正できる状態を残す。
     const saveTitle = async () => {
         const saved = await controller.renameSession(item.id, title);
         if (saved) setEditing(false);

@@ -4,9 +4,11 @@ import { useLazyAudioResource } from "@/hooks/language-learning/common/useLazyAu
 import { listeningService } from "@/services/language-learning/listeningService";
 import { useTranslations } from "next-intl";
 
+/** 保管されている聞き取りの参照音声を必要な場合だけ取得する。期限切れの場合は再生の代わりに期限切れを表示する。 */
 export function ListeningHistoryReferenceAudio({ itemId, available, expired, retentionUntil }: { itemId: number; available: boolean; expired: boolean; retentionUntil: string | null }) {
     const t = useTranslations("LanguageLearning.history.listening");
     const audioT = useTranslations("LanguageLearning.listening.result");
+    // 取得フックにも可否を渡し、保管期限が過ぎた音声を画面の操作から読み出さない。
     const { url, loading, failed, load } = useLazyAudioResource({
         resourceId: itemId,
         fetcher: listeningService.fetchReferenceAudio,

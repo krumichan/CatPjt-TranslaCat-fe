@@ -33,6 +33,7 @@ type AccountBooksPageModalsProps = {
     onConfirmDelete: () => void | Promise<void>;
 };
 
+/** 一覧で選択された家計簿に作成・編集・管理・削除確認のコールバックを結び付ける。 */
 export default function AccountBooksPageModals({
     isCreateModalOpen,
     editingAccountBook,

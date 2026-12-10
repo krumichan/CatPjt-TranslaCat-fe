@@ -21,12 +21,25 @@ interface Props {
     retry: (identifier: string) => void;
     reconnect: () => void;
 }
-/** 준비된 카드는 바로 보여주고, 남은 요청의 상태는 목록 끝에 표시한다. */
+/** 준비된 목록 스냅샷을 선택한 정렬 방식으로 보여주고, 번역·조회 진행 상태를 뒤에 표시한다.
+ * 카드 재시도는 작품 식별자를 넘기고, 목록 오류의 재연결은 별도 콜백을 호출한다.
+ */
 export default function NovelCatalogView({
-    snapshot, platform, locale, targetLanguage = "ko", loading, error, sort, retrying, retry, reconnect,
+    snapshot,
+    platform,
+    locale,
+    targetLanguage = "ko",
+    loading,
+    error,
+    sort,
+    retrying,
+    retry,
+    reconnect,
 }: Props) {
     const ja = locale === "ja";
     const labels = novelUiText(locale);
+
+    // 들어온 카드가 있는지 먼저 확인해 이미 표시한 목록을 로딩 화면으로 대체하지 않는다.
     const hasCards = Boolean(snapshot?.items.length);
     const loadingList = !error && (loading || snapshot?.state === "RUNNING");
 

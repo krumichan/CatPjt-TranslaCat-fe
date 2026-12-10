@@ -10,9 +10,12 @@ interface ListeningQuestionPanelProps {
     controller: LevelTestSessionController;
 }
 
+/** 聞き取り問題の参照音声を操作する。通常再生と追加再生の残数を表示し、アップロード済みの参照がなければ操作を無効にする。 */
 export function ListeningQuestionPanel({ controller }: ListeningQuestionPanelProps) {
     const t = useTranslations("LanguageLearning.levelTest.session");
     const audioRef = useRef<HTMLAudioElement | null>(null);
+
+    // 最初の再生と追加の再生を別の残数で示し、ボタンは合計の再生上限で止める。
     const remainingPlays = Math.max(0, 2 - controller.referencePlaybackCount);
     const additionalReplayRemaining = Math.max(
         0,

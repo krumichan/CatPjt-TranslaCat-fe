@@ -17,6 +17,10 @@ interface UseFriendListConfirmActionsParams {
     clearProfilePreview: () => void;
 }
 
+/**
+ * 選んだ友だちの削除・ブロック確認を開き、呼び出し元の操作を実行する。
+ * 処理中の閉じる操作を抑止し、結果が成功のときだけ確認を閉じる。
+ */
 export function useFriendListConfirmActions({
     confirmTarget,
     deletingFriendUserId,
@@ -32,6 +36,7 @@ export function useFriendListConfirmActions({
         deletingFriendUserId !== null ||
         blockingFriendUserId !== null;
 
+    // プレビューを先に閉じ、同じ相手への二つのダイアログが重ならないようにする。
     const handleOpenDeleteConfirmModal = useCallback(
         (friend: Friend) => {
             clearProfilePreview();
@@ -56,6 +61,7 @@ export function useFriendListConfirmActions({
         closeConfirmModal();
     }, [closeConfirmModal, isConfirmProcessing]);
 
+    // 対象の操作を確定してから処理を待ち、失敗時は同じ相手で再操作できる状態を保つ。
     const handleConfirmAction = useCallback(async () => {
         if (!confirmTarget) {
             return;

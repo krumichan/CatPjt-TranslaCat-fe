@@ -108,7 +108,7 @@ const en: CameraCopy = {
     login: "Sign in to continue.",
 };
 
-/** 서비스 카드와 각 화면에 동일한 로캘 문구를 제공한다. */
+/** 카드와 화면에서 같은 카메라 번역 문구를 사용한다. ko·en 이외에는 일본어 문구를 반환한다. */
 export function getCameraCopy(locale: string): CameraCopy {
     if (locale === "ko") return ko;
     if (locale === "en") return en;

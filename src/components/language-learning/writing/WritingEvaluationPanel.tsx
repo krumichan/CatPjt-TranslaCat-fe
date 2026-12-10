@@ -6,6 +6,7 @@ import type { WritingEvaluation } from "@/types/language-learning/daily";
 import { CheckCircle2, Lightbulb, PencilLine, TriangleAlert } from "lucide-react";
 import { useTranslations } from "next-intl";
 
+/** 一つの作文評価から総合点、指標、長所・弱点、必要な修正と解説を表示する。compact は表示枠の指定として扱う。 */
 export function WritingEvaluationPanel({
     evaluation,
     compact = false,
@@ -15,6 +16,7 @@ export function WritingEvaluationPanel({
 }) {
     const t = useTranslations("LanguageLearning.evaluation");
 
+    // 評価内の区分を保って表示する。修正がない場合は修正欄だけを省く。
     return (
         <section className={`${compact ? "rounded-2xl" : "rounded-3xl"} border border-blue-100 bg-blue-50/50 p-5 dark:border-blue-500/20 dark:bg-blue-500/5`}>
             <div className="flex items-center justify-between gap-3">

@@ -11,6 +11,7 @@ export type ReceiptRuntimeIdentity = {
     providerCallCount: number;
 };
 
+/** 領収書のライブ試験に先立ち、期待した実行 ID とソース指紋のサーバーかを検査し、その実行の識別情報を返す。 */
 export async function assertReceiptRuntimePreflight(
     api: APIRequestContext,
     accountBookId: number | string,
@@ -20,6 +21,8 @@ export async function assertReceiptRuntimePreflight(
     const expectedFingerprint = process.env.E2E_RECEIPT_EXPECTED_SOURCE_FINGERPRINT;
     expect(expectedRunId, "E2E_RECEIPT_EXPECTED_RUN_ID is required for LIVE receipt tests.").toBeTruthy();
     expect(expectedFingerprint, "E2E_RECEIPT_EXPECTED_SOURCE_FINGERPRINT is required for LIVE receipt tests.").toMatch(/^[a-f0-9]{64}$/);
+
+    // 期待値がそろった後だけ事前確認の API を呼び、別のプロセスを同じ試験として扱わない。
     const response = await api.get(
         `account-books/${accountBookId}/transactions/receipt-runtime-preflight`,
         { headers: { Authorization: authorization } },
@@ -34,6 +37,7 @@ export async function assertReceiptRuntimePreflight(
     return envelope.body;
 }
 
+/** 応答に記録された実行 ID、ソース、プロセス ID、起動時刻を事前確認と照合する。欠落や不一致は試験を失敗させる。 */
 export function expectSameReceiptRuntime(
     expected: ReceiptRuntimeIdentity,
     actual: ReceiptRuntimeIdentity | null | undefined,

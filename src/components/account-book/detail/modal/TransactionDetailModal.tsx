@@ -17,15 +17,30 @@ type Props = {
     onEdit?: (transaction: AccountBookTransaction) => void;
 };
 
-export default function TransactionDetailModal({ transaction, currencyCode, onClose, portalTarget, onEdit }: Props) {
+/** 저장된 거래와 영수증 환산 근거를 표시한다. 닫기와 선택적인 편집 동작은 호출자에게 전달한다.
+ * 브라우저에서 마운트하며 지정된 컨테이너가 없으면 document.body에 모달을 렌더링한다.
+ */
+export default function TransactionDetailModal({
+    transaction,
+    currencyCode,
+    onClose,
+    portalTarget,
+    onEdit
+}: Props) {
     const dialogRef = useRef<HTMLElement>(null);
     useModalFocusTrap(true, dialogRef, onClose);
+
+    // 포커스를 모달에 가둔 뒤 화면과 영수증 영역에 필요한 라벨 및 통화 포맷을 준비한다.
     const t = useTranslations("AccountBook.detail.transactionDetail");
     const receiptT = useTranslations("AccountBook.detail.transactionModal.receipt.review");
     const formatAmount = useAmountFormatter();
+
+    // 옛 거래는 일부 영수증 필드만 저장했을 수 있어, 셋 중 어느 근거라도 있으면 상세를 보여 준다.
     const payments = parseReceiptPaymentBreakdown(transaction.receiptPaymentBreakdownJson);
-    const isReceipt = transaction.originalAmount != null || transaction.purchaseTotal != null
-        || transaction.receiptAnalysisRevision != null;
+    const isReceipt =
+        transaction.originalAmount != null ||
+        transaction.purchaseTotal != null ||
+        transaction.receiptAnalysisRevision != null;
     return createPortal(
         <div className="fixed inset-0 z-10000 overflow-y-auto px-2 py-3 sm:px-4 sm:py-12">
             <button
@@ -104,7 +119,14 @@ export default function TransactionDetailModal({ transaction, currencyCode, onCl
                             />
                             <TransactionDetailRow
                                 label={receiptT("bookAmount")}
-                                value={transaction.bookAmount == null && transaction.originalAmount == null ? null : formatReceiptAmount(transaction.bookAmount ?? transaction.originalAmount, transaction.originalCurrencyCode ?? "")}
+                                value={
+                                    transaction.bookAmount == null && transaction.originalAmount == null
+                                        ? null
+                                        : formatReceiptAmount(
+                                            transaction.bookAmount ?? transaction.originalAmount,
+                                            transaction.originalCurrencyCode ?? ""
+                                        )
+                                }
                             />
                             <TransactionDetailRow
                                 label={receiptT("convertedAmount")}

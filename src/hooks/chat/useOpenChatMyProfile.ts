@@ -15,10 +15,15 @@ interface UseOpenChatMyProfileParams {
     enabled: boolean;
 }
 
+/**
+ * 有効な公開チャットに限り現在の利用者のプロフィールを読み取り、再取得と部分更新を返す。
+ * 別の参加者に届いたプロフィール・役割通知はキャッシュに反映しない。
+ */
 export function useOpenChatMyProfile({
     roomId,
     enabled,
 }: UseOpenChatMyProfileParams) {
+    // キャッシュを部屋 ID で分け、無効時は照会キーを割り当てない。
     const { data, isLoading, isError, mutate } = useQuery({
         keys: enabled
             ? (["open-chat-my-profile", roomId] as const)
@@ -32,6 +37,7 @@ export function useOpenChatMyProfile({
         await mutate(undefined, true);
     }, [mutate]);
 
+    // 対象を保存済みの参加者 ID で確認してからプロフィールを合成する。
     const applyProfile = useCallback(
         async (profile: OpenChatMemberProfile | OpenChatProfileSnapshot) => {
             await mutate(

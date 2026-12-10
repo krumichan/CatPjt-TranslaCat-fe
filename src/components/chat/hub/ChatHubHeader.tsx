@@ -7,6 +7,7 @@ import { GuideHelpLink } from "@/components/common/GuideHelpLink";
 import { useOpenChatInvitationSummary } from "@/hooks/chat/useOpenChatInvitationSummary";
 import { Link } from "@/navigation";
 
+/** チャットの案内と公開ルームの各入口を表示する。招待の集計が正数のとき、受信箱リンクに未読数を添える。 */
 export function ChatHubHeader() {
     const t = useTranslations("ChatHub");
     const invitationSummary = useOpenChatInvitationSummary();

@@ -1,5 +1,6 @@
 "use client";
 
+/** 作文ガイドの分類名と箇条書きを指定順で表示する。分類の選択・表示条件は呼び出し元が決める。 */
 export function WritingGuideSection({
     title,
     items,

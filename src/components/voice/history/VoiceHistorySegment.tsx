@@ -7,6 +7,7 @@ import type { VoiceSegmentResponse } from "@/types/voice";
 import { RefreshCw } from "lucide-react";
 import { useTranslations } from "next-intl";
 
+/** 保存された発話と訳文・処理失敗を表示する。再試行できる発話に限って訳文の再試行操作を表示する。 */
 export function VoiceHistorySegment({
     sessionId,
     segment,

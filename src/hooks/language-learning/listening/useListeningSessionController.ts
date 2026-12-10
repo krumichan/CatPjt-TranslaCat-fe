@@ -21,6 +21,7 @@ import type {
 const TERMINAL_ATTEMPT = new Set(["EVALUATED", "NOT_EVALUABLE", "SKIPPED"]);
 const SUBMITTED_ATTEMPT = new Set(["SUBMITTED", "EVALUATING", "EVALUATED", "NOT_EVALUABLE", "SKIPPED"]);
 
+/** 指定セッションの現在問題、回答と録音状態を返す。再生・補助の記録、提出、評価の完了処理を同じセッション ID に結び付ける。 */
 export function useListeningSessionController(sessionId: number) {
     const router = useRouter();
     const entry = useLanguageLearningEntryState();
@@ -42,6 +43,7 @@ export function useListeningSessionController(sessionId: number) {
     const [assistanceNotice, setAssistanceNotice] = useState<ListeningAssistanceType | null>(null);
     const [isAssistanceBusy, setIsAssistanceBusy] = useState(false);
 
+    // まずセッションの進行と公開済み問題を読み、生成中の間だけ読み直す。
     const sessionQuery = useQuery({
         keys: ["listening-session", sessionId] as const,
         fetcher: (_key, id) => listeningService.getSession(id),
@@ -60,7 +62,11 @@ export function useListeningSessionController(sessionId: number) {
     const attachedItemCount = new Set(session?.attempts
         .filter((candidate) => candidate.evaluationPurpose === "OFFICIAL")
         .map((candidate) => candidate.itemIndex ?? candidate.itemId)).size;
-    const readyItemIndices = session?.attempts.filter((candidate) => candidate.evaluationPurpose === "OFFICIAL" && candidate.itemIndex != null).map((candidate) => candidate.itemIndex!) ?? [];
+    const readyItemIndices = session?.attempts
+        .filter((candidate) =>
+            candidate.evaluationPurpose === "OFFICIAL" && candidate.itemIndex != null
+        )
+        .map((candidate) => candidate.itemIndex!) ?? [];
     const allItemsAttached = hasCompleteListeningCoverage(session);
     const generationFailureMessage = session?.generationFailureMessage ?? null;
     const isGenerating = shouldPollListeningSession(session ?? undefined);
@@ -82,6 +88,7 @@ export function useListeningSessionController(sessionId: number) {
             });
     }, [session, sessionQuery]);
 
+    // 公開順だけで表示中の問題を選び直すと編集中の入力を失うため、現在問題を安定させる。
     const currentAttempt = useMemo(() => {
         if (!session) return null;
         // TTS may make an earlier slot READY while this answer is being edited.
@@ -186,6 +193,7 @@ export function useListeningSessionController(sessionId: number) {
         }
     }, [item, referenceAudioUrl]);
 
+    // 再生の記録を現在の問題に関連付け、送信できなかったイベントは再送用に残す。
     const sendPlaybackEvent = useCallback(async (request: ListeningPlaybackRequest) => {
         if (!session || !item) return false;
         try {
@@ -271,6 +279,7 @@ export function useListeningSessionController(sessionId: number) {
         }
     }, [attempt, ensureReferenceAudio, recordAssistance, sendPlaybackEvent]);
 
+    // 録音が確定した時点で現在の試行へ送信し、回答提出と区別して状態を更新する。
     const confirmRecording = useCallback(async () => {
         if (!attempt || !recorder.audioBlob || isUploading) return false;
         setIsUploading(true);
@@ -327,6 +336,7 @@ export function useListeningSessionController(sessionId: number) {
         return true;
     }, [attempt, drafts, isSubmitting, selectedTaskTypes, session]);
 
+    // 現在問題の入力と補助記録をサーバーに渡し、確定した応答から次の問題を判断する。
     const submit = useCallback(async () => {
         if (!attempt || !session || !canSubmit) return false;
         setIsSubmitting(true);
@@ -389,6 +399,7 @@ export function useListeningSessionController(sessionId: number) {
         }
     }, [attempt, recorder, sessionQuery]);
 
+    // 不足問題や未完了の画面がある間は完了と扱わず、完了可能な条件でだけサーバーへ渡す。
     const complete = useCallback(async () => {
         if (!session || !allItemsAttached || currentAttempt || isCompleting) return false;
         setIsCompleting(true);

@@ -47,7 +47,7 @@ export function ImageTranslationInputs({ messages, busy, onSubmit }: InputProps)
     const [error, setError] = useState<string>();
     const hint = { FILES: messages.filesHint, ZIP: messages.zipHint, LINK: messages.linkHint }[kind];
 
-    // 입력 방식이 바뀌면 이전 입력을 무심코 다시 제출하지 않도록 지운다.
+    // 이전 종류와 다를 때만 입력 방식을 변경한다. 새 방식에서는 앞서 선택한 파일·링크와 오류를 지운다.
     function changeKind(next: SourceKind) {
         if (next === kind) return;
         setKind(next);
@@ -62,9 +62,11 @@ export function ImageTranslationInputs({ messages, busy, onSubmit }: InputProps)
         setError(undefined);
     }
 
-    // 화면에서 고칠 수 있는 언어·형식 오류는 작업을 만들기 전에 알려준다.
+    // 브라우저의 기본 폼 제출을 막고 언어와 원본을 검증한다. 유효한 입력만 콜백으로 전달하고 수정 가능한 입력 오류는 폼에 표시한다.
     function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
+
+        // 같은 언어로 요청하는 경우 입력 변환을 진행하지 않고 언어 오류를 표시한다.
         const selection = source === target ? "languagePair" : prepareInputSelection(kind, files, link);
         if (typeof selection === "string") {
             setError(messages.inputErrors[selection]);

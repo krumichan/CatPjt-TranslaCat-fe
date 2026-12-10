@@ -36,6 +36,7 @@ type InvitationNotificationUnifiedItemProps = {
     onCancelFriendRequest: (requestId: number) => void;
 };
 
+/** 초대 종류에 맞는 아이콘, 번역 키와 색상을 반환한다. 보낸 친구 요청은 받은 요청과 다르게 표시한다. */
 function getTypeConfig(item: UnifiedInvitationItem) {
     if (item.filterType === "ACCOUNT_BOOK") {
         return {
@@ -69,6 +70,7 @@ function getTypeConfig(item: UnifiedInvitationItem) {
     };
 }
 
+/** 가계부 초대와 송수신 친구 요청을 한 카드 형식으로 표시한다. 종류별 허용 조작을 해당 원본 ID로 실행하고 진행 중인 분류는 추가 조작을 막는다. */
 export default function InvitationNotificationUnifiedItem({
     item,
     processingAccountBookInvitationId,
@@ -84,6 +86,7 @@ export default function InvitationNotificationUnifiedItem({
     const config = getTypeConfig(item);
     const TypeIcon = config.icon;
 
+    // 카드의 진행 표시와 같은 분류의 전체 잠금을 구분해 서로 다른 숫자 ID 체계가 섞이지 않게 한다.
     const isAccountBookProcessing =
         item.kind === "ACCOUNT_BOOK_INVITATION" &&
         processingAccountBookInvitationId === item.rawId;

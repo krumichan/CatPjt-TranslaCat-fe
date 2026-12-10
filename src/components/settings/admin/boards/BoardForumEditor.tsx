@@ -17,7 +17,7 @@ export function BoardForumEditor({ create }: {
     const [created, setCreated] = useState<string | null>(null);
     const [error, setError] = useState<string | null>(null);
 
-    // 저장 결과를 현재 설정에 표시하고 실패하면 이름 입력을 유지한다.
+    /** 유효한 카테고리 이름을 제출한다. 성공 뒤 서버 표시명을 알리고, 실패 시 입력을 보존한다. */
     async function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
         const trimmedName = name.trim();
@@ -30,6 +30,8 @@ export function BoardForumEditor({ create }: {
         setError(null);
         try {
             const forum = await create(trimmedName);
+
+            // 등록 성공이 확정된 뒤에만 입력을 지워 서버 오류가 난 초안을 보존한다.
             setName("");
             setCreated(forum.name ?? trimmedName);
         } catch (failure) {

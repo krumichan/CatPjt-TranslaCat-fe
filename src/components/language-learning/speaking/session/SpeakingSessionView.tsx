@@ -12,6 +12,7 @@ import { SpeakingPracticePromptPanel } from "@/components/language-learning/spea
 import { SpeakingSessionHeader } from "@/components/language-learning/speaking/session/SpeakingSessionHeader";
 import type { SpeakingSessionController } from "@/hooks/language-learning/speaking/useSpeakingSessionController";
 
+/** 取得済みの会話または音読を表示する。終了後は録音と補助操作を閉じ、評価・コーチングの依頼や終了操作はコントローラーへ委ねる。 */
 export function SpeakingSessionView({
     controller,
 }: {
@@ -21,6 +22,7 @@ export function SpeakingSessionView({
     const detail = controller.detail;
     if (!detail) return null;
 
+    // 最新の発話とセッション状態を先に求め、補助を使える場面と終了後に残す表示を決める。
     const latestTurn = detail.turns.at(-1) ?? null;
     const sessionEnded = detail.session.status !== "IN_PROGRESS";
     const sessionCoaching = detail.session.resultKind === "SESSION_COACHING";
@@ -68,7 +70,9 @@ export function SpeakingSessionView({
                             )}
                         </>
                     )}
-                    {detail.session.practiceMode !== "READ_ALOUD" && !sessionCoaching && controller.eligibility && (
+                    {detail.session.practiceMode !== "READ_ALOUD" &&
+                        !sessionCoaching &&
+                        controller.eligibility && (
                         <SpeakingEvaluationProgress
                             eligibility={controller.eligibility}
                             practiceMode={detail.session.practiceMode}

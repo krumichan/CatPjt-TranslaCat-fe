@@ -1,6 +1,7 @@
 "use client";
 
 import { VoiceHistorySegment } from "@/components/voice/history/VoiceHistorySegment";
+import { VoiceMeetingNotesPanel } from "@/components/voice/common/VoiceMeetingNotesPanel";
 import type { VoiceHistoryController } from "@/hooks/voice/useVoiceHistory";
 import type { VoiceSessionResponse } from "@/types/voice";
 import { Pencil, Trash2 } from "lucide-react";
@@ -107,6 +108,12 @@ export function VoiceHistoryItem({
                         <p className="text-sm text-zinc-500">{t("history.loadingSegments")}</p>
                     ) : controller.selectedSegments.length > 0 ? (
                         <div className="space-y-2">
+                            <VoiceMeetingNotesPanel
+                                sessionId={item.id}
+                                finished
+                                saveTranscript={item.saveTranscript}
+                                hasSource
+                            />
                             {controller.selectedSegments.map((segment) => (
                                 <VoiceHistorySegment
                                     key={segment.id}

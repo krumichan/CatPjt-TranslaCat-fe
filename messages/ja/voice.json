@@ -1,5 +1,31 @@
 {
   "Voice": {
+    "notes": {
+      "title": "議事録",
+      "description": "確定した発話から概要と詳しい議事録を作ります。",
+      "generateLive": "ここまで整理する",
+      "generateFinal": "最終議事録を作成",
+      "generating": "議事録を作成中…",
+      "autoOnEnd": "セッション終了時に最終議事録を作る",
+      "liveVersion": "進行中のまとめ",
+      "finalVersion": "最終議事録",
+      "coverage": "発話 {count} 件を反映",
+      "through": "{time} まで反映",
+      "copy": "テキストをコピー",
+      "copied": "コピーしました。",
+      "copyFailed": "コピーできませんでした。本文を選択してコピーしてください。",
+      "details": "詳しい議事録を見る",
+      "discussion": "議題ごとの内容",
+      "decisions": "決定事項",
+      "followUps": "次の対応",
+      "openQuestions": "未決の質問",
+      "uncertainties": "確認が必要な点",
+      "empty": "まとめられる確定発話がまだありません。",
+      "limit": "このセッションは一度に整理できる長さを超えました。",
+      "busy": "別の議事録を作成中です。少し待ってからもう一度お試しください。",
+      "timeout": "議事録の作成が時間内に完了しませんでした。もう一度お試しください。",
+      "failed": "議事録を作成できませんでした。もう一度お試しください。"
+    },
     "title": "リアルタイム音声翻訳",
     "description": "ブラウザのマイク・システム音声をPCMストリームで送信し、サーバー側のAIパイプラインで音声認識と翻訳を処理します。",
     "mode": {

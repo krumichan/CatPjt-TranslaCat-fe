@@ -155,6 +155,44 @@ test("VOICE-CAPTURE-04 무음·작은 입력 안내 후 정상 음량에서 회�
     await expect(page.getByTestId("voice-input-REMOTE")).toContainText("소리가 들어오고 있습니다");
 });
 
+test("VOICE-NOTES-01 스트리밍 중 회의록을 보고 세션 종료 후 최종본을 만든다", async ({ page }) => {
+    // 준비: 확정 원문과 생성 응답을 합성 데이터로 제공한다.
+    const { frames, sockets } = await prepare(page);
+    const requests: unknown[] = [];
+    await page.route("**/voice/sessions/*/meeting-notes", (route) => {
+        requests.push(route.request().postDataJSON());
+        const finalVersion = requests.length === 2;
+        return fulfillJson(route, responseDto({
+            finalVersion,
+            overview: finalVersion ? "검토 결과를 다음 회의에서 공유합니다." : "다음 회의 일정 제안입니다.",
+            segmentCount: 1,
+            throughOffsetMs: 12_000,
+            topics: [{ offsetMs: 12_000, title: "검토 일정", detail: "검토 결과 공유 일정을 논의했습니다." }],
+            decisions: [], followUps: [], openQuestions: [], uncertainties: [],
+        }));
+    });
+    await start(page, frames);
+    const generate = page.getByRole("button", { name: "지금까지 정리" });
+    await expect(generate).toBeDisabled();
+
+    // 진행 중 원문으로 만든 회의록을 열어도 스트림은 유지된다.
+    sockets[0].send(JSON.stringify({
+        type: "TRANSCRIPT_FINAL", sessionId: session.id, eventId: "notes-source", channel: "REMOTE",
+        utteranceSequence: 1, sourceText: "次回は日程を確認しましょう。", startedAtOffsetMs: 12_000,
+    }));
+    await generate.click();
+    await expect(page.getByText("다음 회의 일정 제안입니다.")).toBeVisible();
+    await expect(page.getByText("스트리밍", { exact: true })).toBeVisible();
+
+    // 종료 시 자동 생성을 선택하면 같은 화면에서 최종판과 실제 반영 시각을 확인할 수 있다.
+    await page.getByRole("checkbox", { name: "세션 종료 시 최종 회의록 만들기" }).check();
+    await page.getByRole("button", { name: "세션 종료", exact: true }).click();
+    await sockets[0].close();
+    await expect(page.getByText("검토 결과를 다음 회의에서 공유합니다.")).toBeVisible();
+    await expect(page.getByText(/최종 회의록 · 발화 1개 반영 · 0:12까지 반영/)).toBeVisible();
+    expect(requests).toEqual([{}, {}]);
+});
+
 test("VOICE-CAPTURE-05 권한 대기를 취소하면 늦은 스트림을 반납한다", async ({ page }) => {
     // 준비
     let creates = 0;

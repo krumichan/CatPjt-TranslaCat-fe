@@ -1,6 +1,7 @@
 "use client";
 
 import { VoiceLiveSegmentCard } from "@/components/voice/session/VoiceLiveSegmentCard";
+import { VoiceMeetingNotesPanel } from "@/components/voice/common/VoiceMeetingNotesPanel";
 import { VoiceListeningCard } from "@/components/voice/session/VoiceListeningCard";
 import { VoiceChannelStatus } from "@/components/voice/session/VoiceChannelStatus";
 import type { VoiceLiveSessionController } from "@/hooks/voice/useVoiceLiveSession";
@@ -57,6 +58,15 @@ export function VoiceLiveSessionPanel({
                     )}
                 </div>
             </div>
+
+            <VoiceMeetingNotesPanel
+                key={controller.session.id}
+                sessionId={controller.session.id}
+                finished={controller.session.status === "COMPLETED" || controller.session.status === "FAILED"}
+                saveTranscript={controller.session.saveTranscript}
+                hasSource={controller.liveState.segments.some((segment) => Boolean(segment.sourceText.trim()))}
+                liveSegments={controller.liveState.segments}
+            />
 
             <section className="rounded-3xl border border-zinc-200 bg-white p-4 shadow-sm dark:border-zinc-800 dark:bg-zinc-950">
                 <div className="grid gap-2 md:grid-cols-2">

@@ -117,6 +117,25 @@ export interface VoiceTranslationRetryResponse {
     segment: VoiceSegmentResponse;
 }
 
+export interface VoiceMeetingNoteSource {
+    channel: VoiceChannel;
+    offsetMs: number | null;
+    sourceText: string;
+    uncertain: boolean;
+}
+
+export interface VoiceMeetingNotes {
+    finalVersion: boolean;
+    segmentCount: number;
+    throughOffsetMs: number | null;
+    overview: string;
+    topics: Array<{ offsetMs: number | null; title: string; detail: string }>;
+    decisions: string[];
+    followUps: string[];
+    openQuestions: string[];
+    uncertainties: string[];
+}
+
 export type VoicePublicEventType =
     | "STREAM_READY"
     | "SPEECH_STARTED"
@@ -151,6 +170,7 @@ export interface VoicePublicEvent {
     channel?: VoiceChannel;
     utteranceKey?: string;
     utteranceSequence?: number;
+    startedAtOffsetMs?: number;
     revision?: number;
     sourceText?: string;
     sourceReadingTokens?: VoiceReadingTokens | null;
@@ -173,6 +193,7 @@ export interface VoiceLiveSegment {
     key: string;
     channel: VoiceChannel;
     utteranceSequence: number;
+    startedAtOffsetMs?: number;
     sourceText: string;
     sourceReadingTokens: VoiceReadingTokens | null;
     detectedLanguage: string | null;

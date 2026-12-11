@@ -17,7 +17,12 @@ const session = {
     createdAt: "2026-10-12T00:00:00", channels: [{ channel: "REMOTE", status: "STREAMING" }],
 };
 
-type MediaOptions = { rightOnly?: boolean; gain?: number; delayPermission?: boolean };
+type MediaOptions = {
+    rightOnly?: boolean;
+    gain?: number;
+    delayPermission?: boolean;
+    additionalTones?: { frequency: number; gain: number }[];
+};
 
 // 음성 세션 API와 합성 입력을 등록하고 브라우저가 전송한 프레임을 검증할 상태를 돌려준다. Worklet은 실제 브라우저에서 실행한다.
 async function prepare(page: Page, options: MediaOptions = {}) {
@@ -29,7 +34,7 @@ async function prepare(page: Page, options: MediaOptions = {}) {
     await page.route("**/voice/sessions/*/complete", route => fulfillJson(route, responseDto({ ...session, status: "COMPLETED" })));
 
     // 준비: 공유 선택창만 대체하고 브라우저의 실제 Worklet·PCM 처리를 검증한다.
-    await page.addInitScript(({ rightOnly = false, gain = 1, delayPermission = false }: MediaOptions) => {
+    await page.addInitScript(({ rightOnly = false, gain = 1, delayPermission = false, additionalTones = [] }: MediaOptions) => {
         window.voiceTestStreams = [];
         const createStream = async () => {
             const context = new AudioContext();
@@ -49,6 +54,15 @@ async function prepare(page: Page, options: MediaOptions = {}) {
                 merger.connect(destination);
             } else {
                 volume.connect(destination);
+            }
+            // 배경과 겹친 신호를 같은 트랙에 섞어 실제 전송 PCM에서 분리해 측정한다.
+            for (const tone of additionalTones) {
+                const signal = context.createOscillator();
+                const amplitude = context.createGain();
+                signal.frequency.value = tone.frequency;
+                amplitude.gain.value = tone.gain;
+                signal.connect(amplitude).connect(destination);
+                signal.start();
             }
             oscillator.start();
             await context.resume();
@@ -153,6 +167,39 @@ test("VOICE-CAPTURE-04 무음·작은 입력 안내 후 정상 음량에서 회�
     // 검증
     await page.evaluate(() => { window.voiceTestGain.gain.value = 0.1; });
     await expect(page.getByTestId("voice-input-REMOTE")).toContainText("소리가 들어오고 있습니다");
+});
+
+/** 16 kHz 전송 PCM에서 대상 주파수의 진폭을 정규화한 실수로 반환한다. */
+function measurePcmTone(frame: Buffer, frequency: number): number {
+    const samples = frame.length / 2;
+    let real = 0;
+    let imaginary = 0;
+
+    for (let index = 0; index < samples; index += 1) {
+        const angle = 2 * Math.PI * frequency * index / 16_000;
+        const value = frame.readInt16LE(index * 2) / 32_768;
+        real += value * Math.cos(angle);
+        imaginary += value * Math.sin(angle);
+    }
+    return 2 * Math.hypot(real, imaginary) / samples;
+}
+
+test("VOICE-CAPTURE-NOISE-01 작은 두 신호가 겹쳐도 시스템 오디오의 저역 잡음만 줄인다", async ({ page }) => {
+    // 준비: 작은 두 대역의 신호보다 큰 40 Hz 잡음을 같은 탭 오디오에 섞는다.
+    const { frames } = await prepare(page, {
+        gain: 0.006,
+        additionalTones: [{ frequency: 760, gain: 0.005 }, { frequency: 40, gain: 0.025 }],
+    });
+
+    // 실행: 초기 필터 과도 응답을 지난 뒤 실제 소켓에 도착한 PCM을 선택한다.
+    await start(page, frames);
+    await expect.poll(() => frames.length).toBeGreaterThanOrEqual(8);
+    const frame = frames[7];
+
+    // 검증: 잡음에 가려진 작은 두 성분은 보존하고 40 Hz는 원래 진폭의 약 3분의 1 미만으로 줄인다.
+    expect(measurePcmTone(frame, 40)).toBeLessThan(0.008);
+    expect(measurePcmTone(frame, 440)).toBeGreaterThan(0.005);
+    expect(measurePcmTone(frame, 760)).toBeGreaterThan(0.004);
 });
 
 test("VOICE-NOTES-01 스트리밍 중 회의록을 보고 세션 종료 후 최종본을 만든다", async ({ page }) => {

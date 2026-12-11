@@ -208,12 +208,14 @@ export function useVoiceLiveSession(options: UseVoiceLiveSessionOptions = {}) {
                     requireCurrent();
                     runtime.capture = await startVoiceAudioCapture({
                         stream,
+                        reduceLowFrequencyNoise: channel === "REMOTE",
                         signal: controller.signal,
                         onFrame: (frame) => {
                             if (isCurrent()) socket.sendAudio(frame);
                         },
                         onInputActivity: (activity) => {
                             if (!isCurrent()) return;
+
                             setInputActivities((current) => ({ ...current, [channel]: activity }));
                             if (activity.status === "ENDED") {
                                 // 공유 종료는 네트워크 재연결로 복구할 수 없다. 남은 회의 채널은 계속 처리한다.

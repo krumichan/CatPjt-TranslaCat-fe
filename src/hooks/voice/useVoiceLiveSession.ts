@@ -32,6 +32,7 @@ import type {
     VoiceClientChannelState,
     VoiceLanguage,
     VoiceSessionResponse,
+    VoiceProcessingModes,
 } from "@/types/voice";
 
 export type VoiceLivePhase =
@@ -47,6 +48,7 @@ export type VoiceUiErrorCode =
     | "DISPLAY_PERMISSION"
     | "DISPLAY_AUDIO_REQUIRED"
     | "START_FAILED"
+    | "PROCESSING_MODE_UNAVAILABLE"
     | "COMPLETE_FAILED"
     | "INPUT_ENDED"
     | "FINALIZE_FAILED";
@@ -62,6 +64,9 @@ type UseVoiceLiveSessionOptions = { onCompleted?: () => void | Promise<void> };
 /** 음성 번역 설정과 연결 상태, 시작·완료·초기화 동작을 반환한다. 세션별 입력과 소켓을 관리하고 완료 후 선택적인 이력 갱신을 호출한다. */
 export function useVoiceLiveSession(options: UseVoiceLiveSessionOptions = {}) {
     const [setup, setSetup] = useState<VoiceSessionSetupState>(DEFAULT_VOICE_SESSION_SETUP);
+    const [processingModes, setProcessingModes] = useState<VoiceProcessingModes>({
+        FREE: false, LIVE: true, LIVE_ENHANCED: false, FINAL: false,
+    });
     const [phase, setPhase] = useState<VoiceLivePhase>("IDLE");
     const [session, setSession] = useState<VoiceSessionResponse | null>(null);
     const [errorCode, setErrorCode] = useState<VoiceUiErrorCode | null>(null);
@@ -82,11 +87,21 @@ export function useVoiceLiveSession(options: UseVoiceLiveSessionOptions = {}) {
     const onCompletedRef = useRef(options.onCompleted);
     onCompletedRef.current = options.onCompleted;
 
+    // 추가 모드는 서버가 직접 권한과 운영 상태를 승인한 뒤 노출한다.
+    useEffect(() => {
+        const request = new AbortController();
+        void voiceSessionService.processingModes(request.signal).then((available) => {
+            if (!request.signal.aborted) setProcessingModes(available);
+        }).catch(() => undefined);
+        return () => request.abort();
+    }, []);
+
     // 채널 소켓의 전송 상태에 따라 해당 캡처를 멈추거나 재개한다.
     const setChannelState = useCallback((channel: VoiceChannel, state: VoiceClientChannelState) => {
         if (mountedRef.current) dispatch({ type: "CHANNEL_STATE", channel, state });
         const runtime = runtimesRef.current.get(channel);
         if (!runtime) return;
+
         runtime.state = state;
         if (state === "STREAMING") {
             runtime.capture?.resume();
@@ -148,6 +163,10 @@ export function useVoiceLiveSession(options: UseVoiceLiveSessionOptions = {}) {
     const start = useCallback(async () => {
         if (busyRef.current || phase === "STREAMING"
             || (sessionRef.current && !["COMPLETED", "FAILED"].includes(sessionRef.current.status))) return false;
+        if (!processingModes[setup.processingMode]) {
+            setErrorCode("PROCESSING_MODE_UNAVAILABLE");
+            return false;
+        }
 
         // 렌더 이전의 중복 클릭과 각 await 뒤의 늦은 결과를 동일한 작업 소유권으로 막는다.
         busyRef.current = true;
@@ -182,6 +201,7 @@ export function useVoiceLiveSession(options: UseVoiceLiveSessionOptions = {}) {
                 requireCurrent();
                 const stream = prepared[channel];
                 if (!stream) continue;
+
                 const socket = new VoiceChannelSocket({
                     sessionId: createdSession.id,
                     channel,
@@ -249,6 +269,7 @@ export function useVoiceLiveSession(options: UseVoiceLiveSessionOptions = {}) {
             }
             requireCurrent();
             if (connectedChannelCount === 0) throw new Error("No Voice channel reached STREAM_READY.");
+
             setPhase("STREAMING");
             return true;
         } catch (error) {
@@ -268,12 +289,13 @@ export function useVoiceLiveSession(options: UseVoiceLiveSessionOptions = {}) {
         } finally {
             if (revisionRef.current === revision) busyRef.current = false;
         }
-    }, [cleanupRuntime, phase, setChannelState, setup]);
+    }, [cleanupRuntime, phase, processingModes, setChannelState, setup]);
 
     // 종료 요청 동안 마지막 발화가 서버에 저장될 수 있게 연결을 보유한 뒤 로컬 자원을 정리한다.
     const complete = useCallback(async () => {
         const activeSession = sessionRef.current;
         if (!activeSession || busyRef.current || phase === "COMPLETED") return false;
+
         busyRef.current = true;
         const revision = revisionRef.current;
         const completionAttempt = ++completionAttemptRef.current;
@@ -292,6 +314,7 @@ export function useVoiceLiveSession(options: UseVoiceLiveSessionOptions = {}) {
             sessionRef.current = completed;
             await cleanupRuntime();
             if (!mountedRef.current || revisionRef.current !== revision) return true;
+
             setSession(completed);
             setPhase(completed.status === "FAILED" ? "ERROR" : "COMPLETED");
             if (completed.status === "FAILED") setErrorCode("FINALIZE_FAILED");
@@ -339,6 +362,7 @@ export function useVoiceLiveSession(options: UseVoiceLiveSessionOptions = {}) {
             void voiceSessionService.complete(activeSession.id).catch(() => undefined);
         }
         if (!mountedRef.current) return;
+
         setSession(null);
         setErrorCode(null);
         setPhase("IDLE");
@@ -347,6 +371,7 @@ export function useVoiceLiveSession(options: UseVoiceLiveSessionOptions = {}) {
 
     return {
         setup,
+        processingModes,
         phase,
         session,
         errorCode,

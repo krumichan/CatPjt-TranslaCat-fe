@@ -42,7 +42,17 @@
       "ja": "일본어",
       "en": "영어"
     },
+    "processing": {
+      "label": "번역 처리 모드",
+      "unavailable": "준비 중",
+      "adminOnly": "관리자 전용",
+      "FREE": { "title": "무료 · 로컬 번역", "description": "서버에서 음성 인식과 번역을 처리합니다. 외부 AI API 비용이 없으며, AI 회의록과 번역 재시도는 제공되지 않습니다." },
+      "LIVE": { "title": "실시간 자막", "description": "말하는 동안 자막을 표시하고 발화가 끝나면 번역을 확정합니다." },
+      "LIVE_ENHANCED": { "title": "실시간 자막 + 자동 보완", "description": "실시간 자막을 표시하면서 작은 음량이나 길게 이어진 발화를 다시 확인합니다." },
+      "FINAL": { "title": "확정 번역", "description": "발화가 끝나면 정확도를 우선해 인식하고 번역합니다." }
+    },
     "sourceMode": {
+      "mixedHelp": "대화 중 언어가 바뀌거나 여러 언어가 섞여도 자동 감지를 사용하세요.",
       "AUTO": "자동 감지",
       "MANUAL": "언어 직접 지정"
     },
@@ -136,6 +146,7 @@
       "loadMore": "더 보기"
     },
     "error": {
+      "PROCESSING_MODE_UNAVAILABLE": "이 번역 처리 모드는 현재 사용할 수 없습니다.",
       "FINALIZE_FAILED": "마지막 음성 처리 결과를 확인하지 못했습니다. 저장된 이력을 확인해 주세요. 세션이 열려 있다면 종료를 다시 시도해 주세요.",
       "INPUT_ENDED": "오디오 입력이 모두 종료되었습니다. 세션을 종료한 뒤 다시 시작해 주세요.",
       "MEDIA_DEVICE_UNSUPPORTED": "이 브라우저에서는 필요한 오디오 캡처 기능을 사용할 수 없습니다.",

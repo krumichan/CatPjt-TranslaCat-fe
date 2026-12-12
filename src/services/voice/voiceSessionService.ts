@@ -4,6 +4,7 @@ import type {
     VoiceChannel,
     VoiceMeetingNotes,
     VoiceMeetingNoteSource,
+    VoiceProcessingModes,
     VoiceSegmentListResponse,
     VoiceSessionCreateRequest,
     VoiceSessionListResponse,
@@ -33,6 +34,12 @@ function withQuery(
 }
 
 export const voiceSessionService = {
+    /** 現在のアカウントと運用設定で選択できる処理モードを取得する。 */
+    processingModes: async (signal: AbortSignal): Promise<VoiceProcessingModes> => {
+        const response = await apiClient("/voice/sessions/processing-modes", { method: "GET", signal });
+        return parseResponseBody<VoiceProcessingModes>(response, "VoiceProcessingModes");
+    },
+
     create: async (
         request: VoiceSessionCreateRequest,
     ): Promise<VoiceSessionResponse> => {

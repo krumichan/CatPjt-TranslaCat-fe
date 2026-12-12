@@ -11,6 +11,7 @@ import { useState, type ChangeEvent } from "react";
 // 時刻はブラウザーのロケールで表示する。空値はハイフン、解釈できない値は元の文字列を返す。
 function formatDate(value: string | null) {
     if (!value) return "-";
+
     const date = new Date(value);
     return Number.isNaN(date.getTime()) ? value : date.toLocaleString();
 }
@@ -37,6 +38,7 @@ export function VoiceHistoryItem({
 
     const remove = async () => {
         if (!window.confirm(t("history.deleteConfirm"))) return;
+
         await controller.deleteSession(item.id);
     };
 
@@ -108,16 +110,17 @@ export function VoiceHistoryItem({
                         <p className="text-sm text-zinc-500">{t("history.loadingSegments")}</p>
                     ) : controller.selectedSegments.length > 0 ? (
                         <div className="space-y-2">
-                            <VoiceMeetingNotesPanel
+                            {item.processingMode !== "FREE" && <VoiceMeetingNotesPanel
                                 sessionId={item.id}
                                 finished
                                 saveTranscript={item.saveTranscript}
                                 hasSource
-                            />
+                            />}
                             {controller.selectedSegments.map((segment) => (
                                 <VoiceHistorySegment
                                     key={segment.id}
                                     sessionId={item.id}
+                                    allowRetry={item.processingMode !== "FREE"}
                                     segment={segment}
                                     controller={controller}
                                 />

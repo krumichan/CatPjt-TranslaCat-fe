@@ -42,7 +42,17 @@
       "ja": "Japanese",
       "en": "English"
     },
+    "processing": {
+      "label": "Translation processing",
+      "unavailable": "Unavailable",
+      "adminOnly": "Admins only",
+      "FREE": { "title": "Free · Local translation", "description": "Speech recognition and translation run on our servers without external AI API charges. AI meeting notes and translation retries are unavailable." },
+      "LIVE": { "title": "Live captions", "description": "Shows captions during speech and finalizes the translation when the utterance ends." },
+      "LIVE_ENHANCED": { "title": "Live captions + automatic correction", "description": "Shows live captions and rechecks quiet or unusually long utterances." },
+      "FINAL": { "title": "Final translation", "description": "Prioritizes recognition accuracy and shows the translation after the utterance ends." }
+    },
     "sourceMode": {
+      "mixedHelp": "Use automatic detection when speakers switch languages or mix languages within an utterance.",
       "AUTO": "Detect automatically",
       "MANUAL": "Choose a language"
     },
@@ -136,6 +146,7 @@
       "loadMore": "Load more"
     },
     "error": {
+      "PROCESSING_MODE_UNAVAILABLE": "This translation processing mode is currently unavailable.",
       "FINALIZE_FAILED": "The final audio result could not be confirmed. Check your saved history. If the session is still open, try ending it again.",
       "INPUT_ENDED": "All audio input has ended. End the session, then start again.",
       "MEDIA_DEVICE_UNSUPPORTED": "This browser does not support the required audio capture features.",

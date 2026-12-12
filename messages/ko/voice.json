@@ -1,5 +1,31 @@
 {
   "Voice": {
+    "notes": {
+      "title": "회의록",
+      "description": "확정된 발화를 바탕으로 요약과 상세 회의록을 만듭니다.",
+      "generateLive": "지금까지 정리",
+      "generateFinal": "최종 회의록 만들기",
+      "generating": "회의록 작성 중…",
+      "autoOnEnd": "세션 종료 시 최종 회의록 만들기",
+      "liveVersion": "진행 중 정리",
+      "finalVersion": "최종 회의록",
+      "coverage": "발화 {count}개 반영",
+      "through": "{time}까지 반영",
+      "copy": "텍스트 복사",
+      "copied": "복사했습니다.",
+      "copyFailed": "복사하지 못했습니다. 본문을 선택해 복사해 주세요.",
+      "details": "상세 회의록 보기",
+      "discussion": "주제별 논의",
+      "decisions": "결정 사항",
+      "followUps": "후속 작업",
+      "openQuestions": "미결 질문",
+      "uncertainties": "확인이 필요한 내용",
+      "empty": "아직 정리할 수 있는 확정 발화가 없습니다.",
+      "limit": "이 세션은 한 번에 정리할 수 있는 길이를 초과했습니다.",
+      "busy": "다른 회의록을 작성 중입니다. 잠시 후 다시 시도해 주세요.",
+      "timeout": "회의록 작성 시간이 초과됐습니다. 다시 시도해 주세요.",
+      "failed": "회의록을 만들지 못했습니다. 다시 시도해 주세요."
+    },
     "title": "실시간 음성 번역",
     "description": "브라우저의 마이크·시스템 오디오를 PCM 스트림으로 전송하고, 서버 AI 파이프라인에서 음성 인식과 번역을 처리합니다.",
     "mode": {

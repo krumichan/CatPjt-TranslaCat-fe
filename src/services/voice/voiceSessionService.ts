@@ -2,6 +2,8 @@ import { apiClient } from "@/lib/apiClient";
 import { parseResponseBody } from "@/services/common/responseParser";
 import type {
     VoiceChannel,
+    VoiceMeetingNotes,
+    VoiceMeetingNoteSource,
     VoiceSegmentListResponse,
     VoiceSessionCreateRequest,
     VoiceSessionListResponse,
@@ -89,6 +91,21 @@ export const voiceSessionService = {
             response,
             "VoiceSegmentHistory",
         );
+    },
+
+    /** 保存済み発話を整理する。保存無効で終了した場合だけ、画面に残る確定原文を渡す。 */
+    meetingNotes: async (
+        sessionId: string,
+        segments: VoiceMeetingNoteSource[] | undefined,
+        signal: AbortSignal,
+    ): Promise<VoiceMeetingNotes> => {
+        const response = await apiClient(`/voice/sessions/${encodeURIComponent(sessionId)}/meeting-notes`, {
+            method: "POST",
+            body: JSON.stringify(segments ? { segments } : {}),
+            signal,
+        });
+
+        return parseResponseBody<VoiceMeetingNotes>(response, "VoiceMeetingNotes");
     },
 
     update: async (

@@ -1,5 +1,31 @@
 {
   "Voice": {
+    "notes": {
+      "title": "Meeting notes",
+      "description": "Create an overview and detailed notes from finalized speech.",
+      "generateLive": "Summarize so far",
+      "generateFinal": "Create final notes",
+      "generating": "Creating notes…",
+      "autoOnEnd": "Create final notes when the session ends",
+      "liveVersion": "In-progress notes",
+      "finalVersion": "Final notes",
+      "coverage": "{count} speech segments included",
+      "through": "Through {time}",
+      "copy": "Copy text",
+      "copied": "Copied.",
+      "copyFailed": "Could not copy. Select the text to copy it instead.",
+      "details": "View detailed notes",
+      "discussion": "Discussion by topic",
+      "decisions": "Decisions",
+      "followUps": "Follow-up actions",
+      "openQuestions": "Open questions",
+      "uncertainties": "Needs verification",
+      "empty": "There is no finalized speech to summarize yet.",
+      "limit": "This session is too long to summarize in one request.",
+      "busy": "A report is already being generated. Try again shortly.",
+      "timeout": "Creating the notes took too long. Try again.",
+      "failed": "Could not create the notes. Try again."
+    },
     "title": "Live voice translation",
     "description": "Stream microphone and system audio from your browser as PCM. Speech recognition and translation run through the server AI pipeline.",
     "mode": {

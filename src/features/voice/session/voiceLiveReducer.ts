@@ -50,11 +50,14 @@ function upsertSegment(
     const current = segments.find((segment) => segment.channel === event.channel && segment.key === key);
     // 완료된 결과는 늦은 원문 확정이나 중복 이벤트가 덮어쓰지 않는다.
     if (current?.completed) return segments;
+
+    // 확정 이벤트에 없는 원문 정보는 현재 카드에서 보완하되 원문 확정 시에는 번역 결과를 별도로 기다린다.
     const errorCode = event.error?.code ?? event.errorCode ?? null;
     const next: VoiceLiveSegment = {
         key,
         channel: event.channel,
         utteranceSequence: event.utteranceSequence ?? current?.utteranceSequence ?? 0,
+        startedAtOffsetMs: event.startedAtOffsetMs ?? current?.startedAtOffsetMs,
         sourceText: event.sourceText ?? current?.sourceText ?? "",
         sourceReadingTokens:
             event.sourceReadingTokens ?? current?.sourceReadingTokens ?? null,

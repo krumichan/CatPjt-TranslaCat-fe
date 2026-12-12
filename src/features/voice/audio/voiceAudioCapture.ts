@@ -9,6 +9,7 @@ export interface VoiceAudioCapture {
 
 interface StartVoiceAudioCaptureOptions {
     stream: MediaStream;
+    reduceLowFrequencyNoise?: boolean;
     onFrame: (frame: ArrayBuffer) => void;
     onInputActivity?: (activity: VoiceInputActivity) => void;
     signal?: AbortSignal;
@@ -17,6 +18,7 @@ interface StartVoiceAudioCaptureOptions {
 /** 유효한 입력 트랙을 받아 PCM 프레임과 입력 상태 콜백을 연결한다. 시작이 실패하면 만든 노드를 정리하고 오류를 그대로 던진다. */
 export async function startVoiceAudioCapture({
     stream,
+    reduceLowFrequencyNoise = false,
     onFrame,
     onInputActivity,
     signal,
@@ -32,6 +34,7 @@ export async function startVoiceAudioCapture({
     const encoder = new VoicePcmFrameEncoder();
     const monitor = new VoiceInputMonitor();
     let source: MediaStreamAudioSourceNode | undefined;
+    let highPass: BiquadFilterNode | undefined;
     let processor: AudioWorkletNode | undefined;
     let mute: GainNode | undefined;
     let timer: ReturnType<typeof setInterval> | undefined;
@@ -52,6 +55,7 @@ export async function startVoiceAudioCapture({
         });
         if (processor) processor.port.onmessage = null;
         source?.disconnect();
+        highPass?.disconnect();
         processor?.disconnect();
         mute?.disconnect();
         if (audioContext.state !== "closed") await audioContext.close();
@@ -95,11 +99,23 @@ export async function startVoiceAudioCapture({
         // 역압으로 전송을 멈춰도 입력 미터는 계속 갱신한다. 무음 역시 서버 VAD로 보낸다.
         processor.port.onmessage = (event: MessageEvent<unknown>) => {
             if (stopped || !(event.data instanceof Float32Array)) return;
+
             monitor.push(event.data);
             if (!active) return;
+
             encoder.push(event.data, audioContext.sampleRate).forEach(onFrame);
         };
-        source.connect(processor);
+        // 시스템 오디오의 진동·바람이 PCM과 입력 미터를 지배하지 않도록 저역만 부드럽게 감쇠한다.
+        // 브라우저 필터는 기존 프레임을 그대로 처리하므로 별도의 음성 버퍼가 필요 없다.
+        if (reduceLowFrequencyNoise) {
+            highPass = audioContext.createBiquadFilter();
+            highPass.type = "highpass";
+            highPass.frequency.value = 75;
+            highPass.Q.value = -3.01;
+            source.connect(highPass).connect(processor);
+        } else {
+            source.connect(processor);
+        }
         processor.connect(mute);
         mute.connect(audioContext.destination);
         timer = setInterval(reportActivity, 250);

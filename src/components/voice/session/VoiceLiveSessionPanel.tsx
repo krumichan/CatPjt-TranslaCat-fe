@@ -12,11 +12,15 @@ interface VoiceLiveSessionPanelProps {
     controller: VoiceLiveSessionController;
 }
 
+/** アクティブなセッションのチャンネルと確定発話、終了操作を描画する。セッションがなければ何も表示しない。 */
 export function VoiceLiveSessionPanel({
     controller,
 }: VoiceLiveSessionPanelProps) {
     const t = useTranslations("Voice");
     if (!controller.session) return null;
+
+
+    // 現在のモードで使うチャンネルに絞り、以前の構成の途中結果を表示しない。
     const previews = controller.liveState.previews.filter((preview) => controller.channels.includes(preview.channel));
 
     return (
@@ -59,14 +63,14 @@ export function VoiceLiveSessionPanel({
                 </div>
             </div>
 
-            <VoiceMeetingNotesPanel
+            {controller.session.processingMode !== "FREE" && <VoiceMeetingNotesPanel
                 key={controller.session.id}
                 sessionId={controller.session.id}
                 finished={controller.session.status === "COMPLETED" || controller.session.status === "FAILED"}
                 saveTranscript={controller.session.saveTranscript}
                 hasSource={controller.liveState.segments.some((segment) => Boolean(segment.sourceText.trim()))}
                 liveSegments={controller.liveState.segments}
-            />
+            />}
 
             <section className="rounded-3xl border border-zinc-200 bg-white p-4 shadow-sm dark:border-zinc-800 dark:bg-zinc-950">
                 <div className="grid gap-2 md:grid-cols-2">

@@ -12,13 +12,16 @@ export function VoiceHistorySegment({
     sessionId,
     segment,
     controller,
+    allowRetry,
 }: {
     sessionId: string;
     segment: VoiceSegmentResponse;
     controller: VoiceHistoryController;
+    allowRetry: boolean;
 }) {
     const t = useTranslations("Voice");
     const canRetry =
+        allowRetry &&
         Boolean(segment.sourceText?.trim()) &&
         !segment.translationSkipped &&
         !isVoiceLanguageRejection(segment.errorCode) &&

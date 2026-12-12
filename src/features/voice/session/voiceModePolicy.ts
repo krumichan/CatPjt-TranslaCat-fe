@@ -2,12 +2,14 @@ import type {
     VoiceChannel,
     VoiceLanguage,
     VoiceMode,
+    VoiceProcessingMode,
     VoiceSessionCreateRequest,
     VoiceSourceLanguageMode,
 } from "@/types/voice";
 
 export type VoiceSessionSetupState = {
     mode: VoiceMode;
+    processingMode: VoiceProcessingMode;
     sourceLanguageMode: VoiceSourceLanguageMode;
     targetLanguage: VoiceLanguage;
     saveTranscript: boolean;
@@ -16,6 +18,7 @@ export type VoiceSessionSetupState = {
 
 export const DEFAULT_VOICE_SESSION_SETUP: VoiceSessionSetupState = {
     mode: "MIC",
+    processingMode: "LIVE",
     sourceLanguageMode: "AUTO",
     targetLanguage: "ko",
     saveTranscript: true,
@@ -52,6 +55,7 @@ export function toVoiceSessionCreateRequest(
 
     return {
         mode: setup.mode,
+        processingMode: setup.processingMode,
         sourceLanguageMode: setup.sourceLanguageMode,
         targetLanguage: setup.targetLanguage,
         saveTranscript: setup.saveTranscript,

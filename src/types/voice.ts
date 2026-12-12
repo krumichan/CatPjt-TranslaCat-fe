@@ -1,4 +1,6 @@
 export type VoiceMode = "MIC" | "MEDIA" | "MEETING";
+export type VoiceProcessingMode = "FREE" | "LIVE" | "LIVE_ENHANCED" | "FINAL";
+export type VoiceProcessingModes = Record<VoiceProcessingMode, boolean>;
 export type VoiceSourceLanguageMode = "AUTO" | "MANUAL";
 export type VoiceChannel = "SELF" | "REMOTE";
 
@@ -27,6 +29,7 @@ export type VoiceSegmentStatus =
 export type VoiceLanguage = "ko" | "ja" | "en";
 
 export interface VoiceSessionCreateRequest {
+    processingMode?: VoiceProcessingMode;
     mode: VoiceMode;
     sourceLanguageMode: VoiceSourceLanguageMode;
     targetLanguage: VoiceLanguage;
@@ -47,6 +50,7 @@ export interface VoiceChannelResponse {
 }
 
 export interface VoiceSessionResponse {
+    processingMode?: VoiceProcessingMode | null;
     id: string;
     mode: VoiceMode;
     sourceLanguageMode: VoiceSourceLanguageMode;

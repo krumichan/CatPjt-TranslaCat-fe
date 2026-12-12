@@ -7,7 +7,7 @@ import { GuideHelpLink } from "@/components/common/GuideHelpLink";
 
 import type { VoiceLiveSessionController } from "@/hooks/voice/useVoiceLiveSession";
 import { cn } from "@/lib/utils";
-import type { VoiceChannel, VoiceLanguage, VoiceMode } from "@/types/voice";
+import type { VoiceChannel, VoiceLanguage, VoiceMode, VoiceProcessingMode } from "@/types/voice";
 
 const MODES: { value: VoiceMode; icon: typeof Mic }[] = [
     { value: "MIC", icon: Mic },
@@ -16,6 +16,7 @@ const MODES: { value: VoiceMode; icon: typeof Mic }[] = [
 ];
 
 const LANGUAGES: VoiceLanguage[] = ["ko", "ja", "en"];
+const PROCESSING_MODES: VoiceProcessingMode[] = ["FREE", "LIVE", "LIVE_ENHANCED", "FINAL"];
 
 interface VoiceSessionSetupProps {
     controller: VoiceLiveSessionController;
@@ -76,6 +77,30 @@ export function VoiceSessionSetup({ controller }: VoiceSessionSetupProps) {
                 })}
             </div>
 
+            <div className="mt-6 space-y-2 text-sm">
+                <label htmlFor="voice-processing-mode" className="block font-medium">
+                    {t("processing.label")}
+                </label>
+                <select
+                    id="voice-processing-mode"
+                    aria-describedby="voice-processing-description"
+                    value={setup.processingMode}
+                    onChange={(event) => controller.updateSetup("processingMode", event.target.value as VoiceProcessingMode)}
+                    disabled={controller.isBusy || controller.phase === "STREAMING"}
+                    className="w-full rounded-xl border border-zinc-300 bg-transparent px-3 py-2 dark:border-zinc-700"
+                >
+                    {PROCESSING_MODES.map((mode) => (
+                        <option key={mode} value={mode} disabled={!controller.processingModes[mode]}>
+                            {t(`processing.${mode}.title`)}
+                            {!controller.processingModes[mode] && ` · ${t(mode === "FREE" ? "processing.unavailable" : "processing.adminOnly")}`}
+                        </option>
+                    ))}
+                </select>
+                <p id="voice-processing-description" className="text-zinc-500 dark:text-zinc-400">
+                    {t(`processing.${setup.processingMode}.description`)}
+                </p>
+            </div>
+
             <div className="mt-6 grid gap-5 md:grid-cols-2">
                 <div className="space-y-2 text-sm font-medium">
                     <div className="flex items-center gap-1">
@@ -97,6 +122,9 @@ export function VoiceSessionSetup({ controller }: VoiceSessionSetupProps) {
                         <option value="AUTO">{t("sourceMode.AUTO")}</option>
                         <option value="MANUAL">{t("sourceMode.MANUAL")}</option>
                     </select>
+                    {setup.sourceLanguageMode === "AUTO" && (
+                        <p className="text-xs font-normal text-zinc-500 dark:text-zinc-400">{t("sourceMode.mixedHelp")}</p>
+                    )}
                 </div>
 
                 <label className="space-y-2 text-sm font-medium">

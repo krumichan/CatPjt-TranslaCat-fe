@@ -25,16 +25,18 @@ function typeFields(model,includeSourceTypes=false,project,repo) {
     return definitionsTable(headers,rows,includeSourceTypes?[0,1,2]:[0,1],(value,column)=>project&&column===linkColumn?typeReference(project,repo,value):undefined);
 }
 
-function typeDefinitionLinks(project) {
+/** 프로젝트의 타입 정의를 찾아갈 수 있는 링크 목록을 만든다. */
+globalThis.typeDefinitionLinks = function typeDefinitionLinks(project) {
     const entries=Object.entries(contracts.typeDefinitions).filter(([key])=>key.startsWith(`${project}/`));
     if(!entries.length) return '';
     return '<h2>타입 정의서</h2><ul class="entries">'+entries.map(([key,model])=>{
         const [,repo]=key.split('/');
         return `<li>${typeReference(project,repo,model.name)}<span class="meta">${escapeHtml(model.description)}</span></li>`;
     }).join('')+'</ul><h2>소스 선언 색인</h2>';
-}
+};
 
-function typeDefinitionPage(project,repo,name) {
+/** 저장소와 타입 이름으로 해당 타입의 정의와 사용처를 표시한다. */
+globalThis.typeDefinitionPage = function typeDefinitionPage(project,repo,name) {
     const model=contracts.typeDefinitions[`${project}/${repo}/${name}`];
     const routeTrail=' / '+link(project,products[project])+' / '+link(`${project}/types`,'요청·응답 타입');
     if(!model) {
@@ -61,4 +63,4 @@ function typeDefinitionPage(project,repo,name) {
         (model.example!==undefined?`<h2>JSON 예시</h2>${jsonSample(model.exampleLabel,model.example)}`:'')+
         (usageItems.length?'<h2>사용하는 함수와 API</h2><ul>'+usageItems.join('')+'</ul>':'')+
         (source?`<details><summary>소스 근거</summary><p>${link(`${project}/file/${source.id}`,source.path)}</p></details>`:'');
-}
+};

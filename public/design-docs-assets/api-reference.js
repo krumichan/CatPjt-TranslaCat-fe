@@ -55,7 +55,8 @@ const gameApiGroups={
     ],
 };
 
-function buildApiCatalog(operations) {
+/** API 작업을 프로젝트별로 분류해 문서의 검색과 탐색에 사용할 색인을 만든다. */
+globalThis.buildApiCatalog = function buildApiCatalog(operations) {
     const projects=new Map();
     for(const [project,list] of Object.entries(operations)) {
         const repos=new Map();
@@ -85,9 +86,10 @@ function buildApiCatalog(operations) {
         projects.set(project,{repos,operations:prepared});
     }
     return {projects};
-}
+};
 
-function apiMenu(project,open,selected,rest) {
+/** 현재 선택을 반영한 프로젝트의 API 메뉴를 만든다. */
+globalThis.apiMenu = function apiMenu(project,open,selected,rest) {
     const catalog=apiCatalog.projects.get(project);
     const repos=catalog?.repos;
     if(!repos?.size) return '';
@@ -106,7 +108,7 @@ function apiMenu(project,open,selected,rest) {
         }).join('');
         return `<div class="api-menu-group">${repoLink}${link(`${route}/common-http`,'공통 HTTP 계약',activeGroup==='common-http')}${groupLinks}</div>`;
     }).join('')}</details>`;
-}
+};
 
 function apiGroups(repo) {
     const sections=new Map();
@@ -188,7 +190,8 @@ function isReviewedApi(op) {
         op.sourceContract&&!op.sourceContractGaps.length);
 }
 
-function coveragePage() {
+/** 문서 수록 범위를 보여 주는 페이지를 만든다. */
+globalThis.coveragePage = function coveragePage() {
     const rows=[];
     for(const [project,repositories] of functionCatalog.projects) {
         for(const repo of repositories.values()) {
@@ -207,9 +210,10 @@ function coveragePage() {
         definitionsTable(['제품','서비스','함수 색인','상세 함수','HTTP 경로','상세 API','타입 선언'],rows)+
         '<h2>API 확인이 남은 경로</h2><ul>'+Object.entries(contracts.contractCoverage.stats).map(([project,status])=>
             '<li>'+link('scope/api/'+project,`${products[project]} · ${status.pending}개 경로`)+'</li>').join('')+'</ul>';
-}
+};
 
-function contractAudit(project) {
+/** 선택한 프로젝트의 계약 점검 결과를 표시한다. */
+globalThis.contractAudit = function contractAudit(project) {
     if(!products[project]) throw new Error('검토할 제품을 찾을 수 없습니다.');
     const rows=contracts.contractCoverage.pending.filter(row=>row.project===project).map(row=>[
         row.service,row.method+' '+row.endpoint,row.details.join(' · '),row.key,
@@ -218,7 +222,7 @@ function contractAudit(project) {
     if(!rows.length) return title+'<p>현재 색인에 남은 API 계약 항목은 없습니다.</p>';
     return title+'<p>정적 대조에서 요청 필수 여부, 성공 본문 또는 개별 오류 조건을 확정하지 못한 경로를 표시합니다.</p>'+
         definitionsTable(['구현 영역','경로','추가 확인','문서'],rows,[1],(value,column)=>column===3?link(`${project}/api/op/${value}`,'명세 열기'):undefined);
-}
+};
 
 function operationsList(project, repo, group, page) {
     const all=group?.operations??repo.operations;
@@ -427,7 +431,8 @@ function apiDetail(project,repo,op) {
         `<details><summary>소스 근거</summary><p>${sourceLink(op.id,op.line)}</p></details>`;
 }
 
-function apiReference(project,part,rest) {
+/** 현재 문서 경로에 맞는 API 명세를 반환한다. */
+globalThis.apiReference = function apiReference(project,part,rest) {
     const catalog=apiCatalog.projects.get(project);
     if(!part||/^\d+$/.test(part)) return apiIndex(project);
     if(part==='op') {
@@ -443,4 +448,4 @@ function apiReference(project,part,rest) {
         }
     }
     throw new Error('API 명세를 찾을 수 없습니다.');
-}
+};

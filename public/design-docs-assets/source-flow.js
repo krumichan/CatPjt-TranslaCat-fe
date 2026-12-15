@@ -38,7 +38,8 @@ function sourceStepLabel(fn,kind,source,names) {
     return flowStep(source,names);
 }
 
-function sourceFlow(fn) {
+/** 함수의 소스 처리 순서를 문서에 표시할 흐름도로 구성한다. */
+globalThis.sourceFlow = function sourceFlow(fn) {
     const calls=new Map();
     for(const call of fn.calls) {
         if(!calls.has(call[1])) calls.set(call[1],[]);
@@ -118,4 +119,4 @@ function sourceFlow(fn) {
         : `<details open><summary>흐름도 구간</summary>${Array.from({length:Math.ceil(steps.length/20)},(_,index)=>
             `<h3>구간 ${index+1}</h3><div class="diagram" data-mermaid="${escapeHtml(definitionFlow(graphNodes(steps.slice(index*20,index*20+20))))}"></div>`).join('')}</details>`;
     return asList(steps)+preview;
-}
+};

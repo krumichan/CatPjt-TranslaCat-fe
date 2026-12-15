@@ -135,7 +135,7 @@ function implementationReturns(fn,declared,graph) {
     if(graph) {
         const [operations]=graph;
         const collectGraph=(steps,conditions)=>{
-            for(const [kind,subject,value,,,meta={}] of steps) {
+            for(const [kind,,value,,,meta={}] of steps) {
                 if(kind==='return') {
                     const type=declared??(!value?'값 없음':/^(?:true|false|True|False)$/.test(value)?'boolean':/^-?\d+$/.test(value)?'정수':'구현에서 결정');
                     rows.push([type,conditions.join(' · ')||'명시적 반환 경로',value||'전달값 없음']);
@@ -181,7 +181,8 @@ function implementationReturns(fn,declared,graph) {
     return [...new Map(rows.map(row=>[row.join('\u0000'),row])).values()];
 }
 
-function functionSpecification(fn) {
+/** 선택한 함수의 명세와 구현 흐름을 문서 본문으로 구성한다. */
+globalThis.functionSpecification = function functionSpecification(fn) {
     const definition=findFunctionDefinition(fn);
     const key=`${fn.file.project}:${fn.scope}:${fn.name}`;
     const imported=pages['fn:'+key];
@@ -204,4 +205,4 @@ function functionSpecification(fn) {
         '<h2>반환</h2>'+definitionsTable(['타입','반환 조건','의미'],returns,[],(value,column)=>column===0?typeReference(fn.file.project,repo,value):undefined)+
         (definition?.errors?.length?'<h2>실패와 예외</h2>'+definitionsTable(['예외 또는 오류 응답','발생 조건'],definition.errors,[0]):'')+
         (definition?.effects?`<h2>상태 변경</h2><p>${escapeHtml(definition.effects)}</p>`:'');
-}
+};

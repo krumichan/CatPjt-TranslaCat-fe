@@ -110,7 +110,8 @@ const repositories = {
     ],
 };
 
-function buildFunctionCatalog(files, functions) {
+/** 파일과 함수 목록에서 기능별 탐색에 사용할 색인을 만든다. */
+globalThis.buildFunctionCatalog = function buildFunctionCatalog(files, functions) {
     const projects = new Map();
     const groupsByFile = new Map();
     for (const [project, definitions] of Object.entries(repositories)) {
@@ -141,4 +142,4 @@ function buildFunctionCatalog(files, functions) {
         location.section?.entries.push(entry);
     }
     return {projects,groupsByFile};
-}
+};

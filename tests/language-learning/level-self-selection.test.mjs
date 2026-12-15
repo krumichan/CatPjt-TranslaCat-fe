@@ -10,15 +10,17 @@ function loadSource(relative, imports = {}) {
   const output = ts.transpileModule(text, {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
   }).outputText;
-  const module = { exports: {} };
+
+  // 変換したコードが公開する値をテストごとに分離する。
+  const exports = {};
   vm.runInNewContext(output, {
-    exports: module.exports,
+    exports,
     require: (name) => {
       assert.ok(Object.hasOwn(imports, name), `Unexpected dependency: ${name}`);
       return imports[name];
     },
   });
-  return module.exports;
+  return exports;
 }
 
 test("initial choices cover only B1-B3 at the rounded integer interval midpoints", () => {

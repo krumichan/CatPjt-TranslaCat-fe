@@ -67,7 +67,7 @@ for (const [band, score, proficiency] of [
         }
 
         // 실행: 선택 전에는 저장할 수 없고 B1~B3 중 하나를 명시적으로 고른다.
-        await page.goto("/language-learning/level-test");
+        await page.goto("/ko/language-learning/level-test");
         const submit = page.getByRole("button", { name: "선택한 레벨로 시작", exact: true });
         await expect(submit).toBeDisabled();
         await expect(page.getByRole("radio")).toHaveCount(3);
@@ -84,11 +84,11 @@ for (const [band, score, proficiency] of [
         await expect(page.getByText(String(score), { exact: true })).toHaveCount(7);
         await page.reload();
         await expect(page.getByText("직접 선택한 초기 레벨", { exact: true })).toBeVisible();
-        await page.goto("/language-learning/level-test/history/3199");
+        await page.goto("/ko/language-learning/level-test/history/3199");
         await expect(page.getByText("직접 선택한 초기 레벨", { exact: true }).first()).toBeVisible();
         await page.goto(openedSessionId == null
-            ? "/language-learning/level-test"
-            : `/language-learning/level-test/session/${openedSessionId}`);
+            ? "/ko/language-learning/level-test"
+            : `/ko/language-learning/level-test/session/${openedSessionId}`);
         await expect(page).toHaveURL(/\/level-test$/);
         await expect(page.getByRole("button", { name: "선택한 레벨로 시작", exact: true })).toHaveCount(0);
         expect(selections).toBe(1);
@@ -108,7 +108,7 @@ test("LL-SELF-ANSWERED 첫 답안이 이미 저장된 시험에서는 재개만 
     })));
 
     // 실행 및 검증: 재개는 가능하며 B1~B3 선택은 나타나지 않는다.
-    await page.goto("/language-learning/level-test");
+    await page.goto("/ko/language-learning/level-test");
     await expect(page.getByRole("button", { name: "진행 중 테스트 이어하기" })).toBeVisible();
     await expect(page.getByRole("radio")).toHaveCount(0);
 });
@@ -128,7 +128,7 @@ test("LL-SELF-RETRY 저장 실패 후 같은 선택은 같은 키로 재시도�
     });
 
     // 실행: 사용자 재시도만 요청을 보내며 실패를 성공으로 처리하지 않는다.
-    await page.goto("/language-learning/level-test");
+    await page.goto("/ko/language-learning/level-test");
     await page.getByRole("radio", { name: /^B2/ }).check();
     const submit = page.getByRole("button", { name: "선택한 레벨로 시작", exact: true });
     await submit.click();

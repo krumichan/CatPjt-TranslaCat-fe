@@ -41,6 +41,17 @@ function silentWav() {
     wav.write("data", 36); wav.writeUInt32LE(wav.length - 44, 40);
     return wav.toString("base64");
 }
+// 다른 탭에서 개인 설정을 저장하고 사용 중인 회차의 storage 구독을 검증한다.
+async function chooseEnglish(page: import("@playwright/test").Page) {
+    const settings = await page.context().newPage();
+    await mockCommonPageDependencies(settings, TEST_USERS.A, "ADMIN");
+    await mockIdleWebSocket(settings);
+    await settings.goto("/learning/settings/novel");
+    await settings.getByLabel("번역 언어", { exact: true }).selectOption("en");
+    await expect(settings.getByLabel("번역 언어", { exact: true })).toHaveValue("en");
+    await settings.close();
+}
+
 const readerPath = "/learning/novel/syosyetu/novels/n-english/episode/2";
 
 test.beforeEach(async ({ page, context }) => {
@@ -137,11 +148,11 @@ test("NOVEL-EN-02 영어 번역·복구·음성은 en 작업만 사용하고 일
 
     // 실행
     await page.goto("/ja/novel/syosyetu/novels/n-english/episode/2?novelTarget=en");
-    await expect(page.getByLabel("翻訳言語", { exact: true })).toHaveValue("en");
-    await expect(page.getByRole("button", { name: "全文翻訳を開始", exact: true })).toBeVisible();
-    expect(starts).toHaveLength(0);
+    await expect(page.getByLabel("翻訳言語", { exact: true })).toHaveCount(0);
+    await expect(page.getByTestId("novel-translation-state")).toHaveAttribute("data-target-language", "en");
+    await expect(page.getByRole("button", { name: "全文翻訳を開始", exact: true })).toHaveCount(0);
+    await expect.poll(() => starts).toEqual(["en"]);
     expect(audioCalls).toHaveLength(0);
-    await page.getByRole("button", { name: "全文翻訳を開始", exact: true }).click();
     await expect(page.locator('article p[lang="en"]')).toHaveCount(1);
     await page.getByRole("button", { name: "この文を再翻訳", exact: true }).click();
 
@@ -150,12 +161,13 @@ test("NOVEL-EN-02 영어 번역·복구·음성은 en 작업만 사용하고 일
     await expect(page.locator('article p[lang="en"]')).toHaveCount(2);
     await expect(page.locator('article p[lang="ko"]')).toHaveCount(0);
     await page.getByRole("button", { name: "OPEN", exact: true }).click();
-    await page.getByRole("button", { name: "翻訳を全文再生", exact: true }).click();
+    await page.getByRole("button", { name: "読み上げモード", exact: true }).click();
+    await page.getByRole("button", { name: "再生", exact: true }).click();
     await expect(page.getByTestId("novel-playback-state")).toHaveAttribute("data-state", "playing");
     expect(starts).toEqual(["en"]);
     expect(audioCalls[0]).toEqual({ language: "en", targetLanguage: "en" });
     await page.getByRole("button", { name: "停止", exact: true }).click();
-    await page.getByRole("button", { name: "CLOSE", exact: true }).click();
+    await page.getByRole("button", { name: "読み上げモードを閉じる", exact: true }).click();
     await expect(page.getByTestId("novel-playback-controls")).toBeHidden();
     await page.screenshot({ path: testInfo.outputPath("synthetic-english-reader-ja-ui.png"), fullPage: true, animations: "disabled" });
 });
@@ -166,26 +178,29 @@ test("NOVEL-EN-03 언어 전환 뒤 늦은 한국어 번역 완료는 영어 본
     const held = new Promise<void>(resolve => { release = resolve; });
     await page.route("**/episodes/2/reader", route => fulfillJson(route, responseDto(snapshot("ko", "SOURCE_READY"))));
     await page.route("**/episodes/2/reader?targetLanguage=en", route => fulfillJson(route, responseDto(snapshot("en", "SOURCE_READY"))));
+    const starts: Target[] = [];
     await page.route("**/episodes/2/translations", async route => {
+        const language = route.request().postDataJSON().targetLanguage ?? "ko";
+        starts.push(language);
+        if (language === "en") return fulfillJson(route, responseDto(snapshot("en")));
         await held;
         await fulfillJson(route, responseDto(snapshot("ko"))).catch(() => { });
     });
-    await page.goto(readerPath);
     const posted = page.waitForRequest(request => request.method() === "POST" && request.url().endsWith("/translations"));
-    await page.getByRole("button", { name: "전체 번역 시작", exact: true }).click();
+    await page.goto(readerPath);
     await posted;
 
     // 실행
-    await page.getByLabel("번역 언어", { exact: true }).selectOption("en");
-    await expect(page).toHaveURL(/novelTarget=en$/);
+    await chooseEnglish(page);
+    await expect(page).toHaveURL(readerPath);
     await expect(page.getByTestId("novel-translation-state")).toHaveAttribute("data-target-language", "en");
     release();
 
-    // 검증: 새 영어 작업은 원문 대기로 남으며 한국어는 표시되지 않는다.
-    await expect(page.getByTestId("novel-translation-state")).toHaveAttribute("data-state", "SOURCE_READY");
+    // 검증: 영어 작업만 완료되고 늦은 한국어 응답은 본문에 반영되지 않는다.
+    await expect(page.getByTestId("novel-translation-state")).toHaveAttribute("data-state", "SUCCEEDED");
     await expect(page.locator('article p[lang="ko"]')).toHaveCount(0);
-    await expect(page.locator('article p[lang="en"]')).toHaveCount(0);
-    await expect(page.getByRole("button", { name: "전체 번역 시작", exact: true })).toBeEnabled();
+    await expect(page.locator('article p[lang="en"]')).toHaveCount(2);
+    expect(starts).toEqual(["ko", "en"]);
 });
 
 test("NOVEL-EN-04 늦은 ko 음성은 폐기하고 전환 후 명시 en 음성만 재생한다", async ({ page }) => {
@@ -197,26 +212,29 @@ test("NOVEL-EN-04 늦은 ko 음성은 폐기하고 전환 후 명시 en 음성�
     await page.route("**/episodes/2/reader?targetLanguage=en", route => fulfillJson(route, responseDto(snapshot("en"))));
     await page.route("**/episodes/2/audio", async route => {
         const body = route.request().postDataJSON();
-        calls.push(body.language);
+        calls.push(body.language + "-" + body.segmentId);
         if (body.language === "ko") await held;
         await fulfillJson(route, responseDto({ ...body, partCount: 1, provider: "openai", contentType: "audio/wav", audioBase64: silentWav() })).catch(() => { });
     });
     await page.goto(readerPath);
     await page.getByRole("button", { name: "OPEN", exact: true }).click();
-    await page.getByRole("button", { name: "번역문 전체 읽기", exact: true }).click();
-    await expect.poll(() => calls).toEqual(["ko"]);
+    await page.getByRole("button", { name: "낭독 모드", exact: true }).click();
+    await page.getByRole("button", { name: "재생", exact: true }).click();
+    await expect.poll(() => calls).toEqual(["ko-one"]);
 
     // 실행: 이전 음성을 기다리지 않고 영어 target으로 바꾼다.
-    await page.getByLabel("번역 언어", { exact: true }).selectOption("en");
+    await chooseEnglish(page);
     await expect(page.getByTestId("novel-translation-state")).toHaveAttribute("data-target-language", "en");
     release();
     await page.getByRole("button", { name: "OPEN", exact: true }).click();
+    await page.getByRole("button", { name: "낭독 모드", exact: true }).click();
     await expect(page.getByTestId("novel-playback-state")).toHaveAttribute("data-state", "idle");
-    await page.getByRole("button", { name: "번역문 전체 읽기", exact: true }).click();
+    await page.getByRole("button", { name: "재생", exact: true }).click();
 
     // 검증: 언어 전환은 자동 합성을 시작하지 않으며 en 재생 클릭으로만 새 요청한다.
     await expect(page.getByTestId("novel-playback-state")).toHaveAttribute("data-state", "playing");
-    expect(calls).toEqual(["ko", "en"]);
+    // 새 언어의 다음 문장 한 개만 앞서 받을 수 있다.
+    await expect.poll(() => calls).toEqual(["ko-one", "en-one", "en-two"]);
     await page.getByRole("button", { name: "정지", exact: true }).click();
 });
 

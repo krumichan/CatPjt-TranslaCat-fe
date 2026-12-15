@@ -12,6 +12,8 @@ import {
 import { responseDto } from "../support/mock-data";
 import { TEST_USERS } from "../support/test-users";
 
+test.use({ locale: "ko-KR" });
+
 type UserRole = "USER" | "ADMIN";
 
 async function mockRole(
@@ -181,6 +183,9 @@ test.describe("Novel ADMIN-only access", () => {
 
         expect(response?.status()).toBe(404);
         await expect(page.locator("body")).toContainText("404");
+        const settings = await page.goto("/ko/settings/novel");
+        expect(settings?.status()).toBe(404);
+        await expect(page.getByLabel("낭독 보이스")).toHaveCount(0);
         expect(novelApiRequests).toEqual([]);
     });
 });

@@ -47,7 +47,7 @@ test("NOVEL-READER-01 partial updates preserve source and only record full compl
     await page.goto("/novel/syosyetu/novels/n-test/episode/2");
     await expect(page.getByTestId("novel-sentence")).toHaveCount(2);
     await expect(page.locator("article")).toHaveCSS("font-size", "18px");
-    await page.getByRole("button", { name: "전체 번역 시작", exact: true }).click();
+    await expect(page.getByRole("button", { name: "전체 번역 시작", exact: true })).toHaveCount(0);
     // 검증: 부분 표시에서 전체 완료 타이머가 기록되면 실패한다.
     const state = page.getByTestId("novel-translation-state");
     await expect(state).toHaveAttribute("data-completed-segments", "1");
@@ -79,29 +79,31 @@ test("NOVEL-READER-02 footer offers only whole Japanese/Korean reading and contr
     await expect(page.getByRole("button", { name: "OPEN", exact: true })).toHaveAttribute("aria-expanded", "false");
     await expect(page.getByTestId("novel-playback-controls")).toBeHidden();
     await page.getByRole("button", { name: "OPEN", exact: true }).click();
-    await expect(page.getByRole("button", { name: "원문 전체 읽기", exact: true })).toBeVisible();
-    await expect(page.getByRole("button", { name: "번역문 전체 읽기", exact: true })).toBeVisible();
+    await page.getByRole("button", { name: "낭독 모드", exact: true }).click();
+    await expect(page.getByRole("button", { name: "낭독 언어", exact: true })).toHaveAttribute("aria-pressed", "true");
     await expect(first.getByRole("button", { name: /문장 메뉴|이 문장 읽기|여기부터 읽기/ })).toHaveCount(0);
     const footer = page.getByTestId("novel-playback-controls");
     const footerY = await footer.evaluate(element => element.getBoundingClientRect().top);
     expect(footerY).toBeGreaterThan(400);
-    await page.getByRole("button", { name: "번역문 전체 읽기", exact: true }).click();
+    await page.getByRole("button", { name: "재생", exact: true }).click();
 
     // 검증: 브라우저의 실제 재생 이벤트가 강조/제어에 반영되고 본문에는 문장별 조작이 없다.
     await expect(page.getByTestId("novel-playback-state")).toHaveAttribute("data-state", "playing");
     await expect(first).toHaveAttribute("data-active", "true");
     await page.getByRole("button", { name: "일시정지", exact: true }).click();
     await expect(first).toHaveAttribute("data-active", "false");
-    await page.getByRole("button", { name: "재개", exact: true }).click();
-    await page.getByLabel("낭독 속도").selectOption("2");
+    await page.getByRole("button", { name: "재생", exact: true }).click();
+    await expect(first).toHaveAttribute("data-active", "true");
+    await expect(page.getByLabel("낭독 속도")).toHaveCount(0);
     const callsBeforeSelection = calls.length;
     await first.locator("p").first().selectText();
-    await expect(first.getByRole("button")).toHaveCount(0);
+    await expect(first.getByRole("button")).toHaveCount(1);
     expect(calls).toHaveLength(callsBeforeSelection);
     await page.getByRole("button", { name: "정지", exact: true }).click();
     await expect(page.getByTestId("novel-playback-state")).toHaveAttribute("data-state", "idle");
     expect(calls[0]).toEqual({ segmentId: "one", language: "ko" });
-    await page.getByRole("button", { name: "원문 전체 읽기", exact: true }).click();
+    await page.getByRole("button", { name: "낭독 언어", exact: true }).click();
+    await page.getByRole("button", { name: "재생", exact: true }).click();
     await expect(page.getByTestId("novel-playback-state")).toHaveAttribute("data-state", "playing");
     expect(calls.some(call => call.segmentId === "one" && call.language === "ja")).toBe(true);
     await page.getByRole("button", { name: "정지", exact: true }).click();
@@ -115,9 +117,13 @@ test("NOVEL-READER-03 stale revisions fail closed and Japanese fallback is label
     // 실행
     await page.goto("/novel/syosyetu/novels/n-test/episode/2");
     await page.getByRole("button", { name: "OPEN", exact: true }).click();
-    await expect(page.getByRole("button", { name: "번역문 전체 읽기", exact: true })).toBeDisabled();
-    await expect(page.getByRole("button", { name: "원문 전체 읽기", exact: true })).toBeEnabled();
-    await page.getByRole("button", { name: "전체 번역 시작", exact: true }).click();
+    await page.getByRole("button", { name: "낭독 모드", exact: true }).click();
+    await expect(page.getByRole("button", { name: "낭독 언어", exact: true })).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByRole("button", { name: "재생", exact: true })).toBeDisabled();
+    await page.getByRole("button", { name: "낭독 언어", exact: true }).click();
+    await expect(page.getByRole("button", { name: "재생", exact: true })).toBeEnabled();
+    await page.getByRole("button", { name: "낭독 모드 닫기", exact: true }).click();
+    await expect(page.getByRole("button", { name: "전체 번역 시작", exact: true })).toHaveCount(0);
     // 검증
     await expect(page.getByRole("alert").filter({ hasText: "번역 상태" })).toBeVisible();
     await expect(page.getByText("원문 · 번역 대기")).toHaveCount(2);
@@ -154,7 +160,9 @@ test("NOVEL-READER-05 entering, selection and scroll never request audio", async
     await first.locator("p").first().selectText();
     await expect(page.getByLabel("본문 보기")).toHaveCount(0);
     await page.getByRole("button", { name: "OPEN", exact: true }).click();
-    await page.getByLabel("낭독 속도").selectOption("1.5");
+    await page.getByRole("button", { name: "낭독 모드", exact: true }).click();
+    await expect(page.getByLabel("낭독 속도")).toHaveCount(0);
+    await page.getByRole("button", { name: "낭독 언어", exact: true }).click();
     await page.mouse.wheel(0, 400);
     // 검증: API 호출0은 mock 회귀이며 실제 과금0은 live ledger로 별도 판정한다.
     expect(calls).toBe(0);
@@ -220,10 +228,12 @@ test("NOVEL-READER-06 duplicate click shares pending audio and pause fences dela
     });
     await page.goto("/novel/syosyetu/novels/n-test/episode/2");
     await page.getByRole("button", { name: "OPEN", exact: true }).click();
+    await page.getByRole("button", { name: "낭독 모드", exact: true }).click();
     const state = page.getByTestId("novel-playback-state");
     // 실행 / 검증: 준비 중 취소를 제공하고 늦은 응답은 재생을 시작하지 않는다.
-    await page.getByRole("button", { name: "번역문 전체 읽기", exact: true }).dblclick();
+    await page.getByRole("button", { name: "재생", exact: true }).click();
     await expect(state).toHaveAttribute("data-state", "loading");
+    await page.getByTestId("novel-sentence").first().getByRole("button").click();
     await expect.poll(() => calls).toBe(1);
     await page.getByRole("button", { name: "일시정지", exact: true }).click();
     deliver?.();
@@ -233,24 +243,38 @@ test("NOVEL-READER-06 duplicate click shares pending audio and pause fences dela
     expect(calls).toBe(1);
 });
 
+// 현재 문장과 다음 한 문장을 준비한 후 중지·이동하면 세 번째 문장을 요청하지 않아야 한다.
+function threeLines() {
+    const initial = snapshot();
+    return {
+        ...initial,
+        segments: [...initial.segments, sentence("three", 2)],
+        totalSegments: 3,
+        completedSegments: 3,
+    };
+}
+
 test("NOVEL-READER-07 explicit whole-read language switch and logout fence later synthesis", async ({ page }) => {
     // 준비
     const calls: string[] = [];
-    await page.route("**/episodes/2/reader", route => fulfillJson(route, responseDto(snapshot())));
+    await page.route("**/episodes/2/reader", route => fulfillJson(route, responseDto(threeLines())));
     await page.route("**/episodes/2/audio", route => {
         const request = route.request().postDataJSON();
-        calls.push(request.language);
+        calls.push(request.language + "-" + request.segmentId);
         return fulfillJson(route, responseDto({ ...request, partCount: 1, audioBase64: wavFixture(), contentType: "audio/wav", provider: "openai" }));
     });
     await page.goto("/novel/syosyetu/novels/n-test/episode/2");
     await page.getByRole("button", { name: "OPEN", exact: true }).click();
+    await page.getByRole("button", { name: "낭독 모드", exact: true }).click();
     const state = page.getByTestId("novel-playback-state");
     // 실행: 명시적인 다른 언어의 전체 읽기는 기존 재생 의사를 교체한다.
-    await page.getByRole("button", { name: "번역문 전체 읽기", exact: true }).click();
+    await page.getByRole("button", { name: "재생", exact: true }).click();
     await expect(state).toHaveAttribute("data-state", "playing");
-    await page.getByRole("button", { name: "원문 전체 읽기", exact: true }).click();
+    await expect.poll(() => calls).toEqual(["ko-one", "ko-two"]);
+    await page.getByRole("button", { name: "낭독 언어", exact: true }).click();
+    await page.getByRole("button", { name: "재생", exact: true }).click();
     await expect(state).toHaveAttribute("data-state", "playing");
-    expect(calls).toEqual(["ko", "ja"]);
+    await expect.poll(() => calls).toEqual(["ko-one", "ko-two", "ja-one", "ja-two"]);
 
     // 검증: 로그아웃 후에는 추가 음성이 시작되지 않는다.
     // 합성 인증 세션의 logout을 전달한다. 실제 사용자 세션은 사용하지 않는다.
@@ -258,22 +282,23 @@ test("NOVEL-READER-07 explicit whole-read language switch and logout fence later
     await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
     await expect(page.locator('[data-testid="novel-playback-state"][data-state="playing"]')).toHaveCount(0);
     await page.waitForTimeout(700);
-    expect(calls).toEqual(["ko", "ja"]);
+    await expect.poll(() => calls).toEqual(["ko-one", "ko-two", "ja-one", "ja-two"]);
 });
 
 test("NOVEL-READER-10 real logout UI clears only the local synthetic session during native playback", async ({ page, context }) => {
     // 준비: 음성 전송만 mock이며 HTMLAudioElement와 NextAuth 로그아웃은 로컬 실제 경로다.
-    let calls = 0;
+    const calls: string[] = [];
     await installNativeMediaObserver(page);
-    await page.route("**/episodes/2/reader", route => fulfillJson(route, responseDto(snapshot())));
+    await page.route("**/episodes/2/reader", route => fulfillJson(route, responseDto(threeLines())));
     await page.route("**/episodes/2/audio", route => {
-        calls++;
+        calls.push(route.request().postDataJSON().segmentId);
         return fulfillJson(route, responseDto({ ...route.request().postDataJSON(), partCount: 1, audioBase64: wavFixture(), contentType: "audio/wav", provider: "openai" }));
     });
     await page.goto("/novel/syosyetu/novels/n-test/episode/2");
     await page.getByRole("button", { name: "OPEN", exact: true }).click();
+    await page.getByRole("button", { name: "낭독 모드", exact: true }).click();
     expect(await page.evaluate(() => new Audio() instanceof HTMLAudioElement && Function.prototype.toString.call(Audio).includes("[native code]"))).toBe(true);
-    await page.getByRole("button", { name: "번역문 전체 읽기", exact: true }).click();
+    await page.getByRole("button", { name: "재생", exact: true }).click();
     await expect(page.getByTestId("novel-playback-state")).toHaveAttribute("data-state", "playing");
     const nativeTiming = nativeClickToPlaying(null, await nativeMediaObservation(page));
     expect(nativeTiming.clickToPlayingMs).toBeGreaterThanOrEqual(0);
@@ -287,10 +312,12 @@ test("NOVEL-READER-10 real logout UI clears only the local synthetic session dur
     });
     const signout = page.waitForResponse(response => new URL(response.url()).pathname === "/api/auth/signout" && response.request().method() === "POST");
     const signoutRequested = page.waitForRequest(request => new URL(request.url()).pathname === "/api/auth/signout" && request.method() === "POST");
+    await expect.poll(() => calls).toEqual(["one", "two"]);
+    await page.getByRole("button", { name: "낭독 모드 닫기", exact: true }).click();
     await page.getByTestId("user-menu-toggle").click();
     await page.getByRole("menuitem", { name: "로그아웃", exact: true }).click();
     await signoutRequested;
-    const callsAtLogoutRequest = calls;
+    const callsAtLogoutRequest = [...calls];
 
     // 검증: redirect/unmount와 session cookie 제거를 모두 확인한다. 실제 사용자 계정은 사용하지 않는다.
     expect((await signout).status()).toBe(200);
@@ -298,17 +325,17 @@ test("NOVEL-READER-10 real logout UI clears only the local synthetic session dur
     expect((await context.cookies()).filter(cookie => cookie.name.includes("next-auth.session-token"))).toHaveLength(0);
     await expect(page.locator('[data-testid="novel-playback-state"][data-state="playing"]')).toHaveCount(0);
     await page.waitForTimeout(700);
-    expect(callsAtLogoutRequest).toBe(1);
-    expect(calls).toBe(callsAtLogoutRequest);
+    expect(callsAtLogoutRequest).toEqual(["one", "two"]);
+    expect(calls).toEqual(callsAtLogoutRequest);
 });
 
 test("NOVEL-READER-11 reader next action stops synthesis before a delayed route completes", async ({ page }) => {
     // 준비: 다음 회차의 네트워크만 지연시켜 이전 화면이 남는 실제 router 전환을 확인한다.
     await page.setViewportSize({ width: 1280, height: 1200 });
-    let calls = 0;
-    await page.route("**/episodes/2/reader", route => fulfillJson(route, responseDto(snapshot())));
+    const calls: string[] = [];
+    await page.route("**/episodes/2/reader", route => fulfillJson(route, responseDto(threeLines())));
     await page.route("**/episodes/2/audio", route => {
-        calls++;
+        calls.push(route.request().postDataJSON().segmentId);
         return fulfillJson(route, responseDto({ ...route.request().postDataJSON(), partCount: 1, audioBase64: wavFixture(), contentType: "audio/wav", provider: "openai" }));
     });
     await page.route("**/novel/syosyetu/novels/n-test/episode/3**", async route => {
@@ -317,24 +344,27 @@ test("NOVEL-READER-11 reader next action stops synthesis before a delayed route 
     });
     await page.goto("/novel/syosyetu/novels/n-test/episode/2");
     await page.getByRole("button", { name: "OPEN", exact: true }).click();
-    await page.getByRole("button", { name: "번역문 전체 읽기", exact: true }).click();
+    await page.getByRole("button", { name: "낭독 모드", exact: true }).click();
+    await page.getByRole("button", { name: "재생", exact: true }).click();
     await expect(page.getByTestId("novel-playback-state")).toHaveAttribute("data-state", "playing");
 
-    // 실행 / 검증: navigation이 실패하더라도 명시적으로 떠나려던 순간 재생 의사는 취소돼야 한다.
+    // 낭독 창을 닫고 이동한 뒤 라우팅이 지연돼도 새 합성을 시작하지 않는다.
+    await expect.poll(() => calls).toEqual(["one", "two"]);
+    await page.getByRole("button", { name: "낭독 모드 닫기", exact: true }).click();
     await page.getByRole("button", { name: "NEXT →", exact: true }).click();
     await page.waitForTimeout(2200);
-    expect(calls).toBe(1);
+    expect(calls).toEqual(["one", "two"]);
     await expect(page.locator('[data-testid="novel-playback-state"][data-state="playing"]')).toHaveCount(0);
 });
 
 for (const destination of ["locale", "anchor"] as const) {
     test(`NOVEL-READER-12 ${destination} intent stops synthesis before delayed navigation`, async ({ page }) => {
         // 준비: native 재생은 유지하고 이동 대상의 로컬 라우터 응답만 지연한다.
-        let calls = 0;
+        const calls: string[] = [];
         await page.setViewportSize({ width: 1280, height: 1200 });
-        await page.route("**/episodes/2/reader", route => fulfillJson(route, responseDto(snapshot())));
+        await page.route("**/episodes/2/reader", route => fulfillJson(route, responseDto(threeLines())));
         await page.route("**/episodes/2/audio", route => {
-            calls++;
+            calls.push(route.request().postDataJSON().segmentId);
             return fulfillJson(route, responseDto({ ...route.request().postDataJSON(), partCount: 1, audioBase64: wavFixture(), contentType: "audio/wav", provider: "openai" }));
         });
         await page.route(url => destination === "locale" ? url.pathname.startsWith("/ja/novel/") : url.pathname === "/ko", async route => {
@@ -343,10 +373,13 @@ for (const destination of ["locale", "anchor"] as const) {
         });
         await page.goto("/novel/syosyetu/novels/n-test/episode/2");
         await page.getByRole("button", { name: "OPEN", exact: true }).click();
-        await page.getByRole("button", { name: "번역문 전체 읽기", exact: true }).click();
+        await page.getByRole("button", { name: "낭독 모드", exact: true }).click();
+        await page.getByRole("button", { name: "재생", exact: true }).click();
         await expect(page.getByTestId("novel-playback-state")).toHaveAttribute("data-state", "playing");
 
         // 실행: 실제 공통 언어 메뉴 또는 같은 탭 anchor를 사용한다. 이벤트를 주입하지 않는다.
+        await expect.poll(() => calls).toEqual(["one", "two"]);
+        await page.getByRole("button", { name: "낭독 모드 닫기", exact: true }).click();
         if (destination === "locale") {
             await page.getByRole("button", { name: "Language", exact: true }).click();
             await page.getByRole("menuitem", { name: "日本語", exact: true }).click();
@@ -354,9 +387,9 @@ for (const destination of ["locale", "anchor"] as const) {
             await page.getByRole("link", { name: "TranslaCat", exact: true }).click();
         }
 
-        // 검증: unmount가 늦어도 다음 문장 합성은 시작하지 않는다.
+        // 세 번째 문장이 준비되기 전에 이동했으므로 추가 합성은 없어야 한다.
         await page.waitForTimeout(2200);
-        expect(calls).toBe(1);
+        expect(calls).toEqual(["one", "two"]);
         await expect(page.locator('[data-testid="novel-playback-state"][data-state="playing"]')).toHaveCount(0);
     });
 }
@@ -366,46 +399,55 @@ test("NOVEL-READER-08 identical polls retain one rendered publication per event 
     const running = { ...snapshot(false), state: "RUNNING", jobId: "job1", eventSequence: 1 };
     let polls = 0;
     await page.route("**/episodes/2/reader", route => fulfillJson(route, responseDto(snapshot(false))));
-    await page.route("**/episodes/2/translations", route => fulfillJson(route, responseDto(running)));
+    let release: () => void = () => {};
+    const pending = new Promise<void>(resolve => { release = resolve; });
+    await page.route("**/episodes/2/translations", async route => {
+        await pending;
+        await fulfillJson(route, responseDto(running));
+    });
     await page.route("**/episodes/2/translations/job1", route => {
         polls++;
         return fulfillJson(route, responseDto(polls < 3 ? { ...running, execution: { jobElapsedMs: polls * 600 } } : { ...snapshot(), eventSequence: 2 }));
     });
     // 실행
     await page.goto("/novel/syosyetu/novels/n-test/episode/2");
-    await page.getByRole("button", { name: "전체 번역 시작", exact: true }).click();
+    await expect(page.getByRole("button", { name: "전체 번역 시작", exact: true })).toHaveCount(0);
     const status = page.getByTestId("novel-translation-state");
+    await expect(status).toHaveAttribute("data-first-source-ms", /\d/);
+    release();
     await expect(status).toHaveAttribute("data-all-translations-ms", /\d/);
-    // 검증: 실제 polling은3회이며, DOM 적용/paint는 seq1과seq2 각각1회다.
+    // 검증: 상태 조회 3회에도 원문 0과 번역 1·2는 각각 한 번만 렌더링한다.
     const spans = JSON.parse((await status.getAttribute("data-reader-metrics"))!).renderSpans;
     expect(polls).toBe(3);
-    expect(spans.map((item: { eventSequence: number }) => item.eventSequence)).toEqual([1, 2]);
+    expect(spans.map((item: { eventSequence: number }) => item.eventSequence)).toEqual([0, 1, 2]);
 });
 
 test("NOVEL-READER-09 duplicate whole-reading click shares the pending first part", async ({ page }) => {
     // 준비: 서버 응답이 늦어도 같은 첫 문장을 다시 요청하지 않는다.
-    let calls = 0;
+    const calls: string[] = [];
     let deliver: (() => void) | undefined;
     await page.route("**/episodes/2/reader", route => fulfillJson(route, responseDto(snapshot())));
     await page.route("**/episodes/2/audio", async route => {
-        calls++;
+        calls.push(route.request().postDataJSON().segmentId);
         const request = route.request().postDataJSON();
         await new Promise<void>(resolve => { deliver = resolve; });
         await fulfillJson(route, responseDto({ ...request, partCount: 1, audioBase64: wavFixture(), contentType: "audio/wav", provider: "openai" }));
     });
     await page.goto("/novel/syosyetu/novels/n-test/episode/2");
     await page.getByRole("button", { name: "OPEN", exact: true }).click();
+    await page.getByRole("button", { name: "낭독 모드", exact: true }).click();
     const first = page.getByTestId("novel-sentence").first();
 
-    // 실행: 첫 음성 응답이 늦어도 같은 전체 읽기 의사의 재클릭은 요청을 병합한다.
-    await page.getByRole("button", { name: "번역문 전체 읽기", exact: true }).click();
-    await expect.poll(() => calls).toBe(1);
-    await page.getByRole("button", { name: "번역문 전체 읽기", exact: true }).click();
+    // 요청 중인 첫 문장을 다시 선택해도 같은 재생 의사는 하나의 요청으로 합친다.
+    await page.getByRole("button", { name: "재생", exact: true }).click();
+    await expect.poll(() => calls).toEqual(["one"]);
+    await first.getByRole("button").click();
+    expect(calls).toEqual(["one"]);
     deliver?.();
 
     // 검증: 첫 문장은 한 번만 요청되고 동일 응답으로 재생한다.
     await expect(first).toHaveAttribute("data-active", "true");
-    expect(calls).toBe(1);
+    await expect.poll(() => calls).toEqual(["one", "two"]);
     await page.getByRole("button", { name: "정지", exact: true }).click();
     await expect(page.getByTestId("novel-playback-state")).toHaveAttribute("data-state", "idle");
 });

@@ -111,7 +111,7 @@ test("NOVEL-LISTEN-02 settings, native playback, bounded busy retry and taps mov
     await page.goto("/ko/settings/novel");
     await expect(page.getByLabel("번역 언어", { exact: true })).toHaveValue("ko");
     const voice = page.getByLabel("낭독 보이스");
-    await expect(voice.locator("option")).toHaveText(["Marin", "Qwen 1", "Qwen 2"]);
+    await expect(voice.locator("option")).toHaveText(["Marin", "Qwen 1 (Fish 1)", "Qwen 2 (Fish 2)"]);
     await page.goto(episodePage);
     await page.getByRole("button", { name: "OPEN", exact: true }).click();
     await page.getByRole("button", { name: "낭독 모드", exact: true }).click();

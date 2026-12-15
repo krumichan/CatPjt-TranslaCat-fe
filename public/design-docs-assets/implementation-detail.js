@@ -187,7 +187,8 @@ function operationDetails([kind,subject,value,,,meta={}]) {
     return tokens.filter(Boolean);
 }
 
-function implementationDetail(graphData,fn) {
+/** 구현 그래프와 함수 정보를 문서의 단계별 처리 내역으로 변환한다. */
+globalThis.implementationDetail = function implementationDetail(graphData,fn) {
     const [operations,warning,sourceReview]=graphData;
     const {nodes,start}=buildImplementationGraph(operations);
     const graphId=fn.id;
@@ -246,10 +247,10 @@ function implementationDetail(graphData,fn) {
             <tbody>${chunk.map(operationRow).join('')}</tbody></table></div></details>`);
     }
     return head+intro+(sourceReview?'<p class="meta">본문 대조 · '+escapeHtml(sourceReview)+'</p>':'')+(warning?'<p class="notice">일부 구문에 복구 표시가 있습니다. 해당 단계의 실행 의미는 소스 대조가 필요합니다.</p>':'')+panels.join('');
-}
+};
 
 // 各ステップと分岐の文言を先に測り、連結位置と画像の高さを求める。
-function implementationPng(rows) {
+globalThis.implementationPng = function implementationPng(rows) {
     const width=786;
     const nodeX=24, nodeWidth=326, branchX=414, branchWidth=348;
     const nodePadding=24, idWidth=46, rowGap=25;
@@ -360,5 +361,5 @@ function implementationPng(rows) {
         y=nextY;
     }
     return finish();
-}
+};
 

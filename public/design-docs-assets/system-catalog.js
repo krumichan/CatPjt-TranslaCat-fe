@@ -100,7 +100,8 @@ function gameHome(project,feature,context) {
     return homes[feature]??feature;
 }
 
-function buildSystemCatalog() {
+/** 프로젝트별 시스템과 연결된 문서 항목을 색인한다. */
+globalThis.buildSystemCatalog = function buildSystemCatalog() {
     const projects=new Map();
     for(const [project,definitions] of Object.entries(systemDefinitions)) {
         const systems=new Map(definitions.map(([id,title,summary,featureIds,related=[]])=>[
@@ -155,7 +156,7 @@ function buildSystemCatalog() {
         projects.set(project,{systems,featureHomes,fileHomes,functionHomes,operationHomes});
     }
     return projects;
-}
+};
 
 const systemSections = {overview:'기능 설명',detail:'상세 설계',functions:'함수 설계',api:'API 명세'};
 const systemRoute = (project,system,section='overview')=>`${project}/system/${system.id}/${section}`;
@@ -170,7 +171,8 @@ function systemCard(project,system,section='overview',summary=system.summary) {
     return `<a class="card" href="#${systemRoute(project,system,section)}"><strong>${escapeHtml(section==='overview'?system.title:sectionLabel(project,section))}</strong><span>${escapeHtml(summary)}</span></a>`;
 }
 
-function systemNav(project,active,section,part,rest) {
+/** 선택한 프로젝트와 현재 경로를 반영해 시스템 메뉴를 만든다. */
+globalThis.systemNav = function systemNav(project,active,section,part,rest) {
     const catalog=systemCatalog.get(project);
     let selected=null;
     let focus=null;
@@ -206,7 +208,7 @@ function systemNav(project,active,section,part,rest) {
         }).join('');
         return `<details${current?' open':''}><summary>${escapeHtml(system.title)}</summary>${sections}</details>`;
     }).join('');
-}
+};
 
 function featureRows(project,ids) {
     return ids.map(id=>{
@@ -267,7 +269,8 @@ function systemApi(project,system) {
         (messages||groups?messages+groups:'<p>이 시스템에 연결된 독립 엔드포인트가 없습니다.</p>');
 }
 
-function systemPage(project,id,parts) {
+/** 시스템 식별자와 하위 경로에 맞는 본문을 반환한다. */
+globalThis.systemPage = function systemPage(project,id,parts) {
     const system=systemCatalog.get(project)?.systems.get(id);
     if(!system) throw new Error('서비스 또는 게임 시스템을 찾을 수 없습니다.');
     const [section='overview',...rest]=parts;
@@ -283,4 +286,4 @@ function systemPage(project,id,parts) {
     if(section==='functions') return systemFunctions(project,system,rest);
     if(section==='api') return systemApi(project,system);
     throw new Error('설계 문서 분류를 찾을 수 없습니다.');
-}
+};

@@ -393,6 +393,15 @@ test("ACCOUNT-ANALYSIS changing periods or leaving the page keeps a member's job
     await page.goto("/ko/account-books/1?spendingAnalysisJob=1&notificationId=9");
     await expect(card.getByTestId("spending-analysis-result")).toContainText("실제 구매 내역을 확인한 결과입니다.");
     await expect.poll(() => state.readNotifications).toEqual(["/api/v1/support/notifications/9/read"]);
+
+    // 알림에서 연 결과를 닫은 뒤 직접 다시 열어도 알림이나 분석을 재요청하지 않는다.
+    await page.keyboard.press("Escape");
+    await expect(card).toBeHidden();
+    await expect(page).toHaveURL(/\/ko\/account-books\/1$/);
+    await page.getByTestId("spending-analysis-open").click();
+    await expect(card).toBeVisible();
+    await expect(card.getByTestId("spending-analysis-result")).toBeVisible();
+    expect(state.readNotifications).toEqual(["/api/v1/support/notifications/9/read"]);
     expect(state.calls).toHaveLength(1);
     expect(state.cancelCalls).toEqual([]);
     expect(state.unexpected).toEqual([]);

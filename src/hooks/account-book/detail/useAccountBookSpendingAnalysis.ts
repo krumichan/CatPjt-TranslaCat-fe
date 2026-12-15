@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useLocale, useTranslations } from "next-intl";
+import { useLocale } from "next-intl";
 import { useQuery } from "@/hooks/useQuery";
 import { accountBookSpendingAnalysisService, SpendingAnalysisError } from "@/services/account-book/accountBookSpendingAnalysisService";
 import type { SpendingAnalysisJob, SpendingAnalysisResponse, SpendingAnalysisSnapshot } from "@/types/accountBookAnalysis";

@@ -1,10 +1,28 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { acceptSnapshot } from '../../src/features/novel/readerModel.ts';
-import { recoveryTargets, completedRepair, continuousReadingPlan } from '../../src/features/novel/recovery.ts';
+import { recoveryTargets, completedRepair, continuousReadingPlan, repairSaved } from '../../src/features/novel/recovery.ts';
 
 const segment = (id, status = 'SUCCEEDED') => ({ id, rawJa: id, plainJa: id, ko: status === 'SUCCEEDED' ? `${id} 번역` : null, status, errorCode: null });
 const snapshot = () => ({ revision: 'r', segmentationVersion: 'v', policyVersion: 'p', glossaryVersion: 'g', jobId: 'j', eventSequence: 1, segments: [segment('a'), segment('b', 'FAILED'), segment('c')], state: 'PARTIAL' });
+
+test('복구 전 대기와 작업 내 저장, 뒤늦은 타 작업 응답을 구분한다', () => {
+  const repair = { traceId: 't', targetIds: ['b'], requestedFrom: { jobId: 'j', eventSequence: 1 } };
+  const next = { ...snapshot(), eventSequence: 3, recovery: null };
+
+  // 다른 문장이 실패해도 선택한 문장이 저장됐으면 그 문장의 복구는 성공한다.
+  assert.equal(repairSaved(next, repair), false);
+  next.segments[1] = segment('b');
+  next.segments.push(segment('d', 'FAILED'));
+  assert.equal(repairSaved(next, repair), true);
+  assert.equal(repairSaved(next, { ...repair, waitingForJob: true }), false);
+
+  // HTTP 200, 오래된 이벤트나 다른 작업의 성공은 이번 복구의 근거가 아니다.
+  for (const changes of [{ state: 'RUNNING' }, { jobId: 'old' }, { eventSequence: 1 },
+      { recovery: { traceId: 'other', committedIds: ['b'] } }]) {
+    assert.equal(repairSaved({ ...next, ...changes }, repair), false);
+  }
+});
 
 test('복구 및 늦은 A 응답은 이미 채택한 정상 번역을 바꿀 수 없다', () => {
   // 준비 / 실행 / 검증: 원문과 ID가 같아도 정상 target 교체는 거부한다.

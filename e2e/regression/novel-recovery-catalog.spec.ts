@@ -122,7 +122,7 @@ test("NOVEL-CATALOG-01 50카드의 준비 순과 개인 정렬 변경은 작업�
     expect(await page.evaluate(() => window.scrollY)).toBe(scroll);
     // 같은 계정의 다른 탭에서 설정해도 열린 랭킹의 번역 요청은 유지된다.
     const settings = await page.context().newPage();
-    await mockCommonPageDependencies(settings, TEST_USERS.A, "USER");
+    await mockCommonPageDependencies(settings, TEST_USERS.A, "ADMIN");
     await mockIdleWebSocket(settings);
     await settings.emulateMedia({ colorScheme: "dark" });
     await settings.goto("/ko/settings");
@@ -280,15 +280,16 @@ for (const interrupt of ["none", "pause", "stop"] as const) {
         const gap = page.getByTestId("novel-sentence").nth(1);
         // 전체 읽기만 제공한다. 앞의 확정 문장을 읽고 실패 문장 앞에서 기다려야 한다.
         await page.getByRole("button", { name: "OPEN", exact: true }).click();
-        await page.getByRole("button", { name: "번역문 전체 읽기", exact: true }).click();
+        await page.getByRole("button", { name: "낭독 모드", exact: true }).click();
+        await expect(page.getByRole("button", { name: "낭독 언어", exact: true })).toHaveAttribute("aria-pressed", "true");
+        await page.getByRole("button", { name: "재생", exact: true }).click();
         const state = page.getByTestId("novel-playback-state");
         await expect(state).toHaveAttribute("data-state", "waiting");
         expect(repairs).toBe(0); expect(calls).toEqual(["s0"]);
 
         // 실행: 음성 재생과 별개의 명시 복구 명령만 보낸다.
         if (interrupt !== "none") await page.getByRole("button", { name: interrupt === "pause" ? "일시정지" : "정지", exact: true }).click();
-        // OPEN 팝오버를 닫아 본문 복구 버튼을 가리지 않게 한 뒤 명시 복구한다.
-        await page.getByRole("button", { name: "CLOSE", exact: true }).click();
+        // 낭독 창 안에서 직접 복구한다. 창을 닫는 동작은 기존 재생 의사도 종료한다.
         await gap.getByRole("button", { name: "이 문장 다시 번역", exact: true }).click();
         await expect(gap).toHaveAttribute("data-status", "SUCCEEDED");
 
@@ -296,7 +297,6 @@ for (const interrupt of ["none", "pause", "stop"] as const) {
         if (interrupt === "none") {
             await expect(state).toHaveAttribute("data-state", "playing");
             expect(calls[1]).toBe("s1");
-            await page.getByRole("button", { name: "OPEN", exact: true }).click();
             await page.getByRole("button", { name: "정지", exact: true }).click();
         } else {
             await page.waitForTimeout(800);

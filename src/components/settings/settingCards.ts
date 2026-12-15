@@ -48,6 +48,7 @@ export const settingCards: SettingCard[] = [
         descriptionKey: "novel.description",
         statusKey: "status.available",
         icon: BookOpen,
+        adminOnly: true,
         enabled: true,
     },
     {

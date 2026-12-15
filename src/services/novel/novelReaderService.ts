@@ -60,6 +60,12 @@ async function requestAudio(path: string, signal: AbortSignal, body: object, tra
         try {
             return await request(path, signal, body, traceId);
         } catch (error) {
+            // 프록시가 서비스 오류 코드를 바꿔도 기기 재생 권한 오류로 안내하지 않는다.
+            if (error instanceof NovelRequestError && error.status === 503
+                && !error.code.startsWith("NOVEL_SHARED_TTS_") && error.code !== "NOVEL_VOICE_UNAVAILABLE"
+                && error.code !== "NOVEL_QWEN_AUDIO_NOT_PREPARED") {
+                throw new NovelRequestError("NOVEL_HTTP_503", error.status);
+            }
             if (
                 !(error instanceof NovelRequestError) ||
                 error.status !== 429 ||

@@ -1,9 +1,11 @@
 const ko = {
+    repairWaiting: "진행 중인 번역이 끝나면 실패한 문장만 복구합니다.",
     audioSection: "회차 음성 듣기", sourceAll: "원문 전체 읽기", translationAll: "번역문 전체 읽기", source: "일본어 원문", translation: "한국어 번역", parallel: "대조 보기",
     pause: "일시정지", resume: "재생", replay: "처음부터 다시 재생", rewind: "10초 뒤로", forward: "10초 앞으로", seek: "재생 위치", preparedTo: "준비된 음성", stop: "정지", speed: "낭독 속도", follow: "읽는 문장 따라가기",
     listeningMode: "낭독 모드", closeListening: "낭독 모드 닫기", listenLanguage: "낭독 언어", originalAudio: "원문", translatedAudio: "번역문", playOnce: "한 번 재생", repeatEpisode: "회차 반복",
     voiceUnavailable: "선택한 낭독 보이스를 사용할 수 없습니다. 소설 개인 설정에서 다른 보이스를 선택할 수 있습니다.",
     preparedAudioMissing: "이 회차의 Qwen 음성이 아직 준비되지 않았습니다.",
+    audioServiceUnavailable: "음성 서버에서 새 음성을 준비할 수 없습니다. 잠시 후 다시 시도해 주세요.",
     audioBusy: "음성 요청이 몰렸습니다. 잠시 후 이어서 재생할 수 있습니다.", jumpToSentence: "이 문장부터 이어 읽기", estimatedTime: "예상 낭독 시간",
     disclosure: "AI 생성 음성",
     translate: "전체 번역 시작", retryTranslation: "실패한 부분 다시 번역", retry: "다시 시도", loading: "원문을 불러오는 중", translating: "번역 중", complete: "전체 번역 완료", progress: "번역 완료 문장",
@@ -14,11 +16,13 @@ const ko = {
     recoveredEpisode: "최초 번역 시도의 실패 기록은 유지되며, 필요한 부분을 복구해 회차가 완성됐습니다.",
 };
 const ja: typeof ko = {
+    repairWaiting: "進行中の翻訳が終わり次第、失敗した文だけを復旧します。",
     audioSection: "エピソードの音声", sourceAll: "原文を全文再生", translationAll: "翻訳を全文再生", source: "日本語原文", translation: "韓国語訳", parallel: "対訳表示",
     pause: "一時停止", resume: "再生", replay: "最初から再生", rewind: "10秒戻る", forward: "10秒進む", seek: "再生位置", preparedTo: "準備済みの音声", stop: "停止", speed: "読み上げ速度", follow: "読み上げ中の文を追従",
     listeningMode: "読み上げモード", closeListening: "読み上げモードを閉じる", listenLanguage: "読み上げ言語", originalAudio: "原文", translatedAudio: "翻訳", playOnce: "一度だけ再生", repeatEpisode: "エピソードを繰り返す",
     voiceUnavailable: "選択した声を使用できません。小説設定で別の声を選択できます。",
     preparedAudioMissing: "この話のQwen音声はまだ準備されていません。",
+    audioServiceUnavailable: "音声サーバーで新しい音声を準備できません。しばらくしてから再試行してください。",
     audioBusy: "音声リクエストが混み合っています。少し待って再試行できます。", jumpToSentence: "この文から続けて再生", estimatedTime: "推定再生時間",
     disclosure: "AI生成音声",
     translate: "全文翻訳を開始", retryTranslation: "失敗部分を再翻訳", retry: "再試行", loading: "原文を読み込み中", translating: "翻訳中", complete: "全文翻訳完了", progress: "翻訳済みの文",
@@ -29,11 +33,13 @@ const ja: typeof ko = {
     recoveredEpisode: "最初の翻訳試行の失敗記録は保持され、必要な部分の復旧によりこの話が完成しました。",
 };
 const en: typeof ko = {
+    repairWaiting: "When the current translation finishes, only failed sentences will be retried.",
     audioSection: "Episode audio", sourceAll: "Read all source text", translationAll: "Read all translation", source: "Japanese source", translation: "Korean translation", parallel: "Side by side",
     pause: "Pause", resume: "Play", replay: "Replay from the beginning", rewind: "Back 10 seconds", forward: "Forward 10 seconds", seek: "Playback position", preparedTo: "Audio ready", stop: "Stop", speed: "Playback speed", follow: "Follow the current sentence",
     listeningMode: "Listening mode", closeListening: "Close listening mode", listenLanguage: "Narration language", originalAudio: "Source", translatedAudio: "Translation", playOnce: "Play once", repeatEpisode: "Repeat episode",
     voiceUnavailable: "This voice is unavailable. You can choose another voice in novel settings.",
     preparedAudioMissing: "Qwen audio has not been prepared for this episode.",
+    audioServiceUnavailable: "The audio service is unavailable. Please try again later.",
     audioBusy: "Audio requests are busy. You can try again in a moment.", jumpToSentence: "Continue reading from this sentence", estimatedTime: "Estimated playback time",
     disclosure: "AI-generated audio",
     translate: "Translate the episode", retryTranslation: "Retry failed sections", retry: "Try again", loading: "Loading source text", translating: "Translating", complete: "Translation complete", progress: "Sentences translated",
@@ -47,3 +53,15 @@ export const readerLabels = (locale: string, targetLanguage: "ko" | "en" = "ko")
     const labels = locale === "en" ? en : locale === "ja" ? ja : ko;
     return targetLanguage === "en" ? { ...labels, translation: locale === "en" ? "English translation" : locale === "ja" ? "英語訳" : "영어 번역" } : labels;
 };
+
+/** 서버의 음성 준비 실패와 기기의 재생 실패를 구분한다. */
+export function playbackErrorLabel(code: string, labels: ReturnType<typeof readerLabels>) {
+    if (code === "AUDIO_QUEUE_FULL") return labels.audioBusy;
+    if (code === "NOVEL_VOICE_UNAVAILABLE") return labels.voiceUnavailable;
+    if (code === "NOVEL_QWEN_AUDIO_NOT_PREPARED") return labels.preparedAudioMissing;
+    if (code.startsWith("NOVEL_SHARED_TTS_") || code === "NOVEL_HTTP_503"
+        || code === "NOVEL_AUDIO_STORE_UNAVAILABLE" || code === "NOVEL_SERVICE_UNAVAILABLE") {
+        return labels.audioServiceUnavailable;
+    }
+    return labels.audioError;
+}

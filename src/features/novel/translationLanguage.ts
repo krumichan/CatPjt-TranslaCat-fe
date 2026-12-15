@@ -18,7 +18,7 @@ export function narrationVoice(voice: NovelVoice, language: string): NovelVoice 
 export interface NovelTranslationValue {
     ko: string | null;
     translatedText?: string | null;
-    targetLanguage?: NovelTargetLanguage;
+    targetLanguage?: NovelTargetLanguage | "ja";
 }
 
 export function novelTargetLanguage(value: string | null | undefined): NovelTargetLanguage {

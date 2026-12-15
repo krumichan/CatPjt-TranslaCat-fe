@@ -8,9 +8,9 @@ import { useMenuControl } from "@/hooks/useMenuControl";
 import { useNovelReadAloud } from "@/hooks/novel/useNovelReadAloud";
 import { useReaderFontSize } from "@/hooks/novel/useReaderFontSize";
 import { acceptSnapshot, novelReaderBasePath } from "@/features/novel/readerModel";
-import { completedRepair, recoveryTargets } from "@/features/novel/recovery";
+import { repairSaved, recoveryTargets } from "@/features/novel/recovery";
 import { paintedReaderTimings, readerPollingBudget, sameReaderPresentation } from "@/features/novel/readerMetrics";
-import { novelReaderService } from "@/services/novel/novelReaderService";
+import { NovelRequestError, novelReaderService } from "@/services/novel/novelReaderService";
 import { ROUTES, to } from "@/constants/routes";
 import { scrollToTop } from "@/utils/scroll";
 import { withNovelTarget, type NovelTargetLanguage, type NovelVoice } from "@/features/novel/translationLanguage";
@@ -54,6 +54,7 @@ async function pollReader(
             if (!sameReaderPresentation(current, next)) publish(next);
             current = next;
         }
+        return current;
     } finally {
         // 완료 또는 실패 뒤에도 타이머와 부모 리스너가 남지 않게 한다.
         clearTimeout(timer);
@@ -84,7 +85,7 @@ export function useNovelReaderController(platform: string, novel: string, episod
     const appliedAt = useRef(0);
     const sourceReadTraceId = useRef("");
     const translationRequest = useRef<AbortController | null>(null);
-    const entryTranslation = useRef<{ key: string; revision: string; attempted: boolean } | null>(null);
+    const entryTranslation = useRef<{ key: string; scope: string; attempted: boolean } | null>(null);
     const repairing = useRef(false);
     const repairOperation = useRef<RepairTimings | null>(null);
     const audio = useNovelReadAloud(base, snapshot, locale, authStatus === "authenticated", timings.traceId, ownerScope, targetLanguage, voice);
@@ -92,11 +93,11 @@ export function useNovelReaderController(platform: string, novel: string, episod
         appliedAt.current = performance.now();
         setSnapshot(value);
         const repair = repairOperation.current;
-        if (repair && repair.state !== "CANCELLED" && (completedRepair(value, repair.runTraceId ?? repair.traceId, repair.targetIds) || repair.disposition === "REUSED_READY")) {
+        if (repair && repair.state === "RUNNING" && repairSaved(value, repair)) {
             repair.committedObservedMs ??= appliedAt.current - repair.startedAt;
             repairing.current = false;
             setRepairTimings({ ...repair });
-        } else if (repair?.state === "RUNNING" && value.recovery?.traceId === (repair.runTraceId ?? repair.traceId)
+        } else if (repair?.state === "RUNNING" && !repair.waitingForJob && value.recovery?.traceId === (repair.runTraceId ?? repair.traceId)
             && ["FAILED", "PARTIAL", "CANCELLED"].includes(value.recovery.state)) {
             // 전체 A가 계속 실행돼도 해당 복구의 terminal 실패를 즉시 알리고 다음 명시 명령을 허용한다.
             repair.state = value.recovery.state === "CANCELLED" ? "CANCELLED" : "FAILED";
@@ -141,11 +142,11 @@ export function useNovelReaderController(platform: string, novel: string, episod
             setLoading(false);
             // 저장 완료·진행·실패·중지 이력이 있으면 기존 작업만 표시한다.
             let current = value;
+            const scope = JSON.stringify([base, ownerScope, targetLanguage, value.revision, value.glossaryVersion, value.policyVersion]);
+            const savedAttempt = entryTranslation.current?.scope === scope ? entryTranslation.current : null;
             if (value.state === "SOURCE_READY" && !value.jobId
-                && value.segments.some(segment => segment.plainJa.trim()) && !entryTranslation.current?.attempted) {
-                const savedAttempt = entryTranslation.current;
-                const attempt = savedAttempt?.revision === value.revision ? savedAttempt
-                    : { key: crypto.randomUUID(), revision: value.revision, attempted: false };
+                && value.segments.some(segment => segment.plainJa.trim()) && !savedAttempt?.attempted) {
+                const attempt = savedAttempt ?? { key: crypto.randomUUID(), scope, attempted: false };
                 attempt.attempted = true;
                 entryTranslation.current = attempt;
                 setBusy(true);
@@ -200,7 +201,7 @@ export function useNovelReaderController(platform: string, novel: string, episod
                 setTimings(previous => paintedReaderTimings(previous, snapshot, elapsed, performance.now() - applied));
                 const repair = repairOperation.current;
                 // 실제 commit 확인 뒤 해당 DOM의 paint가 끝나야 사용자 복구 완료 시간으로 기록한다.
-                if (repair && repair.state !== "CANCELLED" && (completedRepair(snapshot, repair.runTraceId ?? repair.traceId, repair.targetIds) || repair.disposition === "REUSED_READY")) {
+                if (repair && repair.state === "RUNNING" && repairSaved(snapshot, repair)) {
                     repair.repairReadyMs ??= performance.now() - repair.startedAt;
                     repair.state = "SUCCEEDED";
                     setRepairTimings({ ...repair });
@@ -211,7 +212,7 @@ export function useNovelReaderController(platform: string, novel: string, episod
     }, [snapshot]);
 
     useEffect(() => {
-        if (!repairTimings || repairTimings.state !== "RUNNING") return;
+        if (!repairTimings || repairTimings.state !== "RUNNING" || repairTimings.waitingForJob || repairTimings.delayed) return;
         const timer = setTimeout(() => {
             const current = repairOperation.current;
             if (current?.state === "RUNNING") { current.delayed = true; setRepairTimings({ ...current }); }
@@ -221,11 +222,13 @@ export function useNovelReaderController(platform: string, novel: string, episod
 
     const repair = useCallback(async (segmentId?: string, clickedAt = performance.now()) => {
         if (!snapshot?.jobId || repairing.current || authStatus !== "authenticated") return;
+        const jobId = snapshot.jobId;
         const targetIds = recoveryTargets(snapshot, segmentId);
         if (!targetIds.length) return;
         const now = performance.now();
         const traceId = crypto.randomUUID();
         const measurement: RepairTimings = { traceId, targetIds, startedAt: clickedAt >= 0 && clickedAt <= now ? clickedAt : now, delayed: false, state: "RUNNING" };
+        measurement.waitingForJob = ["QUEUED", "RUNNING"].includes(snapshot.state);
         repairOperation.current = measurement;
         setRepairTimings({ ...measurement });
         repairing.current = true;
@@ -234,13 +237,44 @@ export function useNovelReaderController(platform: string, novel: string, episod
         const generation = ++operation.current;
         setBusy(true); setError(null);
         try {
-            // 활성 A의 확정 FAILED도 개별 명령을 보낸다. PENDING 여부·대상 소유권·중복 병합은 서버가 다시 판정한다.
-            const next = await novelReaderService.repair(base, snapshot.jobId, snapshot.revision, crypto.randomUUID(), segmentId, request.signal, traceId, targetLanguage);
-            if (request.signal.aborted || generation !== operation.current) return;
-            if (!acceptSnapshot(snapshot, next)) throw new Error("STALE_READER_RESULT");
+            // 실행 중인 작업의 마지막 저장을 기다린다. 취소나 회차 이동 뒤에는 복구 요청을 보내지 않는다.
+            const active = () => !request.signal.aborted && generation === operation.current;
+            const publish = (value: ReaderSnapshot) => { if (active()) publishSnapshot(value); };
+            const before = await pollReader(base, snapshot, request.signal, now + readerPollingBudget(snapshot, true), publish, traceId);
+            if (!before || !active()) return;
+            measurement.waitingForJob = false;
+            if (before.state === "CANCELLED" && snapshot.state !== "CANCELLED") {
+                measurement.state = "CANCELLED";
+                setRepairTimings({ ...measurement });
+                return;
+            }
+
+            // 대기 중에 저장된 번역은 재요청하지 않는다. 전체 복구인 경우 종료 시점의 누락 범위를 사용한다.
+            const remaining = recoveryTargets(before, segmentId);
+            if (!remaining.length) {
+                measurement.disposition = "REUSED_READY";
+                if (!repairSaved(before, measurement)) throw new Error("REPAIR_INCOMPLETE");
+                publish({ ...before });
+                return;
+            }
+            measurement.targetIds = remaining;
+            measurement.requestedFrom = { jobId, eventSequence: before.eventSequence };
+            measurement.disposition = "REQUESTED";
+            setRepairTimings({ ...measurement });
+
+            // 다른 탭이 먼저 시작했다면 재전송 없이 같은 작업의 저장 내역을 조회한다.
+            const next = await novelReaderService.repair(
+                base, jobId, snapshot.revision, crypto.randomUUID(), segmentId, request.signal, traceId, targetLanguage,
+            ).catch(reason => {
+                if (!active() || !(reason instanceof NovelRequestError) || reason.code !== "TRANSLATION_IN_PROGRESS") throw reason;
+                measurement.disposition = "JOINED";
+                return novelReaderService.status(base, jobId, request.signal, traceId, targetLanguage);
+            });
+            if (!active()) return;
+            if (!acceptSnapshot(before, next)) throw new Error("STALE_READER_RESULT");
             // 다른 탭의 같은 작업에 합류하거나 이미 저장된 결과를 재사용하면 cold 복구와 분리한다.
-            const allReady = targetIds.every(id => next.segments.some(item => item.id === id && item.status === "SUCCEEDED"));
-            if (allReady && next.recovery?.traceId !== traceId) measurement.disposition = "REUSED_READY";
+            const allReady = remaining.every(id => next.segments.some(item => item.id === id && item.status === "SUCCEEDED"));
+            if (allReady && !next.recovery && next.eventSequence > before.eventSequence) measurement.disposition = "REUSED_READY";
             else if (next.recovery) {
                 measurement.runTraceId = next.recovery.traceId;
                 measurement.repairId = next.recovery.repairId;
@@ -248,10 +282,9 @@ export function useNovelReaderController(platform: string, novel: string, episod
                 measurement.disposition = next.recovery.traceId === traceId ? "REQUESTED" : "JOINED";
             }
             publishSnapshot(next);
-            await pollReader(base, next, request.signal, now + readerPollingBudget(next), value => {
-                if (!request.signal.aborted && generation === operation.current) publishSnapshot(value);
-            }, traceId);
-            if (!measurement.committedObservedMs && measurement.committedObservedMs !== 0) {
+            await pollReader(base, next, request.signal, performance.now() + readerPollingBudget(next), publish, traceId);
+            if (!active()) return;
+            if (measurement.committedObservedMs === undefined) {
                 measurement.state = "FAILED"; measurement.errorCode = "REPAIR_INCOMPLETE"; setRepairTimings({ ...measurement });
             }
         } catch (reason) {
@@ -280,10 +313,17 @@ export function useNovelReaderController(platform: string, novel: string, episod
         } catch { if (generation === operation.current) setError("CANCEL_REQUEST_FAILED"); }
     };
 
+    // 이동을 누른 즉시 다음 합성과 대기 중인 복구를 중단한다. 서버가 이미 받은 번역은 보존한다.
+    const leaveReader = () => {
+        audio.stop();
+        translationRequest.current?.abort();
+        operation.current += 1;
+    };
+
+    // 이동 대상이 있는 경우에만 현재 회차의 작업을 정리한다.
     const navigate = (target?: string | null) => {
         if (!target) return;
-        // 라우터 응답이나 unmount를 기다리지 않고 회차 이동 의사 시점에 다음 합성을 취소한다.
-        audio.stop();
+        leaveReader();
         router.push(withNovelTarget(to(ROUTES.EPISODE_VIEWER, platform, snapshot?.pagerInfo?.listIdentifier ?? novel, target), targetLanguage));
     };
 
@@ -299,7 +339,7 @@ export function useNovelReaderController(platform: string, novel: string, episod
         onPrev: () => navigate(snapshot?.pagerInfo?.prevIdentifier),
         onNext: () => navigate(snapshot?.pagerInfo?.nextIdentifier),
         onList: () => {
-            audio.stop();
+            leaveReader();
             router.push(withNovelTarget(to(ROUTES.NOVEL_DETAIL, platform, snapshot?.pagerInfo?.listIdentifier ?? novel), targetLanguage));
         },
         // 사전 등록 후 문자열 정규식으로 HTML을 다시 만들지 않고 서버 원문 모델을 재조회한다.

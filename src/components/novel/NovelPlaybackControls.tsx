@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Captions, Languages, Pause, Play, Repeat, RotateCcw, RotateCw } from "lucide-react";
-import { readerLabels } from "@/features/novel/readerLabels";
+import { playbackErrorLabel, readerLabels } from "@/features/novel/readerLabels";
 import type { NovelReadAloud } from "@/hooks/novel/useNovelReadAloud";
 import type { NovelTargetLanguage } from "@/features/novel/translationLanguage";
 
@@ -138,8 +138,9 @@ export default function NovelPlaybackControls({ audio, locale, translated, targe
             data-first-audio-cache-hit={audio.firstAudioCacheHit ?? undefined} data-audio-gaps-ms={JSON.stringify(audio.gapsMs)}
             className={audio.status === "loading" || audio.status === "waiting"
                 ? "mt-2 text-xs text-indigo-700 dark:text-indigo-200" : "sr-only"}>{status}</p>
-        {audio.error && <div role="alert" className="mt-2 text-xs text-red-700 dark:text-red-300">{audio.error === "AUDIO_QUEUE_FULL" ? labels.audioBusy : audio.error === "NOVEL_VOICE_UNAVAILABLE"
-            ? labels.voiceUnavailable : audio.error === "NOVEL_QWEN_AUDIO_NOT_PREPARED"
-            ? labels.preparedAudioMissing : labels.audioError} <button type="button" onClick={audio.retry} className="underline">{labels.retry}</button></div>}
+        {audio.error && <div role="alert" className="mt-2 text-xs text-red-700 dark:text-red-300">
+            {playbackErrorLabel(audio.error, labels)}{" "}
+            <button type="button" onClick={audio.retry} className="underline">{labels.retry}</button>
+        </div>}
     </section>;
 }

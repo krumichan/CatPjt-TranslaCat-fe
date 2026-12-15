@@ -5,7 +5,7 @@ export interface NovelTextValue {
     ja: string;
     ko: string | null;
     translatedText?: string | null;
-    targetLanguage?: NovelTargetLanguage;
+    targetLanguage?: NovelTargetLanguage | "ja";
 }
 
 export interface NovelDisplayRow {

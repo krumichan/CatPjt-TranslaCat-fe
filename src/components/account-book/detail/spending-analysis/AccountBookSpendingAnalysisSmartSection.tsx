@@ -27,7 +27,13 @@ export default function AccountBookSpendingAnalysisSmartSection({ accountBookId,
     const dialogRef = useRef<HTMLDialogElement>(null);
     const resultRef = useRef<HTMLDivElement>(null);
     const evidenceTrigger = useRef<HTMLElement | null>(null);
-    const [isOpen, setOpen] = useState(false);
+
+    // 알림으로 진입한 경우 첫 렌더부터 올바른 작업의 조회를 활성화한다.
+    const search = useSearchParams();
+    const linkedJobId = positiveId(search.get("spendingAnalysisJob"));
+    const linkedNotificationId = positiveId(search.get("notificationId"));
+    const [openedByButton, setOpenedByButton] = useState(false);
+    const isOpen = openedByButton || linkedJobId !== null;
     const analysis = useAccountBookSpendingAnalysis(accountBookId, selectedMonth, isOpen);
     const formatAmount = useAmountFormatter();
     const commentId = useId();
@@ -44,21 +50,24 @@ export default function AccountBookSpendingAnalysisSmartSection({ accountBookId,
 
     // 늦게 도착하는 저장 결과는 URL의 유효한 작업 ID가 열려 있는 동안에만 알림과 연결한다.
     const resultKey = analysis.result?.analysisId || analysis.result?.generatedAt;
-    const search = useSearchParams();
-    const linkedJobId = positiveId(search.get("spendingAnalysisJob"));
-    const linkedNotificationId = positiveId(search.get("notificationId"));
     const loadSaved = analysis.loadSaved;
     const { mutate } = useSWRConfig();
+
+    // 직접 열기와 알림 링크를 같은 모달에 반영하고 뒤로 가기로 링크가 사라지면 닫는다.
+    useEffect(() => {
+        const dialog = dialogRef.current;
+        if (!dialog) return;
+        if (isOpen && !dialog.open) dialog.showModal();
+        if (!isOpen && dialog.open) dialog.close();
+    }, [isOpen]);
 
     // 알림의 작업 번호로 저장된 결과를 열고, 성공한 뒤에만 읽음 처리한다.
     useEffect(() => {
         if (!linkedJobId) return;
         let current = true;
 
-        dialogRef.current?.showModal();
-        setOpen(true);
         void loadSaved({ jobId: linkedJobId }).then(async opened => {
-            if (!current || !opened || !linkedNotificationId) return;
+            if (!current || !opened || !linkedNotificationId || !dialogRef.current?.open) return;
             await supportNotificationService.markAsRead(linkedNotificationId);
             await mutate(key => Array.isArray(key)
                 && (key[0] === "support-notification-summary" || key[0] === "support-notification-list"));
@@ -98,17 +107,14 @@ export default function AccountBookSpendingAnalysisSmartSection({ accountBookId,
                 </div>
                 <button type="button" data-testid="spending-analysis-open"
                     className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-orange-500 px-4 text-sm font-semibold text-white hover:bg-orange-600"
-                    onClick={() => {
-                        dialogRef.current?.showModal();
-                        setOpen(true);
-                    }}>
+                    onClick={() => setOpenedByButton(true)}>
                     {t("openAnalysis")}
                     <ArrowUpRight size={16} aria-hidden="true" />
                 </button>
             </div>
             <dialog ref={dialogRef} aria-labelledby={titleId} aria-modal="true" data-testid="spending-analysis-dialog"
                 onClose={() => {
-                    setOpen(false);
+                    setOpenedByButton(false);
                     closeEvidence();
                     if (linkedJobId) {
                         const url = new URL(window.location.href);

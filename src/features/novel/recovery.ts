@@ -1,16 +1,35 @@
-import type { ReaderSnapshot, NovelLanguage, ReadingMode } from "@/types/novel/reader";
+import type { ReaderSnapshot, NovelLanguage, ReadingMode, RepairTimings } from "@/types/novel/reader";
 import { novelTranslation } from "@/features/novel/translationLanguage";
 
+/** 서버가 확정한 실패 문장 중 재시도할 수 있는 ID만 반환한다. */
 export function recoveryTargets(snapshot: ReaderSnapshot, selectedId?: string) {
     // 실제 대상의 최종 판정은 서버가 한다. FE는 아직 생성 중인 문장과 거절을 선발사하지 않는다.
     return snapshot.segments.filter(item => item.status === "FAILED" && !item.errorCode?.includes("REFUSAL")
         && (!selectedId || item.id === selectedId)).map(item => item.id);
 }
 
+/** 별도 복구 이력이 있는 응답은 요청 추적 ID와 저장 목록을 모두 확인한다. */
 export function completedRepair(snapshot: ReaderSnapshot, traceId: string, ids: string[]) {
     const repair = snapshot.recovery;
     return !!repair && repair.traceId === traceId && ids.length > 0 && ids.every(id => repair.committedIds.includes(id)
         && snapshot.segments.some(item => item.id === id && item.status === "SUCCEEDED" && !!novelTranslation(item, snapshot.targetLanguage)));
+}
+
+/** 동일 작업의 원문·정책 검사를 통과한 응답에서 실제로 저장된 복구 문장을 확인한다. */
+export function repairSaved(snapshot: ReaderSnapshot, repair: RepairTimings) {
+    if (repair.waitingForJob || !repair.targetIds.length) return false;
+    if (repair.disposition !== "REUSED_READY") {
+        if (snapshot.recovery || repair.repairId) {
+            return completedRepair(snapshot, repair.runTraceId ?? repair.traceId, repair.targetIds);
+        }
+
+        // 별도 복구 이력이 없는 서버는 같은 작업의 저장 순번이 증가한 종료 응답만 인정한다.
+        const before = repair.requestedFrom;
+        if (!before || snapshot.jobId !== before.jobId || snapshot.eventSequence <= before.eventSequence
+            || !["FAILED", "PARTIAL", "SUCCEEDED"].includes(snapshot.state)) return false;
+    }
+    return repair.targetIds.every(id => snapshot.segments.some(item =>
+        item.id === id && item.status === "SUCCEEDED" && !!novelTranslation(item, snapshot.targetLanguage)));
 }
 
 /** 선택 구간부터 연속으로 재생할 수 있는 문장과 이어서 기다릴지 여부를 반환한다.

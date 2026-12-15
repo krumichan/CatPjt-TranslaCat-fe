@@ -45,7 +45,7 @@ export default function NovelReaderView({ controller: c }: { controller: NovelRe
         (viewport ?? window).scrollTo({ top, behavior: "instant" });
     }, [listening]);
 
-    // 렌더링으로 스크롤 위치가 바뀌기 전에 문단을 읽고, 창을 그리기 전에 첫 요청을 시작한다.
+    // 렌더링으로 스크롤 위치가 바뀌기 전에 문단을 읽고, 낭독 시작 위치만 기록한다.
     const openListening = () => {
         if (!snapshot) return;
 
@@ -55,19 +55,17 @@ export default function NovelReaderView({ controller: c }: { controller: NovelRe
         readerScroll.current = { viewport, top: viewport?.scrollTop ?? window.scrollY };
         if (id) {
             setOpening({ revision: snapshot.revision, id });
-            c.audio.prepareOpeningAudio(id);
         }
         c.audio.setFollow(true);
         setListening(true);
     };
 
-    // 재생 전에 문단을 선택하면 그 문단만 준비한다. 재생 중인 경우에는 사용자의 탐색으로 처리한다.
+    // 재생 전에는 시작 위치만 바꾼다. 재생 중인 경우에는 사용자의 탐색으로 처리한다.
     const chooseListeningSource = (id: string) => {
         if (!snapshot) return;
 
         setOpening({ revision: snapshot.revision, id });
-        if (c.audio.status === "idle") c.audio.prepareOpeningAudio(id);
-        else c.audio.jumpToSentence(id);
+        if (c.audio.status !== "idle") c.audio.jumpToSentence(id);
     };
 
     // 첫 요청은 완료될 수 있지만, 닫힌 창이 미디어를 재생하거나 다음 조각을 요청할 수 없다.
@@ -104,7 +102,8 @@ export default function NovelReaderView({ controller: c }: { controller: NovelRe
                     {c.repairTimings && <span hidden={c.repairTimings.state === "SUCCEEDED"} role={c.repairTimings.state === "SUCCEEDED" ? undefined : "status"}
                         className={c.repairTimings.state === "SUCCEEDED" ? "hidden" : "mb-3 block"}
                         data-testid="novel-repair-state" data-state={c.repairTimings.state} data-repair-metrics={JSON.stringify(c.repairTimings)}>
-                        {c.repairTimings.state !== "SUCCEEDED" && (c.repairTimings.state === "RUNNING" ? labels.repairing : labels.repairError)}
+                        {c.repairTimings.state === "RUNNING" && (c.repairTimings.waitingForJob ? labels.repairWaiting : labels.repairing)}
+                        {c.repairTimings.state === "FAILED" && labels.repairError}
                         {c.repairTimings.state !== "SUCCEEDED" && c.repairTimings.errorCode && <span> ({c.repairTimings.errorCode})</span>}
                     </span>}
                     {showTranslationActions && <section className="mb-6 space-y-3" aria-label={labels.translation}>

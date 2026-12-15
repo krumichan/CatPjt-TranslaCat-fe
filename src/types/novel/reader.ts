@@ -48,6 +48,8 @@ export interface ReaderSnapshot {
 }
 
 export interface RepairTimings {
+    waitingForJob?: boolean;
+    requestedFrom?: { jobId: string; eventSequence: number };
     traceId: string;
     runTraceId?: string;
     repairId?: string;

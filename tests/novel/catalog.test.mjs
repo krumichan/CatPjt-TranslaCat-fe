@@ -5,6 +5,28 @@ const text = value => ({ rawJa: value, ja: value, ko: `${value} 번역` });
 const item = rank => ({ itemId: `i${rank}`, identifier: `n${rank}`, rank, sourcePosition: rank, status: 'READY', title: text('題'), synopsis: text('紹介'), author: text('人'), statusText: text('連載'), genreText: '', isShortStory: false, arrivalSequence: rank, errorCode: null, cached: false });
 const snapshot = items => ({ snapshotId: 's', eventSequence: items.length, state: 'RUNNING', total: 50, ready: items.filter(x => x.status === 'READY').length, failed: items.filter(x => x.status === 'FAILED').length, pageInfo: null, selector: { kind: 'RANKING', period: 'daily', genreId: 'all', keyword: '', page: 1, language: 'ko' }, items });
 
+test('원문 검색과 랭킹은 일본어 표시만 받고 번역 캐시는 섞지 않는다', () => {
+  // 준비: 원문 응답에도 각 필드의 언어가 명시된다.
+  const cards = Array.from({ length: 20 }, (_, index) => item(index + 1));
+  for (const card of cards) {
+    for (const key of ['title', 'author', 'synopsis', 'statusText']) {
+      Object.assign(card[key], { targetLanguage: 'ja', ko: null, translatedText: null });
+    }
+  }
+
+  // 실행과 검증: 두 경로 모두 정상이며 다른 언어의 카드나 번역은 거부한다.
+  for (const kind of ['SEARCH', 'RANKING']) {
+    const page = snapshot(cards);
+    Object.assign(page.selector, { kind, language: 'ja' });
+    assert.equal(parseCatalog(page).items.length, 20);
+    const mixed = structuredClone(page);
+    mixed.items[9].title.ko = '다른 언어';
+    assert.throws(() => parseCatalog(mixed));
+    page.selector.language = 'ko';
+    assert.throws(() => parseCatalog(page));
+  }
+});
+
 test('50개를 기다리지 않고 1·7·15·3 완료 순을 유지하며 실제 rank는 바꾸지 않는다', () => {
   // 준비 / 실행: 완료 이벤트를 단계별로 공개한다.
   let previous = null;

@@ -1,6 +1,6 @@
 import type { PageNumber } from "@/types/common";
 import type { NovelTargetLanguage } from "@/features/novel/translationLanguage";
-export interface CatalogText { rawJa: string; ja: string; ko: string | null; translatedText?: string | null; targetLanguage?: NovelTargetLanguage }
+export interface CatalogText { rawJa: string; ja: string; ko: string | null; translatedText?: string | null; targetLanguage?: NovelTargetLanguage | "ja" }
 
 export type NovelCatalogOrder = "arrival" | "source";
 

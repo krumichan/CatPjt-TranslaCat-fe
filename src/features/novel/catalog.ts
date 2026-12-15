@@ -15,7 +15,8 @@ const id = (value: unknown): value is string => typeof value === "string" && /^[
 const unit = (value: unknown) => record(value) && typeof value.rawJa === "string" && typeof value.ja === "string"
     && (value.ko === null || typeof value.ko === "string")
     && (value.translatedText === undefined || value.translatedText === null || typeof value.translatedText === "string")
-    && (value.targetLanguage === undefined || ["ko", "en"].includes(String(value.targetLanguage)))
+    && (value.targetLanguage === undefined || value.targetLanguage === "ja"
+        || value.targetLanguage === "ko" || value.targetLanguage === "en")
     && [value.rawJa, value.ja, value.ko ?? "", value.translatedText ?? ""].every(text => String(text).length <= 100_000);
 
 /** 서버가 보낸 소설 목록 스냅샷의 범위, 항목, 언어와 완료 수를 확인한다.
@@ -46,9 +47,15 @@ export function parseCatalog(value: unknown): CatalogSnapshot {
             || !["READY", "FAILED", "PENDING", "RUNNING"].includes(String(item.status)) || !unit(item.title) || !unit(item.author)
             || !unit(item.synopsis) || !unit(item.statusText) || typeof item.isShortStory !== "boolean" || typeof item.cached !== "boolean"
             || !(item.errorCode === null || typeof item.errorCode === "string")) throw new Error("INVALID_CATALOG_ITEM");
-        // 영어 selector가 한국어 캐시를 완료 결과로 반환해도 화면에 섞지 않는다.
-        if (value.selector.language === "en" && [item.title, item.author, item.synopsis, item.statusText].some(field =>
-            !record(field) || field.targetLanguage !== "en" || field.ko !== null)) throw new Error("INVALID_TRANSLATION_TARGET");
+        // 원문 전용 카드도 서버가 필드마다 ja를 명시한다. 다른 언어의 캐시는 표시하지 않는다.
+        const language = value.selector.language;
+        for (const field of [item.title, item.author, item.synopsis, item.statusText]) {
+            if (!record(field) || (field.targetLanguage !== undefined && field.targetLanguage !== language)
+                || (language === "en" && (field.targetLanguage !== "en" || field.ko !== null))
+                || (language === "ja" && (field.ko !== null || field.translatedText != null))) {
+                throw new Error("INVALID_TRANSLATION_TARGET");
+            }
+        }
         ids.add(item.itemId);
         works.add(item.identifier);
         lastArrival = Number(item.arrivalSequence);

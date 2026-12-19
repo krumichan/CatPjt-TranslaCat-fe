@@ -28,6 +28,7 @@ interface Dependencies {
         signal: AbortSignal,
         bufferMs?: number,
         afterSegmentId?: string,
+        retryAttempt?: number,
     ) => Promise<NovelAudioPart>;
     allowOpeningLookahead?: boolean;
     createAudio: (url: string) => HTMLAudioElement;
@@ -103,6 +104,8 @@ export class NovelPlayback {
     private cache = new Map<string, { value: NovelAudioPart; receivedAt: number; expires: number }>();
     private pending = new Map<string, { controller: AbortController; promise: Promise<NovelAudioPart> }>();
     private failedLookahead = new Map<string, string>();
+    // 플레이어는 회차·버전·보이스별로 생성된다. 문장과 part마다 마지막으로 보낸 키를 유지한다.
+    private retryAttempts = new Map<string, number>();
 
     constructor(private dependencies: Dependencies) { }
 
@@ -176,6 +179,7 @@ export class NovelPlayback {
     dispose() {
         this.stop();
         this.cache.clear();
+        this.retryAttempts.clear();
     }
 
     /** 재생 창을 열 때만 첫 조각을 준비하고, 재생 시작 시 같은 응답을 공유한다. */
@@ -342,10 +346,21 @@ export class NovelPlayback {
         return entry;
     }
 
+    /** 사용자가 다시 시도할 때만 해당 원문 조각의 종료된 합성을 새 키로 요청한다. */
     retry() {
         if (this.state.status !== "error" || !this.queue[this.index]) return;
 
-        this.failedLookahead.delete(this.key({ index: this.index, part: this.part }));
+        // 네트워크·저장소 오류는 이전 합성이 살아 있을 수 있으므로 같은 시도 번호로 조회한다.
+        const key = this.key({ index: this.index, part: this.part });
+        const terminal = this.state.error === "NOVEL_SHARED_TTS_JOB_TERMINAL"
+            || this.state.error === "NOVEL_SHARED_TTS_DEADLINE";
+        if (this.language === "ja" && terminal) {
+            const attempt = this.retryAttempts.get(key) ?? 0;
+            if (attempt < 31) this.retryAttempts.set(key, attempt + 1);
+        }
+
+        // 선행 준비에 실패한 경우에도 현재 위치만 다시 열고 연타는 loading 상태에서 차단한다.
+        this.failedLookahead.delete(key);
         this.intent = true;
         void this.load();
     }
@@ -382,7 +397,9 @@ export class NovelPlayback {
         if (pending) return pending.promise;
 
         const controller = new AbortController();
-        const promise = this.dependencies.fetchAudio(segment.id, language, part, controller.signal, bufferMs, afterSegmentId).then(value => {
+        const promise = this.dependencies.fetchAudio(
+            segment.id, language, part, controller.signal, bufferMs, afterSegmentId, this.retryAttempts.get(key),
+        ).then(value => {
             if (controller.signal.aborted) throw new DOMException("Cancelled", "AbortError");
             // 권한/회차/revision/정책 수명은 hook 인스턴스가 소유한다. 메모리는 TTL/개수/바이트 모두 제한한다.
             if (value.blob.size <= CACHE_BYTES) {

@@ -12,22 +12,42 @@ const compiled = ts.transpileModule(readFileSync(filename, "utf8"), {
 }).outputText;
 
 // 실제 응답 검증기는 그대로 실행하고 HTTP 호출만 응답 fixture로 교체한다.
-function client(response, status = 200) {
+function client(response, status = 200, overrides = {}) {
     const exports = {};
     const calls = [];
     runInNewContext(compiled, {
-        exports, performance, AbortController, setTimeout, clearTimeout, atob, Blob,
+        exports, performance, AbortController, setTimeout, clearTimeout, atob, Blob, ...overrides,
         require(name) {
             if (name === "@/features/novel/readerModel") return {};
             assert.equal(name, "@/lib/apiClient");
             return { apiClient: async (path, options) => {
                 calls.push({ path, ...JSON.parse(options.body) });
+                if (typeof response === "function") return response(options, calls.length);
                 return Response.json({ body: response }, { status });
             } };
         },
     }, { filename: filename.pathname });
     return { service: exports.novelReaderService, calls };
 }
+
+test("Qwen 원문 첫 요청과 명시 재시도에 서버가 허용하는 시도 번호를 전송한다", async () => {
+    // 준비. 응답이 끝난 요청을 재합성하지 않고 전송 본문만 검사한다.
+    for (const [voice, language, attempt, expected] of [
+        ["qwen-prepared-01", "ja", 0, 0], ["qwen-prepared-01", "ja", 1, 1],
+        ["qwen-prepared-02", "ja", 31, 31], ["marin", "ko", 1, undefined],
+    ]) {
+        const { service, calls } = client({ code: "NOVEL_SHARED_TTS_JOB_TERMINAL" }, 503);
+
+        // 실행. 확정된 오류를 일반 503으로 바꾸지 않고 원래 코드로 전달한다.
+        await assert.rejects(service.audio("/episode", "rev", "line1", language, 0,
+            new AbortController().signal, undefined, "ko", voice, undefined, undefined, attempt),
+        { message: "NOVEL_SHARED_TTS_JOB_TERMINAL" });
+
+        // 검증. 재시도는 상위 UI에서 요청할 때만 발생한다.
+        assert.equal(calls.length, 1);
+        assert.equal(calls[0].retryAttempt, expected);
+    }
+});
 
 const published = {
     revision: "rev", segmentId: "line1", language: "ja", partIndex: 0, partCount: 1,
@@ -79,4 +99,111 @@ test("default voice does not accept unpublished or mismatched Qwen responses", a
         await assert.rejects(load(client({ ...published, ...changes }).service), /INVALID_AUDIO_CONTRACT/);
     }
     await assert.rejects(load(client({ ...published, language: "ko" }).service, "ko"), /INVALID_AUDIO_CONTRACT/);
+});
+
+const pending = { code: "NOVEL_SHARED_TTS_PENDING", retryable: true };
+const trace = "00000000-0000-0000-0000-000000000001";
+
+// 언어·보이스·구간이 같은 요청의 시도 번호와 연속 대기 전송을 확인한다.
+function original(service, signal = new AbortController().signal, attempt) {
+    return service.audio("/episode", "rev", "line1", "ja", 0, signal, trace, "ko",
+        "qwen-prepared-01", 5500, "prev", attempt);
+}
+
+test("같은 Qwen 원문 대기를 이어가며 40초 넘은 전체 응답 시간을 기록한다", async () => {
+    // 각 HTTP가 독립적으로 끝나도 재생 시계는 첫 요청 시점부터 측정한다.
+    for (const attempt of [undefined, 2]) {
+        let now = 0;
+        const bodies = [];
+        const { service, calls } = client((options, index) => {
+            bodies.push([options.headers["X-Novel-Trace-Id"], options.body]);
+            now += index < 3 ? 18_000 : 6_000;
+            return index < 3 ? Response.json({ body: pending }, { status: 409 }) : Response.json({ body: published });
+        }, 200, { performance: { now: () => now } });
+
+        // 성공한 조각 하나만 재생기에 반환한다.
+        const result = await original(service, undefined, attempt);
+        assert.equal(result.transport.requestToHeadersMs, 42_000);
+        assert.equal(result.transport.traceId, trace);
+        assert.equal(calls.length, 3);
+        assert.equal(calls[0].retryAttempt, attempt ?? 0);
+        assert.equal(calls[0].bufferMs, 5500);
+        assert.equal(calls[0].afterSegmentId, "prev");
+        assert.deepEqual(bodies, Array(3).fill([trace, bodies[0][1]]));
+    }
+});
+
+test("재시도 가능한 409 진행 응답 외에는 새 대기 요청을 보내지 않는다", async () => {
+    // 별도 오류, 잘못된 상태, 재시도 불가, 기본 보이스를 구분한다.
+    for (const [body, status, play] of [
+        [{ ...pending, code: "SOURCE_REVISION_CHANGED" }, 409, original],
+        [pending, 503, original],
+        [{ ...pending, retryable: false }, 409, original],
+        [pending, 409, load],
+    ]) {
+        const { service, calls } = client(body, status);
+        await assert.rejects(play(service), { message: body.code });
+        assert.equal(calls.length, 1);
+    }
+});
+
+test("연속 대기는 HTTP마다 90초를 갱신하지 않고 같은 유료 시도를 보존한다", async () => {
+    // 각 요청은 제한보다 짧지만 누적 응답이 원래 기한을 넘긴다.
+    let now = 0;
+    const { service, calls } = client(() => {
+        now += 18_000;
+        return Response.json({ body: pending }, { status: 409 });
+    }, 200, { performance: { now: () => now } });
+
+    // 기한 이후에는 새 HTTP가 없고 합성 실패 확정 코드도 반환하지 않는다.
+    await assert.rejects(original(service), { message: "NOVEL_SHARED_TTS_WAIT_LIMIT" });
+    assert.equal(calls.length, 5);
+    assert.ok(calls.every(call => call.retryAttempt === 0));
+});
+
+test("즉시 돌아오는 진행 응답은 횟수를 제한하고 대기 중 정지 시 전송을 중단한다", async () => {
+    // 비정상 응답은 제한된 횟수만 지연시켜 다시 확인한다.
+    const limited = client(pending, 409);
+    const start = performance.now();
+    await assert.rejects(original(limited.service), { message: "NOVEL_SHARED_TTS_WAIT_LIMIT" });
+    assert.equal(limited.calls.length, 6);
+    assert.ok(performance.now() - start >= 400);
+
+    // 대기 타이머 중 재생 의사가 사라지면 같은 작업의 재조회도 중단한다.
+    const controller = new AbortController();
+    const stopped = client(pending, 409);
+    const active = original(stopped.service, controller.signal);
+    await new Promise(resolve => setTimeout(resolve, 10));
+    controller.abort();
+    await assert.rejects(active, { name: "AbortError" });
+    assert.equal(stopped.calls.length, 1);
+});
+
+
+test("잘못된 시도 번호와 취소된 원문 요청은 전송하지 않는다", async () => {
+    // 범위를 벗어난 값이 null로 직렬화되거나 동기 클라이언트로 해석되지 않게 한다.
+    const { service, calls } = client(published);
+    for (const attempt of [-1, 32, 0.5, NaN]) {
+        await assert.rejects(original(service, undefined, attempt), { message: "INVALID_AUDIO_RETRY_ATTEMPT" });
+    }
+
+    // 이전 재생 의사가 끝났으면 새 요청이나 이어받기도 시작하지 않는다.
+    const controller = new AbortController();
+    controller.abort();
+    await assert.rejects(original(service, controller.signal), { name: "AbortError" });
+    assert.equal(calls.length, 0);
+});
+
+test("연결을 이어가는 중 정지하면 늦은 성공 응답도 버린다", async () => {
+    // 첫 대기가 끝난 뒤 두 번째 응답 도중 원문 재생을 취소한다.
+    const controller = new AbortController();
+    const { service, calls } = client((options, index) => {
+        if (index === 1) return Response.json({ body: pending }, { status: 409 });
+        controller.abort();
+        return Response.json({ body: published });
+    });
+
+    // 응답을 받았더라도 재생기로 넘기지 않고 다음 전송을 금지한다.
+    await assert.rejects(original(service, controller.signal), { name: "AbortError" });
+    assert.deepEqual(calls.map(call => call.retryAttempt), [0, 0]);
 });

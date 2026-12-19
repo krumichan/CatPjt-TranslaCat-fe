@@ -3,92 +3,146 @@ import { parseReaderSnapshot } from "@/features/novel/readerModel";
 import type { NovelAudioPart, NovelLanguage, NovelTransportTiming } from "@/types/novel/reader";
 import type { NovelTargetLanguage, NovelVoice } from "@/features/novel/translationLanguage";
 
+const REQUEST_TIMEOUT_MS = 90_000;
+const MAX_PENDING_REPLIES = 6;
+const IMMEDIATE_REPLY_MS = 1000;
+const RECHECK_DELAY_MS = 150;
+
 export class NovelRequestError extends Error {
-    constructor(public code: string, public status: number) { super(code); }
+    constructor(public code: string, public status: number, public retryable = false) { super(code); }
 }
 
-/**
- * 공개 BE 경계에서 소설 요청을 실행한다. 본문이 있으면 POST로 보내고, 호출자의 취소와 요청 전체 기한을 적용한다.
- * 성공 시 envelope 본문과 관측 시간을 반환하고 HTTP 오류는 NovelRequestError로 전달한다.
- */
-export async function novelRequest(path: string, signal: AbortSignal, body?: unknown, traceId?: string): Promise<unknown> {
-    if (traceId && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(traceId)) throw new Error("INVALID_TRACE_ID");
-
-    // 전송 전에 화면 취소와 자체 기한을 같은 요청에 묶는다. 응답 본문까지 읽은 뒤 두 등록을 모두 정리한다.
+// 한 번의 사용자 요청에 취소 신호와 기한을 묶는다. 진행 응답과 대기 시간도 같은 기한을 쓴다.
+async function withRequestDeadline(
+    signal: AbortSignal,
+    run: (active: AbortSignal, started: number) => Promise<unknown>,
+): Promise<unknown> {
+    signal.throwIfAborted();
+    const started = performance.now();
     const request = new AbortController();
     const cancel = () => request.abort();
     signal.addEventListener("abort", cancel, { once: true });
-    if (signal.aborted) cancel();
-    const timer = setTimeout(cancel, 90_000);
-    try {
-        const started = performance.now();
-        const response = await apiClient(path, {
-            signal: request.signal,
-            method: body ? "POST" : "GET",
-            headers: traceId ? { "X-Novel-Trace-Id": traceId } : {},
-            ...(body ? { body: JSON.stringify(body) } : {})
-        });
-        const headersAt = performance.now();
-        // 세션 만료의 빈401도 인증 오류로 유지한다. 성공 응답의 잘못된 JSON은 그대로 실패시킨다.
-        const envelope = response.ok ? await response.json() : await response.json().catch(() => null);
-        if (!response.ok) throw new NovelRequestError(typeof envelope?.body?.code === "string" ? envelope.body.code : `NOVEL_HTTP_${response.status}`, response.status);
 
-        const duration = (header: string) => {
-            const value = response.headers.get(header);
-            return value !== null && Number.isFinite(Number(value)) && Number(value) >= 0 ? Number(value) : undefined;
-        };
-        // 원문/번역과 다른 기계의 벽시계는 로그에 넣지 않는다. 현재 요청의 독립 duration만 보존한다.
-        return envelope.body && typeof envelope.body === "object" ? {
-            ...envelope.body, transport: {
-                traceId, requestToHeadersMs: headersAt - started, bodyReadMs: performance.now() - headersAt,
-                beDurationMs: duration("X-Novel-Be-Duration-Ms"), beAuthDispatchMs: duration("X-Novel-Be-Auth-Dispatch-Ms"),
-                upstreamHeadersMs: duration("X-Novel-Upstream-Headers-Ms"), upstreamDurationMs: duration("X-Novel-Upstream-Duration-Ms"), beValidationMs: duration("X-Novel-Be-Validation-Ms"),
-            }
-        } : envelope.body;
+    // 타이머와 화면 이벤트를 정상·실패·취소 경로에서 모두 해제한다.
+    const timer = setTimeout(cancel, REQUEST_TIMEOUT_MS);
+    try {
+        return await run(request.signal, started);
     } finally {
         clearTimeout(timer);
         signal.removeEventListener("abort", cancel);
     }
 }
 
+/** 공개 BE 경계에서 소설 요청을 한 번 전송하고 본문 읽기까지 취소와 요청 기한을 적용한다. */
+export async function novelRequest(path: string, signal: AbortSignal, body?: unknown, traceId?: string): Promise<unknown> {
+    return withRequestDeadline(signal, (active, started) => sendRequest(path, active, started, body, traceId));
+}
+
+// 단일 HTTP 응답을 검사한다. 요청부터 최종 헤더까지는 이전 대기를 포함하고 BE 헤더는 최종 응답의 값이다.
+async function sendRequest(
+    path: string,
+    signal: AbortSignal,
+    started: number,
+    body?: unknown,
+    traceId?: string,
+): Promise<unknown> {
+    if (traceId && !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(traceId)) throw new Error("INVALID_TRACE_ID");
+
+    // 인증이나 본문 읽기 중 취소되면 늦은 응답을 재생기로 넘기지 않는다.
+    signal.throwIfAborted();
+    const response = await apiClient(path, {
+        signal,
+        method: body ? "POST" : "GET",
+        headers: traceId ? { "X-Novel-Trace-Id": traceId } : {},
+        ...(body ? { body: JSON.stringify(body) } : {})
+    });
+    const headersAt = performance.now();
+    const envelope = response.ok ? await response.json() : await response.json().catch(() => null);
+    signal.throwIfAborted();
+    if (!response.ok) {
+        const code = typeof envelope?.body?.code === "string" ? envelope.body.code : `NOVEL_HTTP_${response.status}`;
+        throw new NovelRequestError(code, response.status, envelope?.body?.retryable === true);
+    }
+
+    // 원격 시계와 브라우저 시계를 서로 빼지 않고 각 응답에서 관측한 시간만 반환한다.
+    const duration = (header: string) => {
+        const value = response.headers.get(header);
+        return value !== null && Number.isFinite(Number(value)) && Number(value) >= 0 ? Number(value) : undefined;
+    };
+    return envelope.body && typeof envelope.body === "object" ? {
+        ...envelope.body, transport: {
+            traceId, requestToHeadersMs: headersAt - started, bodyReadMs: performance.now() - headersAt,
+            beDurationMs: duration("X-Novel-Be-Duration-Ms"), beAuthDispatchMs: duration("X-Novel-Be-Auth-Dispatch-Ms"),
+            upstreamHeadersMs: duration("X-Novel-Upstream-Headers-Ms"), upstreamDurationMs: duration("X-Novel-Upstream-Duration-Ms"),
+            beValidationMs: duration("X-Novel-Be-Validation-Ms"),
+        }
+    } : envelope.body;
+}
+
 const request = novelRequest;
 
-// BE가 합성을 시작하지 않았다고 명시한 429만 짧게 기다린다.
-async function requestAudio(path: string, signal: AbortSignal, body: object, traceId?: string) {
-    for (let attempt = 0; ; attempt += 1) {
-        signal.throwIfAborted();
-        try {
-            return await request(path, signal, body, traceId);
-        } catch (error) {
-            // 프록시가 서비스 오류 코드를 바꿔도 기기 재생 권한 오류로 안내하지 않는다.
-            if (error instanceof NovelRequestError && error.status === 503
-                && !error.code.startsWith("NOVEL_SHARED_TTS_") && error.code !== "NOVEL_VOICE_UNAVAILABLE"
-                && error.code !== "NOVEL_QWEN_AUDIO_NOT_PREPARED") {
-                throw new NovelRequestError("NOVEL_HTTP_503", error.status);
-            }
-            if (
-                !(error instanceof NovelRequestError) ||
-                error.status !== 429 ||
-                error.code !== "AUDIO_QUEUE_FULL" ||
-                attempt >= 3
-            ) throw error;
-        }
+// 정지·이동·언어 전환과 전체 요청 만료 시 지연 타이머도 해제한다.
+function waitForAudio(signal: AbortSignal, delayMs: number) {
+    signal.throwIfAborted();
+    return new Promise<void>((resolve, reject) => {
+        const finish = () => {
+            signal.removeEventListener("abort", abort);
+            resolve();
+        };
+        const abort = () => {
+            clearTimeout(timer);
+            reject(signal.reason);
+        };
+        const timer = setTimeout(finish, delayMs);
+        signal.addEventListener("abort", abort, { once: true });
+    });
+}
 
-        // 재생 의사가 사라지면 보류 중 요청을 다시 보내지 않는다.
-        await new Promise<void>((resolve, reject) => {
-            const finish = () => {
-                signal.removeEventListener("abort", abort);
-                resolve();
-            };
-            const abort = () => {
-                clearTimeout(timer);
-                reject(signal.reason);
-            };
-            const timer = setTimeout(finish, 1000 * (attempt + 1));
-            signal.addEventListener("abort", abort, { once: true });
-            if (signal.aborted) abort();
-        });
-    }
+// 서버가 명시한 진행 중 합성은 최초 시도 번호와 추적 ID를 유지한다. 전송 불명이나 종료된 작업은 자동 재시도하지 않는다.
+async function requestAudio(path: string, signal: AbortSignal, body: Record<string, unknown>, traceId?: string) {
+    return withRequestDeadline(signal, async (active, started) => {
+        let pendingReplies = 0;
+        let queueRetries = 0;
+        while (true) {
+            // 백그라운드 탭에서 타이머가 밀려도 기존 기한을 넘겨 새 요청을 보내지 않는다.
+            active.throwIfAborted();
+            const sent = performance.now();
+            if (sent - started >= REQUEST_TIMEOUT_MS) throw new Error("NOVEL_SHARED_TTS_WAIT_LIMIT");
+
+            try {
+                const value = await sendRequest(path, active, started, body, traceId);
+                if (performance.now() - started >= REQUEST_TIMEOUT_MS) throw new Error("NOVEL_SHARED_TTS_WAIT_LIMIT");
+                return value;
+            } catch (error) {
+                signal.throwIfAborted();
+                if (active.aborted) throw new Error("NOVEL_SHARED_TTS_WAIT_LIMIT");
+                if (!(error instanceof NovelRequestError)) throw error;
+
+                // 진행 중인 Qwen 원문만 같은 본문으로 다시 연결한다. 즉시 응답이 반복되면 연속 호출을 줄인다.
+                if (body.retryAttempt !== undefined && error.status === 409
+                    && error.code === "NOVEL_SHARED_TTS_PENDING" && error.retryable) {
+                    pendingReplies += 1;
+                    if (pendingReplies >= MAX_PENDING_REPLIES) throw new Error("NOVEL_SHARED_TTS_WAIT_LIMIT");
+                    if (performance.now() - sent < IMMEDIATE_REPLY_MS) await waitForAudio(active, RECHECK_DELAY_MS);
+                    continue;
+                }
+
+                // 합성 전 대기열 거절은 이전 정책대로 세 번까지만 기다린다.
+                if (error.status === 429 && error.code === "AUDIO_QUEUE_FULL" && queueRetries < 3) {
+                    queueRetries += 1;
+                    await waitForAudio(active, 1000 * queueRetries);
+                    continue;
+                }
+
+                // 프록시가 서비스 오류 코드를 바꿔도 기기 재생 권한 오류로 안내하지 않는다.
+                if (error.status === 503 && !error.code.startsWith("NOVEL_SHARED_TTS_")
+                    && error.code !== "NOVEL_VOICE_UNAVAILABLE" && error.code !== "NOVEL_QWEN_AUDIO_NOT_PREPARED") {
+                    throw new NovelRequestError("NOVEL_HTTP_503", error.status);
+                }
+                throw error;
+            }
+        }
+    });
 }
 
 export const novelReaderService = {
@@ -138,15 +192,24 @@ export const novelReaderService = {
         voice: NovelVoice = "marin",
         bufferMs?: number,
         afterSegmentId?: string,
+        retryAttempt?: number,
     ): Promise<NovelAudioPart> {
         if (language !== "ja" && language !== targetLanguage) throw new Error("INVALID_TRANSLATION_TARGET");
 
         const fish = voice.startsWith("fish-audio-");
         const qwen = voice.startsWith("qwen-prepared-");
+        // 잘못된 시도 번호가 JSON 변환으로 생략되어 다른 작업으로 접수되는 것을 막는다.
+        if (qwen && language === "ja" && retryAttempt !== undefined
+            && (!Number.isInteger(retryAttempt) || retryAttempt < 0 || retryAttempt > 31)) {
+            throw new Error("INVALID_AUDIO_RETRY_ATTEMPT");
+        }
+
         const value = await requestAudio(`${base}/audio`, signal, {
             revision, segmentId, language, partIndex, targetLanguage, ...(voice !== "marin" ? { voice } : {}),
             ...(qwen && bufferMs !== undefined ? { bufferMs: Math.min(3_600_000, bufferMs) } : {}),
             ...(qwen && afterSegmentId !== undefined ? { afterSegmentId } : {}),
+            // 원문 Qwen은 첫 시도도 0으로 명시해 대기를 이어갈 수 있음을 알린다.
+            ...(qwen && language === "ja" ? { retryAttempt: retryAttempt ?? 0 } : {}),
         }, traceId);
 
         // 보이스에 맞는 제공자와 정책, 현재 문장과 원문 버전을 확인한 뒤에만 디코딩한다.

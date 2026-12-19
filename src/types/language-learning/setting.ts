@@ -1,5 +1,13 @@
 import type { ListeningTaskType } from "@/types/language-learning/listening";
 
+export const LISTENING_VOICE_IDS = ["fish-audio-01", "fish-audio-02"] as const;
+export type ListeningVoiceId = typeof LISTENING_VOICE_IDS[number];
+
+/** リスニング設定に保存できる音声プリセットか判定する。 */
+export function isListeningVoiceId(value: unknown): value is ListeningVoiceId {
+    return LISTENING_VOICE_IDS.some((id) => id === value);
+}
+
 export interface LanguageLearningUserSetting {
     originLanguage: string | null;
     learningLanguage: string | null;
@@ -8,6 +16,7 @@ export interface LanguageLearningUserSetting {
     dailySentenceCount: number;
     dailySpeakingGoalMinutes: number;
     speakingVoiceId: string | null;
+    listeningVoiceId?: ListeningVoiceId | null;
     speakingPlaybackSpeed: string | null;
     dailyListeningGoalCount: number;
     defaultListeningTaskTypes: ListeningTaskType[];
@@ -36,6 +45,7 @@ export interface LanguageLearningUserSettingUpdateRequest {
     dailySentenceCount: number;
     dailySpeakingGoalMinutes: number;
     speakingVoiceId: string;
+    listeningVoiceId?: ListeningVoiceId;
     speakingPlaybackSpeed: string;
     dailyListeningGoalCount: number;
     defaultListeningTaskTypes: ListeningTaskType[];

@@ -3,6 +3,7 @@ import { parseResponseBody } from "@/services/common/responseParser";
 import type {
     LanguageLearningUserSetting,
     LanguageLearningUserSettingUpdateRequest,
+    ListeningVoiceId,
 } from "@/types/language-learning/setting";
 
 export const languageLearningSettingService = {
@@ -18,7 +19,7 @@ export const languageLearningSettingService = {
     },
 
     update: async (
-        request: LanguageLearningUserSettingUpdateRequest,
+        request: LanguageLearningUserSettingUpdateRequest | { listeningVoiceId: ListeningVoiceId },
     ): Promise<LanguageLearningUserSetting> => {
         const response = await apiClient("/language-learning/settings", {
             method: "PATCH",

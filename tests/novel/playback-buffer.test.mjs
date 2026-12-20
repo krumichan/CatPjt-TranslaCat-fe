@@ -774,6 +774,121 @@ test("a terminal conditional failure survives a natural handoff without a new su
     h.player.dispose();
 });
 
+// 묶음 선두 b의 실패보다 b를 기다리던 c의 실패가 먼저 도착하는 순서를 재현한다.
+async function failedGroup(firstError, followerError, grouped = true) {
+    const clips = { b: Promise.withResolvers(), c: Promise.withResolvers() };
+    const h = setup(clips, false, true, true);
+    if (!grouped) h.queue[1].plainJa = "文".repeat(90);
+    h.player.start(h.queue.slice(0, 3), "ja");
+    await flush();
+    assert.deepEqual(h.calls[1].batchNextSegmentIds, grouped ? ["c"] : undefined);
+    assert.deepEqual(h.calls.map(call => [call.id, call.afterSegmentId]), [
+        ["a", undefined], ["b", undefined], ["c", "b"],
+    ]);
+
+    // 조건부 요청이 이미 완료되면 선행 실패 시점의 취소로 제거할 수 없다.
+    clips.c.reject(new Error(followerError));
+    await flush();
+    clips.b.reject(new Error(firstError));
+    await flush();
+    h.audios[0].onended();
+    await flush();
+    assert.equal(h.states.at(-1).error, firstError);
+    assert.equal(h.calls.length, 3);
+
+    // 명시적 재시도가 일어나기 전에는 새 요청이 없어야 한다.
+    clips.b = Promise.withResolvers();
+    clips.c = Promise.withResolvers();
+    return { ...h, clips };
+}
+
+test("a confirmed group failure cannot strand a dependent successor after a manual retry", async () => {
+    // 준비: 사용자가 실패한 b를 다시 누른다. c의 시도 번호는 올리지 않는다.
+    const terminal = "NOVEL_SHARED_TTS_JOB_TERMINAL";
+    const h = await failedGroup(terminal, terminal);
+    h.player.retry();
+    h.player.retry();
+    assert.deepEqual(h.calls.slice(3).map(call => [call.id, call.retryAttempt]), [["b", 1]]);
+
+    // 실행: b가 복구되면 c를 이전과 동일한 시도 번호로만 한 번 확인한다.
+    h.clips.b.resolve(h.clip);
+    await flush();
+    assert.equal(h.states.at(-1).segmentId, "b");
+    assert.deepEqual(h.calls.slice(4).map(call => [call.id, call.retryAttempt ?? 0]), [["c", 0]]);
+
+    // 검증: 문장 경계에서 같은 결과를 재사용하고 c를 건너뛰지 않는다.
+    h.clips.c.resolve({ ...h.clip, cacheHit: true });
+    await flush();
+    h.audios[1].onended();
+    await flush();
+    assert.equal(h.states.at(-1).segmentId, "c");
+    assert.equal(h.calls.length, 5);
+    h.player.dispose();
+});
+
+test("a retry never reopens unrelated, uncertain or ungrouped conditional failures", async () => {
+    const terminal = "NOVEL_SHARED_TTS_JOB_TERMINAL";
+    for (const [firstError, followerError, grouped] of [
+        [terminal, terminal, false],
+        [terminal, "NOVEL_SHARED_TTS_DEADLINE", true],
+        [terminal, "NOVEL_SHARED_TTS_WAIT_LIMIT", true],
+        [terminal, "NOVEL_AUDIO_STORE_UNAVAILABLE", true],
+        ["NOVEL_HTTP_503", terminal, true],
+        ["NOVEL_SHARED_TTS_WAIT_LIMIT", "NOVEL_SHARED_TTS_WAIT_LIMIT", true],
+    ]) {
+        // 준비·실행: b가 수동 복구돼도 독립 오류나 응답 불명인 c는 자동으로 재접수하지 않는다.
+        const h = await failedGroup(firstError, followerError, grouped);
+        h.player.retry();
+        h.clips.b.resolve(h.clip);
+        await flush();
+        h.audios[1].onended();
+        await flush();
+
+        // 검증: c의 최초 오류와 요청 횟수를 유지한다.
+        assert.equal(h.states.at(-1).error, followerError);
+        assert.equal(h.calls.filter(call => call.id === "c").length, 1);
+        h.player.dispose();
+    }
+});
+
+test("the recovery of a dependent sentence never increments its attempt or retries its own failure", async () => {
+    // 준비: 같은 만료 응답 뒤 b를 명시적으로 다시 시도한다.
+    const expired = "NOVEL_SHARED_TTS_DEADLINE";
+    const h = await failedGroup(expired, expired);
+    h.player.retry();
+    h.clips.b.resolve(h.clip);
+    await flush();
+
+    // 실행·검증: c가 일반 요청에서도 실패하면 현재 문장 도달 후 사용자 조작까지 그대로 멈춘다.
+    h.clips.c.reject(new Error(expired));
+    await flush();
+    h.audios[1].onended();
+    await flush();
+    assert.equal(h.states.at(-1).error, expired);
+    assert.deepEqual(h.calls.filter(call => call.id === "c").map(call => call.retryAttempt ?? 0), [0, 0]);
+    h.player.dispose();
+});
+
+test("a retried lead must succeed before a dependent sentence is released", async () => {
+    // 준비: 사용자 재시도 중 선두 요청이 다시 실패하거나 취소된다.
+    const terminal = "NOVEL_SHARED_TTS_JOB_TERMINAL";
+    const h = await failedGroup(terminal, terminal);
+    h.player.retry();
+    h.clips.b.reject(new Error("NOVEL_HTTP_503"));
+    await flush();
+    assert.equal(h.states.at(-1).status, "error");
+
+    // 실행·검증: 통신 오류 후 동일 키 재조회 중 정지하면 뒤늦은 성공도 c를 재개할 수 없다.
+    h.clips.b = Promise.withResolvers();
+    h.player.retry();
+    h.player.stop();
+    h.clips.b.resolve(h.clip);
+    await flush();
+    assert.deepEqual(h.calls.slice(3).map(call => [call.id, call.retryAttempt]), [["b", 1], ["b", 1]]);
+    assert.equal(h.plays.length, 1);
+    h.player.dispose();
+});
+
 test("the conditional successor is cancelled when the earlier request fails", async () => {
     // 준비·실행: 선행 요청이 확정 실패하면 아직 도착하지 않은 후속 요청도 취소한다.
     const h = pipelineFixture();

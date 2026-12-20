@@ -117,9 +117,10 @@ export class NovelPlayback {
         controller: AbortController;
         promise: Promise<NovelAudioPart>;
         conditional: boolean;
+        firstBatchFollower?: string;
         followUpKey?: string;
     }>();
-    private failedLookahead = new Map<string, string>();
+    private failedLookahead = new Map<string, { code: string; groupLead?: string }>();
     // 플레이어는 회차·버전·보이스별로 생성된다. 문장과 part마다 마지막으로 보낸 키를 유지한다.
     private retryAttempts = new Map<string, number>();
 
@@ -376,15 +377,24 @@ export class NovelPlayback {
         const key = this.key({ index: this.index, part: this.part });
         const terminal = this.state.error === "NOVEL_SHARED_TTS_JOB_TERMINAL"
             || this.state.error === "NOVEL_SHARED_TTS_DEADLINE";
+        let dependentKey: string | undefined;
         if (this.language === "ja" && terminal) {
             const attempt = this.retryAttempts.get(key) ?? 0;
+            // 최초 묶음의 바로 다음 조건부 문장까지 같은 종료 응답을 받은 경우만 복구 대상으로 둔다.
+            const next = this.queue[this.index + 1];
+            if (attempt === 0 && next && this.part === 0) {
+                const nextKey = audioKey(next, this.language, 0);
+                const failure = this.failedLookahead.get(nextKey);
+                if (failure?.groupLead === key && failure.code === this.state.error
+                    && !this.retryAttempts.has(nextKey)) dependentKey = nextKey;
+            }
             if (attempt < 31) this.retryAttempts.set(key, attempt + 1);
         }
 
         // 선행 준비에 실패한 경우에도 현재 위치만 다시 열고 연타는 loading 상태에서 차단한다.
         this.failedLookahead.delete(key);
         this.intent = true;
-        void this.load();
+        void this.load(undefined, false, dependentKey);
     }
 
     private fail(error: string) {
@@ -453,9 +463,10 @@ export class NovelPlayback {
         if (pending) return pending.promise;
 
         const controller = new AbortController();
+        const batch = position && this.batchFollowers(position);
         const promise = this.dependencies.fetchAudio(
             segment.id, language, part, controller.signal, bufferMs, afterSegmentId, this.retryAttempts.get(key),
-            position && this.batchFollowers(position),
+            batch,
         ).then(value => {
             if (controller.signal.aborted) throw new DOMException("Cancelled", "AbortError");
             // 권한/회차/revision/정책 수명은 hook 인스턴스가 소유한다. 메모리는 TTL/개수/바이트 모두 제한한다.
@@ -475,7 +486,7 @@ export class NovelPlayback {
         }).finally(() => {
             if (this.pending.get(key)?.controller === controller) this.pending.delete(key);
         });
-        this.pending.set(key, { controller, promise, conditional: afterSegmentId !== undefined });
+        this.pending.set(key, { controller, promise, conditional: afterSegmentId !== undefined, firstBatchFollower: batch?.[0] });
         return promise;
     }
 
@@ -493,7 +504,8 @@ export class NovelPlayback {
     private prepareFollowUp(position: Position, opening: boolean, remainingMs: number) {
         if (!this.intent || this.language !== "ja" || position.part !== 0 || this.pending.size !== 1) return;
 
-        const lead = this.pending.get(this.key(position));
+        const leadKey = this.key(position);
+        const lead = this.pending.get(leadKey);
         const next = this.queue[position.index + 1];
         if (!lead || lead.followUpKey || !next) return;
 
@@ -515,7 +527,11 @@ export class NovelPlayback {
 
             if (this.openingFollowUpKey === key) this.openingFollowUpKey = undefined;
             if (!canRetryReadAhead(error)) {
-                this.failedLookahead.set(key, error instanceof Error ? error.message : "LOOKAHEAD_FAILED");
+                // 실제로 보낸 묶음 후보에 포함된 후속만 연결한다. 단순 인접 요청은 독립 실패로 남긴다.
+                this.failedLookahead.set(key, {
+                    code: error instanceof Error ? error.message : "LOOKAHEAD_FAILED",
+                    groupLead: lead.firstBatchFollower === next.id ? leadKey : undefined,
+                });
             }
         });
     }
@@ -552,7 +568,9 @@ export class NovelPlayback {
         }).catch(error => {
             // 준비 실패를 도달 시 자동 재전송하지 않는다. 현재 재생 뒤 오류를 표시하고 사용자가 재시도한다.
             if (generation === this.generation && this.intent && !signal?.aborted
-                && !(error instanceof DOMException && error.name === "AbortError")) this.failedLookahead.set(key, error instanceof Error ? error.message : "LOOKAHEAD_FAILED");
+                && !(error instanceof DOMException && error.name === "AbortError")) {
+                this.failedLookahead.set(key, { code: error instanceof Error ? error.message : "LOOKAHEAD_FAILED" });
+            }
         });
     }
 
@@ -657,7 +675,7 @@ export class NovelPlayback {
                 // 실패한 합성이 현재 위치에 도달해도 자동 재요청하지 않는다. 사용자의 재시도가 필요하다.
                 if (active() && !signal?.aborted && !(error instanceof DOMException && error.name === "AbortError")) {
                     this.cancelFollowUp(lead?.followUpKey);
-                    this.failedLookahead.set(key, error instanceof Error ? error.message : "LOOKAHEAD_FAILED");
+                    this.failedLookahead.set(key, { code: error instanceof Error ? error.message : "LOOKAHEAD_FAILED" });
                 }
                 return;
             }
@@ -681,7 +699,7 @@ export class NovelPlayback {
     }
 
     // 첫 미디어 디코드는 합성과 겹치되, 재생은 연속 버퍼를 충족한 뒤에만 시작한다.
-    private async load(previous?: NovelAudioPart, openingInFlight = false) {
+    private async load(previous?: NovelAudioPart, openingInFlight = false, dependentKey?: string) {
         if (!this.intent) return;
 
         const generation = ++this.generation;
@@ -710,7 +728,7 @@ export class NovelPlayback {
         this.emit({ status: "loading", segmentId: null, index: this.index, count: this.queue.length, error: null });
         try {
             const lookaheadFailure = this.failedLookahead.get(key);
-            if (lookaheadFailure) throw new Error(lookaheadFailure);
+            if (lookaheadFailure) throw new Error(lookaheadFailure.code);
 
             // 재생 의사가 있는 원문에서만 인접 요청을 겹친다. 일반 버퍼 경로도 소진 시 바로 한 건만 준비한다.
             const pending = this.pending.get(key);
@@ -734,6 +752,12 @@ export class NovelPlayback {
                 return this.obtain(position, 0);
             });
             if (generation !== this.generation || !this.intent) return;
+
+            // 사용자가 재시도한 선두의 성공 이후에만 후속 오류를 지운다. 기존 시도 번호로 일반 버퍼가 이어받는다.
+            if (dependentKey && result.partCount === 1 && !this.pending.has(dependentKey)
+                && this.failedLookahead.get(dependentKey)?.groupLead === key) {
+                this.failedLookahead.delete(dependentKey);
+            }
 
             const responseAt = this.dependencies.now();
             if (this.state.firstAudioResponseMs === null) this.emit({

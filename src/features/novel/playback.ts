@@ -15,6 +15,8 @@ export interface PlaybackState {
     firstAudioBufferMs: number | null;
     firstAudioCacheHit: boolean | null;
     gapsMs: number[];
+    /** 원문 음성의 요청·수신·재생 시각과 최종 응답의 처리 시간만 기록한다. */
+    delivery?: number[][];
     positionSeconds: number;
     bufferedSeconds: number;
     bufferedSegments: number;
@@ -50,7 +52,7 @@ const initialAudioMetrics = {
 
 export const initialPlayback: PlaybackState = {
     status: "idle", segmentId: null, index: 0, count: 0, error: null,
-    ...initialAudioMetrics, gapsMs: [],
+    ...initialAudioMetrics, gapsMs: [], delivery: [],
     positionSeconds: 0, bufferedSeconds: 0, bufferedSegments: 0,
 };
 const CACHE_TTL_MS = 60_000;
@@ -672,6 +674,13 @@ export class NovelPlayback {
         const receivedAt = this.cache.get(this.key(position))?.receivedAt;
         const transport = first.transport;
 
+        // 새 묶음의 뒤 문장은 이미 같은 합성에 접수됐다. 첫 기동 시간을 뒤 문장마다 더하지 않는다.
+        if (first.freshSynthesis === true && first.cacheHit === false && first.batchPosition === 1
+            && (this.batchEnds.get(position.index) ?? -1) >= next.index
+            && receivedAt !== undefined && this.dependencies.now() - receivedAt < RECENT_SYNTHESIS_MS) {
+            return MIN_STARTUP_BUFFER_SECONDS;
+        }
+
         // 캐시 응답, 오래된 합성, 분할 조각은 다음 생성 시간의 근거로 쓰지 않는다.
         if (this.language !== "ja" || first.partCount !== 1 || position.part !== 0
             || first.freshSynthesis !== true || first.cacheHit !== false || !transport || receivedAt === undefined
@@ -810,6 +819,22 @@ export class NovelPlayback {
         });
     }
 
+    // 요청과 재생의 시차만 남긴다. 재사용·일시정지는 중복 집계하지 않고 긴 회차의 메모리를 제한한다.
+    private recordDelivery(position: Position, part: NovelAudioPart, now: number) {
+        const entries = this.state.delivery ?? [];
+        const received = this.cache.get(this.key(position))?.receivedAt;
+        if (this.language !== "ja" || !part.transport || bufferedDuration(part) === undefined
+            || received === undefined || received < this.started || entries.length >= 256
+            || entries.at(-1)?.[0] === position.index && entries.at(-1)?.[1] === position.part) return entries;
+
+        // 브라우저는 시작 클릭 기준, 서버는 최종 요청 내부의 경과 시간이다. 미측정 값은 -1이다.
+        const { requestToHeadersMs, bodyReadMs } = part.transport;
+        const row = [position.index, position.part, received - this.started, now - this.started,
+            requestToHeadersMs + bodyReadMs, part.delivery?.serverMs ?? -1,
+            part.delivery?.beforeMs ?? -1, part.delivery?.doneMs ?? -1, part.delivery?.verified ? 1 : 0];
+        return [...entries, row.map(Math.round)];
+    }
+
     // 첫 미디어 디코드는 합성과 겹치되, 재생은 연속 버퍼를 충족한 뒤에만 시작한다.
     private async load(previous?: NovelAudioPart, openingInFlight = false, dependentKey?: string) {
         if (!this.intent) return;
@@ -901,6 +926,7 @@ export class NovelPlayback {
                 const now = this.dependencies.now();
                 this.emit({
                     status: "playing", segmentId: segment.id, firstAudioPlayingMs: this.state.firstAudioPlayingMs ?? now - this.started,
+                    delivery: this.recordDelivery(position, result, now),
                     gapsMs: this.endedAt === null ? this.state.gapsMs : [...this.state.gapsMs, now - this.endedAt]
                 });
                 this.endedAt = null;

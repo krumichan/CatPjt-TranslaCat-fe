@@ -131,6 +131,7 @@ export default function NovelPlaybackControls({ audio, locale, translated, targe
         </div>
 
         <p role="status" data-testid="novel-playback-state" data-state={audio.status}
+            data-audio-delivery={JSON.stringify(audio.delivery ?? [])}
             data-first-audio-playable-ms={audio.firstAudioPlayableMs ?? undefined} data-first-audio-playing-ms={audio.firstAudioPlayingMs ?? undefined}
             data-first-audio-response-ms={audio.firstAudioResponseMs ?? undefined} data-first-audio-decode-ms={audio.firstAudioDecodeMs ?? undefined}
             data-first-audio-buffer-ms={audio.firstAudioBufferMs ?? undefined}

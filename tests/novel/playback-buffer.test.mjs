@@ -724,6 +724,37 @@ function confirmedGroups(autoPlaying = true) {
     return { ...h, clips, head, ids };
 }
 
+test("첫 묶음에 6초 이상 있으면 후속 저장을 기다리지 않고 playing 이후만 다음 묶음을 요청한다", async () => {
+    // 준비. 첫 합성의 기동 시간은 같은 묶음에 속한 두 번째 문장의 전달 시간과 무관하다.
+    const h = confirmedGroups(false);
+    h.player.start(h.queue, "ja");
+    h.clips.a.resolve({ ...h.head, durationSeconds: 6, cacheHit: false, freshSynthesis: true,
+        transport: { requestToHeadersMs: 33000, bodyReadMs: 20 } });
+    await flush();
+
+    // 실행 전에는 다음 묶음을 접수하지 않는다. 재생이 시작되면 현재 묶음의 뒤 문장과 병행한다.
+    assert.equal(h.plays.length, 1);
+    assert.deepEqual(h.ids(), ["a"]);
+    h.audios[0].onplaying();
+    await flush();
+    assert.deepEqual(h.ids(), ["a", "d", "b"]);
+    h.player.dispose();
+});
+
+test("재생 배속을 적용한 실제 여유가 6초 미만이면 첫 묶음도 다음 문장을 기다린다", async () => {
+    const h = confirmedGroups();
+    h.player.setRate(2);
+    h.player.start(h.queue, "ja");
+    h.clips.a.resolve({ ...h.head, durationSeconds: 10, cacheHit: false, freshSynthesis: true });
+    await flush();
+
+    // 다음 문장이 확보되기 전에 재생하거나 다음 묶음으로 넘어가지 않는다.
+    assert.equal(h.plays.length, 0);
+    assert.equal(h.ids().includes("b"), true);
+    assert.equal(h.ids().includes("d"), false);
+    h.player.dispose();
+});
+
 test("선행 묶음 두 개의 범위가 같으면 짧은 쪽에 한 문장을 남긴다", async () => {
     // 준비. 100자에 가까운 99·78자보다 86·91자가 고르게 이어진다.
     const h = confirmedGroups(false);

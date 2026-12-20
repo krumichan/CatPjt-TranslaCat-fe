@@ -84,9 +84,17 @@ test("오직 Qwen 원문 첫 시도의 첫 조각만 인접 문장 ID를 전송�
 });
 
 // 브라우저와 React 생명주기만 대체하고 실제 화면 훅·재생기·요청 직렬화를 함께 검증한다.
-function mountReader(service) {
+function mountReader(service, {
+    admin = false, hash = "", base = "/episode", voice = "fish-audio-01",
+    origin = "https://translacat.vercel.app", now = Date.parse("2026-12-20T20:00:00+09:00"),
+} = {}) {
     const plays = [];
     const exports = {};
+    const browser = Object.assign(new EventTarget(), {
+        location: { origin, hash },
+        setTimeout: callback => { browser.expire = callback; }, clearTimeout() {},
+    });
+    const snapshots = [];
     const source = new URL("../../src/hooks/novel/useNovelReadAloud.ts", import.meta.url);
     const hook = ts.transpileModule(readFileSync(source, "utf8"), {
         compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
@@ -95,6 +103,10 @@ function mountReader(service) {
         react: {
             useState: value => [value, () => {}], useRef: current => ({ current }),
             useCallback: callback => callback, useMemo: callback => callback(), useEffect: effect => effect(),
+            useSyncExternalStore: (subscribe, current) => {
+                subscribe(() => snapshots.push(current()));
+                return current();
+            },
         },
         "@/features/novel/playback": playback,
         "@/features/novel/recovery": recovery,
@@ -107,7 +119,8 @@ function mountReader(service) {
 
     // 동일한 실제 훅에서 Fish 1 저장값을 Qwen 원문으로 선택한다.
     runInNewContext(hook.outputText, {
-        exports, require: name => imports[name], window: new EventTarget(), document: new EventTarget(),
+        exports, require: name => imports[name], window: browser, document: new EventTarget(),
+        Date: class extends Date { static now() { return now; } },
         performance, URL, process: { env: {} },
         Audio: class {
             play() { plays.push(this); this.onplaying?.(); }
@@ -117,10 +130,55 @@ function mountReader(service) {
         },
     });
     const segments = Array.from("abcd", id => ({ id, plainJa: id + "。" }));
-    const reader = exports.useNovelReadAloud("/episode", { revision: "rev", segments }, "ko",
-        true, undefined, "actor", "ko", novelVoice("fish-audio-01"));
-    return { reader, plays };
+    const reader = exports.useNovelReadAloud(base, { revision: "rev", segments }, "ko",
+        true, undefined, "actor", "ko", novelVoice(voice), admin);
+    return { reader, plays, browser, snapshots, advance: value => { now = value; } };
 }
+
+test("운영 비교는 해당 회차 관리자·원문 1번·기한 안에서만 표시하고 재생 전에는 요청하지 않는다", () => {
+    const base = "/syosetu/n1234qa/episodes/8";
+    const hash = "#novel-audio-qa=batch" + base;
+    const single = "#novel-audio-qa=single" + base;
+    const end = Date.parse("2026-12-21T00:00:00+09:00");
+
+    // 같은 주소의 새로고침은 동일한 모드를 복원하고, 회차 이동이나 권한·시각 불일치는 단건으로 돌아간다.
+    for (const [options, mode] of [
+        [{}, "batch"], [{ now: end - 1 }, "batch"], [{ hash: single }, "single"],
+        [{ hash: "" }], [{ hash: hash + "0" }], [{ base: "/syosetu/n1234qa/episodes/9" }],
+        [{ admin: false }], [{ origin: "https://preview.example" }], [{ voice: "fish-audio-02" }],
+        [{ now: end }], [{ now: Date.parse("2026-12-19T23:59:59+09:00") }],
+    ]) {
+        const { service, calls } = client({ code: "NOVEL_SHARED_TTS_JOB_TERMINAL" }, 503);
+        const { reader } = mountReader(service, { base, hash, admin: true, ...options });
+        assert.equal(calls.length, 0);
+        assert.equal(reader.comparisonMode, mode);
+
+        // 실제 재생 흐름이 선택한 경우에만 기존 서비스에 후속 ID를 전달한다.
+        reader.read("all");
+        assert.equal(calls.length, 1);
+        assert.equal(calls[0].language, "ja");
+        assert.deepEqual(calls[0].batchNextSegmentIds, mode === "batch" ? ["b", "c", "d"] : undefined);
+        reader.stop();
+    }
+});
+
+test("회차 비교 해시 제거와 자정 만료를 재생 요청 없이 감지한다", () => {
+    const base = "/syosetu/n1234qa/episodes/8";
+    const hash = "#novel-audio-qa=batch" + base;
+    const { service, calls } = client(published);
+    const { browser, snapshots, advance } = mountReader(service, { base, hash, admin: true });
+
+    // 같은 탭에서 해시만 바꿔도 기존 비교 상태가 남지 않는다.
+    browser.location.hash = "";
+    browser.dispatchEvent(new Event("hashchange"));
+    browser.location.hash = hash;
+    browser.dispatchEvent(new Event("hashchange"));
+    advance(Date.parse("2026-12-21T00:00:00+09:00"));
+    browser.expire();
+
+    assert.deepEqual(snapshots, [undefined, "batch", undefined]);
+    assert.equal(calls.length, 0);
+});
 
 test("실제 낭독 훅은 단건으로 겹쳐 요청하고 묶음 결과와 저장된 음성을 재사용한다", async () => {
     // 준비: 첫 문장은 기존 묶음 합류 응답, 다른 문장은 저장된 음성으로 재생한다.

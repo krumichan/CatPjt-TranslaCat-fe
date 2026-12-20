@@ -3,6 +3,9 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { runInNewContext } from "node:vm";
 import ts from "typescript";
+import * as playback from "../../src/features/novel/playback.ts";
+import * as recovery from "../../src/features/novel/recovery.ts";
+import * as translation from "../../src/features/novel/translationLanguage.ts";
 import { playbackErrorLabel, readerLabels } from "../../src/features/novel/readerLabels.ts";
 import { novelVoice } from "../../src/features/novel/translationLanguage.ts";
 
@@ -78,6 +81,85 @@ test("오직 Qwen 원문 첫 시도의 첫 조각만 인접 문장 ID를 전송�
         assert.deepEqual(calls[0].batchNextSegmentIds, enabled ? ["line2", "line3"] : undefined);
         assert.ok(!("text" in calls[0]));
     }
+});
+
+// 브라우저와 React 생명주기만 대체하고 실제 화면 훅·재생기·요청 직렬화를 함께 검증한다.
+function mountReader(service) {
+    const plays = [];
+    const exports = {};
+    const source = new URL("../../src/hooks/novel/useNovelReadAloud.ts", import.meta.url);
+    const hook = ts.transpileModule(readFileSync(source, "utf8"), {
+        compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+    });
+    const imports = {
+        react: {
+            useState: value => [value, () => {}], useRef: current => ({ current }),
+            useCallback: callback => callback, useMemo: callback => callback(), useEffect: effect => effect(),
+        },
+        "@/features/novel/playback": playback,
+        "@/features/novel/recovery": recovery,
+        "@/features/novel/translationLanguage": translation,
+        "@/features/novel/navigationIntent": {},
+        "@/services/novel/novelReaderService": { novelReaderService: service },
+        "@/lib/authEvents": { AUTH_SIGN_OUT_STARTED_EVENT: "logout" },
+        "@/lib/navigationEvents": { NAVIGATION_STARTED_EVENT: "navigate" },
+    };
+
+    // 동일한 실제 훅에서 Fish 1 저장값을 Qwen 원문으로 선택한다.
+    runInNewContext(hook.outputText, {
+        exports, require: name => imports[name], window: new EventTarget(), document: new EventTarget(),
+        performance, URL, process: { env: {} },
+        Audio: class {
+            play() { plays.push(this); this.onplaying?.(); }
+            pause() {}
+            removeAttribute() {}
+            load() {}
+        },
+    });
+    const segments = Array.from("abcd", id => ({ id, plainJa: id + "。" }));
+    const reader = exports.useNovelReadAloud("/episode", { revision: "rev", segments }, "ko",
+        true, undefined, "actor", "ko", novelVoice("fish-audio-01"));
+    return { reader, plays };
+}
+
+test("실제 낭독 훅은 단건으로 겹쳐 요청하고 묶음 결과와 저장된 음성을 재사용한다", async () => {
+    // 준비: 첫 문장은 기존 묶음 합류 응답, 다른 문장은 저장된 음성으로 재생한다.
+    const gates = Object.fromEntries(Array.from("abcd", id => [id, Promise.withResolvers()]));
+    const signals = [];
+    const flush = () => new Promise(resolve => setImmediate(resolve));
+    const { service, calls } = client(async options => {
+        const { segmentId } = JSON.parse(options.body);
+        signals.push(options.signal);
+        await gates[segmentId].promise;
+        const joined = segmentId === "a"
+            ? { cacheDisposition: "GENERATED", timings: { batchSize: 3, batchPosition: 1 } } : {};
+        return Response.json({ body: { ...published, ...joined, segmentId, durationSeconds: 7 } });
+    });
+    const { reader, plays } = mountReader(service);
+    reader.read("all");
+    assert.deepEqual(calls.map(call => call.segmentId), ["a"]);
+    gates.a.resolve();
+    await flush();
+    assert.deepEqual(calls.map(call => [call.segmentId, call.afterSegmentId]), [
+        ["a", undefined], ["b", undefined], ["c", "b"],
+    ]);
+
+    // 실행: 이동으로 두 대기를 취소한다. 늦은 응답이 도착해도 선택한 d만 재생한다.
+    reader.jumpToSentence("d");
+    assert.ok(signals.slice(1, 3).every(signal => signal.aborted));
+    for (const id of "bcd") gates[id].resolve();
+    await flush();
+    assert.equal(plays.length, 1);
+
+    // 검증: 중지 후 처음부터 다시 들어도 a와 d는 보유한 음성을 쓰고 취소된 두 문장만 조회한다.
+    reader.stop();
+    reader.read("all");
+    await flush();
+    assert.equal(plays.length, 2);
+    assert.deepEqual(calls.map(call => call.segmentId), Array.from("abcdbc"));
+    assert.ok(calls.every(call => call.voice === "qwen-prepared-01" && call.language === "ja"
+        && call.retryAttempt === 0 && !("batchNextSegmentIds" in call)));
+    reader.stop();
 });
 
 test("피쉬 1 설정은 일본어 Qwen 1번을 사용하며 서비스 중단을 자동 재합성하지 않는다", async () => {

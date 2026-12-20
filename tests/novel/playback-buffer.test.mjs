@@ -5,7 +5,8 @@ import { NovelPlayback } from "../../src/features/novel/playback.ts";
 const flush = () => new Promise(resolve => setImmediate(resolve));
 
 /** 실제 길이와 공유 Qwen 정책이 있는 응답으로 앞쪽 조각의 준비 순서를 재현한다. */
-function setup(responses = {}, allowOpeningLookahead = false, allowContinuousLookahead = false, deferColdOpeningFollowUp = false) {
+function setup(responses = {}, allowOpeningLookahead = false, allowContinuousLookahead = false,
+    deferColdOpeningFollowUp = false, synthesisMode) {
     const queue = Array.from("abcdefghij", id => ({ id, plainJa: `${id}。` }));
     const clip = {
         blob: new Blob(["opus"], { type: "audio/ogg" }),
@@ -22,6 +23,7 @@ function setup(responses = {}, allowOpeningLookahead = false, allowContinuousLoo
         allowOpeningLookahead,
         allowContinuousLookahead,
         deferColdOpeningFollowUp,
+        synthesisMode,
         fetchAudio: (id, _language, _part, signal, _bufferMs, afterSegmentId, retryAttempt, batchNextSegmentIds) => {
             calls.push({ id, signal, afterSegmentId, retryAttempt, batchNextSegmentIds });
             const response = responses[id];
@@ -499,7 +501,7 @@ test("reopening the Qwen window reuses a completed first part", async () => {
 // 두 요청의 도착 순서와 재생 이벤트를 각각 제어한다.
 function pipelineFixture() {
     const clips = Object.fromEntries(Array.from("abcdefghij", id => [id, Promise.withResolvers()]));
-    const h = setup(clips, false, true);
+    const h = setup(clips, false, true, false, "batch");
     const requests = () => h.calls.map(({ id, afterSegmentId }) => [id, afterSegmentId]);
     return { ...h, clips, requests };
 }
@@ -574,12 +576,37 @@ test("Qwen sends no group before play or for translation, and resets the range o
     h.player.dispose();
 });
 
-test("the reader starts the next Qwen request only after a cold opening and still overlaps its successor", async () => {
-    // 준비: 첫 합성 대기 80.766초를 다음 문장의 90초 기한에 포함하면 후속 요청이 실패한다.
+test("single synthesis is the default even for Qwen with conditional lookahead enabled", async () => {
+    // 준비: 플레이어 생성 시 묶음 모드를 지정하지 않는다.
     const first = Promise.withResolvers();
     const second = Promise.withResolvers();
     const third = Promise.withResolvers();
     const h = setup({ a: first, b: second, c: third }, false, true, true);
+    h.player.start(h.queue, "ja");
+    h.elapse(80_766);
+    assert.deepEqual(h.calls.map(call => call.id), ["a"]);
+
+    // 실행·검증: 기존 첫 요청 기한 보호와 인접 요청 겹치기만 유지한다.
+    first.resolve(h.clip);
+    await flush();
+    assert.deepEqual(h.calls.map(call => [call.id, call.afterSegmentId]), [
+        ["a", undefined], ["b", undefined], ["c", "b"],
+    ]);
+    assert.ok(h.calls.every(call => call.batchNextSegmentIds === undefined));
+    h.player.stop();
+    assert.ok(h.calls.slice(1).every(call => call.signal.aborted));
+    second.resolve(h.clip);
+    third.resolve(h.clip);
+    await flush();
+    assert.equal(h.plays.length, 0);
+});
+
+test("explicit batch mode starts the next Qwen request only after a cold opening and still overlaps its successor", async () => {
+    // 준비: 첫 합성 대기 80.766초를 다음 문장의 90초 기한에 포함하면 후속 요청이 실패한다.
+    const first = Promise.withResolvers();
+    const second = Promise.withResolvers();
+    const third = Promise.withResolvers();
+    const h = setup({ a: first, b: second, c: third }, false, true, true, "batch");
     h.player.start(h.queue.slice(0, 3), "ja");
     h.elapse(80_766);
     assert.deepEqual(h.calls.map(call => call.id), ["a"]);
@@ -777,7 +804,7 @@ test("a terminal conditional failure survives a natural handoff without a new su
 // 묶음 선두 b의 실패보다 b를 기다리던 c의 실패가 먼저 도착하는 순서를 재현한다.
 async function failedGroup(firstError, followerError, grouped = true) {
     const clips = { b: Promise.withResolvers(), c: Promise.withResolvers() };
-    const h = setup(clips, false, true, true);
+    const h = setup(clips, false, true, true, "batch");
     if (!grouped) h.queue[1].plainJa = "文".repeat(90);
     h.player.start(h.queue.slice(0, 3), "ja");
     await flush();

@@ -34,6 +34,8 @@ interface Dependencies {
     allowOpeningLookahead?: boolean;
     allowContinuousLookahead?: boolean;
     deferColdOpeningFollowUp?: boolean;
+    /** 단건이 기본이다. 묶음 요청은 명시적으로 선택한 호출자만 생성한다. */
+    synthesisMode?: "single" | "batch";
     createAudio: (url: string) => HTMLAudioElement;
     createUrl: (blob: Blob) => string;
     revokeUrl: (url: string) => void;
@@ -415,7 +417,8 @@ export class NovelPlayback {
 
     // 합성할 본문은 서버가 결정한다. 재생 의사가 있는 연속 원문에서 목표 길이에 가장 가까운 경계까지만 제안한다.
     private batchFollowers(position: Position): string[] | undefined {
-        if (!this.intent || !this.dependencies.allowContinuousLookahead || this.language !== "ja"
+        if (this.dependencies.synthesisMode !== "batch" || !this.intent
+            || !this.dependencies.allowContinuousLookahead || this.language !== "ja"
             || position.part !== 0 || this.retryAttempts.has(this.key(position))) return;
 
         const first = this.queue[position.index];

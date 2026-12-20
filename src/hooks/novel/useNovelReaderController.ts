@@ -90,7 +90,7 @@ export function useNovelReaderController(platform: string, novel: string, episod
     const repairOperation = useRef<RepairTimings | null>(null);
     const audio = useNovelReadAloud(
         base, snapshot, locale, authStatus === "authenticated", timings.traceId, ownerScope,
-        targetLanguage, voice, session?.user?.role === "ADMIN",
+        targetLanguage, voice,
     );
     const publishSnapshot = useCallback((value: ReaderSnapshot, sourceRead = false) => {
         appliedAt.current = performance.now();

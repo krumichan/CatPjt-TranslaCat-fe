@@ -85,16 +85,11 @@ test("오직 Qwen 원문 첫 시도의 첫 조각만 인접 문장 ID를 전송�
 
 // 브라우저와 React 생명주기만 대체하고 실제 화면 훅·재생기·요청 직렬화를 함께 검증한다.
 function mountReader(service, {
-    admin = false, hash = "", base = "/episode", voice = "fish-audio-01",
-    origin = "https://translacat.vercel.app", now = Date.parse("2026-12-20T20:00:00+09:00"),
+    hash = "", base = "/episode", voice = "fish-audio-01", authenticated = true, long = false,
 } = {}) {
     const plays = [];
     const exports = {};
-    const browser = Object.assign(new EventTarget(), {
-        location: { origin, hash },
-        setTimeout: callback => { browser.expire = callback; }, clearTimeout() {},
-    });
-    const snapshots = [];
+    const browser = Object.assign(new EventTarget(), { location: { hash } });
     const source = new URL("../../src/hooks/novel/useNovelReadAloud.ts", import.meta.url);
     const hook = ts.transpileModule(readFileSync(source, "utf8"), {
         compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
@@ -103,10 +98,6 @@ function mountReader(service, {
         react: {
             useState: value => [value, () => {}], useRef: current => ({ current }),
             useCallback: callback => callback, useMemo: callback => callback(), useEffect: effect => effect(),
-            useSyncExternalStore: (subscribe, current) => {
-                subscribe(() => snapshots.push(current()));
-                return current();
-            },
         },
         "@/features/novel/playback": playback,
         "@/features/novel/recovery": recovery,
@@ -117,10 +108,9 @@ function mountReader(service, {
         "@/lib/navigationEvents": { NAVIGATION_STARTED_EVENT: "navigate" },
     };
 
-    // 동일한 실제 훅에서 Fish 1 저장값을 Qwen 원문으로 선택한다.
+    // 실제 사용자 설정과 같은 보이스 변환 및 재생 흐름을 사용한다.
     runInNewContext(hook.outputText, {
         exports, require: name => imports[name], window: browser, document: new EventTarget(),
-        Date: class extends Date { static now() { return now; } },
         performance, URL, process: { env: {} },
         Audio: class {
             play() { plays.push(this); this.onplaying?.(); }
@@ -129,58 +119,80 @@ function mountReader(service, {
             load() {}
         },
     });
-    const segments = Array.from("abcd", id => ({ id, plainJa: id + "。" }));
+    const segments = Array.from("abcd", id => ({
+        id, plainJa: (long ? id.repeat(89) : id) + "。", status: "SUCCEEDED", ko: "번역 " + id,
+    }));
     const reader = exports.useNovelReadAloud(base, { revision: "rev", segments }, "ko",
-        true, undefined, "actor", "ko", novelVoice(voice), admin);
-    return { reader, plays, browser, snapshots, advance: value => { now = value; } };
+        authenticated, undefined, "actor", "ko", novelVoice(voice));
+    return { reader, plays, browser };
 }
 
-test("운영 비교는 해당 회차 관리자·원문 1번·기한 안에서만 표시하고 재생 전에는 요청하지 않는다", () => {
-    const base = "/syosetu/n1234qa/episodes/8";
-    const hash = "#novel-audio-qa=batch" + base;
-    const single = "#novel-audio-qa=single" + base;
-    const end = Date.parse("2026-12-21T00:00:00+09:00");
-
-    // 같은 주소의 새로고침은 동일한 모드를 복원하고, 회차 이동이나 권한·시각 불일치는 단건으로 돌아간다.
-    for (const [options, mode] of [
-        [{}, "batch"], [{ now: end - 1 }, "batch"], [{ hash: single }, "single"],
-        [{ hash: "" }], [{ hash: hash + "0" }], [{ base: "/syosetu/n1234qa/episodes/9" }],
-        [{ admin: false }], [{ origin: "https://preview.example" }], [{ voice: "fish-audio-02" }],
-        [{ now: end }], [{ now: Date.parse("2026-12-19T23:59:59+09:00") }],
+test("Qwen 1·2 일본어 원문은 두 사이트에서 별도 설정 없이 첫 재생부터 후속 문장을 제안한다", () => {
+    // 준비: 기존 Fish 설정과 직접 선택한 Qwen 설정 모두 같은 요청으로 이어진다.
+    for (const [base, voice, expected] of [
+        ["/syosetu/n1234qa/episodes/8", "fish-audio-01", "qwen-prepared-01"],
+        ["/syosetu/n1234qa/episodes/8", "qwen-prepared-02", "qwen-prepared-02"],
+        ["/kakuyomu/12345/episodes/67890", "fish-audio-02", "qwen-prepared-02"],
+        ["/kakuyomu/12345/episodes/67890", "qwen-prepared-01", "qwen-prepared-01"],
     ]) {
         const { service, calls } = client({ code: "NOVEL_SHARED_TTS_JOB_TERMINAL" }, 503);
-        const { reader } = mountReader(service, { base, hash, admin: true, ...options });
+        const { reader } = mountReader(service, { base, voice });
         assert.equal(calls.length, 0);
-        assert.equal(reader.comparisonMode, mode);
 
-        // 실제 재생 흐름이 선택한 경우에만 기존 서비스에 후속 ID를 전달한다.
+        // 실행
         reader.read("all");
+
+        // 검증: 첫 응답 전에는 추가 요청을 보내지 않고 본문도 전송하지 않는다.
         assert.equal(calls.length, 1);
         assert.equal(calls[0].language, "ja");
-        assert.deepEqual(calls[0].batchNextSegmentIds, mode === "batch" ? ["b", "c", "d"] : undefined);
+        assert.equal(calls[0].voice, expected);
+        assert.equal(calls[0].retryAttempt, 0);
+        assert.deepEqual(calls[0].batchNextSegmentIds, ["b", "c", "d"]);
+        assert.ok(!("text" in calls[0]));
         reader.stop();
     }
 });
 
-test("회차 비교 해시 제거와 자정 만료를 재생 요청 없이 감지한다", () => {
+test("예전 비교 해시는 원문 묶음 또는 다른 보이스·번역문의 단건 정책을 바꾸지 않는다", () => {
     const base = "/syosetu/n1234qa/episodes/8";
-    const hash = "#novel-audio-qa=batch" + base;
+    for (const [voice, language, hashMode, expected, batch] of [
+        ["qwen-prepared-01", "ja", "single", "qwen-prepared-01", true],
+        ["qwen-prepared-02", "ko", "batch", "marin", false],
+        ["marin", "ja", "batch", "marin", false],
+    ]) {
+        // 준비
+        const { service, calls } = client({ code: "NOVEL_SHARED_TTS_JOB_TERMINAL" }, 503);
+        const hash = "#novel-audio-qa=" + hashMode + base;
+        const { reader, browser } = mountReader(service, { base, voice, hash });
+
+        // 실행: 이전 링크를 열고 해시가 바뀌어도 재생 전에는 호출하지 않는다.
+        browser.dispatchEvent(new Event("hashchange"));
+        assert.equal(calls.length, 0);
+        reader.read("all", undefined, language);
+
+        // 검증: 번역문과 기본 보이스 요청은 기존 Marin 계약대로 voice 필드를 생략한다.
+        assert.equal(calls.length, 1);
+        assert.equal(calls[0].language, language);
+        assert.equal(calls[0].voice, expected === "marin" ? undefined : expected);
+        assert.deepEqual(calls[0].batchNextSegmentIds, batch ? ["b", "c", "d"] : undefined);
+        assert.ok(!("comparisonMode" in reader));
+        reader.stop();
+    }
+});
+
+test("로그인 전에는 Qwen 1 원문을 눌러도 음성을 요청하지 않는다", () => {
+    // 준비
     const { service, calls } = client(published);
-    const { browser, snapshots, advance } = mountReader(service, { base, hash, admin: true });
+    const { reader } = mountReader(service, { authenticated: false });
 
-    // 같은 탭에서 해시만 바꿔도 기존 비교 상태가 남지 않는다.
-    browser.location.hash = "";
-    browser.dispatchEvent(new Event("hashchange"));
-    browser.location.hash = hash;
-    browser.dispatchEvent(new Event("hashchange"));
-    advance(Date.parse("2026-12-21T00:00:00+09:00"));
-    browser.expire();
+    // 실행
+    reader.read("all");
 
-    assert.deepEqual(snapshots, [undefined, "batch", undefined]);
+    // 검증
     assert.equal(calls.length, 0);
 });
 
-test("실제 낭독 훅은 단건으로 겹쳐 요청하고 묶음 결과와 저장된 음성을 재사용한다", async () => {
+test("긴 문장은 단건으로 겹쳐 요청하고 묶음 결과와 저장된 음성을 재사용한다", async () => {
     // 준비: 첫 문장은 기존 묶음 합류 응답, 다른 문장은 저장된 음성으로 재생한다.
     const gates = Object.fromEntries(Array.from("abcd", id => [id, Promise.withResolvers()]));
     const signals = [];
@@ -193,7 +205,7 @@ test("실제 낭독 훅은 단건으로 겹쳐 요청하고 묶음 결과와 저
             ? { cacheDisposition: "GENERATED", timings: { batchSize: 3, batchPosition: 1 } } : {};
         return Response.json({ body: { ...published, ...joined, segmentId, durationSeconds: 7 } });
     });
-    const { reader, plays } = mountReader(service);
+    const { reader, plays } = mountReader(service, { long: true });
     reader.read("all");
     assert.deepEqual(calls.map(call => call.segmentId), ["a"]);
     gates.a.resolve();
@@ -271,6 +283,59 @@ function original(service, signal = new AbortController().signal, attempt) {
     return service.audio("/episode", "rev", "line1", "ja", 0, signal, trace, "ko",
         "qwen-prepared-01", 5500, "prev", attempt);
 }
+
+test("서버가 확정한 단일 조각 Qwen 묶음만 다음 그룹의 경계로 사용한다", async () => {
+    // 준비: 크기와 현재 위치는 함께 전달돼야 하며, 과거 저장본과 재시도는 사용하지 않는다.
+    for (const [size, position, partCount, expected, cacheDisposition = "GENERATED", attempt] of [
+        [2, 1, 1, true], [8, 8, 1, true], [3, 2, 1, true],
+        [4, 1, 2, false], [9, 1, 1, false], [1, 1, 1, false], [3, 4, 1, false],
+        [3, 0, 1, false], [3, 1.2, 1, false], ["3", 1, 1, false], [2, undefined, 1, false],
+        [3, 1, 1, false, "HIT"], [3, 1, 1, false, "GENERATED", 1],
+    ]) {
+        const { service } = client({
+            ...published, cacheDisposition, partCount, timings: { batchSize: size, batchPosition: position },
+        });
+
+        // 실행
+        const part = await original(service, undefined, attempt);
+
+        // 검증: 경계를 사용할 수 없어도 이 문장의 정상 음성은 그대로 재생한다.
+        assert.equal(part.batchSize, expected ? size : undefined);
+        assert.equal(part.batchPosition, expected ? position : undefined);
+        assert.equal(part.blob.type, "audio/ogg");
+    }
+});
+
+test("두 사이트 모두 실제 재생되는 첫 음성에서 확정 경계 다음 문장을 바로 요청한다", async () => {
+    // 준비: 원래 요청은 네 문장이지만 서버는 첫 두 문장까지만 수락한다.
+    for (const base of ["/syosetu/n1234qa/episodes/8", "/kakuyomu/12345/episodes/67890"]) {
+        const gates = Object.fromEntries(Array.from("abcd", id => [id, Promise.withResolvers()]));
+        const { service, calls } = client(async options => {
+            const { segmentId } = JSON.parse(options.body);
+            await gates[segmentId].promise;
+            return Response.json({ body: {
+                ...published, segmentId, durationSeconds: 20, cacheDisposition: "GENERATED",
+                timings: { batchSize: 2, batchPosition: 1 },
+            } });
+        });
+        const { reader, plays } = mountReader(service, { base, voice: "qwen-prepared-01" });
+
+        // 실행: 두 번째 문장을 읽기 전에도 다음 합성이 가능해야 한다.
+        reader.read("all");
+        assert.deepEqual(calls[0].batchNextSegmentIds, ["b", "c", "d"]);
+        gates.a.resolve();
+        await new Promise(resolve => setImmediate(resolve));
+
+        // 검증: 클라이언트가 제안한 범위와 다른 서버 경계에서 요청하며 다음 묶음의 선두는 한 번만 보낸다.
+        assert.equal(plays.length, 1);
+        assert.deepEqual(calls.map(call => call.segmentId), ["a", "c", "b"]);
+        assert.equal(calls[1].afterSegmentId, "b");
+        assert.deepEqual(calls[1].batchNextSegmentIds, ["d"]);
+        assert.equal(calls[2].batchNextSegmentIds, undefined);
+        reader.stop();
+        for (const id of "bcd") gates[id].resolve();
+    }
+});
 
 test("같은 Qwen 원문 대기를 이어가며 40초 넘은 전체 응답 시간을 기록한다", async () => {
     // 각 HTTP가 독립적으로 끝나도 재생 시계는 첫 요청 시점부터 측정한다.

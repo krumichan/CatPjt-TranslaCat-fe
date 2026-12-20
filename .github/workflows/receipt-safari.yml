@@ -1,0 +1,91 @@
+name: Receipt Safari candidate verification
+
+on:
+  push:
+    branches: [ci/receipt-safari-20261220]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+      AUTH_TRUST_HOST: 'true'
+      NEXTAUTH_SECRET: synthetic-receipt-browser-ci-only-secret
+      NEXTAUTH_URL: http://127.0.0.1:3000
+      NEXT_PUBLIC_SITE_URL: http://127.0.0.1:3000
+      NEXT_PUBLIC_API_URL: http://127.0.0.1:3000/api/v1
+      E2E_BASE_URL: http://127.0.0.1:3000
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 3
+          persist-credentials: false
+      - name: Verify and select the exact product candidate
+        shell: bash
+        run: |
+          test "$(git diff-tree --no-commit-id --name-only -r HEAD)" = ".github/workflows/receipt-safari.yml"
+          candidate="$(git rev-parse HEAD^)"
+          test "$(git rev-parse "$candidate^")" = "340b72093aa610ad61f26e3be753cf70d1c88da7"
+          git checkout --detach "$candidate"
+          test "$(git diff-tree --no-commit-id --name-only -r HEAD | wc -l)" -eq 3
+          sha256sum --check <<'SHA'
+          58d14596b27681f67821793ee5c370f909bcca092a39368075a3193a57809966  src/components/account-book/detail/modal/transaction-form/ReceiptReviewCard.tsx
+          64f74fec5a998989a357d127589502d4e4fda7ab6a59eee8f62dc78b0bf1f57c  src/components/account-book/detail/modal/transaction-form/receipt-review/ReceiptReviewField.tsx
+          6058b7e37b409ab469fe56745068645261a09ceec0022788ce98c0a514abe397  e2e/account-book/account-book-mobile.spec.ts
+          SHA
+          printf 'Product candidate %s\n' "$candidate"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.22.2'
+          cache: npm
+      - id: dependencies
+        run: npm ci --no-audit --no-fund
+      - if: (success() || failure()) && steps.dependencies.outcome == 'success'
+        run: npm run typecheck
+      - if: (success() || failure()) && steps.dependencies.outcome == 'success'
+        run: npm run test:unit
+      - id: build
+        if: (success() || failure()) && steps.dependencies.outcome == 'success'
+        run: npm run build
+      - if: (success() || failure()) && steps.build.outcome == 'success'
+        run: node ./node_modules/playwright/cli.js install --with-deps chromium webkit
+      - name: Verify receipt regressions in Chromium and iPhone 13 WebKit
+        shell: bash
+        run: |
+          cat > playwright-receipt-ci.config.ts <<'TS'
+          import { devices } from "@playwright/test";
+          import base from "./playwright.config";
+
+          export default {
+            ...base,
+            use: { ...base.use, video: "off" },
+            projects: [
+              ...base.projects,
+              { name: "receipt-iphone-webkit", use: { ...devices["iPhone 13"], browserName: "webkit" } },
+            ],
+            webServer: {
+              ...base.webServer,
+              command: "npm run start -- --hostname 127.0.0.1 --port 3000",
+              reuseExistingServer: false,
+            },
+          };
+          TS
+          filter='fills the book amount and shows the same warning once|rejects the whole over-limit selection|explains the 8380 JPY payment mismatch'
+          args=(--config playwright-receipt-ci.config.ts e2e/account-book/account-book-mobile.spec.ts --project=mock-chromium --project=receipt-iphone-webkit --grep "$filter")
+          node ./node_modules/playwright/cli.js test "${args[@]}" --list --reporter=list > receipt-test-list.txt
+          cat receipt-test-list.txt
+          grep -Fx 'Total: 6 tests in 1 file' receipt-test-list.txt
+          PLAYWRIGHT_JSON_OUTPUT_FILE=receipt-browser-results.json node ./node_modules/playwright/cli.js test "${args[@]}" --workers=2 --retries=0 --reporter=list,json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: receipt-safari-browser-results
+          path: |
+            receipt-test-list.txt
+            receipt-browser-results.json
+            test-results/
+          if-no-files-found: ignore

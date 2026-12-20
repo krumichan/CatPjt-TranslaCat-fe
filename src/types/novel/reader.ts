@@ -64,6 +64,8 @@ export interface RepairTimings {
 }
 
 export interface NovelAudioPart {
+    /** 最終応答のサーバー内経過時間と確認済み後続の配信有無。 */
+    delivery?: { serverMs?: number; beforeMs?: number; doneMs?: number; verified: boolean };
     revision: string;
     segmentId: string;
     language: NovelLanguage;

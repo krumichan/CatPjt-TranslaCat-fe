@@ -88,6 +88,11 @@ async function sendRequest(
 
 const request = novelRequest;
 
+// 측정값은 재생의 허용 여부나 대기 기한에 사용하지 않는다.
+function elapsedMs(value: unknown) {
+    return typeof value === "number" && Number.isSafeInteger(value) && value >= 0 ? value : undefined;
+}
+
 // 정지·이동·언어 전환과 전체 요청 만료 시 지연 타이머도 해제한다.
 function waitForAudio(signal: AbortSignal, delayMs: number) {
     signal.throwIfAborted();
@@ -298,6 +303,10 @@ export const novelReaderService = {
             freshSynthesis: generatedOriginal && dto.freshSynthesis === true,
             ...(predecessorWaitMs !== undefined ? { predecessorWaitMs } : {}),
             ...(confirmedBatch ? { batchSize: size, batchPosition: position } : {}),
+            ...(qwen && language === "ja" && timings?.deliveryMs !== undefined ? { delivery: {
+                serverMs: elapsedMs(timings.deliveryMs), beforeMs: elapsedMs(timings.beforeObtainMs),
+                doneMs: elapsedMs(timings.obtainDoneMs), verified: timings.verifiedFollower === true,
+            } } : {}),
             transport: dto.transport as NovelTransportTiming
         };
     },

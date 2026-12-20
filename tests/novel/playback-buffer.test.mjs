@@ -21,8 +21,8 @@ function setup(responses = {}, allowOpeningLookahead = false, allowContinuousLoo
     const player = new NovelPlayback({
         allowOpeningLookahead,
         allowContinuousLookahead,
-        fetchAudio: (id, _language, _part, signal, _bufferMs, afterSegmentId) => {
-            calls.push({ id, signal, afterSegmentId });
+        fetchAudio: (id, _language, _part, signal, _bufferMs, afterSegmentId, _retry, batchNextSegmentIds) => {
+            calls.push({ id, signal, afterSegmentId, batchNextSegmentIds });
             const response = responses[id];
             return (typeof response === "function" ? response(afterSegmentId) : response?.promise) ?? Promise.resolve(clip);
         },
@@ -502,6 +502,76 @@ function pipelineFixture() {
     const requests = () => h.calls.map(({ id, afterSegmentId }) => [id, afterSegmentId]);
     return { ...h, clips, requests };
 }
+
+test("Qwen chooses the closer of two sentence boundaries, never cuts text, and limits each synthesis", () => {
+    // 준비: 줄바꿈은 공급자 입력 상한에만 세고, 목표는 일본어 본문 글자 수로 비교한다.
+    for (const [lengths, expected] of [
+        [[50, 30, 14, 30], ["b", "c"]],
+        [[50, 30, 28], ["b"]],
+        [[50, 30, 20], ["b"]],
+        [[40, 15, 69], ["b"]],
+        [[40, 15, 68], ["b", "c"]],
+        [[91, 3], undefined],
+        [[60, 30, 12], ["b"]],
+        [[10, 10, 10, 10, 10, 10, 10, 10, 5], ["b", "c", "d", "e", "f", "g", "h"]],
+    ]) {
+        const h = pipelineFixture();
+        const queue = lengths.map((length, i) => ({ ...h.queue[i], plainJa: "𠮷".repeat(length) }));
+
+        // 실행·검증: 글자 수가 같을 때는 짧은 쪽을 택하고, 요청 두 건 상한은 그대로다.
+        h.player.start(queue, "ja");
+        assert.deepEqual(h.calls[0].batchNextSegmentIds, expected, JSON.stringify(lengths));
+        assert.equal(h.calls.length, 2);
+        h.player.stop();
+        assert.ok(h.calls.every(call => call.signal.aborted));
+        h.player.dispose();
+    }
+});
+
+test("Qwen leaves a punctuation-only separator out of both neighboring groups", () => {
+    // 준비: 발음되지 않을 수 있는 한 줄을 사이에 둔다.
+    const h = pipelineFixture();
+    h.queue[2].plainJa = "「……」";
+
+    // 실행·검증: 빈 발화에 다른 문장의 일부를 배정하지 않는다.
+    h.player.start(h.queue, "ja");
+    assert.deepEqual(h.calls[0].batchNextSegmentIds, ["b"]);
+    assert.equal(h.calls[1].batchNextSegmentIds, undefined);
+    h.player.start(h.queue.slice(2), "ja");
+    assert.equal(h.calls[2].batchNextSegmentIds, undefined);
+    h.player.dispose();
+});
+
+test("Qwen sends no group before play or for translation, and resets the range on a sentence jump", async () => {
+    // 준비: 현재 줄 하나를 준비해도 자동으로 뒤 문장을 합성하지 않는다.
+    const h = pipelineFixture();
+    h.player.prepareFirst(h.queue[0], "ja");
+    assert.equal(h.calls[0].batchNextSegmentIds, undefined);
+    h.player.start(h.queue, "ja");
+    assert.deepEqual(h.calls[1].batchNextSegmentIds, Array.from("cdefghi"));
+
+    // 실행: 스크롤해서 선택한 문장부터만 이어 읽고, 앞 요청은 늦게 응답시킨다.
+    h.player.start(h.queue.slice(7), "ja");
+    assert.deepEqual(h.calls[2].batchNextSegmentIds, ["i", "j"]);
+    assert.ok(h.calls.slice(0, 2).every(call => call.signal.aborted));
+    for (const id of "abihj") h.clips[id].resolve(h.clip);
+    await flush();
+    assert.equal(h.states.at(-1).segmentId, "h");
+
+    // 검증: 실제 길이를 기준으로 양방향 10초 이동이 동작한다.
+    h.player.seekBy(10);
+    await flush();
+    assert.equal(h.states.at(-1).segmentId, "i");
+    assert.equal(h.audios.at(-1).currentTime, 3);
+    h.player.seekBy(-10);
+    await flush();
+    assert.equal(h.states.at(-1).segmentId, "h");
+    assert.equal(h.audios.at(-1).currentTime, 0);
+    assert.equal(h.calls.length, 5);
+    h.player.start(h.queue, "ko");
+    assert.equal(h.calls.at(-1).batchNextSegmentIds, undefined);
+    h.player.dispose();
+});
 
 test("Qwen overlaps only one adjacent successor after the user presses play", async () => {
     // 준비: 창을 연 것만으로는 두 번째 합성을 시작하지 않는다.

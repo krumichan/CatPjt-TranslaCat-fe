@@ -193,6 +193,7 @@ export const novelReaderService = {
         bufferMs?: number,
         afterSegmentId?: string,
         retryAttempt?: number,
+        batchNextSegmentIds?: string[],
     ): Promise<NovelAudioPart> {
         if (language !== "ja" && language !== targetLanguage) throw new Error("INVALID_TRANSLATION_TARGET");
 
@@ -204,10 +205,14 @@ export const novelReaderService = {
             throw new Error("INVALID_AUDIO_RETRY_ATTEMPT");
         }
 
+        // 같은 ID 목록으로 진행 중 요청을 조회한다. 다른 언어·명시 재시도·긴 문장의 뒷부분은 단독으로 처리한다.
+        const batch = qwen && language === "ja" && partIndex === 0 && (retryAttempt ?? 0) === 0
+            && batchNextSegmentIds?.length;
         const value = await requestAudio(`${base}/audio`, signal, {
             revision, segmentId, language, partIndex, targetLanguage, ...(voice !== "marin" ? { voice } : {}),
             ...(qwen && bufferMs !== undefined ? { bufferMs: Math.min(3_600_000, bufferMs) } : {}),
             ...(qwen && afterSegmentId !== undefined ? { afterSegmentId } : {}),
+            ...(batch ? { batchNextSegmentIds } : {}),
             // 원문 Qwen은 첫 시도도 0으로 명시해 대기를 이어갈 수 있음을 알린다.
             ...(qwen && language === "ja" ? { retryAttempt: retryAttempt ?? 0 } : {}),
         }, traceId);

@@ -58,6 +58,28 @@ const load = (service, language = "ja") => service.audio(
     "/episode", "rev", "line1", language, 0, new AbortController().signal,
 );
 
+test("오직 Qwen 원문 첫 시도의 첫 조각만 인접 문장 ID를 전송한다", async () => {
+    // 준비: 같은 요청 힌트를 각 음성 경로에 전달한다.
+    for (const [voice, lang, part, retry, enabled] of [
+        ["qwen-prepared-01", "ja", 0, undefined, true],
+        ["qwen-prepared-02", "ja", 0, 0, true],
+        ["qwen-prepared-01", "ja", 0, 1, false],
+        ["qwen-prepared-01", "ja", 1, 0, false],
+        ["qwen-prepared-01", "ko", 0, 0, false],
+        ["marin", "ja", 0, undefined, false],
+    ]) {
+        const { service, calls } = client({ code: "NOVEL_SHARED_TTS_JOB_TERMINAL" }, 503);
+
+        // 실행·검증: 합성 문구를 전달하지 않고 실패 시 다시 보내지 않는다.
+        await assert.rejects(service.audio("/episode", "rev", "line1", lang, part,
+            new AbortController().signal, undefined, "ko", voice, 1500, "prev", retry, ["line2", "line3"]),
+        { message: "NOVEL_SHARED_TTS_JOB_TERMINAL" });
+        assert.equal(calls.length, 1);
+        assert.deepEqual(calls[0].batchNextSegmentIds, enabled ? ["line2", "line3"] : undefined);
+        assert.ok(!("text" in calls[0]));
+    }
+});
+
 test("피쉬 1 설정은 일본어 Qwen 1번을 사용하며 서비스 중단을 자동 재합성하지 않는다", async () => {
     const voice = novelVoice("fish-audio-01");
     const play = service => service.audio("/episode", "rev", "line1", "ja", 0,

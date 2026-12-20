@@ -76,11 +76,15 @@ export default function ReceiptReviewCard({
             paymentDetailsRef.current.open = true;
     }, [paymentIssueField]);
 
-    // 折りたたまれた明細を開いてからフォーカスを移す。
-    const focusPaymentIssue = () => {
-        if (!paymentIssueField || !paymentDetailsRef.current) return;
-        paymentDetailsRef.current.open = true;
-        document.getElementById(receiptFieldId(item.clientId, paymentIssueField))?.focus();
+    // iOS でタップによる入力を開始できるよう、同じイベント内で明細を開いてフォーカスする。
+    const focusPaymentDetails = () => {
+        const details = paymentDetailsRef.current;
+        if (!details) return;
+
+        details.open = true;
+        const field = paymentIssueField ?? (item.paymentBreakdown.length ? "paymentBreakdown" : "purchaseTotal");
+        const target = field === "paymentBreakdown" && !item.paymentBreakdown.length ? "cashTendered" : field;
+        document.getElementById(receiptFieldId(item.clientId, target))?.focus();
     };
     const issue = (field: ReceiptBlockingField) => validation.blockingIssues.find((entry) => entry.field === field);
 
@@ -149,6 +153,7 @@ export default function ReceiptReviewCard({
                     <ReceiptReviewField
                         item={item}
                         field="originalAmount"
+                        onOpenPaymentDetails={focusPaymentDetails}
                         label={t("receipt.review.bookAmount")}
                         options={{ inputMode: "decimal" }}
                         validation={validation}
@@ -276,7 +281,7 @@ export default function ReceiptReviewCard({
             {needsRecalculation && !canPreview && paymentIssueField && (
                 <button
                     type="button"
-                    onClick={focusPaymentIssue}
+                    onClick={focusPaymentDetails}
                     className="mt-2 rounded-lg px-3 py-2 text-sm font-semibold text-orange-700 underline dark:text-orange-300"
                 >
                     {t("receipt.review.goToPaymentIssue")}

@@ -21,12 +21,15 @@ type Props = {
     };
     validation: ReceiptRegistrationValidation;
     onChange: (item: ReceiptReviewItem) => void;
+    onOpenPaymentDetails?: () => void;
 };
 
 /** 対象の項目と検証結果を表示し、編集後の候補を返す。
  * 支払内訳から決まる原金額は読み取り専用にし、修正に必要な明細へフォーカスを移す操作を提供する。
  */
-export default function ReceiptReviewField({ item, field, label, options = {}, validation, onChange }: Props) {
+export default function ReceiptReviewField({
+    item, field, label, options = {}, validation, onChange, onOpenPaymentDetails,
+}: Props) {
     const t = useTranslations("AccountBook.detail.transactionModal");
     const id = receiptFieldId(item.clientId, field);
     const issue = validation.blockingIssues.find((entry) => entry.field === field);
@@ -53,6 +56,7 @@ export default function ReceiptReviewField({ item, field, label, options = {}, v
                 {...options}
                 value={item[field] ?? ""}
                 readOnly={derivedAmount}
+                onClick={derivedAmount ? onOpenPaymentDetails : undefined}
                 aria-invalid={Boolean(error)}
                 aria-describedby={error ? `${id}-error` : amountHint ? `${id}-hint` : undefined}
                 onChange={(event) => onChange(editReceiptReview(
@@ -60,17 +64,15 @@ export default function ReceiptReviewField({ item, field, label, options = {}, v
                     field,
                     event.target.value
                 ))}
-                className={inputClassName}
+                className={`${inputClassName} max-sm:text-base ${
+                    options.type === "date" || options.type === "time"
+                        ? "block box-border min-h-12 max-sm:appearance-none"
+                        : ""
+                } ${derivedAmount ? "cursor-pointer" : ""}`}
             />
             {derivedAmount && (
                 <button type="button" className="mt-1 text-xs font-semibold text-orange-700 underline dark:text-orange-300"
-                    onClick={(event) => {
-                        const details = event.currentTarget.closest("article")?.querySelector("details");
-                        // 折りたたまれた入力にフォーカスできるよう、先に明細を開く。
-                        if (details) details.open = true;
-                        const target = item.paymentBreakdown.length ? "paymentBreakdown" : "cashTendered";
-                        document.getElementById(receiptFieldId(item.clientId, target))?.focus();
-                    }}>
+                    onClick={onOpenPaymentDetails}>
                     {t("receipt.review.receiptDetails")}
                 </button>
             )}

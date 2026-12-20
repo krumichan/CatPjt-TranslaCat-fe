@@ -29,6 +29,7 @@ interface Dependencies {
         bufferMs?: number,
         afterSegmentId?: string,
         retryAttempt?: number,
+        batchNextSegmentIds?: string[],
     ) => Promise<NovelAudioPart>;
     allowOpeningLookahead?: boolean;
     allowContinuousLookahead?: boolean;
@@ -58,6 +59,10 @@ const PREPARED_FIRST_FETCH_MARGIN = 2;
 const PREPARED_FIRST_HANDOFF_SECONDS = 1;
 const PLAYBACK_BUFFER_SECONDS = 40;
 const MAX_BUFFER_PARTS = 16;
+// 35초 PCM 상한에 여유를 남긴다. 본문 길이로 경계를 정하고 입력 상한에는 줄바꿈도 포함한다.
+const BATCH_TARGET_CHARS = 90;
+const BATCH_MAX_CHARS = 125;
+const BATCH_MAX_SENTENCES = 8;
 const MAX_FIRST_PART_BYTES = 1200;
 const READ_AHEAD_UNAVAILABLE = "NOVEL_AUDIO_READ_AHEAD_UNAVAILABLE";
 type Position = { index: number; part: number };
@@ -387,6 +392,39 @@ export class NovelPlayback {
         return item.value;
     }
 
+    // 합성할 본문은 서버가 결정한다. 재생 의사가 있는 연속 원문에서 목표 길이에 가장 가까운 경계까지만 제안한다.
+    private batchFollowers(position: Position): string[] | undefined {
+        if (!this.intent || !this.dependencies.allowContinuousLookahead || this.language !== "ja"
+            || position.part !== 0 || this.retryAttempts.has(this.key(position))) return;
+
+        const first = this.queue[position.index];
+        let size = Array.from(first.plainJa.trim()).length;
+        if (size >= BATCH_TARGET_CHARS || !/[\p{L}\p{N}]/u.test(first.plainJa)) return;
+
+        // 건너뛴 문장이 앞에 섞이지 않도록 준비된 음성이나 실패·진행 중인 요청에서 멈춘다.
+        const followers: string[] = [];
+        for (let offset = 1; offset < BATCH_MAX_SENTENCES; offset++) {
+            const next = this.queue[position.index + offset];
+            if (!next || first.id === next.id || followers.includes(next.id)
+                || !/[\p{L}\p{N}]/u.test(next.plainJa)) break;
+
+            const key = audioKey(next, this.language, 0);
+            if (this.cached(key) || this.pending.has(key) || this.failedLookahead.has(key)
+                || this.retryAttempts.has(key)) break;
+
+            // 초과하는 쪽이 더 가까우면 그 문장까지 포함한다. 동점일 때는 더 짧은 쪽을 쓴다.
+            const length = Array.from(next.plainJa.trim()).length;
+            const candidate = size + length;
+            if (!length || candidate + offset > BATCH_MAX_CHARS
+                || Math.abs(candidate - BATCH_TARGET_CHARS) >= BATCH_TARGET_CHARS - size) break;
+
+            followers.push(next.id);
+            size = candidate;
+            if (size >= BATCH_TARGET_CHARS) break;
+        }
+        return followers.length ? followers : undefined;
+    }
+
     // 재생 위치가 있는 요청과 창 열기 요청에 같은 Blob 캐시와 진행 중 응답을 제공한다.
     private obtainPart(
         segment: NovelSegment,
@@ -394,6 +432,7 @@ export class NovelPlayback {
         part: number,
         bufferMs?: number,
         afterSegmentId?: string,
+        position?: Position,
     ): Promise<NovelAudioPart> {
         const key = audioKey(segment, language, part);
         const cached = this.cached(key);
@@ -405,6 +444,7 @@ export class NovelPlayback {
         const controller = new AbortController();
         const promise = this.dependencies.fetchAudio(
             segment.id, language, part, controller.signal, bufferMs, afterSegmentId, this.retryAttempts.get(key),
+            position && this.batchFollowers(position),
         ).then(value => {
             if (controller.signal.aborted) throw new DOMException("Cancelled", "AbortError");
             // 권한/회차/revision/정책 수명은 hook 인스턴스가 소유한다. 메모리는 TTL/개수/바이트 모두 제한한다.
@@ -430,7 +470,7 @@ export class NovelPlayback {
 
     /** 같은 슬롯의 요청을 공유하며, 선로딩에서 계산한 현재 버퍼를 함께 전달한다. */
     private obtain(position: Position, bufferMs?: number): Promise<NovelAudioPart> {
-        return this.obtainPart(this.queue[position.index], this.language, position.part, bufferMs);
+        return this.obtainPart(this.queue[position.index], this.language, position.part, bufferMs, undefined, position);
     }
 
     private nextPosition(position: Position, partCount: number): Position | null {
@@ -454,7 +494,9 @@ export class NovelPlayback {
 
         lead.followUpKey = key;
         if (opening) this.openingFollowUpKey = key;
-        const preparation = this.obtainPart(next, this.language, 0, remainingMs, first.id);
+        const preparation = this.obtainPart(next, this.language, 0, remainingMs, first.id, {
+            index: position.index + 1, part: 0,
+        });
         const signal = this.pending.get(key)?.controller.signal;
         void preparation.catch(error => {
             // 자연 재생으로 generation이 바뀌어도 같은 대기는 유지한다. 명시적인 이동과 정지는 신호로 구별한다.

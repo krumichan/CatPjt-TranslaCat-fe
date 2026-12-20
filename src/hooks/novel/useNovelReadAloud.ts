@@ -78,9 +78,9 @@ export function useNovelReadAloud(base: string, snapshot: ReaderSnapshot | null,
             allowOpeningLookahead: originalVoice && process.env.NEXT_PUBLIC_NOVEL_OPENING_READ_AHEAD === "1",
             // 명시적인 재생 이후 Qwen 원문만 서버의 직전 구간 확인을 거쳐 두 요청을 겹친다.
             allowContinuousLookahead: originalVoice,
-            fetchAudio: (id, lang, part, signal, bufferMs, afterSegmentId, retryAttempt) => novelReaderService.audio(
+            fetchAudio: (id, lang, part, signal, bufferMs, afterSegmentId, retryAttempt, batchNextSegmentIds) => novelReaderService.audio(
                 base, revision, id, lang, part, signal, traceId, targetLanguage, narrationVoice(voice, lang),
-                bufferMs, afterSegmentId, retryAttempt,
+                bufferMs, afterSegmentId, retryAttempt, batchNextSegmentIds,
             ),
             createAudio: url => new Audio(url),
             createUrl: blob => URL.createObjectURL(blob),
@@ -157,12 +157,7 @@ export function useNovelReadAloud(base: string, snapshot: ReaderSnapshot | null,
             const plan = continuousReadingPlan(snapshot, mode, requestedLanguage, selectedId);
             readingIntent.current = { mode, selectedId, language: requestedLanguage, revision: snapshot.revision };
 
-            // 명시적 재생에서만 첫 요청을 만들고 같은 요청을 재생기에 전달한다.
-            const first = plan.queue[0];
-            if (originalVoice && requestedLanguage === "ja" && first) {
-                player.current?.prepareFirst(first, requestedLanguage);
-            }
-
+            // 첫 줄을 따로 합성하지 않고 선택한 시작 위치부터 재생기가 연속 원문 범위를 계산한다.
             setSelectedStart(mode === "from" ? selectedId : undefined);
             holdScroll.current = false;
             setLanguageChoice({ locale: languageScope, value: requestedLanguage });
@@ -171,7 +166,7 @@ export function useNovelReadAloud(base: string, snapshot: ReaderSnapshot | null,
             player.current?.stop();
             setState({ ...initialPlayback, status: "error", error: "TRANSLATION_NOT_READY" });
         }
-    }, [snapshot, authenticated, language, languageScope, originalVoice]);
+    }, [snapshot, authenticated, language, languageScope]);
 
     useEffect(() => {
         const finishedIntent = readingIntent.current;

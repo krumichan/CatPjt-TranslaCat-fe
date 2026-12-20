@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 
 import { useQuery } from "@/hooks/useQuery";
 import { voiceSessionService } from "@/services/voice/voiceSessionService";
@@ -22,6 +22,8 @@ export function useVoiceHistory() {
         Record<string, VoiceSegmentResponse[]>
     >({});
     const [selectedSessionId, setSelectedSessionId] = useState<string | null>(null);
+    const [segmentCursors, setSegmentCursors] = useState<Record<string, number | null>>({});
+    const segmentRequest = useRef(0);
     const [loadingSessionId, setLoadingSessionId] = useState<string | null>(null);
     const [actionSessionId, setActionSessionId] = useState<string | null>(null);
     const [actionError, setActionError] = useState(false);
@@ -38,6 +40,7 @@ export function useVoiceHistory() {
         const seen = new Set<string>();
         return [...base, ...extraItems].filter((item) => {
             if (seen.has(item.id)) return false;
+
             seen.add(item.id);
             return true;
         });
@@ -71,36 +74,38 @@ export function useVoiceHistory() {
         }
     }, [nextCursor]);
 
-    // 発話を同じセッションのカーソルで順に読み、収集した結果を同じ ID の下に反映する。
-    const loadSegments = useCallback(async (sessionId: string) => {
+    // 発話を1ページずつ取得する。読み込み中に別の履歴を開いた場合、古い応答で選択状態を上書きしない。
+    const loadSegments = useCallback(async (sessionId: string, cursor: number | null) => {
+        const revision = ++segmentRequest.current;
         setLoadingSessionId(sessionId);
+        setActionError(false);
         try {
-            const collected: VoiceSegmentResponse[] = [];
-            let cursor: number | null = null;
-
-            for (let pageIndex = 0; pageIndex < 10; pageIndex += 1) {
-                const page = await voiceSessionService.listSegments(
-                    sessionId,
-                    cursor,
-                    SEGMENT_PAGE_SIZE,
-                );
-                collected.push(...page.items);
-                cursor = page.nextCursor;
-                if (cursor === null) break;
+            // サーバーの次ページは現在より大きい発話 ID から始まる。停止したカーソルはエラーとして扱う。
+            const page = await voiceSessionService.listSegments(sessionId, cursor, SEGMENT_PAGE_SIZE);
+            if (segmentRequest.current !== revision) return;
+            if (page.nextCursor !== null && (!page.items.length || page.nextCursor <= (cursor ?? 0))) {
+                throw new Error("Voice segment cursor did not advance.");
             }
 
+            // 再試行で更新した既存の訳文は残し、最後のページまで追加読み込みを許可する。
             setSegmentsBySession((current) => ({
                 ...current,
-                [sessionId]: collected,
+                [sessionId]: cursor === null ? page.items : [...(current[sessionId] ?? []), ...page.items],
             }));
-            return collected;
+            setSegmentCursors((current) => ({ ...current, [sessionId]: page.nextCursor }));
+        } catch {
+            if (segmentRequest.current === revision) setActionError(true);
         } finally {
-            setLoadingSessionId(null);
+            if (segmentRequest.current === revision) setLoadingSessionId(null);
         }
     }, []);
 
     const toggleSession = useCallback(
         async (sessionId: string) => {
+            // 読み込み済みの履歴を開く場合も、前の未完了リクエストは無効にする。
+            segmentRequest.current += 1;
+            setLoadingSessionId(null);
+            setActionError(false);
             if (selectedSessionId === sessionId) {
                 setSelectedSessionId(null);
                 return;
@@ -108,16 +113,18 @@ export function useVoiceHistory() {
 
             setSelectedSessionId(sessionId);
             if (!segmentsBySession[sessionId]) {
-                try {
-                    await loadSegments(sessionId);
-                } catch (error) {
-                    console.error("Failed to load Voice segments.", error);
-                    setActionError(true);
-                }
+                await loadSegments(sessionId, null);
             }
         },
         [loadSegments, segmentsBySession, selectedSessionId],
     );
+
+    // 選択中のセッションに続きがある場合のみ、同じカーソルで次のページを要求する。
+    const loadMoreSegments = useCallback(async () => {
+        if (!selectedSessionId || loadingSessionId) return;
+        const cursor = segmentCursors[selectedSessionId];
+        if (cursor != null) await loadSegments(selectedSessionId, cursor);
+    }, [loadSegments, loadingSessionId, segmentCursors, selectedSessionId]);
 
     const renameSession = useCallback(
         async (sessionId: string, title: string) => {
@@ -146,6 +153,16 @@ export function useVoiceHistory() {
             setActionError(false);
             try {
                 await voiceSessionService.delete(sessionId);
+                // 削除済み発話の遅い応答をキャッシュに戻さない。
+                if (loadingSessionId === sessionId) {
+                    segmentRequest.current += 1;
+                    setLoadingSessionId(null);
+                }
+                setSegmentCursors((current) => {
+                    const next = { ...current };
+                    delete next[sessionId];
+                    return next;
+                });
                 setSelectedSessionId((current) =>
                     current === sessionId ? null : current,
                 );
@@ -164,7 +181,7 @@ export function useVoiceHistory() {
                 setActionSessionId(null);
             }
         },
-        [reload],
+        [loadingSessionId, reload],
     );
 
     const retryTranslation = useCallback(
@@ -207,6 +224,8 @@ export function useVoiceHistory() {
         actionSessionId,
         actionError,
         hasMore: Boolean(nextCursor),
+        hasMoreSegments: selectedSessionId !== null && segmentCursors[selectedSessionId] != null,
+        loadMoreSegments,
         reload,
         loadMore,
         toggleSession,

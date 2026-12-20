@@ -337,6 +337,105 @@ test("두 사이트 모두 실제 재생되는 첫 음성에서 확정 경계 �
     }
 });
 
+test("피쉬 1 선행 요청은 일시적인 503 뒤 같은 본문과 추적 ID로 한 작업에 복귀한다", async () => {
+    // 준비. 첫 응답 유실, 진행 중인 작업, 두 번째 일시 장애를 차례대로 재현한다.
+    const sent = [];
+    const { service, calls } = client((options, index) => {
+        sent.push([options.body, options.headers["X-Novel-Trace-Id"]]);
+        if (index === 1) return new Response(null, { status: 503 });
+        if (index === 2) return Response.json({ body: pending }, { status: 409 });
+        if (index === 3) return Response.json({
+            body: { code: "NOVEL_SHARED_TTS_UNAVAILABLE", retryable: true },
+        }, { status: 503 });
+        return Response.json({ body: published });
+    });
+
+    // 실행. 묶음 구성과 직전 문장, 남은 재생 시간까지 고정한다.
+    const followers = ["line2", "line3"];
+    const request = service.audio("/episode", "rev", "line1", "ja", 0, new AbortController().signal,
+        trace, "ko", "qwen-prepared-01", 4800, "prev", 0, followers);
+    followers.pop();
+    const audio = await request;
+
+    // 검증. HTTP가 늘어나도 새 시도 번호나 단건 전환은 없다.
+    assert.equal(audio.cacheHit, true);
+    assert.equal(calls[0].retryAttempt, 0);
+    assert.deepEqual(calls[0].batchNextSegmentIds, ["line2", "line3"]);
+    assert.deepEqual(sent, Array(4).fill([sent[0][0], trace]));
+});
+
+test("재생 중 다음 묶음의 503이 복구되면 수동 조작 없이 마지막 문장까지 이어진다", async () => {
+    // 준비. c가 시작하는 묶음의 첫 응답만 실패시킨다.
+    let attempts = 0;
+    const { service, calls } = client(options => {
+        const { segmentId } = JSON.parse(options.body);
+        if (segmentId === "c" && ++attempts === 1) return new Response(null, { status: 503 });
+        return Response.json({ body: {
+            ...published, segmentId, durationSeconds: 20, cacheDisposition: "GENERATED",
+            timings: { batchSize: 2, batchPosition: "ac".includes(segmentId) ? 1 : 2 },
+        } });
+    });
+    const { reader, plays } = mountReader(service);
+
+    // 실행. 두 번째 문장이 끝나도 재접속 중인 약속을 공유한다.
+    reader.read("all");
+    await new Promise(resolve => setImmediate(resolve));
+    for (const i of [0, 1]) {
+        plays[i].onended();
+        await new Promise(resolve => setImmediate(resolve));
+    }
+    await new Promise(resolve => setTimeout(resolve, 600));
+
+    // 검증. 같은 묶음 선두와 후속 문장이 정확히 한 번씩 재생된다.
+    assert.equal(plays.length, 3);
+    plays[2].onended();
+    await new Promise(resolve => setImmediate(resolve));
+    assert.equal(plays.length, 4);
+    plays[3].onended();
+    assert.equal(attempts, 2);
+    const posts = calls.filter(row => row.segmentId === "c");
+    assert.deepEqual(posts[1], posts[0]);
+    assert.equal(posts[0].afterSegmentId, "b");
+    reader.stop();
+});
+
+test("503 재연결은 두 번으로 제한하고 정지·기한·최종 실패와 다른 보이스는 유지한다", async () => {
+    // 준비·실행. 영구 장애는 마지막 응답을 노출하고 요청을 더 만들지 않는다.
+    const problem = { code: "NOVEL_SHARED_TTS_UNAVAILABLE", retryable: true };
+    const limited = client(problem, 503);
+    await assert.rejects(original(limited.service), { message: problem.code });
+    assert.equal(limited.calls.length, 3);
+
+    // 취소 및 누적 기한 확인. 첫 503 응답까지 기다린 시간을 다시 부여하지 않는다.
+    const controller = new AbortController();
+    const stopped = client(problem, 503);
+    const active = original(stopped.service, controller.signal);
+    await new Promise(resolve => setImmediate(resolve));
+    controller.abort();
+    await assert.rejects(active, { name: "AbortError" });
+    assert.equal(stopped.calls.length, 1);
+    let now = 0;
+    const late = client(() => {
+        now = 90_000;
+        return Response.json({ body: problem }, { status: 503 });
+    }, 200, { performance: { now: () => now } });
+    await assert.rejects(original(late.service), { message: "NOVEL_SHARED_TTS_WAIT_LIMIT" });
+    assert.equal(late.calls.length, 1);
+
+    // 검증. 종료된 합성, 저장 오류, 재시도 금지, 사용자 재시도, 다른 보이스는 재접속 대상에서 제외한다.
+    for (const [body, invoke] of [
+        [{ ...problem, code: "NOVEL_SHARED_TTS_JOB_TERMINAL" }, original],
+        [{ ...problem, code: "NOVEL_AUDIO_STORE_UNAVAILABLE" }, original],
+        [{ ...problem, retryable: false }, original],
+        [problem, service => original(service, undefined, 1)],
+        [problem, load],
+    ]) {
+        const single = client(body, 503);
+        await assert.rejects(invoke(single.service));
+        assert.equal(single.calls.length, 1);
+    }
+});
+
 test("같은 Qwen 원문 대기를 이어가며 40초 넘은 전체 응답 시간을 기록한다", async () => {
     // 각 HTTP가 독립적으로 끝나도 재생 시계는 첫 요청 시점부터 측정한다.
     for (const attempt of [undefined, 2]) {

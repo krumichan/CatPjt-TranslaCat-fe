@@ -7,9 +7,15 @@ const REQUEST_TIMEOUT_MS = 90_000;
 const MAX_PENDING_REPLIES = 6;
 const IMMEDIATE_REPLY_MS = 1000;
 const RECHECK_DELAY_MS = 150;
+const SERVICE_RECONNECT_MS = [350, 900] as const;
+const TRANSIENT_AUDIO_CODES = new Set([
+    "NOVEL_HTTP_503", "GATEWAY_UNAVAILABLE", "NOVEL_SERVICE_UNAVAILABLE",
+    "NOVEL_SHARED_TTS_UNAVAILABLE", "NOVEL_AUDIO_PREPARATION_BUSY", "NOVEL_DEPENDENCY_UNAVAILABLE",
+]);
 
 export class NovelRequestError extends Error {
-    constructor(public code: string, public status: number, public retryable = false) { super(code); }
+    constructor(public code: string, public status: number, public retryable = false,
+        public retryDenied = false) { super(code); }
 }
 
 // 한 번의 사용자 요청에 취소 신호와 기한을 묶는다. 진행 응답과 대기 시간도 같은 기한을 쓴다.
@@ -61,7 +67,8 @@ async function sendRequest(
     signal.throwIfAborted();
     if (!response.ok) {
         const code = typeof envelope?.body?.code === "string" ? envelope.body.code : `NOVEL_HTTP_${response.status}`;
-        throw new NovelRequestError(code, response.status, envelope?.body?.retryable === true);
+        const retryable = envelope?.body?.retryable;
+        throw new NovelRequestError(code, response.status, retryable === true, retryable === false);
     }
 
     // 원격 시계와 브라우저 시계를 서로 빼지 않고 각 응답에서 관측한 시간만 반환한다.
@@ -98,11 +105,20 @@ function waitForAudio(signal: AbortSignal, delayMs: number) {
     });
 }
 
-// 서버가 명시한 진행 중 합성은 최초 시도 번호와 추적 ID를 유지한다. 전송 불명이나 종료된 작업은 자동 재시도하지 않는다.
+// 원문 낭독의 자동 재연결은 최초 시도에만 허용한다. 명시적 재시도나 종료·저장 오류는 제외한다.
+function canReconnectAudio(body: Record<string, unknown>, traceId: string | undefined, error: NovelRequestError) {
+    return error.status === 503 && !error.retryDenied && TRANSIENT_AUDIO_CODES.has(error.code)
+        && body.language === "ja" && body.retryAttempt === 0
+        && (body.voice === "qwen-prepared-01" || body.voice === "qwen-prepared-02")
+        && Boolean(traceId || body.afterSegmentId || body.batchNextSegmentIds);
+}
+
+// 접수가 불확실한 통신 단절은 전파한다. 진행 응답과 일시적 서비스 오류만 같은 요청 기한 안에서 처리한다.
 async function requestAudio(path: string, signal: AbortSignal, body: Record<string, unknown>, traceId?: string) {
     return withRequestDeadline(signal, async (active, started) => {
         let pendingReplies = 0;
         let queueRetries = 0;
+        let reconnects = 0;
         while (true) {
             // 백그라운드 탭에서 타이머가 밀려도 기존 기한을 넘겨 새 요청을 보내지 않는다.
             active.throwIfAborted();
@@ -131,6 +147,16 @@ async function requestAudio(path: string, signal: AbortSignal, body: Record<stri
                 if (error.status === 429 && error.code === "AUDIO_QUEUE_FULL" && queueRetries < 3) {
                     queueRetries += 1;
                     await waitForAudio(active, 1000 * queueRetries);
+                    continue;
+                }
+
+                // 서버가 묶음과 합성 키를 고정한 시도에만 다시 연결한다. 409와 교차해도 횟수와 기한을 초기화하지 않는다.
+                if (reconnects < SERVICE_RECONNECT_MS.length && canReconnectAudio(body, traceId, error)) {
+                    const delay = SERVICE_RECONNECT_MS[reconnects++];
+                    if (performance.now() - started + delay >= REQUEST_TIMEOUT_MS) {
+                        throw new Error("NOVEL_SHARED_TTS_WAIT_LIMIT");
+                    }
+                    await waitForAudio(active, delay);
                     continue;
                 }
 
@@ -212,7 +238,7 @@ export const novelReaderService = {
             revision, segmentId, language, partIndex, targetLanguage, ...(voice !== "marin" ? { voice } : {}),
             ...(qwen && bufferMs !== undefined ? { bufferMs: Math.min(3_600_000, bufferMs) } : {}),
             ...(qwen && afterSegmentId !== undefined ? { afterSegmentId } : {}),
-            ...(batch ? { batchNextSegmentIds } : {}),
+            ...(batch && batchNextSegmentIds ? { batchNextSegmentIds: [...batchNextSegmentIds] } : {}),
             // 원문 Qwen은 첫 시도도 0으로 명시해 대기를 이어갈 수 있음을 알린다.
             ...(qwen && language === "ja" ? { retryAttempt: retryAttempt ?? 0 } : {}),
         }, traceId);

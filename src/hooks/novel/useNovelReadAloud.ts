@@ -78,6 +78,8 @@ export function useNovelReadAloud(base: string, snapshot: ReaderSnapshot | null,
             allowOpeningLookahead: originalVoice && process.env.NEXT_PUBLIC_NOVEL_OPENING_READ_AHEAD === "1",
             // 명시적인 재생 이후 Qwen 원문만 서버의 직전 구간 확인을 거쳐 두 요청을 겹친다.
             allowContinuousLookahead: originalVoice,
+            // Qwen 원문 첫 요청에 포함한 문장들은 첫 응답을 받은 뒤 개별 재생용으로 가져온다.
+            deferColdOpeningFollowUp: originalVoice,
             fetchAudio: (id, lang, part, signal, bufferMs, afterSegmentId, retryAttempt, batchNextSegmentIds) => novelReaderService.audio(
                 base, revision, id, lang, part, signal, traceId, targetLanguage, narrationVoice(voice, lang),
                 bufferMs, afterSegmentId, retryAttempt, batchNextSegmentIds,

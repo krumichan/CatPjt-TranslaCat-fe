@@ -33,6 +33,7 @@ interface Dependencies {
     ) => Promise<NovelAudioPart>;
     allowOpeningLookahead?: boolean;
     allowContinuousLookahead?: boolean;
+    deferColdOpeningFollowUp?: boolean;
     createAudio: (url: string) => HTMLAudioElement;
     createUrl: (blob: Blob) => string;
     revokeUrl: (url: string) => void;
@@ -40,10 +41,14 @@ interface Dependencies {
     onChange: (state: PlaybackState) => void;
 }
 
+const initialAudioMetrics = {
+    firstAudioPlayableMs: null, firstAudioPlayingMs: null, firstAudioResponseMs: null, firstAudioHeadersMs: null,
+    firstAudioDecodeMs: null, firstAudioBufferMs: null, firstAudioCacheHit: null,
+};
+
 export const initialPlayback: PlaybackState = {
     status: "idle", segmentId: null, index: 0, count: 0, error: null,
-    firstAudioPlayableMs: null, firstAudioPlayingMs: null, firstAudioResponseMs: null, firstAudioHeadersMs: null,
-    firstAudioDecodeMs: null, firstAudioBufferMs: null, firstAudioCacheHit: null, gapsMs: [],
+    ...initialAudioMetrics, gapsMs: [],
     positionSeconds: 0, bufferedSeconds: 0, bufferedSegments: 0,
 };
 const CACHE_TTL_MS = 60_000;
@@ -360,6 +365,12 @@ export class NovelPlayback {
     /** 사용자가 다시 시도할 때만 해당 원문 조각의 종료된 합성을 새 키로 요청한다. */
     retry() {
         if (this.state.status !== "error" || !this.queue[this.index]) return;
+
+        // 첫 재생 전 실패라면 이번 클릭부터 다시 측정한다. 이미 재생한 회차의 시작 기록은 유지한다.
+        if (this.state.firstAudioPlayingMs === null) {
+            this.started = this.dependencies.now();
+            this.state = { ...this.state, ...initialAudioMetrics };
+        }
 
         // 네트워크·저장소 오류는 이전 합성이 살아 있을 수 있으므로 같은 시도 번호로 조회한다.
         const key = this.key({ index: this.index, part: this.part });
@@ -707,7 +718,11 @@ export class NovelPlayback {
                 && this.language === "ja" && position.part === 0 && !localCacheHit
                 && pending?.conditional === false;
             const first = this.obtain(position);
-            if (openingInFlight || waitingForOriginal || this.dependencies.allowContinuousLookahead) {
+
+            // 첫 합성 중 다음 요청의 대기 기한까지 소진하지 않도록 응답 후 fillBuffer가 이어받는다.
+            const deferFollowUp = this.dependencies.deferColdOpeningFollowUp && this.language === "ja"
+                && !previous && !localCacheHit && this.state.firstAudioPlayingMs === null;
+            if (!deferFollowUp && (openingInFlight || waitingForOriginal || this.dependencies.allowContinuousLookahead)) {
                 this.prepareFollowUp(position, this.state.firstAudioPlayingMs === null, 0);
             }
 

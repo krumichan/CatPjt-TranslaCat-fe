@@ -93,6 +93,36 @@ function bufferedDuration(audio: NovelAudioPart): number | undefined {
     return durationSeconds;
 }
 
+// 서버의 문장 수·개행 포함 글자 수 상한을 지키고 목표와의 거리가 같으면 짧은 경계를 택한다.
+function batchRange(lengths: number[], start: number, target: number) {
+    let size = 0;
+    let end = start;
+    while (end < lengths.length && end - start < BATCH_MAX_SENTENCES) {
+        const candidate = size + lengths[end];
+        if (candidate + end - start > BATCH_MAX_CHARS
+            || (end > start && Math.abs(candidate - target) >= target - size)) break;
+        size = candidate;
+        end++;
+        if (size >= target) break;
+    }
+    return { end, size };
+}
+
+// 두 묶음의 본문 길이만 미리 비교한다. 이번 요청에는 첫 번째 묶음의 문장만 넣는다.
+function readAheadEnd(lengths: number[]) {
+    const full = batchRange(lengths, 0, NEXT_BATCH_TARGET_CHARS);
+    const compact = batchRange(lengths, 0, BATCH_TARGET_CHARS);
+    if (full.end === lengths.length || compact.end < 2 || compact.end === full.end) return full.end;
+
+    // 다음 묶음까지 읽는 범위를 줄이지 않으면서 더 짧은 쪽이 길어질 때만 경계를 당긴다.
+    const next = batchRange(lengths, full.end, NEXT_BATCH_TARGET_CHARS);
+    const shifted = batchRange(lengths, compact.end, NEXT_BATCH_TARGET_CHARS);
+    if (shifted.end >= next.end && Math.min(compact.size, shifted.size) > Math.min(full.size, next.size)) {
+        return compact.end;
+    }
+    return full.end;
+}
+
 export class NovelPlayback {
     private generation = 0;
     private audio: HTMLAudioElement | null = null;
@@ -428,15 +458,17 @@ export class NovelPlayback {
             || this.batchEnds.has(position.index)
             || position.part !== 0 || this.retryAttempts.has(this.key(position))) return;
 
-        // 첫 소리와 이동 직후에는 원래 길이를 유지한다. 실제 재생 중 직전 문장을 지정한 요청만 늘린다.
-        const target = afterSegmentId && this.state.status === "playing" ? NEXT_BATCH_TARGET_CHARS : BATCH_TARGET_CHARS;
+        // 첫 소리와 이동 직후에는 원래 길이를 유지한다. 재생 중인 선행 요청만 다음 경계까지 비교한다.
+        const ahead = Boolean(afterSegmentId && this.state.status === "playing");
         const first = this.queue[position.index];
-        let size = Array.from(first.plainJa.trim()).length;
-        if (size >= target || !/[\p{L}\p{N}]/u.test(first.plainJa)) return;
+        const lengths = [Array.from(first.plainJa.trim()).length];
+        if (lengths[0] >= (ahead ? NEXT_BATCH_TARGET_CHARS : BATCH_TARGET_CHARS)
+            || !/[\p{L}\p{N}]/u.test(first.plainJa)) return;
 
         // 건너뛴 문장이 앞에 섞이지 않도록 준비된 음성이나 실패·진행 중인 요청에서 멈춘다.
         const followers: string[] = [];
-        for (let offset = 1; offset < BATCH_MAX_SENTENCES; offset++) {
+        const limit = ahead ? 2 * BATCH_MAX_SENTENCES : BATCH_MAX_SENTENCES;
+        for (let offset = 1; offset < limit; offset++) {
             const next = this.queue[position.index + offset];
             if (!next || first.id === next.id || followers.includes(next.id)
                 || !/[\p{L}\p{N}]/u.test(next.plainJa)) break;
@@ -445,17 +477,15 @@ export class NovelPlayback {
             if (this.cached(key) || this.pending.has(key) || this.failedLookahead.has(key)
                 || this.retryAttempts.has(key)) break;
 
-            // 초과하는 쪽이 더 가까우면 그 문장까지 포함한다. 동점일 때는 더 짧은 쪽을 쓴다.
             const length = Array.from(next.plainJa.trim()).length;
-            const candidate = size + length;
-            if (!length || candidate + offset > BATCH_MAX_CHARS
-                || Math.abs(candidate - target) >= target - size) break;
-
+            if (!length || length > BATCH_MAX_CHARS) break;
+            lengths.push(length);
             followers.push(next.id);
-            size = candidate;
-            if (size >= target) break;
         }
-        return followers.length ? followers : undefined;
+
+        // 두 번째 구간은 요청하거나 예약하지 않고 실제 재생 시점에 다시 판단한다.
+        const end = ahead ? readAheadEnd(lengths) : batchRange(lengths, 0, BATCH_TARGET_CHARS).end;
+        return end > 1 ? followers.slice(0, end - 1) : undefined;
     }
 
     // 재생 위치가 있는 요청과 창 열기 요청에 같은 Blob 캐시와 진행 중 응답을 제공한다.

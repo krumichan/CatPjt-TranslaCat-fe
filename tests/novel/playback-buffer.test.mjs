@@ -724,6 +724,39 @@ function confirmedGroups(autoPlaying = true) {
     return { ...h, clips, head, ids };
 }
 
+test("선행 묶음 두 개의 범위가 같으면 짧은 쪽에 한 문장을 남긴다", async () => {
+    // 준비. 100자에 가까운 99·78자보다 86·91자가 고르게 이어진다.
+    const h = confirmedGroups(false);
+    const lengths = [30, 30, 30, 29, 27, 30, 13, 15, 21, 42];
+    h.queue.forEach((item, i) => { item.plainJa = "語".repeat(lengths[i]); });
+    h.player.start(h.queue, "ja");
+    h.clips.a.resolve(h.head);
+    await flush();
+    assert.deepEqual(h.ids(), ["a"]);
+
+    // 실행. 계산용으로 읽은 뒤 문장은 합성 요청에 넣지 않는다.
+    h.audios[0].onplaying();
+    assert.deepEqual(h.calls[1].batchNextSegmentIds, ["e", "f"]);
+    assert.deepEqual(h.ids(), ["a", "d", "b"]);
+    h.player.dispose();
+});
+
+test("90자로 줄일 때 한 묶음이 더 필요하면 선행 목표 100자를 유지한다", async () => {
+    // 준비. 85·50·75자 세 구간 대신 98·112자 두 구간으로 읽을 수 있다.
+    const h = confirmedGroups(false);
+    const lengths = [30, 30, 30, 24, 61, 13, 27, 10, 75, 1];
+    h.queue.forEach((item, i) => { item.plainJa = "語".repeat(lengths[i]); });
+    h.player.start(h.queue.slice(0, 9), "ja");
+    h.clips.a.resolve(h.head);
+    await flush();
+
+    // 실행과 검증. 첫 선행 요청의 끝은 f이며 그 뒤의 새 요청은 아직 없다.
+    h.audios[0].onplaying();
+    assert.deepEqual(h.calls[1].batchNextSegmentIds, ["e", "f"]);
+    assert.deepEqual(h.ids(), ["a", "d", "b"]);
+    h.player.dispose();
+});
+
 test("첫 묶음은 그대로 두고 다음 선행 묶음에서 짧은 구간을 줄인다", async () => {
     // 준비. 이전에 54자만 남았던 경계의 문장 길이를 사용한다. 실제 원문은 포함하지 않는다.
     const h = confirmedGroups(false);

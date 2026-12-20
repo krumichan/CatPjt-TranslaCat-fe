@@ -33,6 +33,8 @@ export interface VoiceSessionCreateRequest {
     mode: VoiceMode;
     sourceLanguageMode: VoiceSourceLanguageMode;
     targetLanguage: VoiceLanguage;
+    /** 自動検出で双方向翻訳を使う場合のみ、基本の訳先、逆方向の訳先、その他の順に送る。 */
+    meetingLanguages?: VoiceLanguage[];
     saveTranscript: boolean;
     manualSourceLanguages: Partial<Record<VoiceChannel, VoiceLanguage>>;
 }
@@ -55,6 +57,7 @@ export interface VoiceSessionResponse {
     mode: VoiceMode;
     sourceLanguageMode: VoiceSourceLanguageMode;
     targetLanguage: string;
+    meetingLanguages?: VoiceLanguage[];
     saveTranscript: boolean;
     status: VoiceSessionStatus;
     title: string | null;
@@ -201,7 +204,9 @@ export interface VoiceLiveSegment {
     sourceText: string;
     sourceReadingTokens: VoiceReadingTokens | null;
     detectedLanguage: string | null;
+    targetLanguage?: string;
     translatedText: string | null;
+    provisionalTranslation?: string | null;
     translationSkipped: boolean;
     errorCode: string | null;
     errorStage?: string | null;
@@ -214,6 +219,8 @@ export interface VoiceLivePreview {
     channel: VoiceChannel;
     utteranceSequence: number | null;
     sourceText: string;
+    detectedLanguage?: string | null;
+    targetLanguage?: string;
     translatedText: string | null;
     revision: number | null;
 }

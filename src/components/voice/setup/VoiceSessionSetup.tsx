@@ -4,6 +4,7 @@ import { Mic, Monitor, Users } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { ChangeEvent } from "react";
 import { GuideHelpLink } from "@/components/common/GuideHelpLink";
+import { VoiceMeetingLanguages } from "@/components/voice/setup/VoiceMeetingLanguages";
 
 import type { VoiceLiveSessionController } from "@/hooks/voice/useVoiceLiveSession";
 import { cn } from "@/lib/utils";
@@ -148,6 +149,16 @@ export function VoiceSessionSetup({ controller }: VoiceSessionSetupProps) {
                     </select>
                 </label>
             </div>
+
+            {setup.sourceLanguageMode === "AUTO" && (
+                <VoiceMeetingLanguages
+                    languages={LANGUAGES}
+                    target={setup.targetLanguage}
+                    selected={setup.meetingLanguages}
+                    disabled={controller.isBusy || controller.phase === "STREAMING"}
+                    onChange={(languages) => controller.updateSetup("meetingLanguages", languages)}
+                />
+            )}
 
             {setup.sourceLanguageMode === "MANUAL" && (
                 <div className="mt-5 grid gap-4 md:grid-cols-2">

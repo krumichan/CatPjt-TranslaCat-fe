@@ -28,9 +28,11 @@ export function VoiceTranslationView({ controller }: VoiceTranslationViewProps) 
                 <GuideHelpLink topic="voice" variant="text" />
             </SectionHeader>
 
-            <p className="-mt-3 text-sm leading-relaxed text-zinc-500 dark:text-zinc-400">
-                {t("description")}
-            </p>
+            {!controller.live.session && (
+                <p className="-mt-3 text-sm leading-relaxed text-zinc-500 dark:text-zinc-400">
+                    {t("description")}
+                </p>
+            )}
 
             {liveError && (
                 <div className="rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/30 dark:text-red-300">
@@ -38,12 +40,13 @@ export function VoiceTranslationView({ controller }: VoiceTranslationViewProps) 
                 </div>
             )}
 
+            {/* 終了時に設定を再表示しても最終議事録と直前の発話が画面下に押し出されないようにする。 */}
+            <VoiceLiveSessionPanel controller={controller.live} />
             {(!controller.live.session || controller.live.session.status === "FAILED" || controller.live.phase === "PREPARING" || controller.live.phase === "COMPLETED") &&
                 controller.live.phase !== "COMPLETING" && (
                     <VoiceSessionSetup controller={controller.live} />
                 )}
 
-            <VoiceLiveSessionPanel controller={controller.live} />
             <VoiceSessionHistory controller={controller.history} />
         </div>
     );

@@ -4,6 +4,7 @@ import { VoiceLiveSegmentCard } from "@/components/voice/session/VoiceLiveSegmen
 import { VoiceMeetingNotesPanel } from "@/components/voice/common/VoiceMeetingNotesPanel";
 import { VoiceListeningCard } from "@/components/voice/session/VoiceListeningCard";
 import { VoiceChannelStatus } from "@/components/voice/session/VoiceChannelStatus";
+import { channelsForVoiceMode } from "@/features/voice/session/voiceModePolicy";
 import type { VoiceLiveSessionController } from "@/hooks/voice/useVoiceLiveSession";
 import { useTranslations } from "next-intl";
 import { GuideHelpLink } from "@/components/common/GuideHelpLink";
@@ -20,8 +21,9 @@ export function VoiceLiveSessionPanel({
     if (!controller.session) return null;
 
 
-    // 現在のモードで使うチャンネルに絞り、以前の構成の途中結果を表示しない。
-    const previews = controller.liveState.previews.filter((preview) => controller.channels.includes(preview.channel));
+    // 終了後に編集した次回設定で、直前のセッションの話者やチャンネルを変更しない。
+    const channels = channelsForVoiceMode(controller.session.mode);
+    const previews = controller.liveState.previews.filter((preview) => channels.includes(preview.channel));
 
     return (
         <>
@@ -72,9 +74,9 @@ export function VoiceLiveSessionPanel({
                 liveSegments={controller.liveState.segments}
             />}
 
-            <section className="rounded-3xl border border-zinc-200 bg-white p-4 shadow-sm dark:border-zinc-800 dark:bg-zinc-950">
+            <section className="rounded-2xl border border-zinc-200 bg-white p-2 shadow-sm sm:p-3 dark:border-zinc-800 dark:bg-zinc-950">
                 <div className="grid gap-2 md:grid-cols-2">
-                    {controller.channels.map((channel) => (
+                    {channels.map((channel) => (
                         <VoiceChannelStatus
                             key={channel}
                             channel={channel}
@@ -83,7 +85,7 @@ export function VoiceLiveSessionPanel({
                     ))}
                 </div>
 
-                <div className="mt-4 space-y-2">
+                <div className="mt-3 space-y-2">
                     <h3 className="text-sm font-bold uppercase tracking-wide text-zinc-500">
                         {t("live.transcript")}
                     </h3>
@@ -94,6 +96,8 @@ export function VoiceLiveSessionPanel({
                             channel={preview.channel}
                             sequence={preview.utteranceSequence}
                             partial={preview.sourceText}
+                            detectedLanguage={preview.detectedLanguage}
+                            targetLanguage={preview.targetLanguage}
                             translatedText={preview.translatedText}
                             active={controller.liveState.listening[preview.channel]
                                 && (controller.liveState.partialUtterances[preview.channel]?.key === preview.key
@@ -103,7 +107,11 @@ export function VoiceLiveSessionPanel({
                     ))}
                     {controller.liveState.segments.length > 0 ? (
                         [...controller.liveState.segments].reverse().map((segment) => (
-                            <VoiceLiveSegmentCard key={`${segment.channel}-${segment.key}`} segment={segment} />
+                            <VoiceLiveSegmentCard
+                                key={`${segment.channel}-${segment.key}`}
+                                segment={segment}
+                                showChannel={channels.length > 1}
+                            />
                         ))
                     ) : (
                         previews.length === 0 && (

@@ -56,6 +56,13 @@
       "AUTO": "自動検出",
       "MANUAL": "言語を指定"
     },
+    "meeting": {
+      "enable": "会議の言語を選んで双方向に翻訳",
+      "languages": "会議で使う言語（{count}/{max}）",
+      "primary": "基本",
+      "reverseTarget": "{language}で話したときの翻訳先",
+      "choosePartner": "基本言語のほかに、もう1言語以上選んでください。"
+    },
     "setup": {
       "shareAudioTitle": "Teams・YouTubeタブの音声を共有",
       "shareAudioHelp": "共有画面でTeams会議やYouTubeを再生しているブラウザタブを選び、「タブの音声を共有」を有効にしてください。TranslaCatタブを選ぶと相手の音声は入力されません。",

@@ -28,7 +28,11 @@ type MediaOptions = {
 async function prepare(page: Page, options: MediaOptions = {}) {
     await mockCommonPageDependencies(page);
     await page.route("**/voice/sessions?*", route => fulfillJson(route, responseDto({ items: [], nextCursor: null })));
-    await page.route("**/voice/sessions", route => fulfillJson(route, responseDto(session, 201)));
+    // 실제 세션 응답처럼 선택한 입력 모드와 언어 구성을 유지한다.
+    await page.route("**/voice/sessions", route => {
+        const setup = route.request().postDataJSON();
+        return fulfillJson(route, responseDto({ ...session, ...setup }, 201));
+    });
     await page.route(`**/voice/sessions/${session.id}`, route => fulfillJson(route, responseDto(session)));
     await page.route("**/voice/sessions/*/channels/*/ticket", route => fulfillJson(route, responseDto({ ticket: "regression-ticket", expiresInSeconds: 30 })));
     await page.route("**/voice/sessions/*/complete", route => fulfillJson(route, responseDto({ ...session, status: "COMPLETED" })));
@@ -111,6 +115,82 @@ async function start(page: Page, frames: Buffer[]) {
     // 연결 표시가 먼저 떠도 오디오가 도착할 때까지 기다려 캡처 준비를 구별한다.
     await expect.poll(() => frames.length).toBeGreaterThanOrEqual(4);
 }
+
+test("VOICE-LANGUAGES-01 마이크의 회의 언어와 발화별 번역 방향을 유지한다", async ({ page }) => {
+    // 준비: 작은 화면에서 마이크를 고르고 자동 감지와 세션 요청을 확인한다.
+    await page.setViewportSize({ width: 320, height: 750 });
+    const { frames, sockets } = await prepare(page);
+    await page.getByRole("radio", { name: /^마이크(?:\s|$)/ }).click();
+    const languages = page.getByRole("checkbox", { name: /회의 언어 선택/ });
+    const startButton = page.getByRole("button", { name: "번역 시작", exact: true });
+
+    // 실행: 양방향 선택 중에는 두 개 이상이 필요하고, 세 번째 언어가 있으면 역방향을 직접 바꿀 수 있다.
+    await languages.check();
+    await expect(startButton).toBeDisabled();
+    await page.getByRole("checkbox", { name: "일본어" }).check();
+    await expect(page.getByText("한국어 ↔ 일본어", { exact: true })).toBeVisible();
+    await page.getByRole("checkbox", { name: "영어" }).check();
+    await page.getByLabel("한국어로 말할 때 번역할 언어").selectOption("en");
+    await expect(page.getByText("한국어 ↔ 영어 · 일본어 → 한국어")).toBeVisible();
+    await page.getByLabel("입력 언어").selectOption("MANUAL");
+    await expect(languages).not.toBeVisible();
+    await page.getByLabel("입력 언어").selectOption("AUTO");
+
+    // 검증: 대화 중 우선 언어를 감지해도 입력 언어를 고정하지 않는다.
+    const request = page.waitForRequest((req) => req.method() === "POST" && req.url().endsWith("/voice/sessions"));
+    await start(page, frames);
+    expect((await request).postDataJSON()).toMatchObject({
+        mode: "MIC", sourceLanguageMode: "AUTO", targetLanguage: "ko",
+        meetingLanguages: ["ko", "en", "ja"], manualSourceLanguages: {},
+    });
+
+    // 실행: 반대 방향의 최종 번역은 같은 발화의 작은 원문 아래에 표시한다.
+    sockets[0].send(JSON.stringify({
+        type: "VOICE_PIPELINE_COMPLETED", channel: "SELF", utteranceKey: "self-1", utteranceSequence: 1,
+        sourceText: "취소하지 마세요.", detectedLanguage: "ko", translatedText: "Do not cancel.", targetLanguage: "en",
+    }));
+
+    // 검증: 화면 낭독용 언어와 원문·번역 순서를 유지하고 좁은 화면을 벗어나지 않는다.
+    const result = page.getByTestId("voice-result-SELF-1");
+    await expect(result.locator("p[lang=ko]")).toHaveText("취소하지 마세요.");
+    await expect(result.locator("p[lang=en]")).toHaveText("Do not cancel.");
+    const bounds = await result.boundingBox();
+    expect(bounds).not.toBeNull();
+    expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(320);
+});
+
+test("VOICE-HISTORY-01 긴 대화의 나머지 발화를 불러와도 앞선 원문과 회의록이 유지된다", async ({ page }) => {
+    // 준비: 이력 목록의 다음 페이지와 발화 단위의 다음 페이지를 분리한다.
+    await mockCommonPageDependencies(page);
+    const history = { ...session, title: "개발 회의", status: "COMPLETED" };
+    await page.route("**/voice/sessions?*", route => fulfillJson(route, responseDto({
+        items: [history], nextCursor: null,
+    })));
+    await page.route("**/voice/sessions/*/segments?*", route => {
+        const cursor = new URL(route.request().url()).searchParams.get("cursor");
+        const id = cursor === "1" ? 2 : 1;
+        return fulfillJson(route, responseDto({
+            items: [{
+                id, channel: "REMOTE", utteranceSequence: id, sourceText: `원문 ${id}`,
+                translatedText: `번역 ${id}`, targetLanguage: "ko", errorCode: null,
+            }],
+            nextCursor: id === 1 ? 1 : null,
+        }));
+    });
+    await page.goto("/ko/voice");
+
+    // 실행
+    await page.getByRole("button", { name: /개발 회의/ }).click();
+    await expect(page.getByText("원문 1", { exact: true })).toBeVisible();
+    const more = page.getByRole("button", { name: "더 보기", exact: true });
+    await more.click();
+
+    // 검증: 마지막 페이지에서는 추가 버튼을 감추고 이전 발화와 회의록 작업을 유지한다.
+    await expect(page.getByText("번역 2", { exact: true })).toBeVisible();
+    await expect(page.getByText("번역 1", { exact: true })).toBeVisible();
+    await expect(more).not.toBeVisible();
+    await expect(page.getByRole("button", { name: "최종 회의록 만들기" })).toBeEnabled();
+});
 
 test("VOICE-CAPTURE-01 우측 스테레오 탭 음성이 PCM에 포함된다", async ({ page }) => {
     // 준비 / 실행

@@ -56,6 +56,13 @@
       "AUTO": "자동 감지",
       "MANUAL": "언어 직접 지정"
     },
+    "meeting": {
+      "enable": "회의 언어 선택 · 양방향 번역",
+      "languages": "회의에서 사용할 언어 ({count}/{max})",
+      "primary": "기본",
+      "reverseTarget": "{language}로 말할 때 번역할 언어",
+      "choosePartner": "기본 언어 외에 한 가지 이상 선택해 주세요."
+    },
     "setup": {
       "shareAudioTitle": "Teams·YouTube 탭의 소리 공유",
       "shareAudioHelp": "공유 창에서 Teams 회의나 YouTube가 재생되는 브라우저 탭을 선택하고 ‘탭 오디오 공유’를 켜세요. TranslaCat 탭을 선택하면 상대방 음성이 들어오지 않습니다.",

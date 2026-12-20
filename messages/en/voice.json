@@ -56,6 +56,13 @@
       "AUTO": "Detect automatically",
       "MANUAL": "Choose a language"
     },
+    "meeting": {
+      "enable": "Choose meeting languages for two-way translation",
+      "languages": "Meeting languages ({count}/{max})",
+      "primary": "Primary",
+      "reverseTarget": "Translate spoken {language} into",
+      "choosePartner": "Select at least one other language."
+    },
     "setup": {
       "shareAudioTitle": "Share audio from a Teams or YouTube tab",
       "shareAudioHelp": "In the sharing window, select the browser tab playing your Teams meeting or YouTube video and turn on “Share tab audio”. Selecting the TranslaCat tab will not capture the other person's audio.",

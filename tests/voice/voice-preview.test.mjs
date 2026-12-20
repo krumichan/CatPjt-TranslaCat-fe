@@ -8,6 +8,40 @@ const partial = (overrides = {}) => ({
   revision: 1, sourceText: 'The shipment arrives', translatedText: '배송이 도착합니다', ...overrides,
 });
 
+test('확정 원문과 감지·번역 언어가 전부 일치할 때만 임시 번역을 분리해서 유지한다', () => {
+  // 준비
+  const languages = { detectedLanguage: 'en', targetLanguage: 'ko' };
+  const preview = update(INITIAL_VOICE_LIVE_STATE, partial(languages));
+  const final = partial({ ...languages, type: 'TRANSCRIPT_FINAL', translatedText: undefined });
+
+  // 실행
+  const pending = update(preview, final);
+  const failed = update(pending, { ...final, type: 'VOICE_PIPELINE_FAILED', errorCode: 'VOICE_AI_TRANSLATION_FAILED' });
+  const completed = update(pending, { ...final, type: 'VOICE_PIPELINE_COMPLETED', translatedText: '발송물이 도착합니다' });
+
+  // 검증: 임시 결과를 확정으로 승격하지 않고 방향·원문 변경과 최종 응답 시 폐기한다.
+  assert.equal(pending.segments[0].provisionalTranslation, '배송이 도착합니다');
+  assert.equal(pending.segments[0].translatedText, null);
+  assert.equal(failed.segments[0].provisionalTranslation, null);
+  assert.equal(completed.segments[0].provisionalTranslation, null);
+  assert.equal(completed.segments[0].translatedText, '발송물이 도착합니다');
+  for (const change of [{ detectedLanguage: null }, { targetLanguage: 'ja' }, { sourceText: 'It never arrives' }]) {
+    assert.equal(update(preview, { ...final, ...change }).segments[0].provisionalTranslation, null);
+  }
+});
+
+test('두 채널의 확정 메시지가 늦게 도착해도 발화 시작 순서를 지킨다', () => {
+  // 준비
+  const remote = partial({ type: 'TRANSCRIPT_FINAL', startedAtOffsetMs: 1300 });
+  const self = { ...remote, channel: 'SELF', utteranceKey: 'SELF-1', startedAtOffsetMs: 200 };
+
+  // 실행
+  const state = update(update(INITIAL_VOICE_LIVE_STATE, remote), self);
+
+  // 검증
+  assert.deepEqual(state.segments.map((segment) => segment.key), ['SELF-1', 'REMOTE-1']);
+});
+
 test('임시 원문·번역은 누적 스냅샷이며 낮거나 같은 revision은 무시한다', () => {
   // 준비
   const initial = update(INITIAL_VOICE_LIVE_STATE, partial({ revision: 3 }));

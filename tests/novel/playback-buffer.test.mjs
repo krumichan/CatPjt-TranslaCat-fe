@@ -5,7 +5,7 @@ import { NovelPlayback } from "../../src/features/novel/playback.ts";
 const flush = () => new Promise(resolve => setImmediate(resolve));
 
 /** 실제 길이와 공유 Qwen 정책이 있는 응답으로 앞쪽 조각의 준비 순서를 재현한다. */
-function setup(responses = {}, allowOpeningLookahead = false) {
+function setup(responses = {}, allowOpeningLookahead = false, allowContinuousLookahead = false) {
     const queue = Array.from("abcdefghij", id => ({ id, plainJa: `${id}。` }));
     const clip = {
         blob: new Blob(["opus"], { type: "audio/ogg" }),
@@ -20,6 +20,7 @@ function setup(responses = {}, allowOpeningLookahead = false) {
     let nowMs = 0;
     const player = new NovelPlayback({
         allowOpeningLookahead,
+        allowContinuousLookahead,
         fetchAudio: (id, _language, _part, signal, _bufferMs, afterSegmentId) => {
             calls.push({ id, signal, afterSegmentId });
             const response = responses[id];
@@ -44,6 +45,139 @@ function setup(responses = {}, allowOpeningLookahead = false) {
     });
     return { player, queue, clip, calls, audios, plays, states, elapse: ms => { nowMs += ms; } };
 }
+
+// 직전 음성이 끝날 때 d가 아직 합성 중인 재생을 만든다.
+async function reachColdBoundary(responses) {
+    const h = setup(responses);
+    h.player.start(h.queue, "ja");
+    await flush();
+
+    for (let i = 0; i < 3; i++) {
+        h.audios[i].onended();
+        await flush();
+    }
+    return h;
+}
+
+test("an empty Qwen buffer registers only the direct successor against the missing segment", async () => {
+    // 준비: 첫 세 문장 뒤의 요청은 아직 응답이 없고, 그 다음 조각은 선행 저장을 기다린다.
+    const current = Promise.withResolvers();
+    const successor = Promise.withResolvers();
+    const h = await reachColdBoundary({ d: current, e: successor });
+
+    // 검증: 사용자가 대기하는 동안 서버에 직전 문장 조건을 붙여 다음 한 건만 보낸다.
+    assert.deepEqual(h.calls.slice(3).map(c => [c.id, c.afterSegmentId]), [["d", undefined], ["e", "d"]]);
+    assert.equal(h.states.at(-1).status, "loading");
+    assert.equal(h.plays.length, 3);
+
+    // 실행: d가 재생되는 동안 e의 대기를 같은 요청으로 이어간다.
+    current.resolve(h.clip);
+    await flush();
+    assert.equal(h.states.at(-1).segmentId, "d");
+    assert.equal(h.calls.filter(c => c.id === "e").length, 1);
+    h.player.stop();
+    assert.equal(h.calls.at(-1).signal.aborted, true);
+    successor.resolve(h.clip);
+    await flush();
+    assert.equal(h.plays.length, 4);
+    assert.equal(h.calls.length, 5);
+});
+
+test("a declined conditional Qwen successor waits for the current clip before one normal fetch", async () => {
+    // 준비: 선행 확인이 거절돼도 현재 문장을 건너뛰거나 미리 합성하지 않는다.
+    const current = Promise.withResolvers();
+    const successor = Promise.withResolvers();
+    const h = await reachColdBoundary({ d: current, e: after => after ? successor.promise : Promise.resolve(h.clip) });
+    successor.reject(new Error("NOVEL_AUDIO_READ_AHEAD_UNAVAILABLE"));
+    await flush();
+    assert.deepEqual(h.calls.filter(c => c.id === "e").map(c => c.afterSegmentId), ["d"]);
+
+    // 실행 및 검증: 서버에서 합성을 제출하지 않은 경우에만 일반 요청 한 번을 허용한다.
+    current.resolve(h.clip);
+    await flush();
+    assert.deepEqual(h.calls.filter(c => c.id === "e").map(c => c.afterSegmentId), ["d", undefined]);
+    assert.equal(h.states.at(-1).segmentId, "d");
+    h.player.dispose();
+});
+
+test("conditional failure after a short clip never starts a duplicate paid synthesis", async () => {
+    // 준비: d가 끝나도 e 응답이 없으면 기존 요청을 이어받는다.
+    const current = Promise.withResolvers();
+    const successor = Promise.withResolvers();
+    const h = await reachColdBoundary({ d: current, e: successor });
+    current.resolve(h.clip);
+    await flush();
+    h.audios[3].onended();
+    await flush();
+
+    // 실행 및 검증: 실제 합성 실패는 명시적 재시도를 기다린다.
+    successor.reject(new Error("NOVEL_SHARED_TTS_JOB_TERMINAL"));
+    await flush();
+    assert.equal(h.states.at(-1).status, "error");
+    assert.deepEqual(h.calls.filter(c => c.id === "e").map(c => c.afterSegmentId), ["d"]);
+    assert.equal(h.calls.length, 5);
+    h.player.dispose();
+});
+
+
+test("Qwen recovers one declined conditional fetch even if the playing clip has already ended", async () => {
+    // 준비: 선행 확인 응답이 재생 중인 짧은 문장보다 늦어 다음 문장이 현재 위치로 바뀐다.
+    const current = Promise.withResolvers();
+    const successor = Promise.withResolvers();
+    const h = await reachColdBoundary({
+        d: current,
+        e: after => after ? successor.promise : Promise.resolve(h.clip),
+    });
+    current.resolve(h.clip);
+    await flush();
+    h.audios[3].onended();
+    await flush();
+
+    // 실행: 대기 중이던 같은 요청을 이어받아 미접수 거절만 일반 경로로 넘긴다.
+    successor.reject(new Error("NOVEL_AUDIO_READ_AHEAD_UNAVAILABLE"));
+    await flush();
+
+    // 검증: 다음 문장으로 넘어가도 순서를 지키고 같은 후속 합성은 중복 접수하지 않는다.
+    assert.equal(h.states.at(-1).segmentId, "e");
+    assert.deepEqual(h.calls.filter(c => c.id === "e").map(c => c.afterSegmentId), ["d", undefined]);
+    h.player.dispose();
+});
+
+test("stopping during starvation cancels both waits and never replays a late reply", async () => {
+    // 준비 및 실행: 현재 문장과 저장 조건을 건 다음 문장이 대기하는 동안 정지한다.
+    const current = Promise.withResolvers();
+    const successor = Promise.withResolvers();
+    const h = await reachColdBoundary({ d: current, e: successor });
+    h.player.stop();
+
+    // 검증: 지연된 성공과 미접수 응답 어느 쪽도 새 합성 요청이나 재생을 만들지 않는다.
+    assert.deepEqual(h.calls.slice(3).map(c => c.signal.aborted), [true, true]);
+    current.resolve(h.clip);
+    successor.reject(new Error("NOVEL_AUDIO_READ_AHEAD_UNAVAILABLE"));
+    await flush();
+    assert.equal(h.states.at(-1).status, "idle");
+    assert.equal(h.calls.length, 5);
+    assert.equal(h.plays.length, 3);
+});
+
+test("a long Qwen paragraph does not speculate past its unknown number of parts", async () => {
+    // 준비: 단일 조각 길이를 넘는 문장의 첫 요청을 대기시킨다.
+    const current = Promise.withResolvers();
+    const h = setup({ d: current });
+    h.queue[3].plainJa = "文".repeat(401);
+    h.player.start(h.queue, "ja");
+    await flush();
+
+    // 실행 및 검증: 분할 정보가 올 때까지 다음 문장을 접수하지 않는다.
+    for (let i = 0; i < 3; i++) {
+        h.audios[i].onended();
+        await flush();
+    }
+    assert.deepEqual(h.calls.map(c => c.id), ["a", "b", "c", "d"]);
+    h.player.dispose();
+    current.resolve(h.clip);
+    await flush();
+});
 
 test("Qwen starts after its initial buffer and replenishes by available playback time", async () => {
     // 준비: 세 번째 조각이 도착하기 전에는 목표 분량에 미치지 않는다.
@@ -358,5 +492,209 @@ test("reopening the Qwen window reuses a completed first part", async () => {
 
     assert.deepEqual(h.calls.map(call => call.id), ["a"]);
     assert.equal(h.audios.length, 0);
+    h.player.dispose();
+});
+
+// 두 요청의 도착 순서와 재생 이벤트를 각각 제어한다.
+function pipelineFixture() {
+    const clips = Object.fromEntries(Array.from("abcdefghij", id => [id, Promise.withResolvers()]));
+    const h = setup(clips, false, true);
+    const requests = () => h.calls.map(({ id, afterSegmentId }) => [id, afterSegmentId]);
+    return { ...h, clips, requests };
+}
+
+test("Qwen overlaps only one adjacent successor after the user presses play", async () => {
+    // 준비: 창을 연 것만으로는 두 번째 합성을 시작하지 않는다.
+    const h = pipelineFixture();
+    h.player.prepareFirst(h.queue[0], "ja");
+    assert.deepEqual(h.requests(), [["a", undefined]]);
+
+    // 실행: 첫 응답을 받은 뒤에만 다음 순서로 대기 범위가 이동한다.
+    h.player.start(h.queue, "ja");
+    assert.deepEqual(h.requests(), [["a", undefined], ["b", "a"]]);
+    h.clips.a.resolve(h.clip);
+    await flush();
+    assert.deepEqual(h.requests(), [["a", undefined], ["b", "a"], ["c", "b"]]);
+    assert.equal(h.plays.length, 0);
+
+    // 검증: 첫 재생이 시작된 뒤에도 인접 조건을 유지하며 중복 미디어 이벤트를 합친다.
+    h.clips.b.resolve(h.clip);
+    await flush();
+    h.clips.c.resolve(h.clip);
+    await flush();
+    assert.equal(h.plays.length, 1);
+    h.audios[0].ontimeupdate();
+    h.audios[0].onended();
+    await flush();
+    assert.deepEqual(h.requests().slice(3), [["d", "c"], ["e", "d"]]);
+    assert.equal(h.states.at(-1).segmentId, "b");
+
+    h.player.pause();
+    assert.ok(h.calls.slice(3).every(call => call.signal.aborted));
+    h.clips.e.resolve(h.clip);
+    h.clips.d.resolve(h.clip);
+    await flush();
+    assert.equal(h.calls.length, 5);
+    assert.equal(h.plays.length, 2);
+    h.player.dispose();
+});
+
+test("an early cached successor cannot skip its unresolved predecessor", async () => {
+    // 준비: 뒤쪽 캐시가 앞 문장보다 먼저 돌아온다.
+    const h = pipelineFixture();
+    h.player.start(h.queue, "ja");
+    h.clips.b.resolve({ ...h.clip, cacheHit: true });
+    await flush();
+    assert.deepEqual(h.requests(), [["a", undefined], ["b", "a"]]);
+    assert.equal(h.states.at(-1).bufferedSeconds, 0);
+    assert.equal(h.plays.length, 0);
+
+    // 실행·검증: 빠진 자리가 채워진 뒤에만 연속 준비 범위를 늘린다.
+    h.clips.a.resolve(h.clip);
+    await flush();
+    assert.deepEqual(h.requests().slice(2), [["c", undefined], ["d", "c"]]);
+    h.clips.c.resolve(h.clip);
+    await flush();
+    assert.equal(h.states.at(-1).segmentId, "a");
+    assert.equal(h.calls.filter(call => call.id === "b").length, 1);
+    h.player.dispose();
+});
+
+test("a terminal conditional failure survives a natural handoff without a new submission", async () => {
+    // 준비: 재생이 다음 문장으로 이동한 뒤에 앞서 요청한 후속 문장이 실패한다.
+    const h = pipelineFixture();
+    h.player.start(h.queue, "ja");
+    for (const id of "abc") {
+        h.clips[id].resolve(h.clip);
+        await flush();
+    }
+    h.audios[0].onended();
+    await flush();
+    assert.equal(h.calls.at(-1).id, "e");
+    h.clips.e.reject(new Error("NOVEL_SHARED_TTS_JOB_TERMINAL"));
+    await flush();
+
+    // 실행: 앞쪽 조각을 끝까지 읽은 후 실패한 지점에서 멈춘다.
+    h.clips.d.resolve(h.clip);
+    await flush();
+    h.audios[1].onended();
+    await flush();
+    h.audios[2].onended();
+    await flush();
+    h.audios[3].onended();
+    await flush();
+
+    // 검증: e의 실패가 소실되거나 f를 요청해 순서를 건너뛰지 않는다.
+    assert.equal(h.states.at(-1).error, "NOVEL_SHARED_TTS_JOB_TERMINAL");
+    assert.deepEqual(h.requests().slice(4), [["e", "d"]]);
+    h.player.dispose();
+});
+
+test("the conditional successor is cancelled when the earlier request fails", async () => {
+    // 준비·실행: 선행 요청이 확정 실패하면 아직 도착하지 않은 후속 요청도 취소한다.
+    const h = pipelineFixture();
+    h.player.start(h.queue, "ja");
+    h.clips.a.resolve(h.clip);
+    await flush();
+    h.clips.b.reject(new Error("NOVEL_SHARED_TTS_JOB_TERMINAL"));
+    await flush();
+
+    // 검증: 이미 받은 a는 읽을 수 있고, 실패 문장을 건너뛰지 않는다.
+    assert.deepEqual(h.requests().slice(2), [["c", "b"]]);
+    assert.equal(h.calls[2].signal.aborted, true);
+    h.clips.c.resolve(h.clip);
+    await flush();
+    h.audios[0].onended();
+    await flush();
+    assert.equal(h.states.at(-1).status, "error");
+    assert.equal(h.calls.length, 3);
+    h.player.dispose();
+});
+
+test("a rejected dependency never reissues another speculative request for that pair", async () => {
+    // 준비: 앞 문장을 기다리던 중 선행 관계만 거절된다.
+    const h = pipelineFixture();
+    h.player.start(h.queue, "ja");
+    h.clips.b.reject(new Error("NOVEL_AUDIO_READ_AHEAD_UNAVAILABLE"));
+    await flush();
+    h.clips.b = Promise.withResolvers();
+
+    // 실행·검증: 앞선 응답이 도착한 뒤 일반 요청을 단 한 번 허용한다.
+    h.clips.a.resolve(h.clip);
+    await flush();
+    assert.deepEqual(h.requests().filter(([id]) => id === "b"), [["b", "a"], ["b", undefined]]);
+    h.player.stop();
+    assert.ok(h.calls.slice(2).every(call => call.signal.aborted));
+    h.player.dispose();
+});
+
+test("Qwen does not pre-submit past a potentially split paragraph or a non-Japanese request", async () => {
+    // 준비: 긴 원문은 첫 응답의 partCount를 받기 전까지 다음 문장을 알 수 없다.
+    const h = pipelineFixture();
+    h.queue[0].plainJa = "あ".repeat(401);
+    h.player.start(h.queue, "ja");
+    assert.deepEqual(h.requests(), [["a", undefined]]);
+    h.clips.a.resolve({ ...h.clip, partCount: 2 });
+    await flush();
+    assert.deepEqual(h.requests().slice(0, 2), [["a", undefined], ["a", undefined]]);
+    assert.equal(h.calls[2]?.afterSegmentId, undefined);
+    h.player.dispose();
+
+    // 번역은 같은 사용자 조작에서도 첫 요청만 보낸다.
+    const translated = pipelineFixture();
+    translated.player.start(translated.queue, "ko");
+    assert.deepEqual(translated.requests(), [["a", undefined]]);
+    translated.player.dispose();
+});
+
+test("a direct seek cancels both pipeline slots and ignores their late replies", async () => {
+    // 준비: 연속 재생을 기다리던 중 아직 준비되지 않은 위치로 이동한다.
+    const h = pipelineFixture();
+    h.player.start(h.queue, "ja");
+    h.player.skip(4);
+    assert.deepEqual(h.requests(), [["a", undefined], ["b", "a"], ["e", undefined], ["f", "e"]]);
+    assert.ok(h.calls.slice(0, 2).every(call => call.signal.aborted));
+
+    // 실행·검증: 이전 위치의 응답이 뒤늦게 도착해도 새 위치를 덮거나 선합성을 늘리지 않는다.
+    h.clips.b.resolve(h.clip);
+    h.clips.a.resolve(h.clip);
+    await flush();
+    assert.equal(h.plays.length, 0);
+    assert.equal(h.calls.length, 4);
+    for (const id of "efg") {
+        h.clips[id].resolve(h.clip);
+        await flush();
+    }
+    assert.equal(h.states.at(-1).segmentId, "e");
+    assert.deepEqual(h.requests().slice(4), [["g", "f"], ["h", "g"], ["i", "h"]]);
+    h.player.stop();
+    assert.ok(h.calls.slice(-2).every(call => call.signal.aborted));
+    h.player.dispose();
+});
+
+test("a full Qwen episode stays ordered and bounded while synthesis trails playback", async () => {
+    // 준비: 두 요청까지만 열어 두고 먼저 재생이 소진되는 시점을 반복한다.
+    const h = pipelineFixture();
+    h.player.start(h.queue, "ja");
+    const played = [];
+    for (const [index, segment] of h.queue.entries()) {
+        assert.ok(h.calls.length - index <= 2);
+        assert.equal(h.calls[index].id, segment.id);
+        h.clips[segment.id].resolve(h.clip);
+        await flush();
+
+        // 실행: 준비된 음성은 전부 소진하고 다음 응답까지 기다린다.
+        while (h.states.at(-1).status === "playing") {
+            assert.ok(played.length < h.queue.length);
+            played.push(h.states.at(-1).segmentId);
+            h.audios.at(-1).onended();
+            await flush();
+        }
+    }
+
+    // 검증: 캐시가 없는 구간에서 문장별 한 번만 요청하고 순서대로 끝낸다.
+    assert.deepEqual(played, h.queue.map(item => item.id));
+    assert.equal(h.calls.length, h.queue.length);
+    assert.equal(h.states.at(-1).status, "ended");
     h.player.dispose();
 });

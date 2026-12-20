@@ -51,11 +51,14 @@ export function VoiceHistorySegment({
             <VoiceReadingText
                 text={segment.sourceText}
                 tokens={segment.sourceReadingTokens}
-                className="break-words text-sm font-medium"
+                className="block text-sm leading-5 text-slate-600 [overflow-wrap:anywhere] dark:text-slate-300"
             />
             {/* 오류가 있으면 빈 번역 안내를 중복 표시하지 않고 재시도 조작은 화자 옆에 둔다. */}
             {(segment.translatedText || !segment.errorCode) && (
-                <p className="mt-1.5 break-words text-sm text-zinc-600 dark:text-zinc-300">
+                <p
+                    lang={segment.translatedText ? segment.targetLanguage : undefined}
+                    className="mt-1 whitespace-pre-wrap text-base font-medium leading-6 [overflow-wrap:anywhere]"
+                >
                     {segment.translatedText ?? t(segment.translationSkipped ? "live.translationSkipped" : "history.translationUnavailable")}
                 </p>
             )}

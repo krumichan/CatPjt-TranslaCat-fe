@@ -22,6 +22,8 @@ import {
 import {
     channelsForVoiceMode,
     DEFAULT_VOICE_SESSION_SETUP,
+    hasVoiceTranslationPair,
+    orderMeetingLanguages,
     toVoiceSessionCreateRequest,
     type VoiceSessionSetupState,
 } from "@/features/voice/session/voiceModePolicy";
@@ -152,8 +154,15 @@ export function useVoiceLiveSession(options: UseVoiceLiveSessionOptions = {}) {
         };
     }, [cleanupRuntime]);
 
+    // 주 번역 언어를 변경해도 이미 선택한 회의 언어와 역방향 순서를 함께 갱신한다.
     const updateSetup = useCallback(<K extends keyof VoiceSessionSetupState>(key: K, value: VoiceSessionSetupState[K]) => {
-        setSetup((current) => ({ ...current, [key]: value }));
+        setSetup((current) => {
+            const next = { ...current, [key]: value };
+            if (key === "targetLanguage") {
+                next.meetingLanguages = orderMeetingLanguages(current.meetingLanguages, next.targetLanguage);
+            }
+            return next;
+        });
     }, []);
     const setManualSourceLanguage = useCallback((channel: VoiceChannel, language: VoiceLanguage) => {
         setSetup((current) => ({ ...current, manualSourceLanguages: { ...current.manualSourceLanguages, [channel]: language } }));
@@ -163,6 +172,7 @@ export function useVoiceLiveSession(options: UseVoiceLiveSessionOptions = {}) {
     const start = useCallback(async () => {
         if (busyRef.current || phase === "STREAMING"
             || (sessionRef.current && !["COMPLETED", "FAILED"].includes(sessionRef.current.status))) return false;
+        if (!hasVoiceTranslationPair(setup)) return false;
         if (!processingModes[setup.processingMode]) {
             setErrorCode("PROCESSING_MODE_UNAVAILABLE");
             return false;
@@ -186,6 +196,7 @@ export function useVoiceLiveSession(options: UseVoiceLiveSessionOptions = {}) {
 
         let prepared: PreparedVoiceMedia = {};
         let createdSession: VoiceSessionResponse | null = null;
+        let attached = false;
         try {
             // 화면 공유는 사용자 클릭 직후 요청한다. 취소 뒤 허용된 권한은 media helper가 반납한다.
             prepared = await prepareVoiceMedia(setup.mode, controller.signal);
@@ -194,6 +205,7 @@ export function useVoiceLiveSession(options: UseVoiceLiveSessionOptions = {}) {
             createdSession = await voiceSessionService.create(toVoiceSessionCreateRequest(setup));
             requireCurrent();
             sessionRef.current = createdSession;
+            attached = true;
             setSession(createdSession);
 
             let connectedChannelCount = 0;
@@ -275,7 +287,8 @@ export function useVoiceLiveSession(options: UseVoiceLiveSessionOptions = {}) {
         } catch (error) {
             // 취소된 이전 작업의 결과는 현재 세션을 건드리지 않고 자기 자원만 정리한다.
             stopPreparedVoiceMedia(prepared);
-            if (isCurrent()) {
+            const ownsStartup = isCurrent();
+            if (ownsStartup) {
                 await cleanupRuntime();
                 if (mountedRef.current && revisionRef.current === revision) {
                     sessionRef.current = null;
@@ -284,7 +297,10 @@ export function useVoiceLiveSession(options: UseVoiceLiveSessionOptions = {}) {
                     setPhase("ERROR");
                 }
             }
-            if (createdSession) void voiceSessionService.complete(createdSession.id).catch(() => undefined);
+            // 연결 중 취소되면 reset 또는 화면 해제가 이미 종료를 맡았다. 늦게 생성된 세션만 직접 회수한다.
+            if (createdSession && (!attached || ownsStartup)) {
+                void voiceSessionService.complete(createdSession.id).catch(() => undefined);
+            }
             return false;
         } finally {
             if (revisionRef.current === revision) busyRef.current = false;
@@ -379,7 +395,8 @@ export function useVoiceLiveSession(options: UseVoiceLiveSessionOptions = {}) {
         inputActivities,
         channels: channelsForVoiceMode(setup.mode),
         isBusy: phase === "PREPARING" || phase === "COMPLETING",
-        canStart: phase === "IDLE" || phase === "COMPLETED" || (phase === "ERROR" && (!session || session.status === "FAILED")),
+        canStart: hasVoiceTranslationPair(setup)
+            && (phase === "IDLE" || phase === "COMPLETED" || (phase === "ERROR" && (!session || session.status === "FAILED"))),
         canComplete: Boolean(session) && session?.status !== "FAILED" && phase !== "PREPARING" && phase !== "COMPLETING" && phase !== "COMPLETED",
         updateSetup,
         setManualSourceLanguage,

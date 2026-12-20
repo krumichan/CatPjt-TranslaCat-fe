@@ -76,7 +76,7 @@ export function VoiceHistoryItem({
                         type="button"
                         aria-label={t("history.delete")}
                         onClick={() => void remove()}
-                        disabled={busy}
+                        disabled={busy || controller.loadingSessionId === item.id}
                         className="rounded-lg p-2 text-red-500 hover:bg-red-50 dark:hover:bg-red-950/30"
                     >
                         <Trash2 className="h-4 w-4" />
@@ -106,7 +106,7 @@ export function VoiceHistoryItem({
 
             {selected && (
                 <div className="mt-4 border-t border-zinc-100 pt-4 dark:border-zinc-900">
-                    {controller.loadingSessionId === item.id ? (
+                    {controller.loadingSessionId === item.id && !controller.selectedSegments.length ? (
                         <p className="text-sm text-zinc-500">{t("history.loadingSegments")}</p>
                     ) : controller.selectedSegments.length > 0 ? (
                         <div className="space-y-2">
@@ -114,7 +114,8 @@ export function VoiceHistoryItem({
                                 sessionId={item.id}
                                 finished
                                 saveTranscript={item.saveTranscript}
-                                hasSource
+                                hasSource={controller.hasMoreSegments
+                                    || controller.selectedSegments.some((segment) => Boolean(segment.sourceText?.trim()))}
                             />}
                             {controller.selectedSegments.map((segment) => (
                                 <VoiceHistorySegment
@@ -125,6 +126,16 @@ export function VoiceHistoryItem({
                                     controller={controller}
                                 />
                             ))}
+                            {controller.hasMoreSegments && (
+                                <button
+                                    type="button"
+                                    onClick={() => void controller.loadMoreSegments()}
+                                    disabled={controller.loadingSessionId === item.id}
+                                    className="w-full rounded-xl border border-zinc-300 py-2 text-sm dark:border-zinc-700"
+                                >
+                                    {t(controller.loadingSessionId === item.id ? "history.loadingSegments" : "history.loadMore")}
+                                </button>
+                            )}
                         </div>
                     ) : (
                         <p className="text-sm text-zinc-500">{t("history.emptySegments")}</p>

@@ -724,6 +724,35 @@ function confirmedGroups(autoPlaying = true) {
     return { ...h, clips, head, ids };
 }
 
+test("첫 묶음은 그대로 두고 다음 선행 묶음에서 짧은 구간을 줄인다", async () => {
+    // 준비. 이전에 54자만 남았던 경계의 문장 길이를 사용한다. 실제 원문은 포함하지 않는다.
+    const h = confirmedGroups(false);
+    const lengths = [22, 64, 14, 22, 64, 14, 29, 11, 70, 16];
+    h.queue.forEach((item, i) => { item.plainJa = "語".repeat(lengths[i]); });
+    h.player.start(h.queue, "ja");
+    assert.deepEqual(h.calls[0].batchNextSegmentIds, ["b"]);
+
+    // 실행. 서버가 선택한 첫 묶음의 재생 전에는 다음 합성을 시작하지 않는다.
+    h.clips.a.resolve({ ...h.head, batchSize: 2 });
+    await flush();
+    assert.deepEqual(h.ids(), ["a"]);
+    h.audios[0].onplaying();
+    assert.deepEqual(h.calls[1].batchNextSegmentIds, ["d", "e"]);
+    h.player.dispose();
+
+    // 검증. 같은 22·64·14자도 선행 합성에서는 100자 경계를 선택한다.
+    const next = confirmedGroups(false);
+    next.queue.forEach((item, i) => { item.plainJa = "語".repeat(i < 3 ? 30 : lengths[i]); });
+    next.player.start(next.queue, "ja");
+    next.clips.a.resolve(next.head);
+    await flush();
+    next.audios[0].onplaying();
+    assert.deepEqual(next.calls[1].batchNextSegmentIds, ["e", "f"]);
+    assert.equal(next.calls[1].afterSegmentId, "c");
+    assert.deepEqual(next.ids(), ["a", "d", "b"]);
+    next.player.dispose();
+});
+
 test("a confirmed batch opens the next head on playing even with the current R2 read pending", async () => {
     // 준비: 첫 응답이 와도 실제 재생 이벤트 전에는 후속 합성을 접수하지 않는다.
     const h = confirmedGroups(false);

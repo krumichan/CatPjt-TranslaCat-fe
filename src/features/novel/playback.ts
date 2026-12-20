@@ -68,6 +68,7 @@ const PLAYBACK_BUFFER_SECONDS = 40;
 const MAX_BUFFER_PARTS = 16;
 // 35초 PCM 상한에 여유를 남긴다. 본문 길이로 경계를 정하고 입력 상한에는 줄바꿈도 포함한다.
 const BATCH_TARGET_CHARS = 90;
+const NEXT_BATCH_TARGET_CHARS = 100;
 const BATCH_MAX_CHARS = 125;
 const BATCH_MAX_SENTENCES = 8;
 const MAX_FIRST_PART_BYTES = 1200;
@@ -421,15 +422,17 @@ export class NovelPlayback {
     }
 
     // 합성할 본문은 서버가 결정한다. 재생 의사가 있는 연속 원문에서 목표 길이에 가장 가까운 경계까지만 제안한다.
-    private batchFollowers(position: Position): string[] | undefined {
+    private batchFollowers(position: Position, afterSegmentId?: string): string[] | undefined {
         if (this.dependencies.synthesisMode !== "batch" || !this.intent
             || !this.dependencies.allowContinuousLookahead || this.language !== "ja"
             || this.batchEnds.has(position.index)
             || position.part !== 0 || this.retryAttempts.has(this.key(position))) return;
 
+        // 첫 소리와 이동 직후에는 원래 길이를 유지한다. 실제 재생 중 직전 문장을 지정한 요청만 늘린다.
+        const target = afterSegmentId && this.state.status === "playing" ? NEXT_BATCH_TARGET_CHARS : BATCH_TARGET_CHARS;
         const first = this.queue[position.index];
         let size = Array.from(first.plainJa.trim()).length;
-        if (size >= BATCH_TARGET_CHARS || !/[\p{L}\p{N}]/u.test(first.plainJa)) return;
+        if (size >= target || !/[\p{L}\p{N}]/u.test(first.plainJa)) return;
 
         // 건너뛴 문장이 앞에 섞이지 않도록 준비된 음성이나 실패·진행 중인 요청에서 멈춘다.
         const followers: string[] = [];
@@ -446,11 +449,11 @@ export class NovelPlayback {
             const length = Array.from(next.plainJa.trim()).length;
             const candidate = size + length;
             if (!length || candidate + offset > BATCH_MAX_CHARS
-                || Math.abs(candidate - BATCH_TARGET_CHARS) >= BATCH_TARGET_CHARS - size) break;
+                || Math.abs(candidate - target) >= target - size) break;
 
             followers.push(next.id);
             size = candidate;
-            if (size >= BATCH_TARGET_CHARS) break;
+            if (size >= target) break;
         }
         return followers.length ? followers : undefined;
     }
@@ -472,7 +475,7 @@ export class NovelPlayback {
         if (pending) return pending.promise;
 
         const controller = new AbortController();
-        const batch = position && this.batchFollowers(position);
+        const batch = position && this.batchFollowers(position, afterSegmentId);
         const promise = this.dependencies.fetchAudio(
             segment.id, language, part, controller.signal, bufferMs, afterSegmentId, this.retryAttempts.get(key),
             batch,

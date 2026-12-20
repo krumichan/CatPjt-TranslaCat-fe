@@ -1,4 +1,4 @@
-name: Receipt Safari focused verification
+name: Receipt Safari production revision verification
 
 on:
   push:
@@ -8,24 +8,29 @@ permissions:
   contents: read
 
 jobs:
-  focus:
+  webkit:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+      AUTH_TRUST_HOST: 'true'
+      NEXTAUTH_SECRET: synthetic-receipt-browser-ci-only-secret
+      NEXTAUTH_URL: http://127.0.0.1:3000
+      NEXT_PUBLIC_SITE_URL: http://127.0.0.1:3000
+      NEXT_PUBLIC_API_URL: http://127.0.0.1:3000/api/v1
+      NEXT_PUBLIC_IMAGE_TRANSLATION_ENABLED: 'true'
+      NEXT_PUBLIC_IMAGE_TRANSLATION_LINKS_ENABLED: 'false'
+      E2E_BASE_URL: http://127.0.0.1:3000
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 4
+          ref: '99c7856fa6c50b80e2beb0cd71905afac56ce843'
           persist-credentials: false
-      - name: Verify the fixed inputs
+      - name: Verify the observed Production revision
         shell: bash
         run: |
-          candidate=7e61a6b50052988e3aa17a2dc7c0dfab4217c1c2
-          test "$(git rev-parse HEAD~2)" = "$candidate"
-          git show HEAD:.github/qa/receipt-safari-focus.mjs > "$RUNNER_TEMP/receipt-safari-focus.mjs"
-          printf '%s  %s\n' dee3000b1a0e3ded0efd302934a09afdbe68d2dc71d9b2391d48d075caceb408 "$RUNNER_TEMP/receipt-safari-focus.mjs" | sha256sum --check
-          git checkout --detach "$candidate"
-          test "$(git rev-parse HEAD^)" = "340b72093aa610ad61f26e3be753cf70d1c88da7"
-          test "$(git diff-tree --no-commit-id --name-only -r HEAD | wc -l)" -eq 3
+          test "$(git rev-parse HEAD)" = '99c7856fa6c50b80e2beb0cd71905afac56ce843'
+          test "$(git rev-parse HEAD^{tree})" = 'f1a196c99be4092c3ad64d4031d98ec1f494ca12'
           sha256sum --check <<'SHA'
           58d14596b27681f67821793ee5c370f909bcca092a39368075a3193a57809966  src/components/account-book/detail/modal/transaction-form/ReceiptReviewCard.tsx
           64f74fec5a998989a357d127589502d4e4fda7ab6a59eee8f62dc78b0bf1f57c  src/components/account-book/detail/modal/transaction-form/receipt-review/ReceiptReviewField.tsx
@@ -35,9 +40,69 @@ jobs:
         with:
           node-version: '22.22.2'
           cache: npm
-      - name: Verify the six synchronous focus paths
-        working-directory: src/components/account-book/detail/modal/transaction-form
-        run: node "$RUNNER_TEMP/receipt-safari-focus.mjs"
       - run: npm ci --no-audit --no-fund
-      - name: Verify the receipt review unit tests
-        run: node --import ./tests/helpers/register-source-loader.mjs --test tests/account-book/receipt-review.test.mjs
+      - run: npm run build
+      - run: node ./node_modules/playwright/cli.js install --with-deps webkit
+      - name: Verify live anonymous Safari access
+        shell: bash
+        run: |
+          node <<'JS'
+          const assert = require("node:assert/strict");
+          const { devices, webkit } = require("playwright");
+          (async () => {
+            const browser = await webkit.launch();
+            try {
+              const page = await browser.newPage(devices["iPhone 13"]);
+              const origin = "https://translacat.vercel.app";
+              const protectedPath = await page.request.get(origin + "/ko/account-books", { maxRedirects: 0 });
+              assert.ok([302, 303, 307, 308].includes(protectedPath.status()));
+              assert.equal(new URL(protectedPath.headers().location, origin).pathname, "/ko/login");
+              const response = await page.goto(origin + "/ko/account-books", { waitUntil: "domcontentloaded" });
+              assert.equal(response.status(), 200);
+              assert.equal(new URL(page.url()).pathname, "/ko/login");
+              const email = page.locator('input[type="email"]').first();
+              await email.waitFor();
+              const session = await page.request.get(origin + "/api/auth/session");
+              assert.equal(session.status(), 200);
+              assert.ok(!(await session.json())?.user);
+              console.log("PASS live WebKit: protected route redirect, login email visible, anonymous session");
+            } finally {
+              await browser.close();
+            }
+          })().catch((error) => { console.error(error); process.exitCode = 1; });
+          JS
+      - name: Retest the deployed source in a local production build
+        if: success() || failure()
+        shell: bash
+        run: |
+          test -f .next/BUILD_ID
+          cat > playwright-receipt-production-ci.config.ts <<'TS'
+          import { devices } from "@playwright/test";
+          import base from "./playwright.config";
+
+          export default {
+            ...base,
+            use: { ...base.use, video: "off" },
+            projects: [
+              { name: "receipt-iphone-webkit", use: { ...devices["iPhone 13"], browserName: "webkit" } },
+            ],
+            webServer: {
+              ...base.webServer,
+              command: "npm run start -- --hostname 127.0.0.1 --port 3000",
+              reuseExistingServer: false,
+            },
+          };
+          TS
+          filter='fills the book amount and shows the same warning once|rejects the whole over-limit selection|explains the 8380 JPY payment mismatch'
+          args=(--config playwright-receipt-production-ci.config.ts e2e/account-book/account-book-mobile.spec.ts --project=receipt-iphone-webkit --grep "$filter")
+          node ./node_modules/playwright/cli.js test "${args[@]}" --list --reporter=list > receipt-production-test-list.txt
+          grep -Fx 'Total: 3 tests in 1 file' receipt-production-test-list.txt
+          PLAYWRIGHT_JSON_OUTPUT_FILE=receipt-production-browser-results.json node ./node_modules/playwright/cli.js test "${args[@]}" --workers=1 --retries=0 --reporter=list,json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: receipt-safari-production-browser-results
+          path: |
+            receipt-production-test-list.txt
+            receipt-production-browser-results.json
+          if-no-files-found: ignore

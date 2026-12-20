@@ -76,6 +76,9 @@ export interface NovelAudioPart {
     freshSynthesis?: boolean;
     /** 재생 클릭 시 미리 접수한 조각이 Go에서 앞 조각을 기다린 시간이다. */
     predecessorWaitMs?: number;
+    /** 서버가 실제로 합성한 문장 수와 이 문장의 묶음 내 위치(1부터 시작)다. */
+    batchSize?: number;
+    batchPosition?: number;
     audioPolicyVersion?: string;
     transport?: NovelTransportTiming;
 }

@@ -6,7 +6,7 @@ const flush = () => new Promise(resolve => setImmediate(resolve));
 
 /** 실제 길이와 공유 Qwen 정책이 있는 응답으로 앞쪽 조각의 준비 순서를 재현한다. */
 function setup(responses = {}, allowOpeningLookahead = false, allowContinuousLookahead = false,
-    deferColdOpeningFollowUp = false, synthesisMode) {
+    deferColdOpeningFollowUp = false, synthesisMode, autoPlaying = true) {
     const queue = Array.from("abcdefghij", id => ({ id, plainJa: `${id}。` }));
     const clip = {
         blob: new Blob(["opus"], { type: "audio/ogg" }),
@@ -33,7 +33,7 @@ function setup(responses = {}, allowOpeningLookahead = false, allowContinuousLoo
             const audio = {
                 duration: clip.durationSeconds,
                 currentTime: 0,
-                play: async () => { plays.push(audio); audio.onplaying?.(); },
+                play: async () => { plays.push(audio); if (autoPlaying) audio.onplaying?.(); },
                 pause: () => audio.onpause?.(),
                 removeAttribute() {},
                 load() {},
@@ -711,6 +711,122 @@ test("a decode failure before sound discards old response metrics but retries us
     assert.equal(h.states.at(-1).firstAudioPlayableMs, 50);
     assert.equal(h.states.at(-1).firstAudioPlayingMs, 50);
     assert.equal(h.plays.length, 1);
+    h.player.dispose();
+});
+
+// 확정된 묶음과 실제 playing 이벤트를 독립적으로 제어한다.
+function confirmedGroups(autoPlaying = true) {
+    const clips = Object.fromEntries(Array.from("abcdefghij", id => [id, Promise.withResolvers()]));
+    const h = setup(clips, false, true, true, "batch", autoPlaying);
+    h.queue.forEach(segment => { segment.plainJa = "字".repeat(30); });
+    const head = { ...h.clip, durationSeconds: 21, batchSize: 3, batchPosition: 1 };
+    const ids = () => h.calls.map(call => call.id);
+    return { ...h, clips, head, ids };
+}
+
+test("a confirmed batch opens the next head on playing even with the current R2 read pending", async () => {
+    // 준비: 첫 응답이 와도 실제 재생 이벤트 전에는 후속 합성을 접수하지 않는다.
+    const h = confirmedGroups(false);
+    h.player.start(h.queue, "ja");
+    h.clips.a.resolve(h.head);
+    await flush();
+    assert.deepEqual(h.ids(), ["a"]);
+
+    // 실행: 첫 재생과 반복 이벤트가 와도 다음 묶음의 요청은 하나뿐이다.
+    h.audios[0].onplaying();
+    h.audios[0].onplaying();
+    h.audios[0].ontimeupdate();
+    assert.deepEqual(h.ids(), ["a", "d", "b"]);
+    assert.equal(h.calls[1].afterSegmentId, "c");
+    assert.deepEqual(h.calls[1].batchNextSegmentIds, ["e", "f"]);
+    assert.equal(h.calls[2].batchNextSegmentIds, undefined);
+
+    // 검증: 다음 묶음이 먼저 도착해도 재생바는 아직 듣지 못하는 구간을 건너뛰지 않는다.
+    h.clips.d.resolve(h.head);
+    await flush();
+    assert.equal(h.states.at(-1).bufferedSegments, 1);
+    assert.deepEqual(h.ids(), ["a", "d", "b"]);
+    h.player.dispose();
+});
+
+test("short batches stop startup at the confirmed end and never queue two future groups", async () => {
+    // 준비: 서버가 세 문장 제안 중 두 문장만 수락하고 나머지는 R2에서 내려준다.
+    const h = confirmedGroups();
+    h.player.start(h.queue, "ja");
+    h.clips.a.resolve({ ...h.head, durationSeconds: 1, batchSize: 2 });
+    await flush();
+    assert.deepEqual(h.ids(), ["a", "b"]);
+    assert.equal(h.plays.length, 0);
+
+    // 실행: 실제 경계 c에서 시작한 묶음이 모두 준비돼도 f는 그 묶음을 재생할 때까지 대기한다.
+    h.clips.b.resolve({ ...h.clip, durationSeconds: 1, cacheHit: true });
+    h.clips.c.resolve({ ...h.head, durationSeconds: 1 });
+    h.clips.d.resolve(h.clip);
+    h.clips.e.resolve(h.clip);
+    await flush();
+    assert.equal(h.plays.length, 1);
+    assert.equal(h.calls[2].afterSegmentId, "b");
+    assert.deepEqual(h.calls[2].batchNextSegmentIds, ["d", "e"]);
+    h.audios[0].onended();
+    await flush();
+    assert.equal(h.states.at(-1).segmentId, "b");
+    assert.ok(!h.ids().includes("f"));
+
+    // 검증: c가 실제 재생되는 시점에만 다음 f를 예약한다.
+    h.audios[1].onended();
+    await flush();
+    assert.equal(h.states.at(-1).segmentId, "c");
+    assert.deepEqual(h.ids(), ["a", "b", "c", "d", "e", "f"]);
+    assert.equal(h.calls.at(-1).afterSegmentId, "e");
+    h.player.dispose();
+});
+
+test("pause cancels both slots, resume reuses the group, and a sentence jump discards old replies", async () => {
+    // 준비: R2 조회와 다음 묶음이 진행 중인 상태에서 일시정지한다.
+    const h = confirmedGroups();
+    h.player.start(h.queue, "ja");
+    h.clips.a.resolve(h.head);
+    await flush();
+    h.player.pause();
+    assert.deepEqual(h.ids(), ["a", "d", "b"]);
+    assert.ok(h.calls.slice(1).every(call => call.signal.aborted));
+
+    // 실행: 재개 후 다른 문장으로 이동하고 이전 요청을 늦게 완료한다.
+    await h.player.resume();
+    assert.deepEqual(h.ids().slice(3), ["d", "b"]);
+    h.player.start(h.queue.slice(9), "ja");
+    h.clips.b.resolve(h.clip);
+    h.clips.d.resolve(h.head);
+    h.clips.j.resolve(h.clip);
+    await flush();
+
+    // 검증: 새 위치 앞의 문장과 사용자가 중지한 요청은 다시 재생하지 않는다.
+    assert.ok(h.calls.slice(3, 5).every(call => call.signal.aborted));
+    assert.deepEqual(h.ids().slice(5), ["j"]);
+    assert.equal(h.states.at(-1).segmentId, "j");
+    h.player.dispose();
+});
+
+test("an early group failure is reported at the actual boundary and never auto-resubmitted", async () => {
+    // 준비: 후속 오류가 현재 묶음의 준비보다 먼저 도착한다.
+    const h = confirmedGroups();
+    h.player.start(h.queue, "ja");
+    h.clips.a.resolve(h.head);
+    await flush();
+    assert.equal(h.ids()[1], "d");
+    h.clips.d.reject(new Error("NOVEL_SHARED_TTS_WAIT_LIMIT"));
+    h.clips.b.resolve(h.clip);
+    h.clips.c.resolve(h.clip);
+    await flush();
+
+    // 실행·검증: 앞의 세 문장은 모두 정상 재생하고 d에 도달할 때 오류로 멈춘다.
+    for (const id of "abc") {
+        assert.equal(h.states.at(-1).segmentId, id);
+        h.audios.at(-1).onended();
+        await flush();
+    }
+    assert.equal(h.states.at(-1).error, "NOVEL_SHARED_TTS_WAIT_LIMIT");
+    assert.equal(h.ids().filter(id => id === "d").length, 1);
     h.player.dispose();
 });
 

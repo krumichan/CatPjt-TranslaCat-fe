@@ -34,7 +34,7 @@ interface Dependencies {
     allowOpeningLookahead?: boolean;
     allowContinuousLookahead?: boolean;
     deferColdOpeningFollowUp?: boolean;
-    /** 단건이 기본이다. 묶음 요청은 명시적으로 선택한 호출자만 생성한다. */
+    /** 원문 Qwen 플레이어가 묶음을 지정한다. 미지정 호출자는 단건 계약을 유지한다. */
     synthesisMode?: "single" | "batch";
     createAudio: (url: string) => HTMLAudioElement;
     createUrl: (blob: Blob) => string;
@@ -60,7 +60,7 @@ const STARTUP_BUFFER_SECONDS = 18;
 const MIN_STARTUP_BUFFER_SECONDS = 6;
 const STARTUP_FETCH_MARGIN = 1.5;
 const STARTUP_HANDOFF_SECONDS = 0.5;
-// 유휴 15초인 합성 경로에서 응답 전달과 다음 접수에 5초를 남긴다.
+// 오래된 첫 합성의 소요 시간으로 현재의 버퍼 목표를 계산하지 않는다.
 const RECENT_SYNTHESIS_MS = 10_000;
 const PREPARED_FIRST_FETCH_MARGIN = 2;
 const PREPARED_FIRST_HANDOFF_SECONDS = 1;
@@ -113,6 +113,9 @@ export class NovelPlayback {
     private buffering: Promise<void> | null = null;
     private openingPart?: string;
     private openingFollowUpKey?: string;
+    // 한 번의 재생 큐에만 유효하다. 개별 R2 조회에는 이 경계가 다시 오지 않는다.
+    private batchEnds = new Map<number, number>();
+    private nextBatchKey?: string;
     private state = { ...initialPlayback };
     private cache = new Map<string, { value: NovelAudioPart; receivedAt: number; expires: number }>();
     private pending = new Map<string, {
@@ -158,6 +161,7 @@ export class NovelPlayback {
 
     private abortPending(except?: string) {
         this.buffering = null;
+        this.nextBatchKey = undefined;
         this.openingFollowUpKey = undefined;
         for (const [key, value] of this.pending) {
             if (key === except) continue;
@@ -185,6 +189,7 @@ export class NovelPlayback {
         this.abortPending(sharedCurrentPart);
         this.releaseMedia();
         this.queue = [];
+        this.batchEnds.clear();
         this.awaitingMore = false;
         this.identity = "";
         this.endedAt = null;
@@ -419,6 +424,7 @@ export class NovelPlayback {
     private batchFollowers(position: Position): string[] | undefined {
         if (this.dependencies.synthesisMode !== "batch" || !this.intent
             || !this.dependencies.allowContinuousLookahead || this.language !== "ja"
+            || this.batchEnds.has(position.index)
             || position.part !== 0 || this.retryAttempts.has(this.key(position))) return;
 
         const first = this.queue[position.index];
@@ -503,9 +509,60 @@ export class NovelPlayback {
         return position.index + 1 < this.queue.length ? { index: position.index + 1, part: 0 } : null;
     }
 
+    // 서버가 확정한 구간만 기록한다. 저장 음성과 함께 들어온 기존 경계는 추정치로 늘리지 않는다.
+    private rememberBatch(position: Position, clip: NovelAudioPart) {
+        const { batchSize: size, batchPosition: order } = clip;
+        if (this.dependencies.synthesisMode !== "batch" || !this.dependencies.allowContinuousLookahead
+            || this.language !== "ja" || position.part !== 0 || clip.partCount !== 1
+            || bufferedDuration(clip) === undefined || clip.cacheHit === true
+            || size === undefined || order === undefined || !Number.isInteger(size) || !Number.isInteger(order)
+            || size < 2 || size > BATCH_MAX_SENTENCES || order < 1 || order > size) return;
+
+        // 문장 이동 후 큐가 묶음 중간에서 시작할 수 있다. 다른 묶음과 겹치는 정보는 사용하지 않는다.
+        const first = Math.max(0, position.index - order + 1);
+        const end = position.index + size - order;
+        if (end >= this.queue.length) return;
+        for (let i = first; i <= end; i++) {
+            const known = this.batchEnds.get(i);
+            if (known !== undefined && known !== end) return;
+        }
+        for (let i = first; i <= end; i++) this.batchEnds.set(i, end);
+    }
+
+    // 재생 이벤트에서 다음 묶음의 선두만 요청한다. 완료 응답은 캐시에 두고 새 재생을 시작하지 않는다.
+    private prepareNextBatch(position: Position, remainingMs: number) {
+        const end = this.batchEnds.get(position.index);
+        if (end === undefined || !this.intent || this.state.status !== "playing" || this.pending.size >= 2) return;
+
+        const next = this.queue[end + 1];
+        if (!next || new TextEncoder().encode(next.plainJa).length > MAX_FIRST_PART_BYTES) return;
+        const key = audioKey(next, this.language, 0);
+        if (this.nextBatchKey === key || this.pending.has(key) || this.cached(key)
+            || this.failedLookahead.has(key) || this.retryAttempts.has(key)) return;
+        for (let i = position.index + 1; i <= end; i++) {
+            if (this.failedLookahead.has(this.key({ index: i, part: 0 }))) return;
+        }
+
+        // 서버가 이전 묶음의 마지막 문장을 확인한다. 남은 슬롯은 현재 묶음의 순차 조회에 쓴다.
+        this.nextBatchKey = key;
+        const request = this.obtainPart(next, this.language, 0, remainingMs, this.queue[end].id, {
+            index: end + 1, part: 0,
+        });
+        const signal = this.pending.get(key)?.controller.signal;
+        void request.catch(error => {
+            // 미접수 응답만 실제 차례에 재조회한다. 나머지 실패는 해당 위치에서 사용자에게 알린다.
+            if (!this.intent || signal?.aborted || canRetryReadAhead(error)) return;
+            this.failedLookahead.set(key, { code: error instanceof Error ? error.message : "LOOKAHEAD_FAILED" });
+        });
+    }
+
     // 앞 구간과 바로 다음 구간만 겹친다. 서버가 같은 원문·사용자와 선행 합성의 진행 상태를 확인한다.
     private prepareFollowUp(position: Position, opening: boolean, remainingMs: number) {
         if (!this.intent || this.language !== "ja" || position.part !== 0 || this.pending.size !== 1) return;
+
+        // 현재 묶음 끝을 넘는 요청은 실제 재생 이후 prepareNextBatch가 맡는다.
+        const end = this.batchEnds.get(this.index);
+        if (end !== undefined && position.index >= end) return;
 
         const leadKey = this.key(position);
         const lead = this.pending.get(leadKey);
@@ -615,10 +672,17 @@ export class NovelPlayback {
 
         let targetSeconds = startup ? STARTUP_BUFFER_SECONDS : PLAYBACK_BUFFER_SECONDS;
         let slowestFetchSeconds = 0;
+        const currentEnd = this.batchEnds.get(position.index);
+        let nextEnd: number | undefined;
 
         // 응답 도착 순서와 무관하게 가장 가까운 미준비 조각부터 재생 시간에 반영한다.
         for (let parts = 1; next && parts < MAX_BUFFER_PARTS && active(); parts++) {
             if ((duration - offset()) / this.rate >= targetSeconds) return;
+
+            // 시작 전에는 현재 묶음만 채운다. 재생 중에는 다음 선두의 실제 응답 범위까지로 제한한다.
+            if (currentEnd !== undefined && next.index > currentEnd
+                && (startup || next.index > (nextEnd ?? currentEnd + 1) || next.part !== 0)) return;
+            if (nextEnd !== undefined && next.index > nextEnd) return;
 
             const key = this.key(next);
             if (this.failedLookahead.has(key)) return;
@@ -632,7 +696,7 @@ export class NovelPlayback {
             let signal = lead?.controller.signal;
             // 첫 버퍼가 차면 바로 재생할 수 있게 준비 도중에도 한 건을 겹친다.
             // 재생 중에는 목표에 가까워지면 남은 분량과 조각 수를 보고 단일 요청으로 돌아간다.
-            if (lead && this.dependencies.allowContinuousLookahead && parts + 1 < MAX_BUFFER_PARTS
+            if (lead && nextEnd === undefined && this.dependencies.allowContinuousLookahead && parts + 1 < MAX_BUFFER_PARTS
                 && (startup || remainingMs + MIN_STARTUP_BUFFER_SECONDS * 1000 < targetSeconds * 1000)) {
                 this.prepareFollowUp(nextPart, false, remainingMs);
             }
@@ -653,6 +717,12 @@ export class NovelPlayback {
                 this.rememberPart(next, clip.durationSeconds, clip.partCount);
                 const clipDuration = bufferedDuration(clip);
                 if (clipDuration === undefined) return;
+
+                // 선두를 먼저 받아도 재생 위치는 바꾸지 않는다. 이미 저장된 앞 문장 뒤의 첫 묶음도 포함한다.
+                this.rememberBatch(next, clip);
+                if (currentEnd === undefined || next.index > currentEnd) {
+                    nextEnd ??= this.batchEnds.get(next.index);
+                }
 
                 // 첫 요청의 콜드 스타트와 캐시 응답을 제외하고, 방금 생성한 조각의 속도로 대기 분량을 조정한다.
                 let fetchMs = startedAt === null ? null : this.dependencies.now() - startedAt;
@@ -678,6 +748,9 @@ export class NovelPlayback {
                 // 실패한 합성이 현재 위치에 도달해도 자동 재요청하지 않는다. 사용자의 재시도가 필요하다.
                 if (active() && !signal?.aborted && !(error instanceof DOMException && error.name === "AbortError")) {
                     this.cancelFollowUp(lead?.followUpKey);
+                    if (currentEnd !== undefined && nextPart.index <= currentEnd) {
+                        this.cancelFollowUp(this.nextBatchKey);
+                    }
                     this.failedLookahead.set(key, { code: error instanceof Error ? error.message : "LOOKAHEAD_FAILED" });
                 }
                 return;
@@ -693,7 +766,10 @@ export class NovelPlayback {
         }
 
         const active = () => this.intent && this.audio === audio && this.state.status === "playing";
-        if (!active() || this.buffering) return;
+        if (!active()) return;
+        const remainingSeconds = Math.max(0, (clip.durationSeconds ?? 0) - audio.currentTime);
+        this.prepareNextBatch(position, Math.floor(remainingSeconds * 1000 / this.rate));
+        if (this.buffering) return;
         const task = this.fillBuffer(position, clip, () => audio.currentTime, active);
         this.buffering = task;
         void task.finally(() => {
@@ -767,6 +843,7 @@ export class NovelPlayback {
                 firstAudioResponseMs: responseAt - this.started,
                 firstAudioHeadersMs: localCacheHit ? null : result.transport?.requestToHeadersMs ?? null, firstAudioCacheHit: localCacheHit || result.cacheHit === true
             });
+            this.rememberBatch(position, result);
             this.rememberPart(position, result.durationSeconds, result.partCount);
 
             // 첫 클립이 도착하면 나머지 합성을 기다리는 동안 브라우저가 Blob을 읽게 한다.

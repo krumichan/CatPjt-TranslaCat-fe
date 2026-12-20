@@ -5,7 +5,7 @@ import { NovelPlayback } from "../../src/features/novel/playback.ts";
 const flush = () => new Promise(resolve => setImmediate(resolve));
 
 /** 실제 길이와 공유 Qwen 정책이 있는 응답으로 앞쪽 조각의 준비 순서를 재현한다. */
-function setup(responses = {}, allowOpeningLookahead = false, allowContinuousLookahead = false) {
+function setup(responses = {}, allowOpeningLookahead = false, allowContinuousLookahead = false, deferColdOpeningFollowUp = false) {
     const queue = Array.from("abcdefghij", id => ({ id, plainJa: `${id}。` }));
     const clip = {
         blob: new Blob(["opus"], { type: "audio/ogg" }),
@@ -21,8 +21,9 @@ function setup(responses = {}, allowOpeningLookahead = false, allowContinuousLoo
     const player = new NovelPlayback({
         allowOpeningLookahead,
         allowContinuousLookahead,
-        fetchAudio: (id, _language, _part, signal, _bufferMs, afterSegmentId, _retry, batchNextSegmentIds) => {
-            calls.push({ id, signal, afterSegmentId, batchNextSegmentIds });
+        deferColdOpeningFollowUp,
+        fetchAudio: (id, _language, _part, signal, _bufferMs, afterSegmentId, retryAttempt, batchNextSegmentIds) => {
+            calls.push({ id, signal, afterSegmentId, retryAttempt, batchNextSegmentIds });
             const response = responses[id];
             return (typeof response === "function" ? response(afterSegmentId) : response?.promise) ?? Promise.resolve(clip);
         },
@@ -570,6 +571,119 @@ test("Qwen sends no group before play or for translation, and resets the range o
     assert.equal(h.calls.length, 5);
     h.player.start(h.queue, "ko");
     assert.equal(h.calls.at(-1).batchNextSegmentIds, undefined);
+    h.player.dispose();
+});
+
+test("the reader starts the next Qwen request only after a cold opening and still overlaps its successor", async () => {
+    // 준비: 첫 합성 대기 80.766초를 다음 문장의 90초 기한에 포함하면 후속 요청이 실패한다.
+    const first = Promise.withResolvers();
+    const second = Promise.withResolvers();
+    const third = Promise.withResolvers();
+    const h = setup({ a: first, b: second, c: third }, false, true, true);
+    h.player.start(h.queue.slice(0, 3), "ja");
+    h.elapse(80_766);
+    assert.deepEqual(h.calls.map(call => call.id), ["a"]);
+    assert.deepEqual(h.calls[0].batchNextSegmentIds, ["b", "c"]);
+
+    // 실행: 첫 응답 뒤에는 두 번째 요청과 그 다음 조건부 요청이 동시에 준비된다.
+    first.resolve({ ...h.clip, durationSeconds: 2.8, cacheHit: false });
+    await flush();
+    assert.deepEqual(h.calls.slice(1).map(call => [call.id, call.afterSegmentId]), [["b", undefined], ["c", "b"]]);
+    h.elapse(12_000);
+    second.resolve({ ...h.clip, durationSeconds: 16, cacheHit: false });
+    await flush();
+
+    // 검증: 첫 문장 종료 후 바로 다음 문장을 재생하고 이미 준비한 작업을 다시 요청하지 않는다.
+    assert.equal(h.states.at(-1).firstAudioPlayingMs, 92_766);
+    assert.equal(h.states.at(-1).firstAudioBufferMs, 12_000);
+    h.audios[0].onended();
+    await flush();
+    assert.equal(h.states.at(-1).segmentId, "b");
+    assert.equal(h.calls.length, 3);
+    h.player.dispose();
+    third.resolve(h.clip);
+    await flush();
+});
+
+test("a stopped Qwen opening cannot enqueue a follower or play a late prepared response", async () => {
+    // 준비: 열기와 재생이 같은 원문 요청을 공유하는 경우에도 첫 응답을 기다린다.
+    const first = Promise.withResolvers();
+    const h = setup({ a: first }, true, true, true);
+    h.player.prepareFirst(h.queue[0], "ja");
+    h.player.start(h.queue, "ja");
+
+    // 실행·검증: 정지 뒤 늦은 응답은 재생과 추가 합성 모두 시작할 수 없다.
+    h.player.stop();
+    first.resolve(h.clip);
+    await flush();
+    assert.equal(h.calls[0].signal.aborted, true);
+    assert.equal(h.calls.length, 1);
+    assert.equal(h.plays.length, 0);
+    assert.equal(h.states.at(-1).status, "idle");
+});
+
+test("retry before the first sound measures from the new click and preserves terminal attempt semantics", async () => {
+    // 준비: 종료된 첫 요청과 사용자가 다시 누르기까지의 시간을 분리한다.
+    const first = Promise.withResolvers();
+    const retry = Promise.withResolvers();
+    const responses = { a: first };
+    const h = setup(responses, false, true, true);
+    h.player.start(h.queue.slice(0, 2), "ja");
+    h.elapse(90_000);
+    first.reject(new Error("NOVEL_SHARED_TTS_DEADLINE"));
+    await flush();
+    assert.equal(h.states.at(-1).status, "error");
+
+    // 실행: 같은 재시도 연타는 한 번만 접수하며 다음 문장은 첫 응답 이후에 준비한다.
+    h.elapse(45_000);
+    responses.a = retry;
+    h.player.retry();
+    h.player.retry();
+    assert.deepEqual(h.calls.map(call => [call.id, call.retryAttempt]), [["a", undefined], ["a", 1]]);
+    h.elapse(3_400);
+    retry.resolve(h.clip);
+    await flush();
+
+    // 검증: 첫 응답과 실제 첫 소리는 마지막 재시도 시각에서 계산한다.
+    assert.equal(h.states.at(-1).firstAudioResponseMs, 3_400);
+    assert.equal(h.states.at(-1).firstAudioPlayingMs, 3_400);
+    assert.equal(h.calls.at(-1).id, "b");
+    assert.equal(h.calls.at(-1).afterSegmentId, undefined);
+    h.player.dispose();
+});
+
+test("a decode failure before sound discards old response metrics but retries using the cached clip", async () => {
+    // 준비: 첫 응답과 디코드 시각을 기록한 뒤 시작 버퍼를 채우던 중 오류가 난다.
+    const first = Promise.withResolvers();
+    const second = Promise.withResolvers();
+    const h = setup({ a: first, b: second }, false, true, true);
+    h.player.start(h.queue.slice(0, 2), "ja");
+    h.elapse(1_500);
+    first.resolve({ ...h.clip, transport: { requestToHeadersMs: 1_300, bodyReadMs: 200 } });
+    await flush();
+    h.elapse(100);
+    h.audios[0].oncanplay();
+    h.audios[0].onerror();
+    assert.equal(h.states.at(-1).firstAudioPlayableMs, 1_600);
+
+    // 실행: 다시 누르면 첫 문장의 메모리 캐시만 사용하고 이전 시도의 측정값을 지운다.
+    h.elapse(30_000);
+    h.player.retry();
+    await flush();
+    assert.equal(h.calls.filter(call => call.id === "a").length, 1);
+    assert.equal(h.states.at(-1).firstAudioResponseMs, 0);
+    assert.equal(h.states.at(-1).firstAudioHeadersMs, null);
+    assert.equal(h.states.at(-1).firstAudioDecodeMs, null);
+    assert.equal(h.states.at(-1).firstAudioCacheHit, true);
+
+    // 검증: 새 미디어의 준비와 첫 재생 시각은 이번 시도만 반영한다.
+    h.elapse(50);
+    h.audios[1].oncanplay();
+    second.resolve(h.clip);
+    await flush();
+    assert.equal(h.states.at(-1).firstAudioPlayableMs, 50);
+    assert.equal(h.states.at(-1).firstAudioPlayingMs, 50);
+    assert.equal(h.plays.length, 1);
     h.player.dispose();
 });
 

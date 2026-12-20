@@ -102,7 +102,11 @@ export class NovelPlayback {
     private openingFollowUpKey?: string;
     private state = { ...initialPlayback };
     private cache = new Map<string, { value: NovelAudioPart; receivedAt: number; expires: number }>();
-    private pending = new Map<string, { controller: AbortController; promise: Promise<NovelAudioPart> }>();
+    private pending = new Map<string, {
+        controller: AbortController;
+        promise: Promise<NovelAudioPart>;
+        conditional: boolean;
+    }>();
     private failedLookahead = new Map<string, string>();
     // 플레이어는 회차·버전·보이스별로 생성된다. 문장과 part마다 마지막으로 보낸 키를 유지한다.
     private retryAttempts = new Map<string, number>();
@@ -217,7 +221,7 @@ export class NovelPlayback {
         this.part = 0;
         this.started = this.dependencies.now();
         this.intent = true;
-        void this.load(false, openingInFlight);
+        void this.load(undefined, openingInFlight);
     }
 
     appendReady(queue: NovelSegment[], language: NovelLanguage, awaitingMore: boolean) {
@@ -418,7 +422,7 @@ export class NovelPlayback {
         }).finally(() => {
             if (this.pending.get(key)?.controller === controller) this.pending.delete(key);
         });
-        this.pending.set(key, { controller, promise });
+        this.pending.set(key, { controller, promise, conditional: afterSegmentId !== undefined });
         return promise;
     }
 
@@ -432,17 +436,17 @@ export class NovelPlayback {
         return position.index + 1 < this.queue.length ? { index: position.index + 1, part: 0 } : null;
     }
 
-    // 재생을 누를 때 첫 요청이 진행 중이면 다음 문단 한 건만 접수한다. 앞 조각의 완료는 서버에서 확인한다.
-    private prepareOpeningFollowUp(first: NovelSegment, generation: number) {
-        const next = this.queue[1];
+    // 재생 시작 또는 버퍼 소진으로 현재 문장을 기다릴 때, 바로 다음 문장에만 선행 저장 조건을 건다.
+    private prepareFollowUp(first: NovelSegment, generation: number, opening: boolean) {
+        const next = this.queue[this.index + 1];
         if (!next || !this.intent || generation !== this.generation) return;
 
         // UTF-8 길이는 단일 조각인지 판단하는 힌트다. 실제 조각 순서는 원문 리비전을 확인한 Go가 검증한다.
         if (new TextEncoder().encode(first.plainJa).length > MAX_FIRST_PART_BYTES) return;
         const key = audioKey(next, this.language, 0);
-        if (this.cached(key) || this.pending.has(key)) return;
+        if (this.cached(key) || this.pending.has(key) || this.failedLookahead.has(key)) return;
 
-        this.openingFollowUpKey = key;
+        if (opening) this.openingFollowUpKey = key;
         const preparation = this.obtainPart(next, this.language, 0, 0, first.id);
         const signal = this.pending.get(key)?.controller.signal;
         void preparation.catch(error => {
@@ -597,7 +601,7 @@ export class NovelPlayback {
     }
 
     // 첫 미디어 디코드는 합성과 겹치되, 재생은 연속 버퍼를 충족한 뒤에만 시작한다.
-    private async load(continuePlayback = false, openingInFlight = false) {
+    private async load(previous?: NovelAudioPart, openingInFlight = false) {
         if (!this.intent) return;
 
         const generation = ++this.generation;
@@ -619,17 +623,33 @@ export class NovelPlayback {
         const position = { index: this.index, part: this.part };
         const key = this.key(position);
         // 자연스럽게 다음으로 넘어갈 때는 같은 회차에서 이미 준비 중인 이후 조각을 유지한다.
-        if (!continuePlayback) this.abortPending(key);
+        // 이전 미디어의 채우기 작업은 더 이상 재생을 주도하지 않는다. 요청 자체는 pending에서 이어받는다.
+        if (previous) this.buffering = null;
+        else this.abortPending(key);
         const localCacheHit = !!this.cached(key);
         this.emit({ status: "loading", segmentId: null, index: this.index, count: this.queue.length, error: null });
         try {
             const lookaheadFailure = this.failedLookahead.get(key);
             if (lookaheadFailure) throw new Error(lookaheadFailure);
 
+            // 이미 요청한 Qwen 원문이 끝내 도착하지 않은 경우만 왕복 시간을 겹친다.
+            // 조건부 요청 위에 다시 조건을 연결하거나, 분할 문장의 다음 part를 건너뛰지 않는다.
+            const pending = this.pending.get(key);
+            const waitingForOriginal = previous && bufferedDuration(previous) !== undefined
+                && this.language === "ja" && position.part === 0 && !localCacheHit
+                && pending?.conditional === false;
             const first = this.obtain(position);
-            if (openingInFlight) this.prepareOpeningFollowUp(segment, generation);
+            if (openingInFlight || waitingForOriginal) {
+                this.prepareFollowUp(segment, generation, openingInFlight);
+            }
 
-            const result = await first;
+            // 짧은 음성이 끝난 뒤 선행 확인 거절이 도착해도, 합성 미접수임이 확실할 때만 이어받는다.
+            const result = await first.catch(error => {
+                if (!previous || !pending?.conditional || !canRetryReadAhead(error)
+                    || generation !== this.generation || !this.intent || pending.controller.signal.aborted) throw error;
+
+                return this.obtain(position, 0);
+            });
             if (generation !== this.generation || !this.intent) return;
 
             const responseAt = this.dependencies.now();
@@ -694,7 +714,7 @@ export class NovelPlayback {
                 const next = this.nextPosition(position, result.partCount);
                 this.index = next?.index ?? this.queue.length;
                 this.part = next?.part ?? 0;
-                void this.load(true);
+                void this.load(result);
             };
             // 다음 조각을 확보하기 전에는 오디오를 디코드만 한다. 탐색·닫기로 세대가 바뀌면 재생도 폐기한다.
             if (this.state.firstAudioPlayingMs === null && bufferedDuration(result) !== undefined) {

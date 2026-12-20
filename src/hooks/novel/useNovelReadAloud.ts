@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { NovelPlayback, initialPlayback } from "@/features/novel/playback";
 import { continuousReadingPlan } from "@/features/novel/recovery";
 import { novelReaderService } from "@/services/novel/novelReaderService";
@@ -10,14 +10,43 @@ import { leavesReaderInCurrentTab } from "@/features/novel/navigationIntent";
 import type { NovelLanguage, ReaderSnapshot, ReadingMode } from "@/types/novel/reader";
 import { narrationVoice, type NovelTargetLanguage, type NovelVoice } from "@/features/novel/translationLanguage";
 
+const comparisonStart = Date.parse("2026-12-20T00:00:00+09:00");
+const comparisonEnd = Date.parse("2026-12-21T00:00:00+09:00");
+
+// 운영 비교는 이 탭의 현재 회차에만 적용한다. 서버 요청이나 계정 설정에는 해시를 전달하지 않는다.
+function comparisonFor(base: string) {
+    const now = Date.now();
+    if (now < comparisonStart || now >= comparisonEnd || window.location.origin !== "https://translacat.vercel.app") return;
+    if (window.location.hash === "#novel-audio-qa=batch" + base) return "batch";
+    if (window.location.hash === "#novel-audio-qa=single" + base) return "single";
+}
+
+// 해시가 바뀌거나 기한이 끝나면 이전 재생기를 정리한다. 새 재생은 사용자가 직접 시작한다.
+function watchComparison(refresh: () => void) {
+    const now = Date.now();
+    if (now < comparisonStart || now >= comparisonEnd) return () => {};
+
+    const timer = window.setTimeout(refresh, comparisonEnd - now);
+    window.addEventListener("hashchange", refresh);
+    return () => {
+        window.clearTimeout(timer);
+        window.removeEventListener("hashchange", refresh);
+    };
+}
+
 /** 낭독 범위와 사용자 의사를 유지하고 선택한 음성의 재생 준비를 관리한다. */
-export function useNovelReadAloud(base: string, snapshot: ReaderSnapshot | null, locale: string, authenticated: boolean, traceId?: string, ownerScope?: string, targetLanguage: NovelTargetLanguage = "ko", voice: NovelVoice = "marin") {
+export function useNovelReadAloud(base: string, snapshot: ReaderSnapshot | null, locale: string, authenticated: boolean,
+    traceId?: string, ownerScope?: string, targetLanguage: NovelTargetLanguage = "ko", voice: NovelVoice = "marin", admin = false) {
     const [state, setState] = useState(initialPlayback);
     const languageScope = `${locale}:${targetLanguage}`;
     const [languageChoice, setLanguageChoice] = useState<{ locale: string; value: NovelLanguage } | null>(null);
     const originalVoice = voice.startsWith("qwen-prepared-");
     const defaultLanguage = originalVoice || (locale === "ja" && targetLanguage === "ko") ? "ja" : targetLanguage;
     const language: NovelLanguage = languageChoice?.locale === languageScope ? languageChoice.value : defaultLanguage;
+    const compare = authenticated && admin && !!ownerScope && voice === "qwen-prepared-01" && language === "ja";
+    const comparisonMode = useSyncExternalStore(
+        watchComparison, () => compare ? comparisonFor(base) : undefined, () => undefined,
+    );
     const [rate, setRateState] = useState(1);
     const [follow, setFollow] = useState(false);
     const [repeat, setRepeat] = useState(false);
@@ -80,8 +109,10 @@ export function useNovelReadAloud(base: string, snapshot: ReaderSnapshot | null,
             allowContinuousLookahead: originalVoice,
             // 첫 응답 전에는 다음 요청의 기한을 소진하지 않는다.
             deferColdOpeningFollowUp: originalVoice,
-            // 신규 합성은 문장별로 요청하고 이미 저장된 묶음의 개별 음성도 같은 경로로 받는다.
-            synthesisMode: "single",
+            // 기본 단건 정책과 저장 음성 재사용을 유지한다. 백그라운드 탭의 만료 타이머가 늦어져도 새 묶음은 막는다.
+            get synthesisMode() {
+                return comparisonMode === "batch" && comparisonFor(base) === "batch" ? "batch" as const : "single" as const;
+            },
             fetchAudio: (id, lang, part, signal, bufferMs, afterSegmentId, retryAttempt, batchNextSegmentIds) => novelReaderService.audio(
                 base, revision, id, lang, part, signal, traceId, targetLanguage, narrationVoice(voice, lang),
                 bufferMs, afterSegmentId, retryAttempt, batchNextSegmentIds,
@@ -101,9 +132,9 @@ export function useNovelReadAloud(base: string, snapshot: ReaderSnapshot | null,
                 readingIntent.current = null;
             }
         };
-    }, [authenticated, ownerScope, base, revision, locale, policyVersion, translationPolicy, traceId, targetLanguage, voice, originalVoice]);
+    }, [authenticated, ownerScope, base, revision, locale, policyVersion, translationPolicy, traceId, targetLanguage, voice, originalVoice, comparisonMode]);
 
-    useEffect(() => { player.current?.setRate(rate); }, [rate, ownerScope, base, revision, locale, policyVersion, translationPolicy, traceId, targetLanguage, voice]);
+    useEffect(() => { player.current?.setRate(rate); }, [rate, ownerScope, base, revision, locale, policyVersion, translationPolicy, traceId, targetLanguage, voice, comparisonMode]);
 
     useEffect(() => {
         const intent = readingIntent.current;
@@ -192,7 +223,7 @@ export function useNovelReadAloud(base: string, snapshot: ReaderSnapshot | null,
     }, [segments, selectedStart]);
 
     return {
-        ...state, ...chapter, language, rate, follow, repeat, read, closeReader, setFollow, setRepeat,
+        ...state, ...chapter, language, rate, follow, repeat, read, closeReader, setFollow, setRepeat, comparisonMode,
         jumpToSentence: (id: string) => read("from", id, language),
         setLanguage,
         setRate: (value: number) => setRateState(Number.isFinite(value) ? Math.max(0.5, Math.min(2, value)) : 1),

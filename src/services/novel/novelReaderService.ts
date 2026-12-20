@@ -254,6 +254,14 @@ export const novelReaderService = {
         const predecessorWaitMs = qwen && afterSegmentId !== undefined
             && typeof wait === "number" && Number.isSafeInteger(wait) && wait >= 0 ? wait : undefined;
 
+        // 제안한 ID 수와 실제 묶음 크기는 다를 수 있다. 저장본이나 불완전한 경계 정보는 순서대로 읽는다.
+        const size = timings?.batchSize;
+        const position = timings?.batchPosition;
+        const confirmedBatch = qwen && generatedOriginal && dto.cacheHit !== true
+            && partIndex === 0 && dto.partCount === 1 && (retryAttempt ?? 0) === 0
+            && typeof size === "number" && Number.isSafeInteger(size) && size >= 2 && size <= 8
+            && typeof position === "number" && Number.isSafeInteger(position) && position >= 1 && position <= size;
+
         // 현재 요청과 일치하는 계약을 확인한 뒤에만 바이트 버퍼와 Blob을 만든다.
         const bytes = Uint8Array.from(atob(dto.audioBase64), char => char.charCodeAt(0));
         return {
@@ -263,6 +271,7 @@ export const novelReaderService = {
             cacheHit: dto.cacheHit === true || dto.cacheDisposition === "HIT", audioPolicyVersion: typeof dto.audioPolicyVersion === "string" ? dto.audioPolicyVersion : undefined,
             freshSynthesis: generatedOriginal && dto.freshSynthesis === true,
             ...(predecessorWaitMs !== undefined ? { predecessorWaitMs } : {}),
+            ...(confirmedBatch ? { batchSize: size, batchPosition: position } : {}),
             transport: dto.transport as NovelTransportTiming
         };
     },

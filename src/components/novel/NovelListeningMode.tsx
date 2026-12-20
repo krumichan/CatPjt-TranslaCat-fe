@@ -49,13 +49,7 @@ export default function NovelListeningMode({ controller, snapshot, translated, o
             <h2 className="min-w-0 flex-1 truncate px-1 text-sm font-semibold sm:text-base">
                 <NovelLocalizedText value={snapshot.title} locale={locale} targetLanguage={targetLanguage} />
             </h2>
-            <span className="shrink-0 text-xs text-slate-600 dark:text-slate-300">
-                {labels.disclosure}
-                {audio.comparisonMode && <span data-novel-audio-qa={audio.comparisonMode}
-                    className="block text-right font-semibold text-indigo-700 dark:text-indigo-200">
-                    QA · {audio.comparisonMode.toUpperCase()}
-                </span>}
-            </span>
+            <span className="shrink-0 text-xs text-slate-600 dark:text-slate-300">{labels.disclosure}</span>
             <button type="button" onClick={audio.stop} aria-label={labels.stop} title={labels.stop} disabled={audio.status === "idle"}
                 className="grid size-11 shrink-0 place-items-center rounded-xl hover:bg-indigo-100 focus-visible:outline-2 disabled:opacity-40 dark:hover:bg-indigo-950">
                 <Square size={17} aria-hidden="true" />

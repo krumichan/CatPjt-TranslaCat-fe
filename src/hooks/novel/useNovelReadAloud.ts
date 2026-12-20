@@ -76,6 +76,8 @@ export function useNovelReadAloud(base: string, snapshot: ReaderSnapshot | null,
         const instance = new NovelPlayback({
             // Core와 Go 양쪽의 순서 검증 계약이 준비된 환경에서만 두 번째 요청을 앞당긴다.
             allowOpeningLookahead: originalVoice && process.env.NEXT_PUBLIC_NOVEL_OPENING_READ_AHEAD === "1",
+            // 명시적인 재생 이후 Qwen 원문만 서버의 직전 구간 확인을 거쳐 두 요청을 겹친다.
+            allowContinuousLookahead: originalVoice,
             fetchAudio: (id, lang, part, signal, bufferMs, afterSegmentId, retryAttempt) => novelReaderService.audio(
                 base, revision, id, lang, part, signal, traceId, targetLanguage, narrationVoice(voice, lang),
                 bufferMs, afterSegmentId, retryAttempt,

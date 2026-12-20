@@ -1670,14 +1670,27 @@ test("ACCOUNT-RECEIPT fills the book amount and shows the same warning once", as
     const amount = editor.getByRole("textbox", { name: labels.receipt.review.bookAmount, exact: true });
     const warnings = editor.getByRole("list", { name: labels.receipt.review.warnings, exact: true });
 
-    // 実行: 購入総額だけを入力する。
+    // 実行: 閉じた明細を原金額のタップで開き、購入総額だけを入力する。
     await expect(amount).toHaveValue("");
-    await editor.getByRole("textbox", { name: labels.receipt.review.purchaseTotal, exact: true }).fill("8380");
+    const total = editor.getByRole("textbox", { name: labels.receipt.review.purchaseTotal, exact: true });
+    await editor.locator("summary").filter({ hasText: labels.receipt.review.receiptDetails }).click();
+    await expect(total).toBeHidden();
+    await amount.click();
+    await expect(total).toBeFocused();
+    await expect(total).toHaveAttribute("inputmode", "decimal");
+    await total.fill("8380");
 
     // 検証: 原金額が入り、換算を再確認できる。同じ表示文は一件だけ残る。
     await expect(amount).toHaveValue("8380");
     await expect(editor.getByTestId("receipt-recalculate-receipt-1")).toBeEnabled();
     await expect(warnings.getByText(labels.receipt.review.unknownWarning, { exact: true })).toHaveCount(1);
+
+    // 検証: モバイル幅で日付の左右端が原金額の欄と一致する。
+    const date = editor.locator('input[type="date"]');
+    const bounds = await amount.boundingBox();
+    const dateBounds = await date.boundingBox();
+    expect(dateBounds?.x).toBeCloseTo(bounds!.x, 0);
+    expect(dateBounds?.width).toBeCloseTo(bounds!.width, 0);
 });
 
 test("ACCOUNT-RECEIPT explains the 8380 JPY payment mismatch and guides the user back to the editable field", async ({ page }) => {

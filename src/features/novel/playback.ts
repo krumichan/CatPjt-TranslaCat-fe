@@ -36,6 +36,7 @@ interface Dependencies {
     allowOpeningLookahead?: boolean;
     allowContinuousLookahead?: boolean;
     deferColdOpeningFollowUp?: boolean;
+    allowBatchOverlap?: boolean;
     /** 원문 Qwen 플레이어가 묶음을 지정한다. 미지정 호출자는 단건 계약을 유지한다. */
     synthesisMode?: "single" | "batch";
     createAudio: (url: string) => HTMLAudioElement;
@@ -156,6 +157,7 @@ export class NovelPlayback {
         promise: Promise<NovelAudioPart>;
         conditional: boolean;
         firstBatchFollower?: string;
+        batchSize?: number;
         followUpKey?: string;
     }>();
     private failedLookahead = new Map<string, { code: string; groupLead?: string }>();
@@ -461,7 +463,8 @@ export class NovelPlayback {
             || position.part !== 0 || this.retryAttempts.has(this.key(position))) return;
 
         // 첫 소리와 이동 직후에는 원래 길이를 유지한다. 재생 중인 선행 요청만 다음 경계까지 비교한다.
-        const ahead = Boolean(afterSegmentId && this.state.status === "playing");
+        const ahead = Boolean(afterSegmentId && (this.state.status === "playing"
+            || (this.dependencies.allowBatchOverlap && this.queue[position.index - 1]?.id !== afterSegmentId)));
         const first = this.queue[position.index];
         const lengths = [Array.from(first.plainJa.trim()).length];
         if (lengths[0] >= (ahead ? NEXT_BATCH_TARGET_CHARS : BATCH_TARGET_CHARS)
@@ -530,7 +533,10 @@ export class NovelPlayback {
         }).finally(() => {
             if (this.pending.get(key)?.controller === controller) this.pending.delete(key);
         });
-        this.pending.set(key, { controller, promise, conditional: afterSegmentId !== undefined, firstBatchFollower: batch?.[0] });
+        this.pending.set(key, {
+            controller, promise, conditional: afterSegmentId !== undefined,
+            firstBatchFollower: batch?.[0], batchSize: batch && batch.length + 1,
+        });
         return promise;
     }
 
@@ -564,31 +570,54 @@ export class NovelPlayback {
         for (let i = first; i <= end; i++) this.batchEnds.set(i, end);
     }
 
-    // 재생 이벤트에서 다음 묶음의 선두만 요청한다. 완료 응답은 캐시에 두고 새 재생을 시작하지 않는다.
+    // 실제로 재생 차례가 된 묶음만 선두 ID로 다음 경계를 예약한다. 아직 선읽기 중인 묶음은 연쇄 예약하지 않는다.
+    private overlapAtBoundary(position: Position) {
+        if (!this.dependencies.allowBatchOverlap || !this.intent || this.language !== "ja"
+            || position.part !== 0 || this.pending.size !== 1) return false;
+
+        const lead = this.pending.get(this.key(position));
+        if (!lead?.batchSize || lead.followUpKey || lead.controller.signal.aborted) return false;
+
+        // 추정한 마지막 문장은 권한 근거가 아니다. 서버가 실제로 묶은 범위와 다르면 재생 이벤트에서 다시 판단한다.
+        const end = position.index + lead.batchSize - 1;
+        return this.requestNextBatch(position, end, 0, this.queue[position.index].id);
+    }
+
+    // 재생 이벤트에서는 응답으로 확정된 다음 경계만 사용한다.
     private prepareNextBatch(position: Position, remainingMs: number) {
         const end = this.batchEnds.get(position.index);
         if (end === undefined || !this.intent || this.state.status !== "playing" || this.pending.size >= 2) return;
 
+        this.requestNextBatch(position, end, remainingMs, this.queue[end].id);
+    }
+
+    // 다음 묶음의 선두 한 건만 요청하며 완료 응답으로 재생을 시작하지 않는다.
+    private requestNextBatch(position: Position, end: number, remainingMs: number, anchor: string) {
         const next = this.queue[end + 1];
-        if (!next || new TextEncoder().encode(next.plainJa).length > MAX_FIRST_PART_BYTES) return;
+        if (!next || new TextEncoder().encode(next.plainJa).length > MAX_FIRST_PART_BYTES) return false;
         const key = audioKey(next, this.language, 0);
         if (this.nextBatchKey === key || this.pending.has(key) || this.cached(key)
-            || this.failedLookahead.has(key) || this.retryAttempts.has(key)) return;
+            || this.failedLookahead.has(key) || this.retryAttempts.has(key)) return false;
         for (let i = position.index + 1; i <= end; i++) {
-            if (this.failedLookahead.has(this.key({ index: i, part: 0 }))) return;
+            if (this.failedLookahead.has(this.key({ index: i, part: 0 }))) return false;
         }
 
         // 서버가 이전 묶음의 마지막 문장을 확인한다. 남은 슬롯은 현재 묶음의 순차 조회에 쓴다.
         this.nextBatchKey = key;
-        const request = this.obtainPart(next, this.language, 0, remainingMs, this.queue[end].id, {
+        const request = this.obtainPart(next, this.language, 0, remainingMs, anchor, {
             index: end + 1, part: 0,
         });
         const signal = this.pending.get(key)?.controller.signal;
         void request.catch(error => {
-            // 미접수 응답만 실제 차례에 재조회한다. 나머지 실패는 해당 위치에서 사용자에게 알린다.
-            if (!this.intent || signal?.aborted || canRetryReadAhead(error)) return;
+            // 선두 기준 예약이 거절된 경우에만 실제 재생 시 확정된 경계로 돌아간다.
+            if (!this.intent || signal?.aborted) return;
+            if (canRetryReadAhead(error)) {
+                if (anchor !== this.queue[end]?.id && this.nextBatchKey === key) this.nextBatchKey = undefined;
+                return;
+            }
             this.failedLookahead.set(key, { code: error instanceof Error ? error.message : "LOOKAHEAD_FAILED" });
         });
+        return true;
     }
 
     // 앞 구간과 바로 다음 구간만 겹친다. 서버가 같은 원문·사용자와 선행 합성의 진행 상태를 확인한다.
@@ -874,10 +903,11 @@ export class NovelPlayback {
                 && pending?.conditional === false;
             const first = this.obtain(position);
 
-            // 첫 합성 중 다음 요청의 대기 기한까지 소진하지 않도록 응답 후 fillBuffer가 이어받는다.
+            // 다음 묶음을 기다리는 동안 별도 인접 요청까지 보내지 않는다. 단건의 첫 요청 보호는 유지한다.
+            const overlapping = this.overlapAtBoundary(position);
             const deferFollowUp = this.dependencies.deferColdOpeningFollowUp && this.language === "ja"
                 && !previous && !localCacheHit && this.state.firstAudioPlayingMs === null;
-            if (!deferFollowUp && (openingInFlight || waitingForOriginal || this.dependencies.allowContinuousLookahead)) {
+            if (!overlapping && !deferFollowUp && (openingInFlight || waitingForOriginal || this.dependencies.allowContinuousLookahead)) {
                 this.prepareFollowUp(position, this.state.firstAudioPlayingMs === null, 0);
             }
 

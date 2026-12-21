@@ -79,7 +79,8 @@ export function useNovelReadAloud(base: string, snapshot: ReaderSnapshot | null,
             allowOpeningLookahead: originalVoice && process.env.NEXT_PUBLIC_NOVEL_OPENING_READ_AHEAD === "1",
             // 명시적인 재생 이후 Qwen 원문만 서버의 직전 구간 확인을 거쳐 두 요청을 겹친다.
             allowContinuousLookahead: originalVoice,
-            // 첫 응답 전에는 다음 요청의 기한을 소진하지 않는다.
+            // 원문을 재생할 때만 서버에서 묶음의 분할 완료를 기다린다. 단건은 첫 응답 후에 이어간다.
+            allowBatchOverlap: originalVoice,
             deferColdOpeningFollowUp: originalVoice,
             // 재생기가 일본어 원문을 연속으로 읽을 때만 묶음을 제안한다. 저장 음성은 그대로 재사용한다.
             synthesisMode: originalVoice ? "batch" : "single",

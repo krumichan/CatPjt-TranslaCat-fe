@@ -6,7 +6,7 @@ const flush = () => new Promise(resolve => setImmediate(resolve));
 
 /** 실제 길이와 공유 Qwen 정책이 있는 응답으로 앞쪽 조각의 준비 순서를 재현한다. */
 function setup(responses = {}, allowOpeningLookahead = false, allowContinuousLookahead = false,
-    deferColdOpeningFollowUp = false, synthesisMode, autoPlaying = true) {
+    deferColdOpeningFollowUp = false, synthesisMode, autoPlaying = true, allowBatchOverlap = false) {
     const queue = Array.from("abcdefghij", id => ({ id, plainJa: `${id}。` }));
     const clip = {
         blob: new Blob(["opus"], { type: "audio/ogg" }),
@@ -23,6 +23,7 @@ function setup(responses = {}, allowOpeningLookahead = false, allowContinuousLoo
         allowOpeningLookahead,
         allowContinuousLookahead,
         deferColdOpeningFollowUp,
+        allowBatchOverlap,
         synthesisMode,
         fetchAudio: (id, _language, _part, signal, _bufferMs, afterSegmentId, retryAttempt, batchNextSegmentIds) => {
             calls.push({ id, signal, afterSegmentId, retryAttempt, batchNextSegmentIds });
@@ -1232,4 +1233,52 @@ test("a full Qwen episode stays ordered and bounded while synthesis trails playb
     assert.equal(h.calls.length, h.queue.length);
     assert.equal(h.states.at(-1).status, "ended");
     h.player.dispose();
+});
+
+test("묶음 선두의 저장 전에는 다음 한 묶음만 조건부로 대기하고 정지하면 둘 다 취소한다", async () => {
+    // 준비: 각 묶음은 두 문장이다.
+    const first = Promise.withResolvers();
+    const next = Promise.withResolvers();
+    const h = setup({ a: first, c: next }, false, true, true, "batch", true, true);
+    for (const item of h.queue) item.plainJa = item.id.repeat(45);
+
+    // 실행: 중복 클릭해도 현재와 다음 선두만 한 번씩 요청한다.
+    h.player.start(h.queue, "ja");
+    h.player.start(h.queue, "ja");
+    await flush();
+    assert.deepEqual(h.calls.map(x => [x.id, x.afterSegmentId, x.batchNextSegmentIds]), [
+        ["a", undefined, ["b"]], ["c", "a", ["d"]],
+    ]);
+
+    // 검증: 정지 후 늦은 응답은 재생·추가 요청을 일으키지 않는다.
+    h.player.stop();
+    assert.ok(h.calls.every(x => x.signal.aborted));
+    first.resolve(h.clip);
+    next.resolve(h.clip);
+    await flush();
+    assert.equal(h.calls.length, 2);
+    assert.equal(h.plays.length, 0);
+});
+
+test("묶음 선두 조건이 거절되면 실제 경계에서 재생을 이어간다", async () => {
+    // 준비: 예상 경계는 b이지만 서버는 a만 단건으로 반환한다.
+    const first = Promise.withResolvers();
+    const h = setup({
+        a: first, c: id => id === "a" ? Promise.reject(new Error("NOVEL_AUDIO_READ_AHEAD_UNAVAILABLE")) : null,
+    }, false, true, true, "batch", true, true);
+    for (const item of h.queue) item.plainJa = item.id.repeat(45);
+    h.player.start(h.queue.slice(0, 3), "ja");
+    await flush();
+    assert.deepEqual(h.calls.map(x => x.id), ["a", "c"]);
+
+    // 실행·검증: 조기 거절된 요청이 실제 낭독을 실패로 바꾸거나 문장을 건너뛰지 않는다.
+    first.resolve(h.clip);
+    await flush();
+    for (const id of ["a", "b", "c"]) {
+        assert.equal(h.states.at(-1).segmentId, id);
+        h.audios.at(-1).onended();
+        await flush();
+    }
+    assert.equal(h.states.at(-1).status, "ended");
+    assert.equal(h.plays.length, 3);
 });

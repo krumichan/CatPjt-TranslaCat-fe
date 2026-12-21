@@ -139,7 +139,7 @@ export function ServiceSelectPage() {
     ] as const;
 
     const visibleServices = services.filter((service) => {
-        if (service.id === "listening") return process.env.NEXT_PUBLIC_LISTENING_ENABLED === "true";
+        if (service.id === "listening") return process.env.NEXT_PUBLIC_LISTENING_ENABLED !== "false";
         if (service.id === "novel") return isAdmin;
         if (service.id === "imageTranslation") return IMAGE_TRANSLATION_ENABLED;
         return true;

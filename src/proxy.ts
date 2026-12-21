@@ -34,6 +34,11 @@ const authMiddleware = (locale: string) => withAuth(
 export default function middleware(req: NextRequest) {
     const { pathname } = req.nextUrl;
 
+    // 배포에 포함한 일반판만 언어 리다이렉트 없이 제공한다. 관리자는 API에서 따로 인증한다.
+    if (/^\/listening-assets\/(?:catalog\.json|radio-[a-z0-9-]+-[0-9a-f]{64}\.m4a)$/.test(pathname)) {
+        return NextResponse.next();
+    }
+
     // 설계 문서와 전용 정적 자산은 로그인 및 언어 접두사 처리를 건너뛴다.
     if (pathname === '/docs' || pathname.startsWith('/design-docs-assets/')) {
         return NextResponse.next();
@@ -47,7 +52,7 @@ export default function middleware(req: NextRequest) {
     const purePath = stripLocalePrefix(pathname, locales) || '/';
 
     // 인증 화면은 정확한 경로만, 가이드는 언어별 문서 하위 경로까지 공개한다.
-    const isPublic = publicPages.includes(purePath) || isPublicGuidePath(pathname);
+    const isPublic = publicPages.includes(purePath) || isPublicGuidePath(pathname) || purePath === "/listening";
 
     if (isPublic) {
         const response = intlMiddleware(req);

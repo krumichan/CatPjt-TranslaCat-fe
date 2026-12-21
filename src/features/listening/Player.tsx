@@ -1,0 +1,173 @@
+import { useEffect, useRef, useState } from "react";
+import { Bookmark, Pause, Play, RotateCcw, SkipBack, SkipForward } from "lucide-react";
+
+import { Deck, type Frame } from "./deck";
+import type { Copy } from "./messages";
+import type { Caption, Mark, Mode, Selection } from "./model";
+import styles from "./listening.module.css";
+
+type Props = Selection & {
+    t: Copy;
+    marks: Mark[];
+    busy: boolean;
+    autoPlay: boolean;
+    single: boolean;
+    onMark: (mark: Mark) => void;
+    next?: () => void;
+};
+
+/** 단일 회차의 재생과 자막, 최근 대사 비교를 제공한다. */
+export function Player({ episode, line, t, autoPlay, single, marks, busy, onMark, next }: Props) {
+    const [frame, setFrame] = useState<Frame>({ index: line, step: "original", playing: false, failed: false });
+    const [caption, setCaption] = useState<Caption>("ja");
+    const [mode, setMode] = useState<Mode>("normal");
+    const [speed, setSpeed] = useState(1);
+    const [reading, setReading] = useState(false);
+    const [help, setHelp] = useState<number | null>(null);
+    const [revealed, setRevealed] = useState<number | null>(null);
+    const [delayed, setDelayed] = useState<number | null>(null);
+    const deck = useRef<Deck | null>(null);
+    const [anchor, setAnchor] = useState(line);
+    const advance = useRef(next);
+    const { lines } = episode;
+
+    // 목록이 바뀌어도 이전 음원을 다시 생성하지 않는다.
+    useEffect(() => { advance.current = next; }, [next]);
+    useEffect(() => {
+        const player = new Deck(episode, line, setFrame, () => advance.current?.());
+        player.setSingle(single);
+        deck.current = player;
+        if (autoPlay) player.play(line);
+        return () => {
+            player.dispose();
+            deck.current = null;
+        };
+    }, [episode, line, autoPlay, single]);
+    useEffect(() => { deck.current?.configure(mode, speed); }, [mode, speed]);
+
+    // 대사가 바뀌면 이전 지연 타이머에서 다른 자막을 열지 않는다.
+    useEffect(() => {
+        if (caption !== "delay") return;
+        const timer = window.setTimeout(() => setDelayed(frame.index), 1000);
+        return () => window.clearTimeout(timer);
+    }, [frame.index, caption]);
+
+    const index = help ?? frame.index;
+    const current = lines[index];
+    const show = help !== null || revealed === index || caption === "dual" || caption === "ja"
+        || (caption === "delay" && delayed === index);
+    const translated = help !== null || revealed === index || caption === "dual" || frame.step === "meaning";
+    // 보관함과 다시 듣기 표시를 별도로 확인한다.
+    function marked(kind: Mark["kind"]) {
+        return marks.some((mark) => mark.kind === kind && mark.line === index && mark.episode === episode.id);
+    }
+
+    // 도움 화면에서는 대사를 따로 재생하더라도 다음 대사로 흘러가지 않게 한다.
+    function preview(slow: boolean) {
+        deck.current?.preview(index, slow);
+    }
+
+    // 최근 대사 목록을 열거나 선택한 대사에서 일반 재생으로 복귀한다.
+    function assist() {
+        if (help === null) {
+            deck.current?.pause();
+            setAnchor(frame.index);
+            setHelp(frame.index);
+        } else {
+            setHelp(null);
+            deck.current?.play(index);
+        }
+    }
+
+    return (
+        <section className={styles.panel} aria-label={episode.title}>
+            <div className={styles.cover}>
+                <small>{t(episode.kind)}　/　{episode.level}</small>
+                <h2>{episode.title}</h2>
+                {!episode.audio && <small>{t("device")}</small>}
+                <div className={styles.grooves} aria-hidden="true"><i /></div>
+            </div>
+            <div className={styles.body}>
+                <div className={styles.subtitle}>
+                    <small>{current.speaker}　·　{index + 1} / {lines.length}</small>
+                    {show && <p lang="ja">{current.ja}</p>}
+                    {show && reading && <span lang="ja">{current.reading}</span>}
+                    {translated && <p lang="ko">{current.ko}</p>}
+                    {(caption === "tap" || caption === "off" || caption === "delay") && help === null &&
+                        <button onClick={() => setRevealed(revealed === index ? null : index)}>
+                            {t(revealed === index ? "hide" : "reveal")}
+                        </button>}
+                    {current.term && translated && <aside><b>{current.term}</b>　{current.note}</aside>}
+                </div>
+                <progress max={lines.length} value={index + 1} aria-label={t("list")} />
+                {help === null && <div className={styles.transport}>
+                    <button disabled={!index} aria-label={t("previous")} onClick={() => deck.current?.play(index - 1)}>
+                        <SkipBack size={19} />
+                    </button>
+                    <button aria-label={t("replay")} onClick={() => deck.current?.play(index)}><RotateCcw size={20} /></button>
+                    <button className={styles.play} aria-label={t(frame.playing ? "pause" : "listen")}
+                        onClick={() => deck.current?.toggle()}>{frame.playing ? <Pause /> : <Play />}</button>
+                    <button disabled={index === lines.length - 1 && !next} aria-label={t("next")}
+                        onClick={() => index < lines.length - 1 ? deck.current?.play(index + 1) : next?.()}>
+                        <SkipForward size={19} />
+                    </button>
+                    <button disabled={busy} aria-label={t("saved")} aria-pressed={marked("saved")}
+                        onClick={() => onMark({ episode: episode.id, line: index, kind: "saved" })}><Bookmark size={19} /></button>
+                </div>}
+                {frame.failed && <p role="alert">{t("unavailable")}</p>}
+                {help !== null && <section className={styles.help}>
+                    <h3>{t("recent")}</h3>
+                    {lines.map((item, i) => i <= anchor && i > anchor - 5 &&
+                        <button key={i} aria-pressed={help === i} onClick={() => {
+                            deck.current?.pause();
+                            setHelp(i);
+                        }}>{item.ja}</button>)}
+                    <div className={styles.actions}>
+                        <button onClick={() => preview(false)}>{t("replay")}</button>
+                        <button onClick={() => preview(true)}>{t("slower")}</button>
+                    </div>
+                </section>}
+                <div className={styles.actions}>
+                    <button className={styles.assist} onClick={assist}>{t(help === null ? "help" : "continue")}</button>
+                    <button aria-pressed={marked("rewind")} disabled={busy}
+                        onClick={() => onMark({ episode: episode.id, line: index, kind: "rewind" })}>
+                        {marked("rewind") ? "✓ " : "+ "}{t("rewind")}
+                    </button>
+                    {next && <button onClick={next}>{t("nextStory")}</button>}
+                </div>
+                <div className={styles.settings}>
+                    <label>{t("captions")}
+                        <select value={caption} onChange={(e) => {
+                            setRevealed(null);
+                            setDelayed(null);
+                            setCaption(e.target.value as Caption);
+                        }}>
+                            {(["ja", "dual", "delay", "tap", "off"] as const).map((k) =>
+                                <option value={k} key={k}>{t(k)}</option>)}
+                        </select>
+                    </label>
+                    <label>{t("speed")}
+                        <select value={speed} onChange={(e) => setSpeed(Number(e.target.value))}>
+                            {[0.65, 0.8, 1, 1.15, 1.3].map((rate) => <option key={rate} value={rate}>{rate}×</option>)}
+                        </select>
+                    </label>
+                    <label>{t("mode")}
+                        <select value={mode} onChange={(e) => setMode(e.target.value as Mode)}>
+                            {(["normal", "repeat", "sandwich", "slow"] as const).map((k) =>
+                                <option key={k} value={k}>{t(k)}</option>)}
+                        </select>
+                    </label>
+                    <label><input type="checkbox" checked={reading}
+                        onChange={(e) => setReading(e.target.checked)} /> {t("reading")}</label>
+                </div>
+                <details className={styles.help}>
+                    <summary>{t("transcript")}</summary>
+                    {lines.map((item, i) => <button key={i} aria-current={index === i} onClick={() => {
+                        setHelp(null);
+                        deck.current?.play(i);
+                    }}>{item.speaker}　{item.ja}<br />{item.ko}</button>)}
+                </details>
+            </div>
+        </section>
+    );
+}

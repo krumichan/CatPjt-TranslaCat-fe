@@ -12,7 +12,7 @@ type Props = Selection & {
     busy: boolean;
     autoPlay: boolean;
     single: boolean;
-    onMark: (mark: Mark) => void;
+    onMark?: (mark: Mark) => void;
     next?: () => void;
 };
 
@@ -97,6 +97,10 @@ export function Player({ episode, line, t, autoPlay, single, marks, busy, onMark
                         <button onClick={() => setRevealed(revealed === index ? null : index)}>
                             {t(revealed === index ? "hide" : "reveal")}
                         </button>}
+                    {frame.reply && help === null && show && current.response && <div className={styles.reply}>
+                        <span lang="ja">{current.response.speaker}　{current.response.ja}</span>
+                        {translated && <span>　{current.response.ko}</span>}
+                    </div>}
                     {current.term && translated && <aside><b>{current.term}</b>　{current.note}</aside>}
                 </div>
                 <progress max={lines.length} value={index + 1} aria-label={t("list")} />
@@ -111,8 +115,8 @@ export function Player({ episode, line, t, autoPlay, single, marks, busy, onMark
                         onClick={() => index < lines.length - 1 ? deck.current?.play(index + 1) : next?.()}>
                         <SkipForward size={19} />
                     </button>
-                    <button disabled={busy} aria-label={t("saved")} aria-pressed={marked("saved")}
-                        onClick={() => onMark({ episode: episode.id, line: index, kind: "saved" })}><Bookmark size={19} /></button>
+                    {onMark && <button disabled={busy} aria-label={t("saved")} aria-pressed={marked("saved")}
+                        onClick={() => onMark({ episode: episode.id, line: index, kind: "saved" })}><Bookmark size={19} /></button>}
                 </div>}
                 {frame.failed && <p role="alert">{t("unavailable")}</p>}
                 {help !== null && <section className={styles.help}>
@@ -129,10 +133,10 @@ export function Player({ episode, line, t, autoPlay, single, marks, busy, onMark
                 </section>}
                 <div className={styles.actions}>
                     <button className={styles.assist} onClick={assist}>{t(help === null ? "help" : "continue")}</button>
-                    <button aria-pressed={marked("rewind")} disabled={busy}
+                    {onMark && <button aria-pressed={marked("rewind")} disabled={busy}
                         onClick={() => onMark({ episode: episode.id, line: index, kind: "rewind" })}>
                         {marked("rewind") ? "✓ " : "+ "}{t("rewind")}
-                    </button>
+                    </button>}
                     {next && <button onClick={next}>{t("nextStory")}</button>}
                 </div>
                 <div className={styles.settings}>

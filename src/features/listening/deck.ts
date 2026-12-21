@@ -1,6 +1,6 @@
 import { findLine, nextStep, type Episode, type Mode, type Step } from "./model";
 
-export type Frame = { index: number; step: Step; playing: boolean; failed: boolean };
+export type Frame = { index: number; step: Step; playing: boolean; failed: boolean; reply?: boolean };
 
 /** 하나의 음원과 브라우저 음성을 순차 재생한다. 화면을 닫을 때 dispose로 해제해야 한다. */
 export class Deck {
@@ -103,13 +103,18 @@ export class Deck {
         const sync = () => {
             if (this.version !== version || audio.seeking) return;
             const ms = audio.currentTime * 1000;
-            if (this.single || this.previewing || this.mode !== "normal" || this.frame.step !== "original") {
-                if (ms >= this.episode.lines[this.frame.index].endMs) complete();
+            const limited = this.single || this.previewing || this.mode !== "normal" || this.frame.step !== "original";
+            if (limited && ms >= this.episode.lines[this.frame.index].endMs) {
+                complete();
                 return;
             }
-            const current = findLine(this.episode.lines, ms);
-            if (current !== this.frame.index) {
-                this.frame = { ...this.frame, index: current };
+
+            // 겹쳐 말한 짧은 맞장구도 해당 음성판의 시각표에 맞춰 별도로 표시한다.
+            const current = limited ? this.frame.index : findLine(this.episode.lines, ms);
+            const aside = this.episode.lines[current].response;
+            const reply = !!aside && ms >= aside.startMs && ms < aside.endMs;
+            if (current !== this.frame.index || reply !== !!this.frame.reply) {
+                this.frame = { ...this.frame, index: current, reply };
                 this.report(this.frame);
             }
         };

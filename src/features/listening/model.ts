@@ -8,6 +8,7 @@ export type Line = {
     note?: string;
     startMs: number;
     endMs: number;
+    response?: { speaker: string; ja: string; ko: string; startMs: number; endMs: number };
 };
 
 export type Channel = "radio" | "shorts" | "world" | "drama";

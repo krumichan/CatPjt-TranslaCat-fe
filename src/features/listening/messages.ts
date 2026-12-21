@@ -1,6 +1,8 @@
 const labels = {
     "title":["일본어 듣기","日本語リスニング","Japanese listening"],
-    "description":["라디오, 짧은 대화와 연속극을 자막과 함께 들어요.","ラジオや短い会話、連続ドラマを字幕付きで楽しめます。","Listen to radio, short conversations and serial dramas with captions."],
+    "description":["두 사람이 주고받는 일상 대화를 한일 자막과 함께 들어요.","日常の会話を日本語と韓国語の字幕付きで楽しめます。","Listen to everyday conversations with Japanese and Korean subtitles."],
+    "synthetic":["AI 합성 음성","AI合成音声","AI-generated voices"],
+    "voices":["목소리 선택","音声を選択","Voice selection"],
     "home":["전체","すべて","All"],
     "radio":["라디오","ラジオ","Radio"],
     "shorts":["쇼츠","ショート","Shorts"],

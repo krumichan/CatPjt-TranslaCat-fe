@@ -8,6 +8,7 @@ import {
     Camera,
     ClipboardList,
     GraduationCap,
+    Headphones,
     Headset,
     Images,
     MessageCircle,
@@ -20,6 +21,7 @@ import { useSession } from "next-auth/react";
 import { cn } from "@/lib/utils";
 import { Link } from "@/navigation";
 import { ROUTES } from "@/constants/routes";
+import { listeningCopy } from "@/features/listening/messages";
 import { getCameraCopy } from "@/features/camera-translation/messages";
 import { CAMERA_TRANSLATION_PATH, WORDBOOK_PATH } from "@/features/camera-translation/model";
 import { getImageTranslationMessages } from "@/features/image-translation/messages";
@@ -42,6 +44,7 @@ export function ServiceSelectPage() {
     const isAdmin = session?.user?.role === "ADMIN";
     const imageTranslation = getImageTranslationMessages(locale);
     const camera = getCameraCopy(locale);
+    const listening = listeningCopy(locale);
 
     // ホームのカードはナビゲーションと共通のサービス識別子・アクセント色を使う。
     const services = [
@@ -102,6 +105,14 @@ export function ServiceSelectPage() {
             serviceKey: "chat",
         },
         {
+            id: "listening",
+            title: listening("title"),
+            description: listening("description"),
+            icon: Headphones,
+            href: "/listening",
+            serviceKey: "languageLearning",
+        },
+        {
             id: "languageLearning",
             title: t("languageLearningTitle"),
             description: t("languageLearningDesc"),
@@ -128,6 +139,7 @@ export function ServiceSelectPage() {
     ] as const;
 
     const visibleServices = services.filter((service) => {
+        if (service.id === "listening") return process.env.NEXT_PUBLIC_LISTENING_ENABLED !== "false";
         if (service.id === "novel") return isAdmin;
         if (service.id === "imageTranslation") return IMAGE_TRANSLATION_ENABLED;
         return true;

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Headphones, Radio } from "lucide-react";
 
 import { loadBroadcasts, type Broadcast, type Edition } from "./broadcast";
+import { radioFormat, runningTime, type RadioFormat } from "./radioFormat";
 import type { Copy } from "./messages";
 import { Player } from "./Player";
 import { Studio } from "./Studio";
@@ -17,7 +18,13 @@ export function Library({ admin, session, t }: { admin: boolean; session?: strin
     const [attempt, setAttempt] = useState(0);
     const [result, setResult] = useState<{ episodes?: Broadcast[]; failed?: boolean }>({});
     const [play, setPlay] = useState(false);
-    const episodes = result.episodes ?? [];
+    const [format, setFormat] = useState<RadioFormat>("home");
+
+    // 현재 음성판에 실제로 있는 형식만 표시하고 연속 재생도 선택한 목록 안에서 유지한다.
+    const all = result.episodes ?? [];
+    const formats = (["home", "podcast", "listeningShorts"] as const).filter((key) =>
+        key === "home" || all.some((episode) => radioFormat(episode.id) === key));
+    const episodes = format === "home" ? all : all.filter((item) => radioFormat(item.id) === format);
     const index = Math.max(0, episodes.findIndex((item) => item.id === requested));
     const current = episodes[index];
 
@@ -37,8 +44,16 @@ export function Library({ admin, session, t }: { admin: boolean; session?: strin
         if (next === "fish" && !admin) return;
         setResult({});
         setPlay(false);
+        setFormat("home");
         setEdition(next);
         setAttempt((n) => n + 1);
+    }
+
+    // 형식 전환으로 새 회차를 선택할 때는 사용자가 누르기 전까지 재생하지 않는다.
+    function changeFormat(next: RadioFormat) {
+        setPlay(false);
+        setRequested("");
+        setFormat(next);
     }
 
     // 직접 고르거나 연속 재생으로 넘어간 회차를 처음부터 재생한다.
@@ -49,7 +64,7 @@ export function Library({ admin, session, t }: { admin: boolean; session?: strin
 
     // 두 음성판은 대사 순서가 다를 수 있어 공개판만 복습 목록에 연결한다.
     if (review && session && edition === "standard") {
-        return <Studio session={session} t={t} broadcasts={episodes} close={() => {
+        return <Studio session={session} t={t} broadcasts={all} close={() => {
             setPlay(false);
             setReview(false);
         }} />;
@@ -61,11 +76,11 @@ export function Library({ admin, session, t }: { admin: boolean; session?: strin
             <h1>{t("title")}</h1>
             <div className={styles.byline}>
                 <Radio size={17} aria-hidden />
-                {t("synthetic")} · {edition === "fish" ? "Fish 1 & 2 · Qwen" : "Marin & Cedar"}
+                {t("synthetic")} · {edition === "fish" ? "Fish 1 & 2 · Qwen" : current && radioFormat(current.id) === "listeningShorts" ? "Kokoro · jf_alpha & jm_kumo" : "Marin & Cedar"}
             </div>
             {admin && <div className={styles.tabs} role="group" aria-label={t("voices")}>
                 <button aria-pressed={edition === "standard"} disabled={edition === "standard"}
-                    onClick={() => reload("standard")}>Marin · Cedar</button>
+                    onClick={() => reload("standard")}>{t("standardEdition")}</button>
                 <button aria-pressed={edition === "fish"} disabled={edition === "fish"}
                     onClick={() => reload("fish")}>Fish 1 · Fish 2</button>
             </div>}
@@ -78,18 +93,24 @@ export function Library({ admin, session, t }: { admin: boolean; session?: strin
             </div>}
             {!current && !result.failed && <p role="status">{t("loading")}</p>}
             {current && <div className={styles.layout}>
-                <Player key={current.id} episode={current} line={0} autoPlay={play} single={false}
+                <Player key={format + current.id} episode={current} line={0} autoPlay={play} single={false}
                     marks={[]} busy={false} t={t}
                     next={episodes[index + 1] ? () => choose(episodes[index + 1]) : undefined} />
                 <section className={styles.list}>
                     <h2>{t("list")} · {episodes.length}</h2>
+                    {formats.length > 1 && <div className={styles.tabs} role="group" aria-label={t("format")}>
+                        {formats.map((key) => (
+                            <button key={key} aria-pressed={key === format} disabled={key === format}
+                                onClick={() => changeFormat(key)}>{t(key)}</button>
+                        ))}
+                    </div>}
                     {episodes.map((item, i) => (
                         <button key={item.id} className={styles.row} aria-current={index === i}
                             onClick={() => choose(item)}>
                             <small>{index === i ? <Headphones size={18} aria-hidden />
                                 : String(i + 1).padStart(2, "0")}</small>
                             <span>
-                                <small>{item.level}　·　{Math.round(item.durationMs / 1000)}s</small>
+                                <small>{item.level}　·　{runningTime(item.durationMs)}</small>
                                 <strong>{item.title}</strong>
                                 <span className={styles.japanese} lang="ja">{item.jaTitle}</span>
                             </span>

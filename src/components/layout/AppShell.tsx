@@ -119,12 +119,13 @@ export default function AppShell({
 
             {!isMobileNavigationOpen && <MobileDock />}
 
+            {/* 소설 하단 바만 일반 흐름에 넣어 안전 영역과 확대된 조작부 높이까지 본문에서 제외한다. */}
             <div
                 id="bottom-ui-portal"
-                className={`pointer-events-none fixed bottom-0 right-0 z-120 transition-[left] duration-200 motion-reduce:transition-none ${
+                className={`pointer-events-none fixed bottom-0 right-0 z-120 has-[[data-novel-dock]]:static has-[[data-novel-dock]]:shrink-0 transition-[left,margin] duration-200 motion-reduce:transition-none ${
                     isCollapsed
-                        ? "left-0 lg:left-18"
-                        : "left-0 lg:left-64"
+                        ? "left-0 lg:left-18 lg:has-[[data-novel-dock]]:ml-18"
+                        : "left-0 lg:left-64 lg:has-[[data-novel-dock]]:ml-64"
                 }`}
             />
         </div>

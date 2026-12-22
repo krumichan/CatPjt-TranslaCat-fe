@@ -1,6 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import { useSearchParams } from "next/navigation";
 import { useSession } from "next-auth/react";
 
 import { AppSidebarItem } from "@/components/navigation/app/AppSidebarItem";
@@ -22,6 +23,8 @@ export function AppNavigationContent({
     onNavigate,
 }: AppNavigationContentProps) {
     const pathname = usePathname();
+    const params = useSearchParams();
+    const activePath = pathname === "/chat" && params.get("tab") === "friends" ? "/friends" : pathname;
     const t = useTranslations("Navigation");
     const { data: session } = useSession();
 
@@ -39,7 +42,7 @@ export function AppNavigationContent({
                         {!isCollapsed && (
                             <h2 className="mb-2 px-3 text-[11px] font-black uppercase tracking-[0.2em] text-slate-400">
                                 {t(
-                                    `sections.${section.labelKey}`,
+                                    section.labelKey === "translations" ? "translations" : `sections.${section.labelKey}`,
                                 )}
                             </h2>
                         )}
@@ -55,7 +58,7 @@ export function AppNavigationContent({
                                         key={item.key}
                                         item={item}
                                         isActive={isNavigationItemActive(
-                                            pathname,
+                                            activePath,
                                             item,
                                         )}
                                         isCollapsed={isCollapsed}
@@ -73,7 +76,7 @@ export function AppNavigationContent({
                         {t("sections.recentActivity")}
                     </h2>
 
-                    <AppSidebarRecentHistory />
+                    <AppSidebarRecentHistory key={session?.loginSessionId ?? session?.user?.publicId} />
                 </section>
             )}
         </div>

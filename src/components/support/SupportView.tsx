@@ -1,11 +1,11 @@
 "use client";
 
-import { ArrowLeft, Headphones, LoaderCircle, RefreshCw } from "lucide-react";
+import { ArrowLeft, LoaderCircle, RefreshCw } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import ConfirmModal from "@/components/common/ConfirmModal";
 import { GuideHelpLink } from "@/components/common/GuideHelpLink";
-import SectionHeader from "@/components/common/SectionHeader";
+import { ServiceHeading } from "@/components/service-select/ServiceHeading";
 import { SupportComposerSmart } from "@/components/support/SupportComposerSmart";
 import { SupportContentDetail } from "@/components/support/SupportContentDetail";
 import { SupportInquiryDetail } from "@/components/support/SupportInquiryDetail";
@@ -21,15 +21,13 @@ export function SupportView({ controller }: { controller: SupportController }) {
 
     // 조회 상태와 개별 작업 오류를 나누고, 인증과 조회가 준비된 경우에만 현재 화면을 연다.
     return (
-        <div className="mx-auto max-w-6xl space-y-6 px-4 pb-12 pt-28">
-            <SectionHeader
-                title={t(controller.isAdmin ? "adminTitle" : "title")}
-                icon={<Headphones className="h-6 w-6 text-violet-500" aria-hidden="true" />}
-            >
+        <div className="mx-auto max-w-6xl space-y-6 px-4 pb-12 pt-20">
+            <ServiceHeading art={controller.isAdmin ? "tm-admin" : "tm-help"}
+                title={t(controller.isAdmin ? "adminTitle" : "title")}>
                 <GuideHelpLink topic="support" variant="text" />
-            </SectionHeader>
+            </ServiceHeading>
 
-            <div className="flex min-h-[620px] flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm md:flex-row dark:border-white/10 dark:bg-slate-900">
+            <div className="flex min-h-[min(60dvh,620px)] flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm md:flex-row dark:border-white/10 dark:bg-slate-900">
                 <SupportNavigation controller={controller} />
 
                 <section

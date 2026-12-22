@@ -1,3 +1,4 @@
+import { ServiceHeading } from "@/components/service-select/ServiceHeading";
 import SettingsBackButton from "@/components/settings/SettingsBackButton";
 import { GuideHelpLink, type GuideTopic } from "@/components/common/GuideHelpLink";
 
@@ -18,25 +19,13 @@ export default function SettingsSubPageHeader({
     guideTopic,
 }: SettingsSubPageHeaderProps) {
     return (
-        <section className="rounded-3xl border border-slate-200 bg-white/90 p-6 shadow-sm dark:border-white/10 dark:bg-zinc-900/80">
+        <section className="space-y-3">
             <SettingsBackButton variant={backVariant} />
-
-            <div className="mt-5">
-                <p className="text-xs font-bold uppercase tracking-[0.25em] text-orange-500">
-                    {eyebrow}
-                </p>
-
-                <div className="mt-2 flex flex-wrap items-center gap-2">
-                    <h1 className="text-3xl font-black text-slate-900 dark:text-white">
-                        {title}
-                    </h1>
-                    {guideTopic && <GuideHelpLink topic={guideTopic} variant="text" />}
-                </div>
-
-                <p className="mt-3 max-w-3xl text-sm leading-relaxed text-slate-500 dark:text-slate-400">
-                    {description}
-                </p>
-            </div>
+            <ServiceHeading title={title} description={description}
+                art={guideTopic?.includes("admin") ? "tm-admin" : "tm-user"}>
+                <span className="text-xs font-bold">{eyebrow}</span>
+                {guideTopic && <GuideHelpLink topic={guideTopic} variant="text" />}
+            </ServiceHeading>
         </section>
     );
 }

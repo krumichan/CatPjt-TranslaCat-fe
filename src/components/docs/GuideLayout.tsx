@@ -1,3 +1,4 @@
+import { ServiceArt } from "@/components/service-select/ServiceArt";
 import type { ReactNode } from "react";
 import { notFound } from "next/navigation";
 import { BookOpen, LogIn } from "lucide-react";
@@ -86,6 +87,7 @@ export default async function GuideLayout({
                 sidebar={{
                     banner: (
                         <div className="mx-2 mb-3 rounded-xl border border-fd-border bg-fd-card px-3 py-3">
+                            <ServiceArt name="tm-guide" className="mb-2 h-25 w-full" />
                             <p className="flex items-center gap-2 text-sm font-semibold">
                                 <BookOpen className="size-4 text-fd-primary" />
                                 {labels.title}

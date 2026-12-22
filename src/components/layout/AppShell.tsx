@@ -5,6 +5,8 @@ import {
     useState,
 } from "react";
 
+import { MobileDock } from "@/components/service-select/MobileDock";
+import { useServiceHistory } from "@/components/service-select/useHome";
 import Header from "@/components/layout/Header";
 import { AppMobileNavigationDrawer } from "@/components/navigation/app/AppMobileNavigationDrawer";
 import { AppSidebar } from "@/components/navigation/app/AppSidebar";
@@ -21,6 +23,7 @@ export default function AppShell({
     children,
 }: AppShellProps) {
     // 현재 경로로 공통 탐색 표시와 채팅방의 스크롤 범위를 결정한다.
+    useServiceHistory();
     const pathname = usePathname();
     const isLoginPage = pathname === "/login";
     const isChatRoomPage = /^\/chat\/rooms\/[^/]+\/?$/.test(pathname);
@@ -62,9 +65,7 @@ export default function AppShell({
 
     return (
         <div
-            className={`relative flex w-full flex-col overflow-hidden ${
-                isChatRoomPage ? "h-dvh" : "h-screen"
-            }`}
+            className="relative flex h-dvh w-full flex-col overflow-hidden"
         >
             <div className="fixed inset-0 z-0 bg-slate-50 dark:bg-slate-950" />
 
@@ -115,6 +116,8 @@ export default function AppShell({
                     {children}
                 </div>
             </main>
+
+            {!isMobileNavigationOpen && <MobileDock />}
 
             <div
                 id="bottom-ui-portal"

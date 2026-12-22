@@ -1,7 +1,8 @@
 "use client";
 
+import { ServiceHeading } from "@/components/service-select/ServiceHeading";
 import { useMemo } from "react";
-import { ClipboardList, Settings } from "lucide-react";
+import { Settings } from "lucide-react";
 import { useSession } from "next-auth/react";
 import { useLocale, useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
@@ -64,16 +65,9 @@ export function BoardSmartPage() {
     const waiting = status === "loading" || authenticated && (!forums || (legacyPost !== null && !location));
 
     return (
-        <div className="mx-auto max-w-6xl space-y-5 px-4 pb-12 pt-28 sm:px-6">
+        <div className="mx-auto max-w-6xl space-y-5 px-4 pb-12 pt-20 sm:px-6">
             {!showingForum && (
-                <div className="flex items-center justify-between gap-3">
-                    <h1 className="flex min-w-0 items-center gap-3 text-2xl font-bold tracking-tight">
-                        <ClipboardList
-                            className="size-6 shrink-0 text-violet-600 dark:text-violet-300"
-                            aria-hidden="true"
-                        />
-                        {t("title")}
-                    </h1>
+                <ServiceHeading art="tm-post" title={t("title")}>
                     {authenticated && isAdmin && (
                         <Link
                             href={ROUTES.BOARD_SETTINGS}
@@ -84,7 +78,7 @@ export function BoardSmartPage() {
                             <Settings className="size-5" aria-hidden="true" />
                         </Link>
                     )}
-                </div>
+                </ServiceHeading>
             )}
             {failure ? (
                 <p role="alert" className={boardErrorStyle}>{t(boardError(failure))}</p>

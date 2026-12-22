@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Link } from "@/navigation";
 import { ChevronRight } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { SettingCard } from "@/components/settings/settingCards";
@@ -7,6 +7,7 @@ type SettingsCardProps = {
     card: SettingCard;
 };
 
+/** 설정 항목의 도움말과 현재 언어의 이동 경로를 함께 표시한다. */
 export default function SettingsCard({ card }: SettingsCardProps) {
     const t = useTranslations("Settings");
 
@@ -15,15 +16,15 @@ export default function SettingsCard({ card }: SettingsCardProps) {
 
     const content = (
         <article
-            className={`group flex h-full items-stretch justify-between rounded-3xl border p-5 shadow-lg backdrop-blur transition ${isEnabled
-                    ? "border-white/70 bg-white/85 shadow-orange-100/50 hover:-translate-y-0.5 hover:border-orange-300 hover:bg-orange-50/80 dark:border-white/10 dark:bg-slate-950/60 dark:shadow-black/30 dark:hover:border-orange-400/60 dark:hover:bg-orange-500/10"
+            className={`group flex h-full items-stretch justify-between rounded-2xl border p-4 transition ${isEnabled
+                    ? "border-slate-200 bg-white hover:-translate-y-0.5 hover:border-indigo-300 hover:bg-indigo-50/80 dark:border-white/10 dark:bg-slate-950/60 dark:shadow-black/30 dark:hover:border-indigo-400/60 dark:hover:bg-indigo-500/10"
                     : "border-slate-200 bg-slate-100/80 opacity-75 dark:border-white/10 dark:bg-slate-900/50"
                 }`}
         >
             <div className="flex min-w-0 gap-4">
                 <span
                     className={`inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl ${isEnabled
-                            ? "bg-orange-100 text-orange-500 dark:bg-orange-500/10 dark:text-orange-300"
+                            ? "bg-indigo-100 text-indigo-500 dark:bg-indigo-500/10 dark:text-indigo-300"
                             : "bg-slate-200 text-slate-400 dark:bg-white/5 dark:text-slate-500"
                         }`}
                 >
@@ -32,7 +33,7 @@ export default function SettingsCard({ card }: SettingsCardProps) {
 
                 <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                        <h2 className="text-lg font-black text-slate-900 dark:text-white">
+                        <h2 className="text-base font-bold text-slate-900 dark:text-white">
                             {t(card.titleKey)}
                         </h2>
 
@@ -60,7 +61,7 @@ export default function SettingsCard({ card }: SettingsCardProps) {
 
             <ChevronRight
                 className={`mt-1 h-5 w-5 shrink-0 transition ${isEnabled
-                        ? "text-slate-300 group-hover:text-orange-400"
+                        ? "text-slate-300 group-hover:text-indigo-400"
                         : "text-slate-300 dark:text-slate-700"
                     }`}
             />

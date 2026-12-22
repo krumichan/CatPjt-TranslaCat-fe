@@ -8,6 +8,9 @@ export interface AppNavigationItem {
     | "platform"
     | "voice"
     | "cameraTranslation"
+    | "documentTranslation"
+    | "imageTranslation"
+    | "friendsTab"
     | "wordbook"
     | "accountBook"
     | "chat"
@@ -20,6 +23,9 @@ export interface AppNavigationItem {
     | "platform"
     | "voice"
     | "cameraTranslation"
+    | "documentTranslation"
+    | "imageTranslation"
+    | "friendsTab"
     | "wordbook"
     | "accountBook"
     | "chat"
@@ -34,7 +40,7 @@ export interface AppNavigationItem {
 }
 
 export interface AppNavigationSection {
-    key: "main" | "services";
-    labelKey: "main" | "services";
+    key: "main" | "services" | "translations";
+    labelKey: "main" | "services" | "translations";
     items: AppNavigationItem[];
 }

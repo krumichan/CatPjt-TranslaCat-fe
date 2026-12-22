@@ -66,6 +66,7 @@ export type ImageJob = {
     revision: number;
     expiresAt: string;
     uploads?: ImageUpload[];
+    uploadComplete?: boolean;
     pages: ImagePageSummary[];
     counts: Record<"pending" | "running" | "ready" | "noText" | "failed" | "cancelled", number>;
     inputIssues: { fileName: string; code: string }[];
@@ -118,6 +119,37 @@ export function isImageJobPolling(status: JobStatus | undefined): boolean {
 /** 실행이 끝난 상태에는 취소를 노출하지 않는다. */
 export function canCancelImageJob(status: JobStatus): boolean {
     return WAITING_STATES.has(status);
+}
+
+/** 입력 대기 중에는 서버가 미완료를 확인한 작업에만 조건부 취소를 제공한다. */
+export function imageUploadActions(
+    job: Pick<ImageJob, "status" | "uploadComplete" | "uploads">,
+    hasLocalFiles = false,
+) {
+    const waiting = job.status === "AWAITING_UPLOAD";
+    const incomplete = waiting && job.uploadComplete === false;
+    const expired = incomplete && !job.uploads?.length;
+
+    // 새 탭에는 미전송 원본이 없다. 이미 전송된 작업과 구 버전 응답은 서버의 준비 판정을 받는다.
+    const canContinue = incomplete && !expired && hasLocalFiles;
+    return {
+        incomplete, expired, canContinue,
+        canPrepare: waiting && !incomplete,
+        canReset: !canCancelImageJob(job.status),
+    };
+}
+
+/** 한도 오류의 복귀 링크에는 서버가 발급한 형식의 서로 다른 작업 ID만 사용한다. */
+export function imageJobLinks(ids: unknown): string[] {
+    if (!Array.isArray(ids)) return [];
+    const valid = ids.map(parseImageJobId).filter((id): id is string => !!id);
+    return [...new Set(valid)].slice(0, 5);
+}
+
+/** 완료 응답에서 재시도를 허용한 실패 페이지만 작업 순서대로 반환한다. */
+export function retryableImagePages(job: Pick<ImageJob, "status" | "pages">): ImagePageSummary[] {
+    if (job.status !== "FAILED" && job.status !== "PARTIAL_FAILED") return [];
+    return job.pages.filter((page) => page.state === "FAILED" && page.failure?.retryable === true);
 }
 
 /** 입수 방식에 맞는 요청과 실제 파일의 연결을 만든다. 실패 코드는 화면에서 번역한다. */

@@ -1,5 +1,7 @@
 "use client";
 
+import { ServiceHeading } from "@/components/service-select/ServiceHeading";
+
 import { BookOpen, Camera, ImagePlus } from "lucide-react";
 import Image from "next/image";
 import { useLocale } from "next-intl";
@@ -13,8 +15,8 @@ import { useStillCamera } from "@/features/camera-translation/useStillCamera";
 import { Link } from "@/navigation";
 
 const panel = "rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-700 dark:bg-slate-900";
-const button = "inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold disabled:opacity-50 dark:border-slate-600";
-const action = "inline-flex min-h-10 items-center justify-center rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-50";
+const button = "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold disabled:opacity-50 dark:border-slate-600";
+const action = "inline-flex min-h-11 items-center justify-center rounded-xl bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-50";
 
 /** 사진 촬영·파일 입력과 OCR·번역·단어장 저장을 한 화면에 연결한다. */
 export function CameraTranslationWorkspace({ sessionId }: { sessionId: string }) {
@@ -48,21 +50,17 @@ export function CameraTranslationWorkspace({ sessionId }: { sessionId: string })
     }
 
     return (
-        <main className="mx-auto w-full max-w-6xl space-y-6 px-5 pb-12 pt-24 sm:px-8">
-            <header className="flex flex-wrap items-start justify-between gap-4">
-                <div className="space-y-2">
-                    <h1 className="text-3xl font-bold">{copy.cameraTitle}</h1>
-                    <p className="text-sm text-slate-600 dark:text-slate-300">{copy.cameraDescription}</p>
-                </div>
+        <main className="mx-auto w-full max-w-6xl space-y-6 px-5 pb-12 pt-20 sm:px-8">
+            <ServiceHeading art="tm-photo" title={copy.cameraTitle} description={copy.cameraDescription}>
                 <Link href={WORDBOOK_PATH} className={button}>
                     <BookOpen className="size-4" aria-hidden="true" /> {copy.wordbookTitle}
                 </Link>
-            </header>
+            </ServiceHeading>
 
-            <div className="grid items-start gap-5 lg:grid-cols-2">
+            <div className={flow.segments ? "grid items-start gap-5 md:grid-cols-2" : "mx-auto max-w-2xl"}>
                 <section className={`${panel} space-y-4`} aria-label={copy.preview}>
                     <div className="flex flex-wrap gap-2">
-                        <label className={`${button} cursor-pointer focus-within:outline-2 ${busy ? "opacity-50" : ""}`}>
+                        <label className={`${action} gap-2 cursor-pointer focus-within:outline-2 ${busy ? "opacity-50" : ""}`}>
                             <ImagePlus className="size-4" aria-hidden="true" /> {copy.chooseFile}
                             <input
                                 className="sr-only"
@@ -95,6 +93,13 @@ export function CameraTranslationWorkspace({ sessionId }: { sessionId: string })
                             </>
                         )}
                     </div>
+                    {!flow.photo && cameraStatus === "closed" && (
+                        <div className="rounded-2xl border-2 border-dashed border-indigo-200 bg-indigo-50/40 p-5 text-center dark:border-slate-600">
+                            <ImagePlus className="mx-auto mb-2 size-9 text-indigo-500" aria-hidden="true" />
+                            <p className="text-sm font-semibold">{copy.preview}</p>
+                            <span className="text-xs">JPEG · PNG · WebP</span>
+                        </div>
+                    )}
                     <video
                         ref={videoRef}
                         autoPlay
@@ -102,18 +107,18 @@ export function CameraTranslationWorkspace({ sessionId }: { sessionId: string })
                         playsInline
                         onLoadedData={(event) => setReady(event.currentTarget.videoWidth > 0)}
                         aria-label={copy.preview}
-                        className={cameraStatus === "open" ? "max-h-80 w-full rounded-lg bg-black object-contain" : "hidden"}
+                        className={cameraStatus === "open" ? "max-h-80 w-full rounded-xl bg-black object-contain" : "hidden"}
                     />
                     {cameraStatus !== "open" && flow.photo && (
                         <Image src={flow.photo.url} width={flow.photo.width} height={flow.photo.height}
-                            alt={copy.preview} unoptimized className="max-h-96 w-full rounded-lg object-contain" />
+                            alt={copy.preview} unoptimized className="max-h-96 w-full rounded-xl object-contain" />
                     )}
                     {cameraError && <p role="alert" className="text-sm text-red-600 dark:text-red-300">{copy.captureError}</p>}
                     <div className="flex flex-wrap items-end gap-3">
                         <label className="flex grow flex-col gap-1 text-sm font-medium">
                             {copy.language}
                             <select
-                                className="min-h-10 rounded-lg border border-slate-300 bg-transparent px-2 dark:border-slate-600"
+                                className="min-h-11 rounded-xl border border-slate-300 bg-transparent px-2 dark:border-slate-600"
                                 value={flow.pair.sourceLanguage}
                                 disabled={busy}
                                 onChange={(event) => {
@@ -139,7 +144,7 @@ export function CameraTranslationWorkspace({ sessionId }: { sessionId: string })
                     {flow.message && <p role="alert" className="text-sm text-red-600 dark:text-red-300">{flow.message}</p>}
                 </section>
 
-                <section className={`${panel} space-y-4`} aria-label={copy.recognized}>
+                <section hidden={!flow.segments} className={`${panel} space-y-4`} aria-label={copy.recognized}>
                     <h2 className="text-lg font-bold">{copy.recognized}</h2>
                     {flow.segments?.length === 0 && <p role="status">{copy.noText}</p>}
                     {!!flow.segments?.length && (
@@ -155,7 +160,7 @@ export function CameraTranslationWorkspace({ sessionId }: { sessionId: string })
                                 {flow.segments.map((segment) => {
                                     const result = flow.translations.get(segment.id);
                                     return (
-                                        <li key={segment.id} className="space-y-2 rounded-lg border border-slate-200 p-3 dark:border-slate-700">
+                                        <li key={segment.id} className="space-y-2 rounded-xl border border-slate-200 p-3 dark:border-slate-700">
                                             <label className="flex items-start gap-2 text-sm">
                                                 <input type="checkbox" className="mt-1 size-4"
                                                     checked={flow.selectedIds.includes(segment.id)}

@@ -89,6 +89,12 @@ test("홈과 왼쪽 메뉴에서 사진 번역과 개인 단어장을 사용한�
     await expect.poll(() => released).toBe(true);
     await sidebar.getByRole("link", { name: "단어장", exact: true }).click();
     await expect(page.getByRole("main").getByText("출구", { exact: true })).toBeVisible();
+    // 뜻을 가리면 본문과 문맥을 함께 숨기고, 원하는 표현만 다시 열 수 있다.
+    await page.getByRole("button", { name: "뜻 가리기" }).click();
+    await expect(page.getByText("출구", { exact: true })).toHaveCount(0);
+    await page.getByRole("listitem").getByRole("button", { name: "뜻 보기" }).click();
+    await expect(page.getByText("출구", { exact: true })).toBeVisible();
+
     page.once("dialog", (dialog) => void dialog.accept());
     await page.getByRole("button", { name: "삭제", exact: true }).click();
     await expect(page.getByText("아직 저장한 표현이 없습니다.")).toBeVisible();
@@ -112,4 +118,50 @@ test("가상 카메라에서 사진을 찍고 카메라 스트림을 종료한�
     await expect.poll(() => page.locator("video").evaluate(
         (video: HTMLVideoElement) => video.srcObject === null,
     )).toBe(true);
+});
+
+test("카메라 거절 후 파일로 진행하고 사라진 인식 작업은 같은 사진으로 다시 읽는다", async ({ page }) => {
+    // 준비. 실제 장치에 접근하지 않고 첫 조회에서만 작업 만료를 재현한다.
+    await mockCommonPageDependencies(page);
+    await mockIdleWebSocket(page);
+    await page.addInitScript(() => {
+        Object.defineProperty(navigator.mediaDevices, "getUserMedia", {
+            value: async () => { throw new DOMException("denied", "NotAllowedError"); },
+        });
+    });
+    const images: string[] = [];
+    await page.route("**/api/v1/image-translation/ocr-jobs", async (route) => {
+        const id = /name="imageId"\r\n\r\n([0-9a-f-]+)/.exec(route.request().postData() ?? "")?.[1];
+        images.push(id ?? "");
+        await route.fulfill({ status: 202, json: responseDto({ jobId: String(images.length), status: "QUEUED" }) });
+    });
+    await page.route("**/api/v1/image-translation/ocr-jobs/*", async (route) => {
+        if (route.request().method() === "DELETE") return route.fulfill({ status: 204 });
+        if (images.length === 1) return route.fulfill({ status: 404, json: {} });
+        return route.fulfill({ json: responseDto({
+            status: "SUCCEEDED",
+            result: {
+                schemaVersion: 1, imageId: images[1],
+                regions: [{ segmentId: "station", sourceText: "東京駅", readingOrder: 0 }],
+            },
+        }) });
+    });
+
+    // 실행. 현재 사진을 유지해야 파일을 다시 고르지 않고 인식을 요청할 수 있다.
+    await page.goto("/ko/camera-translation");
+    await page.getByRole("button", { name: "카메라 켜기" }).click();
+    await expect(page.getByRole("alert").first()).toBeVisible();
+    const image = await page.evaluate(() => document.createElement("canvas").toDataURL().split(",")[1]);
+    await page.locator('input[type="file"]').setInputFiles({
+        name: "station.png", mimeType: "image/png", buffer: Buffer.from(image, "base64"),
+    });
+    const read = page.getByRole("button", { name: "글자 읽기" });
+    await read.click();
+    await expect(page.getByText(/작업이 만료됐어요/)).toBeVisible();
+
+    // 검증. 자동 재과금 없이 사용자 재시도로만 새 인식 작업을 만든다.
+    expect(images).toHaveLength(1);
+    await read.click();
+    await expect(page.getByText("東京駅")).toBeVisible();
+    expect(new Set(images).size).toBe(2);
 });

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { chatService } from "@/services/chat/chatService";
+import { chatMessageBody } from "@/utils/chat/messageContent";
 import { chatMessageHidden, sanitizeChatMessage } from "@/utils/chat/chatMessagePrivacy";
 import type {
     ChatMessage,
@@ -479,7 +480,7 @@ export function useChatRoom(
 
     const sendMessage = useCallback(
         async (content: string) => {
-            const trimmedContent = content.trim();
+            const trimmedContent = chatMessageBody(content);
 
             if (!trimmedContent || isSending) {
                 return false;

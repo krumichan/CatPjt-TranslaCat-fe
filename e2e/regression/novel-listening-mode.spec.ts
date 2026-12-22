@@ -84,6 +84,55 @@ test("NOVEL-LISTEN-01 a new episode shows loading panels, then translates once o
     expect(starts).toBe(1);
 });
 
+// 원문 대조와 보이스 선택만으로는 유료 합성이 시작되지 않아야 한다.
+test("NOVEL-LISTEN-05 PC·모바일 원문 전환과 Fish 1·2 보이스 선택은 합성을 요청하지 않는다", async ({ page }) => {
+    let requests = 0;
+    await page.route("**/episodes/2/reader", route => fulfillJson(route, responseDto(readerSnapshot(true))));
+    await page.route("**/episodes/2/audio", route => {
+        requests++;
+        return route.abort();
+    });
+
+    // 읽기 위치와 언어를 선택하고, 실제 재생을 누르지 않은 채 개인 설정을 바꾼다.
+    await page.setViewportSize({ width: 1366, height: 768 });
+    await page.goto(episodePage);
+    await expect(page.locator('article p[lang="ko"]')).toHaveCount(5);
+    await page.getByRole("button", { name: "원문 보기", exact: true }).click();
+    await expect(page.locator('article p[lang="ja"]')).toHaveCount(5);
+    await page.getByRole("button", { name: "번역문 보기", exact: true }).click();
+    await expect(page.locator('article p[lang="ko"]')).toHaveCount(5);
+    // 스크롤할 수 있는 영역과 하단 바의 실제 경계가 겹치면 끝의 여백이 충분해도 본문을 가린다.
+    for (const viewport of [{ width: 1366, height: 768 }, { width: 320, height: 710 }]) {
+        await page.setViewportSize(viewport);
+        await expect(page.locator("[data-novel-dock] footer")).toBeVisible();
+        await expect.poll(() => page.locator("article").evaluate(article => {
+            const pane = article.closest(".overflow-y-auto");
+            const bar = document.querySelector("[data-novel-dock] footer");
+            if (!pane || !bar) return false;
+
+            const rect = bar.getBoundingClientRect();
+            return pane.getBoundingClientRect().bottom <= rect.top + 1
+                && rect.height > 0 && Math.abs(rect.bottom - window.innerHeight) <= 1;
+        })).toBe(true);
+    }
+
+    // 좁은 화면에서도 본문에서 낭독 모드로 진입할 수 있어야 한다.
+    await page.getByRole("button", { name: "들으며 읽기" }).click();
+    const dialog = page.getByRole("dialog", { name: "낭독 모드" });
+    await dialog.getByRole("button", { name: "낭독 언어" }).click();
+
+    // 두 일본어 보이스가 모두 선택되며 좁은 화면에서도 조작부는 화면 안에 남는다.
+    const voice = dialog.getByRole("combobox", { name: "일본어 음성" });
+    for (const value of ["qwen-prepared-01", "qwen-prepared-02"]) {
+        await voice.selectOption(value);
+        await expect(voice).toHaveValue(value);
+        await expect(dialog.getByTestId("novel-playback-state")).toHaveAttribute("data-state", "idle");
+    }
+    expect(await dialog.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
+    await dialog.getByRole("button", { name: "낭독 모드 닫기" }).click();
+    expect(requests).toBe(0);
+});
+
 test("NOVEL-LISTEN-02 settings, native playback, bounded busy retry and taps move the active line", async ({ page }, info) => {
     // 준비: 저장 번역과 기본 음성의 거절 한 번, 이후 완성된 WAV를 제공한다.
     await page.setViewportSize({ width: 390, height: 844 });

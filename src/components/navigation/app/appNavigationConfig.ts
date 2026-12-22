@@ -2,6 +2,9 @@ import {
     BookOpen,
     Bookmark,
     Camera,
+    FileText,
+    Images,
+    Users,
     ClipboardList,
     GraduationCap,
     Headset,
@@ -18,6 +21,8 @@ import type {
 import { ROUTES } from "@/constants/routes";
 
 import { CAMERA_TRANSLATION_PATH, WORDBOOK_PATH } from "@/features/camera-translation/model";
+import { DOCUMENT_TRANSLATION_PATH } from "@/features/document-translation/model";
+import { IMAGE_TRANSLATION_ENABLED, IMAGE_TRANSLATION_PATH } from "@/features/image-translation/model";
 
 const cameraTranslationItem: AppNavigationItem = {
     key: "cameraTranslation",
@@ -35,6 +40,14 @@ const wordbookItem: AppNavigationItem = {
     matchPaths: [WORDBOOK_PATH],
 };
 
+const imageItems: AppNavigationItem[] = IMAGE_TRANSLATION_ENABLED ? [{
+    key: "imageTranslation",
+    labelKey: "imageTranslation",
+    href: IMAGE_TRANSLATION_PATH,
+    matchPaths: [IMAGE_TRANSLATION_PATH],
+    icon: Images,
+}] : [];
+
 export const APP_NAVIGATION_SECTIONS: AppNavigationSection[] = [
     {
         key: "main",
@@ -47,12 +60,63 @@ export const APP_NAVIGATION_SECTIONS: AppNavigationSection[] = [
                 icon: Home,
                 matchPaths: [ROUTES.HOME],
             },
+            {
+                key: "chat",
+                href: "/chat",
+                labelKey: "chat",
+                icon: MessageCircle,
+                matchPaths: ["/chat"],
+            },
+            {
+                key: "friendsTab",
+                href: "/chat?tab=friends",
+                labelKey: "friendsTab",
+                icon: Users,
+                matchPaths: ["/friends"],
+            },
+            {
+                key: "boards",
+                href: ROUTES.BOARDS,
+                labelKey: "boards",
+                icon: ClipboardList,
+                matchPaths: [ROUTES.BOARDS],
+            },
+        ],
+    },
+    {
+        key: "translations",
+        labelKey: "translations",
+        items: [
+            cameraTranslationItem,
+            {
+                key: "voice",
+                href: ROUTES.VOICE_SELECT,
+                labelKey: "voice",
+                icon: Mic,
+                matchPaths: [ROUTES.VOICE_SELECT],
+            },
+            {
+                key: "documentTranslation",
+                href: DOCUMENT_TRANSLATION_PATH,
+                labelKey: "documentTranslation",
+                icon: FileText,
+                matchPaths: [DOCUMENT_TRANSLATION_PATH],
+            },
+            ...imageItems,
         ],
     },
     {
         key: "services",
         labelKey: "services",
         items: [
+            {
+                key: "accountBook",
+                href: ROUTES.ACCOUNT_BOOKS,
+                labelKey: "accountBook",
+                icon: WalletCards,
+                matchPaths: [ROUTES.ACCOUNT_BOOKS],
+            },
+            wordbookItem,
             {
                 key: "platform",
                 href: ROUTES.NOVEL_SELECT,
@@ -62,41 +126,11 @@ export const APP_NAVIGATION_SECTIONS: AppNavigationSection[] = [
                 adminOnly: true,
             },
             {
-                key: "voice",
-                href: ROUTES.VOICE_SELECT,
-                labelKey: "voice",
-                icon: Mic,
-                matchPaths: [ROUTES.VOICE_SELECT],
-            },
-            cameraTranslationItem,
-            wordbookItem,
-            {
-                key: "accountBook",
-                href: ROUTES.ACCOUNT_BOOKS,
-                labelKey: "accountBook",
-                icon: WalletCards,
-                matchPaths: [ROUTES.ACCOUNT_BOOKS],
-            },
-            {
-                key: "chat",
-                href: "/chat",
-                labelKey: "chat",
-                icon: MessageCircle,
-                matchPaths: ["/chat", "/friends"],
-            },
-            {
                 key: "languageLearning",
                 href: "/language-learning",
                 labelKey: "languageLearning",
                 icon: GraduationCap,
                 matchPaths: ["/language-learning"],
-            },
-            {
-                key: "boards",
-                href: ROUTES.BOARDS,
-                labelKey: "boards",
-                icon: ClipboardList,
-                matchPaths: [ROUTES.BOARDS],
             },
             {
                 key: "support",
@@ -108,6 +142,8 @@ export const APP_NAVIGATION_SECTIONS: AppNavigationSection[] = [
         ],
     },
 ];
+
+export const serviceItems = APP_NAVIGATION_SECTIONS.flatMap((section) => section.items);
 
 /** 現在パスが項目の登録パスまたは配下なら true を返す。ホームは完全一致だけを有効とする。 */
 export function isNavigationItemActive(

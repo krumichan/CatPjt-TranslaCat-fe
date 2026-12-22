@@ -12,7 +12,8 @@ import {
 } from "../support/language-learning-mocks";
 import { responseDto } from "../support/mock-data";
 
-
+// 한국어로 작성한 동작과 오류 안내를 검증하므로 실행 PC의 기본 언어를 따르지 않는다.
+test.use({ locale: "ko-KR" });
 
 test.describe("Language Learning Listening", () => {
     test.beforeEach(async ({ page }) => {
@@ -28,7 +29,7 @@ test.describe("Language Learning Listening", () => {
             }
         });
 
-        await page.goto("/language-learning/listening");
+        await page.goto("/ko/language-learning/listening");
         await expect(page.getByTestId("listening-landing-page")).toBeVisible();
         await expect(page.getByTestId("listening-mode-DICTATION")).toContainText(/받아쓰기/);
         await expect(page.getByTestId("listening-mode-COMPREHENSION")).toContainText(/답 고르기/);
@@ -46,7 +47,7 @@ test.describe("Language Learning Listening", () => {
             await page.route("**/api/v1/language-learning/listening/today/status", (route) =>
                 fulfillApiJson(route, responseDto([])),
             );
-            await page.goto("/language-learning/listening");
+            await page.goto("/ko/language-learning/listening");
 
             const setRequestPromise = page.waitForRequest((request) =>
                 request.url().endsWith("/language-learning/listening/daily-sets") &&
@@ -72,7 +73,7 @@ test.describe("Language Learning Listening", () => {
         await page.route("**/api/v1/language-learning/listening/sessions/active", (route) =>
             fulfillApiJson(route, responseDto({ active: true, session: LANGUAGE_LEARNING_LISTENING_SESSION })),
         );
-        await page.goto("/language-learning/listening");
+        await page.goto("/ko/language-learning/listening");
         const card = page.getByTestId("listening-mode-DICTATION");
         await expect(card).toContainText(/진행 중/);
         await expect(card.getByRole("link")).toHaveAttribute("href", /listening\/session\/702/);
@@ -96,7 +97,7 @@ test.describe("Language Learning Listening", () => {
             fulfillApiJson(route, responseDto({ ...LANGUAGE_LEARNING_LISTENING_SESSION, sessionId: 705, dailySetId: 704 })),
         );
 
-        await page.goto("/language-learning/listening");
+        await page.goto("/ko/language-learning/listening");
         await expect(page.getByTestId("listening-mode-DICTATION").getByRole("link")).toHaveAttribute("href", /\/702$/);
         const summary = page.getByTestId("listening-mode-SUMMARY").getByRole("button", { name: "이어서 학습하기" });
         await expect(summary).toBeEnabled();
@@ -134,7 +135,7 @@ test.describe("Language Learning Listening", () => {
             fulfillApiJson(route, responseDto({ ...savedSet, status: "PARTIAL", failureReason: null })),
         );
 
-        await page.goto("/language-learning/listening");
+        await page.goto("/ko/language-learning/listening");
         const retry = page.getByTestId("listening-mode-DICTATION").getByRole("button", { name: "다시 준비하기" });
         await expect(retry).toBeEnabled();
         const [response] = await Promise.all([
@@ -145,7 +146,7 @@ test.describe("Language Learning Listening", () => {
         expect(response.ok()).toBe(true);
     });
 
-    test("LLL-03A 준비 중 카드에서 문제 생성 수와 Audio 준비 수를 분리해 표시한다", async ({ page }) => {
+    test("LLL-03A 준비 중 카드에서 문제 생성 수와 음성 준비 수를 분리해 표시한다", async ({ page }) => {
         await page.route("**/api/v1/language-learning/listening/today/status", (route) =>
             fulfillApiJson(route, responseDto([
                 { learningMode: "DICTATION", dailySetId: null, latestSessionId: null, status: null, latestSessionStatus: null, completedItemCount: 0, evaluatedItemCount: 0, submittedItemCount: 0, terminalItemCount: 0, answerRevealedItemCount: 0, physicalItemCount: 0, readyItemCount: 0, targetItemCount: 0, completed: false },
@@ -154,10 +155,10 @@ test.describe("Language Learning Listening", () => {
             ])),
         );
 
-        await page.goto("/language-learning/listening");
+        await page.goto("/ko/language-learning/listening");
         const card = page.getByTestId("listening-mode-COMPREHENSION");
         await expect(card).toContainText(/문제 생성 5\/5/);
-        await expect(card).toContainText(/Audio 준비 2\/5/);
+        await expect(card).toContainText(/음성 준비 2\/5/);
     });
 
     test("LLL-03B 정답 공개 문항은 학습 완료 수에 포함하고 평가 반영 수와 별도로 설명한다", async ({ page }) => {
@@ -169,7 +170,7 @@ test.describe("Language Learning Listening", () => {
             ])),
         );
 
-        await page.goto("/language-learning/listening");
+        await page.goto("/ko/language-learning/listening");
         const card = page.getByTestId("listening-mode-DICTATION");
         await expect(card).toContainText(/학습 완료 5\/5/);
         await expect(card).toContainText(/평가 반영 4\/5/);
@@ -178,7 +179,7 @@ test.describe("Language Learning Listening", () => {
     });
 
     test("LLL-04 Session에서 제출 전 원문을 노출하지 않고 Reference Audio와 선택 Task를 표시한다", async ({ page }) => {
-        await page.goto("/language-learning/listening/session/702");
+        await page.goto("/ko/language-learning/listening/session/702");
         await expect(page.getByTestId("listening-session-page")).toBeVisible();
         await expect(page.getByText("明日は友達と映画を見に行きます。", { exact: true })).toHaveCount(0);
         await expect(page.getByText(/받아쓰기/).first()).toBeVisible();
@@ -186,7 +187,7 @@ test.describe("Language Learning Listening", () => {
     });
 
     test("LLL-05 결과에서 미선택 Task는 숨기고 선택한 Task의 실제 평가 점수를 표시한다", async ({ page }) => {
-        await page.goto("/language-learning/listening/session/702/result");
+        await page.goto("/ko/language-learning/listening/session/702/result");
         await expect(page.getByTestId("listening-result-page")).toBeVisible();
         await expect(page.getByTestId("listening-task-result-DICTATION").getByText("88", { exact: true })).toBeVisible();
         await expect(page.getByTestId("listening-task-result-INTERPRETATION")).toHaveCount(0);
@@ -212,7 +213,7 @@ test.describe("Language Learning Listening", () => {
             fulfillApiJson(route, responseDto(evaluationComplete ? LANGUAGE_LEARNING_LISTENING_RESULT : pending)),
         );
 
-        await page.goto("/language-learning/listening/session/702/result");
+        await page.goto("/ko/language-learning/listening/session/702/result");
         await expect(page.getByTestId("listening-result-evaluation-status")).toBeVisible();
         await expect(page.getByTestId("listening-result-evaluated-count")).toHaveText("0/1");
         await expect(page.getByTestId("listening-result-evaluating-count")).toHaveText("1");
@@ -239,7 +240,7 @@ test.describe("Language Learning Listening", () => {
             fulfillApiJson(route, responseDto(partial)),
         );
 
-        await page.goto("/language-learning/listening/session/702/result");
+        await page.goto("/ko/language-learning/listening/session/702/result");
         await expect(page.getByTestId("listening-result-page")).toBeVisible();
         await expect(page.getByTestId("listening-result-partial-notice")).toContainText(/0문제만 최종 점수에 반영/);
         await expect(page.getByTestId("listening-task-result-REPEAT_AFTER_AUDIO")).toContainText(/평가 실패/);
@@ -254,7 +255,7 @@ test.describe("Language Learning Listening", () => {
         await page.route("**/api/v1/language-learning/listening/sessions/702/result", (route) =>
             fulfillApiJson(route, responseDto(failedResult)),
         );
-        await page.goto("/language-learning/listening/session/702/result");
+        await page.goto("/ko/language-learning/listening/session/702/result");
 
         const requestPromise = page.waitForRequest((request) =>
             request.url().includes("/attempts/801/retry-evaluation") &&
@@ -266,7 +267,7 @@ test.describe("Language Learning Listening", () => {
     });
 
     test("LLL-07 오류 신고의 Audio 보관 동의는 기본 해제다", async ({ page }) => {
-        await page.goto("/language-learning/listening/session/702/result");
+        await page.goto("/ko/language-learning/listening/session/702/result");
         await page.getByTestId("listening-task-result-REPEAT_AFTER_AUDIO").getByRole("button", { name: /오류 신고/ }).click();
         const dialog = page.getByRole("dialog");
         const consent = dialog.getByRole("checkbox");
@@ -281,8 +282,12 @@ test.describe("Language Learning Listening", () => {
     });
 
     test("LLL-08 Dashboard에서 통합 능력·학습별 성과·Listening Task/Metric Trend를 표시한다", async ({ page }) => {
-        await page.goto("/language-learning");
-        await expect(page.getByTestId("dashboard-integrated-ability")).toBeVisible();
+        await page.goto("/ko/language-learning");
+        // 요약을 간결하게 바꿔도 평가 근거와 점수를 감추지 않는다.
+        const summary = page.getByTestId("dashboard-integrated-ability");
+        await expect(summary).toBeVisible();
+        await expect(summary).toContainText("신뢰도 높음");
+        await expect(summary).not.toContainText(/Metric|Sample|HIGH/);
         await expect(page.getByTestId("dashboard-activity-listening")).toBeVisible();
         await expect(page.getByTestId("dashboard-listening-trends")).toBeVisible();
         const trend = page.getByTestId("dashboard-source-trend");
@@ -290,7 +295,7 @@ test.describe("Language Learning Listening", () => {
     });
 
     test("LLL-09 Dashboard 추천 숨기기는 BE에 위임한다", async ({ page }) => {
-        await page.goto("/language-learning");
+        await page.goto("/ko/language-learning");
         const requestPromise = page.waitForRequest((request) =>
             request.url().includes("/recommendations/501/dismiss") && request.method() === "POST",
         );
@@ -299,7 +304,7 @@ test.describe("Language Learning Listening", () => {
     });
 
     test("LLL-10 History에서 Listening 상세와 Audio 보관 상태를 표시한다", async ({ page }) => {
-        await page.goto("/language-learning/history");
+        await page.goto("/ko/language-learning/history");
         await page.getByRole("button", { name: "듣기", exact: true }).click();
         await page.getByTestId("history-activity-LISTENING:702").click();
         await expect(page.getByTestId("listening-history-detail")).toBeVisible();
@@ -323,7 +328,7 @@ test.describe("Language Learning Listening", () => {
         await page.route("**/api/v1/language-learning/history/LISTENING%3A702", (route) =>
             fulfillApiJson(route, responseDto({ activityId: "LISTENING:702", source: "LISTENING", detail: expired })),
         );
-        await page.goto("/language-learning/history");
+        await page.goto("/ko/language-learning/history");
         await page.getByRole("button", { name: "듣기", exact: true }).click();
         await page.getByTestId("history-activity-LISTENING:702").click();
         await expect(page.getByTestId("listening-history-detail")).toContainText(/보관 기간/);
@@ -342,7 +347,7 @@ test.describe("Language Learning Listening", () => {
             await route.fallback();
         });
 
-        await page.goto("/language-learning/history");
+        await page.goto("/ko/language-learning/history");
         await page.getByRole("button", { name: "듣기", exact: true }).click();
         await page.getByTestId("history-activity-LISTENING:702").click();
         const detail = page.getByTestId("listening-history-detail");
@@ -368,7 +373,7 @@ test.describe("Language Learning Listening", () => {
         });
 
         try {
-            await page.goto("/language-learning/history");
+            await page.goto("/ko/language-learning/history");
             await page.getByRole("button", { name: "듣기", exact: true }).click();
             await page.getByTestId("history-activity-LISTENING:702").click();
             const detail = page.getByTestId("listening-history-detail");
@@ -396,14 +401,14 @@ test.describe("Language Learning Listening", () => {
                 }),
             ),
         );
-        await page.goto("/language-learning/listening");
+        await page.goto("/ko/language-learning/listening");
         const resume = page.getByTestId("listening-mode-DICTATION").getByRole("link", { name: /계속하기/ });
         await expect(resume).toBeVisible();
         await expect(resume).toHaveAttribute("href", /listening\/session\/702/);
     });
 
     test("LLL-13 Topic/Keyword Hint는 BE가 제공한 Snapshot 내용을 표시한다", async ({ page }) => {
-        await page.goto("/language-learning/listening/session/702");
+        await page.goto("/ko/language-learning/listening/session/702");
         await page.getByRole("button", { name: /Topic 힌트/ }).click();
         await expect(page.getByTestId("listening-assistance-result")).toContainText("週末の予定");
         await page.getByRole("button", { name: /Keyword 힌트/ }).click();
@@ -411,7 +416,7 @@ test.describe("Language Learning Listening", () => {
     });
 
     test("LLL-14 SHOW_ANSWER는 확인 후 원문을 공개하고 연습 상태로 표시한다", async ({ page }) => {
-        await page.goto("/language-learning/listening/session/702");
+        await page.goto("/ko/language-learning/listening/session/702");
         page.once("dialog", (dialog) => dialog.accept());
         await page.getByRole("button", { name: /정답 보기/ }).click();
         await expect(page.getByTestId("listening-revealed-answer")).toContainText("明日は友達と映画を見に行きます。");
@@ -419,7 +424,7 @@ test.describe("Language Learning Listening", () => {
     });
 
     test("LLL-15 보관 기간 내 Repeat Audio는 BE Streaming Endpoint로 재생할 수 있다", async ({ page }) => {
-        await page.goto("/language-learning/listening/session/702/result");
+        await page.goto("/ko/language-learning/listening/session/702/result");
         const repeat = page.getByTestId("listening-task-result-REPEAT_AFTER_AUDIO");
         const requestPromise = page.waitForRequest((request) =>
             request.url().includes("/language-learning/listening/responses/903/audio") &&
@@ -431,7 +436,7 @@ test.describe("Language Learning Listening", () => {
     });
 
     test("LLL-15A 결과 화면은 선택한 Task만 표시하고 Reference Audio를 다시 들을 수 있다", async ({ page }) => {
-        await page.goto("/language-learning/listening/session/702/result");
+        await page.goto("/ko/language-learning/listening/session/702/result");
         await expect(page.getByTestId("listening-task-result-INTERPRETATION")).toHaveCount(0);
         await expect(page.getByText("표기 정확도")).toBeVisible();
 
@@ -484,7 +489,7 @@ test.describe("Language Learning Listening", () => {
     });
 
     test("LLL-16 Learning Settings에서 Listening 목표와 기본 Task 조합을 저장한다", async ({ page }) => {
-        await page.goto("/language-learning/settings#learning-settings");
+        await page.goto("/ko/language-learning/settings#learning-settings");
         const goal = page.getByLabel(/하루 Listening 목표/);
         await expect(goal).toHaveValue("5");
         await goal.fill("7");
@@ -509,7 +514,7 @@ test.describe("Language Learning Listening", () => {
         await page.route("**/api/v1/language-learning/dashboard**", (route) =>
             fulfillApiJson(route, responseDto({ ...LANGUAGE_LEARNING_DASHBOARD, trends: { ...LANGUAGE_LEARNING_DASHBOARD.trends, sourceMetrics: null } })),
         );
-        await page.goto("/language-learning");
+        await page.goto("/ko/language-learning");
         await expect(page.getByText(/이 위젯을 표시하지 못했습니다/)).toBeVisible();
         await expect(page.getByTestId("dashboard-activity-listening")).toBeVisible();
     });

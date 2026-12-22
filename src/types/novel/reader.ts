@@ -63,6 +63,9 @@ export interface RepairTimings {
     errorCode?: string;
 }
 
+/** HTTP 응답으로 확인할 수 있는 음성 요청의 대기 상태다. */
+export type NovelAudioWait = "queue" | "pending" | "reconnect";
+
 export interface NovelAudioPart {
     /** 最終応答のサーバー内経過時間と確認済み後続の配信有無。 */
     delivery?: { serverMs?: number; beforeMs?: number; doneMs?: number; verified: boolean };

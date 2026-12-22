@@ -103,6 +103,29 @@ test.describe("Voice Translation V2", () => {
         await expect(page.getByLabel("번역 언어")).toBeVisible();
     });
 
+    test("화면 공유가 없는 기기는 마이크만 제공하고 시작 전 권한을 요청하지 않는다", async ({ page }) => {
+        // 준비. 화면 공유 기능이 없는 기기에서 권한 호출 시도를 브라우저 안에 기록한다.
+        await page.addInitScript(() => {
+            Object.defineProperty(navigator.mediaDevices, "getDisplayMedia", {
+                configurable: true, value: undefined,
+            });
+            Object.defineProperty(navigator.mediaDevices, "getUserMedia", {
+                configurable: true,
+                value: async () => {
+                    document.body.dataset.microphoneRequested = "yes";
+                    throw new DOMException("Not allowed", "NotAllowedError");
+                },
+            });
+        });
+
+        // 실행. 모드 선택지만 읽은 상태에서 녹음을 시작해서는 안 된다.
+        await page.goto("/ko/voice");
+        await expect(page.getByRole("radio", { name: /^시스템 오디오/ })).toBeDisabled();
+        await expect(page.getByRole("radio", { name: /^회의/ })).toBeDisabled();
+        await expect(page.getByRole("radio", { name: /^마이크/ })).toBeEnabled();
+        await expect(page.locator("body")).not.toHaveAttribute("data-microphone-requested", "yes");
+    });
+
     test("VOICE-V2-02 MIC 세션은 ticket 기반 Raw WebSocket의 STREAM_READY 후 스트리밍한다", async ({
         page,
     }) => {

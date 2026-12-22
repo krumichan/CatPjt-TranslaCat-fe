@@ -601,6 +601,7 @@
           "retryAnalysis": "Retry failed analyses",
           "removeFile": "Remove photo",
           "queueStatuses": {
+            "empty": "No transactions found",
             "queued": "Waiting",
             "analyzing": "Analyzing",
             "success": "Complete",
@@ -610,6 +611,9 @@
           },
           "analyzingDescription": "Analyzing receipt images. Please wait until analysis finishes before using the screen.",
           "review": {
+            "registrationUnconfirmed": "Registration is unconfirmed. Retrying submits the original entries and skips duplicates already saved.",
+            "retryOriginal": "Retry original entries",
+            "selectionLimit": "Select up to {limit} transactions at a time. You can add the remaining entries next.",
             "unknownWarning": "Some analysis results need review. Compare them with the original receipt.",
             "warningCodes": {
               "PREVIOUS_PUBLISHED_RATE": "The nearest published exchange rate before the transaction date was used.",

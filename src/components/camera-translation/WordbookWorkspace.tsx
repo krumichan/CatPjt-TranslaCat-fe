@@ -1,7 +1,9 @@
 "use client";
 
+import { ServiceHeading } from "@/components/service-select/ServiceHeading";
+
 import { Camera } from "lucide-react";
-import { useLocale } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 
 import { getCameraCopy } from "@/features/camera-translation/messages";
@@ -9,7 +11,7 @@ import { CAMERA_TRANSLATION_PATH, type WordbookEntry, type WordbookPage } from "
 import { Link } from "@/navigation";
 import { CameraRequestError, deleteWordbookEntry, readWordbook } from "@/services/camera-translation/cameraTranslationService";
 
-const button = "inline-flex min-h-10 items-center gap-2 rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold disabled:opacity-50 dark:border-slate-600";
+const button = "inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold disabled:opacity-50 dark:border-slate-600";
 
 /** 현재 로그인 계정의 저장 표현을 읽고 서버 버전을 기준으로 삭제한다. */
 export function WordbookWorkspace({ sessionId }: { sessionId: string }) {
@@ -19,6 +21,17 @@ export function WordbookWorkspace({ sessionId }: { sessionId: string }) {
     const [page, setPage] = useState<WordbookPage | null>(null);
     const [working, setWorking] = useState(false);
     const [error, setError] = useState<string | null>(null);
+    const t = useTranslations("Navigation");
+    const [query, setQuery] = useState("");
+    const [hidden, setHidden] = useState(false);
+    const [revealed, setRevealed] = useState<Set<string>>(new Set());
+    const filter = query.trim().normalize("NFKC").toLowerCase();
+
+    // 가린 상태에서는 정답 검색으로 뜻을 유추할 수 없도록 원문만 검색한다.
+    const matches = page?.items.filter((entry) =>
+        entry.sourceText.normalize("NFKC").toLowerCase().includes(filter)
+        || (!hidden && entry.targetText.normalize("NFKC").toLowerCase().includes(filter)),
+    ) ?? [];
     const loading = page === null && error === null;
 
     useEffect(() => {
@@ -95,16 +108,12 @@ export function WordbookWorkspace({ sessionId }: { sessionId: string }) {
     }
 
     return (
-        <main className="mx-auto w-full max-w-4xl space-y-6 px-5 pb-12 pt-24 sm:px-8">
-            <header className="flex flex-wrap items-start justify-between gap-4">
-                <div className="space-y-2">
-                    <h1 className="text-3xl font-bold">{copy.wordbookTitle}</h1>
-                    <p className="text-sm text-slate-600 dark:text-slate-300">{copy.wordbookDescription}</p>
-                </div>
+        <main className="mx-auto w-full max-w-4xl space-y-6 px-5 pb-12 pt-20 sm:px-8">
+            <ServiceHeading art="tm-cards" title={copy.wordbookTitle} description={copy.wordbookDescription}>
                 <Link href={CAMERA_TRANSLATION_PATH} className={button}>
                     <Camera className="size-4" aria-hidden="true" /> {copy.cameraTitle}
                 </Link>
-            </header>
+            </ServiceHeading>
 
             {(loading || working) && <p role="status" className="text-sm">{copy.loading}</p>}
             {error && (
@@ -118,8 +127,20 @@ export function WordbookWorkspace({ sessionId }: { sessionId: string }) {
             {page && (
                 <>
                     {page.items.length === 0 && !page.nextCursor && <p>{copy.empty}</p>}
-                    <ul className="space-y-3">
-                        {page.items.map((entry) => (
+                    {page.items.length > 0 && (
+                        <div className="flex flex-wrap gap-2">
+                            <input type="search" value={query} onChange={(event) => setQuery(event.target.value)}
+                                className="min-h-11 min-w-0 flex-1 rounded-xl border border-slate-300 px-3 dark:border-slate-600"
+                                placeholder={t("searchWords")} aria-label={t("searchWords")} />
+                            <button type="button" className={button} aria-pressed={hidden}
+                                onClick={() => { setHidden(!hidden); setRevealed(new Set()); }}>
+                                {t(hidden ? "show" : "hide")}
+                            </button>
+                        </div>
+                    )}
+                    {filter && !matches.length && <p role="status">{t("nothing")}</p>}
+                    <ul className="grid gap-3 md:grid-cols-2">
+                        {matches.map((entry) => (
                             <li key={entry.id}
                                 className="flex flex-wrap items-start justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900">
                                 <div className="min-w-0 flex-1 space-y-1">
@@ -127,8 +148,19 @@ export function WordbookWorkspace({ sessionId }: { sessionId: string }) {
                                         {entry.sourceLanguage} → {entry.targetLanguage}
                                     </p>
                                     <p className="break-words font-semibold" lang={entry.sourceLanguage}>{entry.sourceText}</p>
-                                    <p className="break-words" lang={entry.targetLanguage}>{entry.targetText}</p>
-                                    {entry.context && <p className="break-words text-sm text-slate-600 dark:text-slate-300">{entry.context}</p>}
+                                    {hidden && !revealed.has(String(entry.id)) ? (
+                                        <button type="button" className="min-h-11 text-sm font-semibold text-blue-700 dark:text-blue-200"
+                                            onClick={() => setRevealed((ids) => new Set(ids).add(String(entry.id)))}>
+                                            {t("show")}
+                                        </button>
+                                    ) : (
+                                        <>
+                                            <p className="break-words text-blue-700 dark:text-blue-200" lang={entry.targetLanguage}>
+                                                {entry.targetText}
+                                            </p>
+                                            {entry.context && <p className="break-words text-sm text-slate-600 dark:text-slate-300">{entry.context}</p>}
+                                        </>
+                                    )}
                                 </div>
                                 <button type="button" className={button} disabled={working} onClick={() => void remove(entry)}>
                                     {copy.remove}

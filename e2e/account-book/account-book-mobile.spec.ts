@@ -5,6 +5,9 @@ import { responseDto } from "../support/mock-data";
 import translations from "../../messages/ko/accountBook.json";
 import jaTranslations from "../../messages/ja/accountBook.json";
 
+// 언어 접두사가 없는 가계부 경로는 한국어로 검증한다. 일본어 경로는 명시된 주소를 따른다.
+test.use({ locale: "ko-KR" });
+
 // 표는 점 메뉴, 축약 목록은 기존 링크를 통해 같은 편집 모달을 연다.
 async function openReviewEditor(page: Page, row: Locator = page.getByTestId("receipt-review-card").first(), labels = receiptLabels) {
     const menu = row.getByTestId("receipt-row-menu-trigger");
@@ -649,7 +652,7 @@ for (const width of [320, 375, 390, 430, 768, 1024]) {
         await page.goto("/account-books");
         await expect(page.getByRole("heading", { name: longName, exact: true, level: 3 })).toBeVisible();
         await expectNoPageOverflow(page);
-        await page.getByRole("button", { name: "신규 가계부 작성", exact: true }).click();
+        await page.getByRole("button", { name: "가계부 만들기", exact: true }).click();
         await expect(page.getByRole("button", { name: "취소", exact: true })).toBeVisible();
         await expectNoPageOverflow(page);
         await page.getByRole("button", { name: "취소", exact: true }).click();

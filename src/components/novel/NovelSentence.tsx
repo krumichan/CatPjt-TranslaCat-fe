@@ -14,6 +14,7 @@ interface Props {
     active: boolean;
     onJump?: (id: string) => void;
     listening?: boolean;
+    startHere?: boolean;
     repair?: (id: string, clickedAt: number) => void;
     repairing?: boolean;
     repairRequested?: boolean;
@@ -30,6 +31,7 @@ export default function NovelSentence({
     active,
     onJump,
     listening,
+    startHere,
     repair,
     repairing,
     repairRequested
@@ -54,13 +56,15 @@ export default function NovelSentence({
     }, [repairRequested, segment.status]);
 
     return <div id={`novel-segment-${segment.id}`} data-testid="novel-sentence" data-segment-id={segment.id}
-        data-active={active} data-status={segment.status} className={`relative rounded-xl p-3 scroll-mt-36 ${
+        data-active={active} data-status={segment.status} aria-current={active ? "true" : undefined}
+        className={`relative scroll-mt-36 rounded-2xl ${listening ? "border-l-4 px-3 py-3 sm:px-4" : ""} ${
             listening ? active
-                ? "bg-indigo-100 font-semibold text-indigo-950 ring-1 ring-indigo-300 dark:bg-indigo-950 dark:text-indigo-50 dark:ring-indigo-700"
-                : "text-slate-600 dark:text-slate-300"
+                ? "border-indigo-600 bg-indigo-100 font-semibold text-indigo-950 dark:border-indigo-400 dark:bg-indigo-950 dark:text-indigo-50"
+                : startHere ? "border-indigo-400 bg-indigo-50 text-indigo-950 dark:bg-indigo-950/60 dark:text-indigo-100"
+                : "border-transparent text-slate-600 hover:bg-indigo-50 dark:text-slate-300 dark:hover:bg-indigo-950/50"
                 : active ? "bg-orange-100 dark:bg-orange-950 ring-2 ring-orange-400" : ""
         }`}>
-        <div className={`whitespace-pre-wrap ${onJump && hasSourceText ? "cursor-pointer rounded hover:bg-indigo-50 focus-visible:outline-2 focus-visible:outline-indigo-500 dark:hover:bg-indigo-950/50" : ""}`}
+        <div className={`whitespace-pre-wrap ${onJump && hasSourceText ? "cursor-pointer rounded focus-visible:outline-2 focus-visible:outline-indigo-500" : ""}`}
             role={onJump && hasSourceText ? "button" : undefined}
             tabIndex={onJump && hasSourceText ? 0 : undefined}
             title={onJump && hasSourceText ? labels.jumpToSentence : undefined}
@@ -74,7 +78,7 @@ export default function NovelSentence({
                 onJump(segment.id);
             } : undefined}>
             {(!hasSourceText || view !== "ko" || !translated) && <p lang="ja" className="font-ja"><NovelSourceText segment={segment} /></p>}
-            {hasSourceText && view !== "ja" && translated && <p lang={targetLanguage} className={`${targetLanguage === "ko" ? "font-novel-ko" : ""} ${view === "parallel" ? "text-zinc-700 dark:text-zinc-300" : ""}`}>{translation}</p>}
+            {hasSourceText && view !== "ja" && translated && <p lang={targetLanguage} className={`${targetLanguage === "ko" ? "font-novel-ko" : ""} ${view === "parallel" ? "mt-1.5 text-[0.93em] text-zinc-700 dark:text-zinc-300" : ""}`}>{translation}</p>}
             {hasSourceText && view !== "ja" && !translated && <span className="block text-xs text-amber-700 dark:text-amber-300">{segment.status === "FAILED" ? labels.failed : labels.sourceOnly}</span>}
         </div>
         {/* 비활성 상태도 같은 버튼을 유지해 복구 중/완료 후 키보드 focus를 잃지 않는다. */}

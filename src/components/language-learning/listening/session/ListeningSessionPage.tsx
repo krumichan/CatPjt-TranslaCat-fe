@@ -92,6 +92,7 @@ export function ListeningSessionPage({ sessionId }: { sessionId: number }) {
                 </section>
 
                 <ReferenceAudioPlayer
+                    key={attempt.attemptId}
                     loading={controller.referenceAudioLoading}
                     playbackRate={controller.playbackRate}
                     onPlay={(audio, slow) => controller.playReference(audio, slow)}

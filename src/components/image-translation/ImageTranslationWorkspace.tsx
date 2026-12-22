@@ -1,8 +1,9 @@
 "use client";
 
+import { ServiceHeading } from "@/components/service-select/ServiceHeading";
 import { useLocale } from "next-intl";
 
-import { canCancelImageJob } from "@/features/image-translation/model";
+import { canCancelImageJob, imageUploadActions } from "@/features/image-translation/model";
 import { getImageTranslationMessages, type ImageTranslationMessages } from "@/features/image-translation/messages";
 import { useImageJob } from "@/features/image-translation/useImageJob";
 import { ImageTranslationRequestError } from "@/services/image-translation/imageTranslationService";
@@ -21,7 +22,11 @@ function failureMessage(
 ): string {
     // 메시지는 원인과 요청 단계에 맞는 알려진 항목을 먼저 고른다. 매핑이 없으면 단계의 공통 문구를 쓴다.
     if (error instanceof ImageTranslationRequestError) {
-        if (error.status === 410 || error.code === "UPLOAD_EXPIRED") return messages.expired;
+        if (error.status === 410 || error.code === "UPLOAD_EXPIRED" || error.code === "UPLOAD_TICKET_EXPIRED") {
+            return messages.expired;
+        }
+        if (error.code === "UPLOAD_INCOMPLETE") return messages.uploadIncomplete;
+        if (error.code === "QUOTA_EXCEEDED") return messages.quota;
         if (stage === "upload") return messages.uploadFailed;
         if (error.status === 404) return messages.jobNotFound;
         if (error.status === 409) return messages.conflict;
@@ -48,17 +53,23 @@ export function ImageTranslationWorkspace({ initialJobId, sessionId }: { initial
     const readerStates = ["QUEUED", "RUNNING", "SUCCEEDED", "PARTIAL_FAILED", "FAILED", "CANCELLED"];
     const hasReader = job && job.pages.length > 0 && readerStates.includes(job.status);
     const failure = workFailure ?? readFailure;
+    const upload = job && imageUploadActions(job, !!uploadProgress && uploadProgress.done < uploadProgress.total);
+    const missing = readFailure?.error instanceof ImageTranslationRequestError
+        && [404, 410].includes(readFailure.error.status);
 
     return (
-        <main className="mx-auto min-h-screen max-w-4xl space-y-5 px-4 pb-14 pt-24 text-slate-900 dark:text-slate-100 sm:px-6">
-            <header>
-                <h1 className="text-3xl font-black tracking-tight sm:text-4xl">{messages.title}</h1>
-                {!jobId && <p className="mt-2 text-sm leading-6 text-slate-600 dark:text-slate-300">{messages.description}</p>}
-            </header>
+        <main className="mx-auto min-h-screen max-w-4xl space-y-5 px-4 pb-14 pt-20 text-slate-900 dark:text-slate-100 sm:px-6">
+            <ServiceHeading art="tm-toon" title={messages.title}
+                description={jobId ? undefined : messages.description} />
 
             {failure && (
                 <div role="alert" className="flex flex-wrap items-center gap-3 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-100">
                     <p>{failureMessage(failure.error, messages, failure.type, Boolean(job))}</p>
+                    {failure.error instanceof ImageTranslationRequestError && failure.error.openJobIds.map((id) => (
+                        <a key={id} className={quietButton} href={`?job=${id}`}>
+                            {messages.reopen} · {id.slice(0, 8)}
+                        </a>
+                    ))}
                     {failure.type === "read" && <button type="button" className={quietButton} onClick={state.refreshJob}>{messages.retryRead}</button>}
                 </div>
             )}
@@ -82,17 +93,32 @@ export function ImageTranslationWorkspace({ initialJobId, sessionId }: { initial
                             )}
                         </div>
                         <div className="flex flex-wrap gap-2">
-                            {job && canCancelImageJob(job.status) && (
+                            {job && canCancelImageJob(job.status) && !upload?.incomplete && (
                                 <button type="button" className={quietButton} disabled={busy} onClick={() => void state.act("cancel")}>{messages.cancel}</button>
                             )}
-                            {job?.status === "AWAITING_UPLOAD" && !busy && (
-                                <button type="button" className={quietButton} onClick={() => void state.act("prepare")}>{messages.prepare}</button>
+                            {(upload?.canPrepare || upload?.canContinue) && !busy && (
+                                <button type="button" className={quietButton} onClick={() => void state.act("prepare")}>
+                                    {upload.canContinue ? messages.continueUpload : messages.prepare}
+                                </button>
                             )}
-                            {(!job || !canCancelImageJob(job.status) || job.status === "AWAITING_UPLOAD") && (
+                            {upload?.incomplete && !upload.canContinue && !busy && failure?.type !== "read" && (
+                                <button type="button" className={quietButton} onClick={state.refreshJob}>{messages.retryRead}</button>
+                            )}
+                            {upload?.incomplete && (
+                                <button type="button" className={quietButton} disabled={busy} onClick={() => void state.act("restart")}>
+                                    {messages.discardJob}
+                                </button>
+                            )}
+                            {(upload?.canReset || (!job && missing)) && (
                                 <button type="button" className={quietButton} disabled={busy} onClick={state.resetJob}>{messages.newJob}</button>
                             )}
                         </div>
                     </div>
+                    {upload?.incomplete && !busy && !failure && (
+                        <p role="status" className="mt-3 text-sm">
+                            {upload.expired ? messages.expired : messages.uploadIncomplete}
+                        </p>
+                    )}
                     {job?.failure && <p role="alert" className="mt-3 text-sm text-amber-800 dark:text-amber-200">{messages.failures[job.failure.code] ?? messages.operationFailed}</p>}
                 </section>
             )}

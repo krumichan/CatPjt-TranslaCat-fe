@@ -25,8 +25,8 @@
       "future": "予定"
     },
     "general": {
-      "title": "一般設定",
-      "description": "言語、テーマ、プロフィール、通知などの共通設定を管理します。"
+      "title": "ホーム設定",
+      "description": "ホームの表示とショートカットの順番を変更します。"
     },
     "voiceTranslation": {
       "title": "音声翻訳設定",

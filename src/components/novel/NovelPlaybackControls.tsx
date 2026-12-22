@@ -23,6 +23,15 @@ function clockLabel(seconds: number) {
     return Math.floor(whole / 60) + ":" + String(whole % 60).padStart(2, "0");
 }
 
+// 서버가 명시적으로 알린 상태를 우선한다. 첫 음원이 도착하기 전에는 버퍼를 확보했다고 표시하지 않는다.
+function preparationLabel(audio: NovelReadAloud, labels: ReturnType<typeof readerLabels>) {
+    if (audio.audioWait === "queue") return labels.audioQueue;
+    if (audio.audioWait === "pending") return labels.audioPending;
+    if (audio.audioWait === "reconnect") return labels.audioReconnect;
+    if (audio.firstAudioPlayingMs !== null) return labels.preparing;
+    return audio.firstAudioResponseMs === null ? labels.audioFirst : labels.audioBuffer;
+}
+
 /** 푸터의 전체 낭독 명령과 생성이 끝난 구간의 탐색을 제공한다. */
 export default function NovelPlaybackControls({ audio, locale, translated, targetLanguage = "ko", openingId }: Props) {
     const labels = readerLabels(locale, targetLanguage);
@@ -45,7 +54,7 @@ export default function NovelPlaybackControls({ audio, locale, translated, targe
     const startPercent = 100 * startSeconds / timelineDuration;
     const playedPercent = 100 * position / timelineDuration;
     const preparedPercent = 100 * audio.bufferedSeconds / timelineDuration;
-    const status = audio.status === "loading" ? labels.preparing : audio.status === "playing" ? labels.playing
+    const status = audio.status === "loading" ? preparationLabel(audio, labels) : audio.status === "playing" ? labels.playing
         : audio.status === "paused" ? labels.paused : audio.status === "waiting" ? labels.waitingTranslation
             : audio.status === "ended" ? labels.ended : labels.audioIdle;
 
@@ -130,15 +139,22 @@ export default function NovelPlaybackControls({ audio, locale, translated, targe
             </button>
         </div>
 
-        <p role="status" data-testid="novel-playback-state" data-state={audio.status}
-            data-audio-delivery={JSON.stringify(audio.delivery ?? [])}
-            data-first-audio-playable-ms={audio.firstAudioPlayableMs ?? undefined} data-first-audio-playing-ms={audio.firstAudioPlayingMs ?? undefined}
-            data-first-audio-response-ms={audio.firstAudioResponseMs ?? undefined} data-first-audio-decode-ms={audio.firstAudioDecodeMs ?? undefined}
-            data-first-audio-buffer-ms={audio.firstAudioBufferMs ?? undefined}
-            data-first-audio-headers-ms={audio.firstAudioHeadersMs ?? undefined}
-            data-first-audio-cache-hit={audio.firstAudioCacheHit ?? undefined} data-audio-gaps-ms={JSON.stringify(audio.gapsMs)}
-            className={audio.status === "loading" || audio.status === "waiting"
-                ? "mt-2 text-xs text-indigo-700 dark:text-indigo-200" : "sr-only"}>{status}</p>
+        <div className="flex items-center justify-center gap-3">
+            <p role="status" data-testid="novel-playback-state" data-state={audio.status} data-wait={audio.audioWait ?? undefined}
+                data-audio-delivery={JSON.stringify(audio.delivery ?? [])}
+                data-first-audio-playable-ms={audio.firstAudioPlayableMs ?? undefined} data-first-audio-playing-ms={audio.firstAudioPlayingMs ?? undefined}
+                data-first-audio-response-ms={audio.firstAudioResponseMs ?? undefined} data-first-audio-decode-ms={audio.firstAudioDecodeMs ?? undefined}
+                data-first-audio-buffer-ms={audio.firstAudioBufferMs ?? undefined}
+                data-first-audio-headers-ms={audio.firstAudioHeadersMs ?? undefined}
+                data-first-audio-cache-hit={audio.firstAudioCacheHit ?? undefined} data-audio-gaps-ms={JSON.stringify(audio.gapsMs)}
+                className={audio.status === "loading" || audio.status === "waiting"
+                    ? "mt-2 text-xs text-indigo-700 dark:text-indigo-200" : "sr-only"}>{status}</p>
+            {audio.status === "loading" && (
+                <button type="button" onClick={audio.stop} className="min-h-11 px-2 text-xs font-semibold underline">
+                    {labels.cancelAudio}
+                </button>
+            )}
+        </div>
         {audio.error && <div role="alert" className="mt-2 text-xs text-red-700 dark:text-red-300">
             {playbackErrorLabel(audio.error, labels)}{" "}
             <button type="button" onClick={audio.retry} className="underline">{labels.retry}</button>

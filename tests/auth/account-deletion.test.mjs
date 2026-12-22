@@ -3,12 +3,72 @@ import fs from "node:fs";
 import vm from "node:vm";
 import test from "node:test";
 import ts from "typescript";
+import React from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { createTranslator } from "next-intl";
 
 import * as contracts from "../../src/features/account-deletion/contracts.ts";
 import { sameAuthSession } from "../../src/lib/authPolicy.ts";
 
 const receipt = { operationId: "714d5b48-0215-4f51-b74d-21777c2f401e", receiptSecret: "a".repeat(43), expectedPublicId: "TC-SYNTHETIC", returnScheme: "translacat-dev" };
 const pending = { operationId: receipt.operationId, status: "PENDING", requestedAtUtc: "2026-10-23T00:00:00Z", completedAtUtc: null, receiptExpiresAtUtc: null };
+
+// 계정 요청이나 실제 인증 없이 라우트 메타데이터와 클라이언트 화면을 함께 렌더링한다.
+function deletionView(relative, modules) {
+  const source = fs.readFileSync(new URL("../../src/" + relative, import.meta.url), "utf8");
+  const compiled = ts.transpileModule(source, {
+    compilerOptions: { jsx: ts.JsxEmit.ReactJSX, module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+  }).outputText;
+
+  // 명시적으로 등록한 대역만 허용한다. 화면에서 실제 API 호출이 생기면 실패한다.
+  const exports = {};
+  vm.runInNewContext(compiled, {
+    exports, require(name) { assert.ok(name in modules, name); return modules[name]; },
+  });
+  return exports;
+}
+
+for (const locale of ["ko", "ja", "en", "learning"]) {
+  test(`account deletion metadata, sign-in, verification and errors use ${locale}`, async () => {
+    // 준비
+    const { jsx, jsxs, Fragment } = await import("react/jsx-runtime");
+    const messages = JSON.parse(fs.readFileSync(new URL(`../../messages/${locale}/auth.json`, import.meta.url), "utf8"));
+    const copy = messages.Auth.deletion;
+    const translate = namespace => createTranslator({ locale: locale === "learning" ? "ja" : locale, messages, namespace });
+    let session = { status: "unauthenticated" };
+    const modules = {
+      "react": React, "react/jsx-runtime": { jsx, jsxs, Fragment },
+      "next-auth/react": { useSession: () => session },
+      "next-intl": { useLocale: () => locale, useTranslations: translate },
+      "next-intl/server": { getTranslations: async options => translate(options.namespace) },
+      "next/navigation": { useSearchParams: () => new URLSearchParams("google=GOOGLE_REJECTED") },
+      "@/navigation": { Link: "a" }, "@/features/account-deletion/contracts": contracts,
+      "@/services/identityClient": {}, "@/features/account-deletion/request": {},
+      "@/components/auth/AccountDeletionPage": {},
+    };
+
+    // 실행
+    const page = deletionView("app/[locale]/(auth)/account-deletion/page.tsx", modules);
+    const metadata = await page.generateMetadata({ params: Promise.resolve({ locale }) });
+    const component = deletionView("components/auth/AccountDeletionPage.tsx", modules).default;
+    const guest = renderToStaticMarkup(jsx(component, {}));
+    session = { status: "authenticated", data: { user: { publicId: receipt.expectedPublicId } } };
+    const signedIn = renderToStaticMarkup(jsx(component, {}));
+
+    // 검증
+    assert.equal(metadata.title, "TranslaCat · " + copy.title);
+    assert.equal(metadata.referrer, "no-referrer");
+    assert.equal(metadata.robots.index, false);
+    assert.ok(guest.includes(copy.login));
+    assert.ok(guest.includes(copy.invalidGoogle));
+    assert.ok(signedIn.includes(copy.verify));
+    assert.ok(signedIn.includes(copy.summary));
+    assert.ok(signedIn.includes(copy.submit));
+    assert.ok(signedIn.indexOf(copy.summary) < signedIn.indexOf(copy.submit));
+    assert.ok(copy.pending && copy.completed && copy.completeInfo);
+    if (locale !== "ko") assert.doesNotMatch(guest + signedIn + JSON.stringify(copy), /[가-힣]/);
+  });
+}
 
 test("web handoff is strictly parsed and remains recoverable in the same tab", () => {
   // 준비

@@ -1,8 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 
 import { createIdempotencyKey } from "@/features/language-learning/listening/idempotency";
+import { createReferencePlayback } from "@/features/language-learning/listening/referencePlayback";
 import { hasCompleteListeningCoverage, selectListeningAttempt, shouldPollListeningSession } from "@/features/language-learning/generationState";
 import { useAudioRecorder } from "@/hooks/language-learning/speaking/useAudioRecorder";
 import { useLanguageLearningEntryState } from "@/hooks/language-learning/useLanguageLearningEntryState";
@@ -30,8 +31,6 @@ export function useListeningSessionController(sessionId: number) {
     const draftAttemptIdRef = useRef<number | null>(null);
     const pendingPlaybackEventsRef = useRef<Map<string, ListeningPlaybackRequest>>(new Map());
     const [drafts, setDrafts] = useState<Partial<Record<ListeningTaskType, string>>>({});
-    const [referenceAudioUrl, setReferenceAudioUrl] = useState<string | null>(null);
-    const [referenceAudioLoading, setReferenceAudioLoading] = useState(false);
     const [playbackRate, setPlaybackRate] = useState<1 | 0.75>(1);
     const [revealedAnswer, setRevealedAnswer] = useState<ListeningRevealAnswer | null>(null);
     const [actionErrorCode, setActionErrorCode] = useState<string | null>(null);
@@ -114,6 +113,20 @@ export function useListeningSessionController(sessionId: number) {
         ? queriedItem
         : null;
     const attempt = item?.attempt ?? currentAttempt;
+    const itemId = item?.itemId;
+    const attemptId = attempt?.attemptId;
+
+    // 同じ問題の再挑戦でも前回の音源と再生回数を使い回さない。
+    const playback = useMemo(() => createReferencePlayback((signal) => {
+        if (itemId == null || attemptId == null) throw new Error("Listening attempt unavailable");
+        return listeningService.fetchReferenceAudio(itemId, signal);
+    }), [attemptId, itemId]);
+    const { url: referenceAudioUrl, loading: referenceAudioLoading } = useSyncExternalStore(
+        playback.subscribe,
+        playback.getSnapshot,
+        playback.getServerSnapshot,
+    );
+    useEffect(() => playback.activate(), [playback]);
     const selectedTaskTypes = useMemo(
         () => attempt?.tasks
             .filter((task) => task.status !== "NOT_SELECTED")
@@ -148,10 +161,6 @@ export function useListeningSessionController(sessionId: number) {
             setAssistanceNotice(null);
             setPlaybackRate(1);
             setRevealedAnswer(null);
-            setReferenceAudioUrl((current) => {
-                if (current) URL.revokeObjectURL(current);
-                return null;
-            });
         }
 
         if (item.attempt.answerRevealed && item.sourceText) {
@@ -165,33 +174,10 @@ export function useListeningSessionController(sessionId: number) {
         }
     }, [item]);
 
-    useEffect(() => {
-        return () => {
-            if (referenceAudioUrl) URL.revokeObjectURL(referenceAudioUrl);
-        };
-    }, [referenceAudioUrl]);
-
     const updateDraft = useCallback((task: ListeningTaskType, value: string) => {
         setDrafts((current) => ({ ...current, [task]: value }));
         setActionErrorCode(null);
     }, []);
-
-    const ensureReferenceAudio = useCallback(async () => {
-        if (!item) return null;
-        if (referenceAudioUrl) return referenceAudioUrl;
-        setReferenceAudioLoading(true);
-        try {
-            const blob = await listeningService.fetchReferenceAudio(item.itemId);
-            const url = URL.createObjectURL(blob);
-            setReferenceAudioUrl(url);
-            return url;
-        } catch (error) {
-            setActionErrorCode(error instanceof ApiResponseError ? error.errorCode : "LISTENING_AUDIO_INVALID");
-            return null;
-        } finally {
-            setReferenceAudioLoading(false);
-        }
-    }, [item, referenceAudioUrl]);
 
     // 再生の記録を現在の問題に関連付け、送信できなかったイベントは再送用に残す。
     const sendPlaybackEvent = useCallback(async (request: ListeningPlaybackRequest) => {
@@ -203,6 +189,7 @@ export function useListeningSessionController(sessionId: number) {
         } catch {
             pendingPlaybackEventsRef.current.set(request.clientEventId, request);
             window.setTimeout(() => {
+                if (!pendingPlaybackEventsRef.current.has(request.clientEventId)) return;
                 void listeningService
                     .recordPlayback(session.sessionId, item.itemId, request)
                     .then(() => {
@@ -216,7 +203,9 @@ export function useListeningSessionController(sessionId: number) {
 
     const retryPendingPlaybackEvents = useCallback(async () => {
         if (!session || !item) return;
-        const pending = [...pendingPlaybackEventsRef.current.values()];
+        // 前の問題に対する送信失敗を別の問題へ紐付けない。
+        const pending = [...pendingPlaybackEventsRef.current.values()]
+            .filter((request) => request.attemptId === item.attempt.attemptId);
         await Promise.all(
             pending.map(async (request) => {
                 try {
@@ -239,6 +228,7 @@ export function useListeningSessionController(sessionId: number) {
         setActionErrorCode(null);
         try {
             await listeningService.useAttemptAssistance(attempt.attemptId, type);
+            if (draftAttemptIdRef.current !== attempt.attemptId) return false;
             setAssistanceNotice(type);
             await itemQuery.mutate((current) => current, true);
             return true;
@@ -250,34 +240,26 @@ export function useListeningSessionController(sessionId: number) {
         }
     }, [attempt, isAssistanceBusy, itemQuery, session]);
 
+    // 実際に再生が始まった試行だけを記録する。再開時は再生数と補助のどちらも加算しない。
     const playReference = useCallback(async (audio: HTMLAudioElement | null, slow = false) => {
-        if (!audio || !attempt) return false;
-        const url = await ensureReferenceAudio();
-        if (!url) return false;
-        audio.src = url;
-        audio.playbackRate = slow ? 0.75 : 1;
-        setPlaybackRate(slow ? 0.75 : 1);
+        if (!audio || !item || !attempt || isSubmitting) return false;
 
-        const playbackRequest: ListeningPlaybackRequest = {
-            attemptId: attempt.attemptId,
-            playbackType: slow ? "SLOW" : "NORMAL",
-            clientEventId: createIdempotencyKey("listening-playback"),
-        };
-        pendingPlaybackEventsRef.current.set(
-            playbackRequest.clientEventId,
-            playbackRequest,
-        );
-        void sendPlaybackEvent(playbackRequest);
+        return playback.play(audio, slow, ({ rate, resumed }) => {
+            setPlaybackRate(rate);
+            setActionErrorCode(null);
+            if (resumed) return;
 
-        try {
-            await audio.play();
-            await recordAssistance(slow ? "SLOW_PLAYBACK" : "REPLAY");
-            return true;
-        } catch {
-            setActionErrorCode("LISTENING_AUDIO_INVALID");
-            return false;
-        }
-    }, [attempt, ensureReferenceAudio, recordAssistance, sendPlaybackEvent]);
+            // 同一イベント ID を提出前の再試行でも使い、通信失敗で再生回数を増やさない。
+            const request: ListeningPlaybackRequest = {
+                attemptId: attempt.attemptId,
+                playbackType: slow ? "SLOW" : "NORMAL",
+                clientEventId: createIdempotencyKey("listening-playback"),
+            };
+            pendingPlaybackEventsRef.current.set(request.clientEventId, request);
+            void sendPlaybackEvent(request);
+            void recordAssistance(slow ? "SLOW_PLAYBACK" : "REPLAY");
+        }, () => setActionErrorCode("LISTENING_AUDIO_INVALID"));
+    }, [attempt, isSubmitting, item, playback, recordAssistance, sendPlaybackEvent]);
 
     // 録音が確定した時点で現在の試行へ送信し、回答提出と区別して状態を更新する。
     const confirmRecording = useCallback(async () => {
@@ -317,11 +299,12 @@ export function useListeningSessionController(sessionId: number) {
 
     const continueAfterReveal = useCallback(async () => {
         if (!attempt?.answerRevealed) return false;
+        playback.cancel();
         setRevealedAnswer(null);
         setAssistanceNotice(null);
         await sessionQuery.mutate((current) => current, true);
         return true;
-    }, [attempt, sessionQuery]);
+    }, [attempt, playback, sessionQuery]);
 
     const canSubmit = useMemo(() => {
         if (!attempt || !session || isSubmitting) return false;
@@ -339,6 +322,7 @@ export function useListeningSessionController(sessionId: number) {
     // 現在問題の入力と補助記録をサーバーに渡し、確定した応答から次の問題を判断する。
     const submit = useCallback(async () => {
         if (!attempt || !session || !canSubmit) return false;
+        playback.cancel();
         setIsSubmitting(true);
         setActionErrorCode(null);
         try {
@@ -374,6 +358,7 @@ export function useListeningSessionController(sessionId: number) {
         canSubmit,
         drafts,
         itemQuery,
+        playback,
         recorder,
         retryPendingPlaybackEvents,
         selectedTaskTypes,
@@ -383,6 +368,7 @@ export function useListeningSessionController(sessionId: number) {
 
     const skip = useCallback(async () => {
         if (!attempt) return false;
+        playback.cancel();
         setActionErrorCode(null);
         try {
             await listeningService.skip(attempt.attemptId, {
@@ -397,7 +383,7 @@ export function useListeningSessionController(sessionId: number) {
             setActionErrorCode(error instanceof ApiResponseError ? error.errorCode : "UNKNOWN");
             return false;
         }
-    }, [attempt, recorder, sessionQuery]);
+    }, [attempt, playback, recorder, sessionQuery]);
 
     // 不足問題や未完了の画面がある間は完了と扱わず、完了可能な条件でだけサーバーへ渡す。
     const complete = useCallback(async () => {
@@ -520,7 +506,6 @@ export function useListeningSessionController(sessionId: number) {
         canSubmit,
         maxRecordingSeconds,
         updateDraft,
-        ensureReferenceAudio,
         playReference,
         recordAssistance,
         confirmRecording,

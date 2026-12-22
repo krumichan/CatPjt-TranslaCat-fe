@@ -46,7 +46,7 @@ export function ChatTranslationBlock({
     }
 
     return (
-        <div className="mt-3 space-y-2 border-t border-white/20 pt-3 dark:border-white/10">
+        <div className="space-y-2 not-first:mt-2">
             {visibleTranslations.map((translation) => {
                 const languageCode = translation.languageCode.trim();
                 const normalizedLanguageCode = languageCode.toLowerCase();
@@ -68,16 +68,16 @@ export function ChatTranslationBlock({
                 return (
                     <div
                         key={translation.id || normalizedLanguageCode}
-                        className={`rounded-2xl px-3 py-2 text-xs ${isMine
-                                ? "bg-white/10 text-blue-50"
-                                : "bg-slate-100 text-slate-600 dark:bg-white/10 dark:text-slate-300"
+                        className={`border-s-[3px] ps-2.5 text-sm [overflow-wrap:anywhere] ${isMine
+                                ? "border-white/50 text-blue-50"
+                                : "border-blue-400 text-slate-700 dark:border-blue-300 dark:text-slate-200"
                             }`}
                     >
                         <div className="mb-1 flex items-center justify-between gap-2">
                             <span
                                 className={`rounded-full px-2 py-0.5 text-[10px] font-black uppercase tracking-[0.2em] ${isMine
                                         ? "bg-white/15 text-blue-50"
-                                        : "bg-white text-slate-400 ring-1 ring-slate-200 dark:bg-slate-950 dark:text-slate-400 dark:ring-white/10"
+                                        : "bg-blue-50 text-blue-800 dark:bg-blue-950 dark:text-blue-200"
                                     }`}
                             >
                                 {normalizedLanguageCode || "-"}
@@ -135,7 +135,7 @@ export function ChatTranslationBlock({
 
                         {translation.status === "FAILED" && (
                             <div className="space-y-1">
-                                <p className="inline-flex items-center gap-1.5 font-semibold text-rose-100 dark:text-rose-200">
+                                <p className={`inline-flex items-center gap-1.5 font-semibold ${isMine ? "text-white" : "text-rose-700 dark:text-rose-200"}`}>
                                     <AlertTriangle
                                         className="h-3.5 w-3.5"
                                         aria-hidden="true"
@@ -144,7 +144,7 @@ export function ChatTranslationBlock({
                                 </p>
 
                                 {hasRetryError && (
-                                    <p className="text-[11px] font-semibold text-rose-100 dark:text-rose-200">
+                                    <p className={`text-[11px] font-semibold ${isMine ? "text-white" : "text-rose-700 dark:text-rose-200"}`}>
                                         {t("translation.retryFailed")}
                                     </p>
                                 )}
@@ -154,7 +154,7 @@ export function ChatTranslationBlock({
                                     onClick={() => void onRefreshMessages()}
                                     className={`inline-flex items-center gap-1 rounded-full px-2 py-1 text-[11px] font-black transition ${isMine
                                             ? "bg-white/10 text-blue-50 hover:bg-white/20"
-                                            : "bg-white text-slate-400 ring-1 ring-slate-200 hover:bg-slate-50 dark:bg-slate-950 dark:text-slate-300 dark:ring-white/10 dark:hover:bg-white/10"
+                                            : "bg-white text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50 dark:bg-slate-950 dark:text-slate-300 dark:ring-white/10 dark:hover:bg-white/10"
                                         }`}
                                 >
                                     <RefreshCcw

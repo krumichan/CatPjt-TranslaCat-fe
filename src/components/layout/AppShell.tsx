@@ -5,6 +5,8 @@ import {
     useState,
 } from "react";
 
+import { MobileDock } from "@/components/service-select/MobileDock";
+import { useServiceHistory } from "@/components/service-select/useHome";
 import Header from "@/components/layout/Header";
 import { AppMobileNavigationDrawer } from "@/components/navigation/app/AppMobileNavigationDrawer";
 import { AppSidebar } from "@/components/navigation/app/AppSidebar";
@@ -21,6 +23,7 @@ export default function AppShell({
     children,
 }: AppShellProps) {
     // 현재 경로로 공통 탐색 표시와 채팅방의 스크롤 범위를 결정한다.
+    useServiceHistory();
     const pathname = usePathname();
     const isLoginPage = pathname === "/login";
     const isChatRoomPage = /^\/chat\/rooms\/[^/]+\/?$/.test(pathname);
@@ -62,9 +65,7 @@ export default function AppShell({
 
     return (
         <div
-            className={`relative flex w-full flex-col overflow-hidden ${
-                isChatRoomPage ? "h-dvh" : "h-screen"
-            }`}
+            className="relative flex h-dvh w-full flex-col overflow-hidden"
         >
             <div className="fixed inset-0 z-0 bg-slate-50 dark:bg-slate-950" />
 
@@ -116,12 +117,15 @@ export default function AppShell({
                 </div>
             </main>
 
+            {!isMobileNavigationOpen && <MobileDock />}
+
+            {/* 소설 하단 바만 일반 흐름에 넣어 안전 영역과 확대된 조작부 높이까지 본문에서 제외한다. */}
             <div
                 id="bottom-ui-portal"
-                className={`pointer-events-none fixed bottom-0 right-0 z-120 transition-[left] duration-200 motion-reduce:transition-none ${
+                className={`pointer-events-none fixed bottom-0 right-0 z-120 has-[[data-novel-dock]]:static has-[[data-novel-dock]]:shrink-0 transition-[left,margin] duration-200 motion-reduce:transition-none ${
                     isCollapsed
-                        ? "left-0 lg:left-18"
-                        : "left-0 lg:left-64"
+                        ? "left-0 lg:left-18 lg:has-[[data-novel-dock]]:ml-18"
+                        : "left-0 lg:left-64 lg:has-[[data-novel-dock]]:ml-64"
                 }`}
             />
         </div>

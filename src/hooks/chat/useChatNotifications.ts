@@ -4,6 +4,7 @@ import { useSession } from "next-auth/react";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 import { useChatRoomsRealtime } from "@/hooks/chat/useChatRoomsRealtime";
+import { useChatInbox, useChatRoomDirectory } from "@/hooks/chat/useChatRoomDirectory";
 import { useQuery } from "@/hooks/useQuery";
 import { chatNotificationService } from "@/services/chat/chatNotificationService";
 import { openChatInvitationService } from "@/services/chat/openChatInvitationService";
@@ -92,7 +93,7 @@ export function useChatNotifications() {
         isError: summaryError,
         mutate: mutateSummary,
     } = useQuery({
-        keys: ["chat-notification-summary"] as const,
+        keys: ["chat-notification-summary", loginSessionId] as const,
         fetcher: () => chatNotificationService.getSummary(),
         config: CHAT_NOTIFICATION_QUERY_CONFIG,
     });
@@ -102,11 +103,7 @@ export function useChatNotifications() {
         isLoading: isChatListLoading,
         isError: chatListError,
         mutate: mutateChatList,
-    } = useQuery({
-        keys: ["chat-notification-chats"] as const,
-        fetcher: () => chatNotificationService.getChats(),
-        config: CHAT_NOTIFICATION_QUERY_CONFIG,
-    });
+    } = useChatInbox(loginSessionId, CHAT_NOTIFICATION_QUERY_CONFIG);
 
     const {
         data: activityList = EMPTY_ACTIVITY_LIST,
@@ -114,7 +111,7 @@ export function useChatNotifications() {
         isError: activityListError,
         mutate: mutateActivityList,
     } = useQuery({
-        keys: ["chat-notification-activities"] as const,
+        keys: ["chat-notification-activities", loginSessionId] as const,
         fetcher: () => chatNotificationService.getActivities(),
         config: CHAT_NOTIFICATION_QUERY_CONFIG,
     });
@@ -122,11 +119,7 @@ export function useChatNotifications() {
     const {
         data: roomDirectory,
         mutate: mutateRoomDirectory,
-    } = useQuery({
-        keys: ["chat-notification-room-directory"] as const,
-        fetcher: () => chatService.getRooms(),
-        config: CHAT_NOTIFICATION_ROOM_QUERY_CONFIG,
-    });
+    } = useChatRoomDirectory(loginSessionId, CHAT_NOTIFICATION_ROOM_QUERY_CONFIG);
 
     const roomIds = useMemo(
         () => roomDirectory?.chatRooms.map((room) => room.id) ?? [],

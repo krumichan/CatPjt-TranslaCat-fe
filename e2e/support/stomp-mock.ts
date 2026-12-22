@@ -9,6 +9,7 @@ type StompMockOptions = {
     onSocket?: (ws: WebSocketRoute) => void;
     onSubscribe?: (destination: string, ws: WebSocketRoute) => void;
     onSend?: (destination: string, body: string, ws: WebSocketRoute) => void;
+    confirmSend?: boolean;
 };
 
 export interface StompMockController {
@@ -126,6 +127,12 @@ export async function mockStompBroker(
                 const bodyStart = frame.indexOf("\n\n");
                 const body = bodyStart >= 0 ? frame.slice(bodyStart + 2) : "";
                 options.onSend?.(destination, body, ws);
+
+                // 정상 경로는 CHAT이 저장을 마친 뒤 반환하는 확인 프레임까지 전달한다.
+                const receipt = parseHeader(frame, "receipt");
+                if (receipt && options.confirmSend !== false) {
+                    ws.send(`RECEIPT\nreceipt-id:${receipt}\n\n\0`);
+                }
             }
         });
     });

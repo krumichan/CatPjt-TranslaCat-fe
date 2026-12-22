@@ -30,9 +30,9 @@ export const settingCards: SettingCard[] = [
         href: "/settings/general",
         titleKey: "general.title",
         descriptionKey: "general.description",
-        statusKey: "status.preparing",
+        statusKey: "status.available",
         icon: Settings,
-        enabled: false,
+        enabled: true,
     },
     {
         href: "/settings/voice-translation",

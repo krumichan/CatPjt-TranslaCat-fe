@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 
 import type { CameraCopy } from "./messages";
@@ -13,6 +14,7 @@ import {
 } from "./model";
 import type { CameraPhoto } from "./photo";
 import {
+    CameraRequestError,
     newCameraRequestId,
     recognizeCameraImage,
     saveWordbookEntry,
@@ -33,6 +35,7 @@ export function useCameraTranslation(sessionId: string, copy: CameraCopy) {
     const [selectedIds, setSelectedIds] = useState<string[]>([]);
     const [translations, setTranslations] = useState(new Map<string, Translation>());
     const [busy, setBusy] = useState<Action | null>(null);
+    const t = useTranslations("Navigation");
     const [message, setMessage] = useState<string | null>(null);
     const selected = segments?.filter(({ id }) => selectedIds.includes(id)) ?? [];
 
@@ -51,8 +54,12 @@ export function useCameraTranslation(sessionId: string, copy: CameraCopy) {
 
         try {
             await task(controller.signal);
-        } catch {
-            if (!controller.signal.aborted) setMessage(error);
+        } catch (failure) {
+            // 서버 교체로 인식 작업을 잃어도 원본을 유지하고 명시적 재시도만 받는다.
+            if (!controller.signal.aborted) {
+                const missing = action === "ocr" && failure instanceof CameraRequestError && failure.status === 404;
+                setMessage(missing ? t("lost") : error);
+            }
         } finally {
             active.current = null;
             if (!controller.signal.aborted) setBusy(null);

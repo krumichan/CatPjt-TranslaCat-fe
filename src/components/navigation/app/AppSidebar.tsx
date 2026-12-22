@@ -61,13 +61,13 @@ export function AppSidebar({
                 </button>
             </div>
 
-            <div className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden pb-4">
-                <AppNavigationContent
-                    isCollapsed={isCollapsed}
-                />
+            {/* 화면 높이가 낮아도 연락처가 서비스 메뉴의 스크롤 공간을 차지하지 않게 한다. */}
+            <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overflow-x-hidden">
+                <div className="grow shrink-0 pb-4">
+                    <AppNavigationContent isCollapsed={isCollapsed} />
+                </div>
+                <AppDeveloperContact isCollapsed={isCollapsed} />
             </div>
-
-            <AppDeveloperContact isCollapsed={isCollapsed} />
         </aside>
     );
 }

@@ -2,7 +2,7 @@
 
 import { Mic, Monitor, Users } from "lucide-react";
 import { useTranslations } from "next-intl";
-import type { ChangeEvent } from "react";
+import { useSyncExternalStore, type ChangeEvent } from "react";
 import { GuideHelpLink } from "@/components/common/GuideHelpLink";
 import { VoiceMeetingLanguages } from "@/components/voice/setup/VoiceMeetingLanguages";
 
@@ -16,6 +16,12 @@ const MODES: { value: VoiceMode; icon: typeof Mic }[] = [
     { value: "MEETING", icon: Users },
 ];
 
+// 権限の要求は開始操作まで行わず、ブラウザーに存在する取得 API だけを確認する。
+const subscribeCapabilities = () => () => undefined;
+const hasDisplay = () => typeof navigator.mediaDevices?.getDisplayMedia === "function";
+const hasMicrophone = () => typeof navigator.mediaDevices?.getUserMedia === "function";
+const serverCapability = () => true;
+
 const LANGUAGES: VoiceLanguage[] = ["ko", "ja", "en"];
 const PROCESSING_MODES: VoiceProcessingMode[] = ["FREE", "LIVE", "LIVE_ENHANCED", "FINAL"];
 
@@ -27,6 +33,12 @@ interface VoiceSessionSetupProps {
 export function VoiceSessionSetup({ controller }: VoiceSessionSetupProps) {
     const t = useTranslations("Voice");
     const { setup, channels } = controller;
+    const display = useSyncExternalStore(subscribeCapabilities, hasDisplay, serverCapability);
+    const microphone = useSyncExternalStore(subscribeCapabilities, hasMicrophone, serverCapability);
+
+    // 会議にはマイクと共有音声の両方が必要になる。
+    const supports = (mode: VoiceMode) =>
+        (mode === "MIC" || display) && (mode === "MEDIA" || microphone);
 
     return (
         <section className="rounded-3xl border border-zinc-200 bg-white p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-950">
@@ -58,9 +70,9 @@ export function VoiceSessionSetup({ controller }: VoiceSessionSetupProps) {
                             role="radio"
                             aria-checked={selected}
                             onClick={() => controller.updateSetup("mode", value)}
-                            disabled={controller.isBusy || controller.phase === "STREAMING"}
+                            disabled={!supports(value) || controller.isBusy || controller.phase === "STREAMING"}
                             className={cn(
-                                "rounded-2xl border p-3 text-left transition",
+                                "rounded-2xl border p-3 text-left transition disabled:cursor-not-allowed disabled:bg-slate-500/10",
                                 selected
                                     ? "border-blue-500 bg-blue-50 dark:bg-blue-950/30"
                                     : "border-zinc-200 hover:border-zinc-400 dark:border-zinc-800",
@@ -71,7 +83,7 @@ export function VoiceSessionSetup({ controller }: VoiceSessionSetupProps) {
                                 <span>{t(`mode.${value}.title`)}</span>
                             </div>
                             <div className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
-                                {t(`mode.${value}.description`)}
+                                {supports(value) ? t(`mode.${value}.description`) : t("error.MEDIA_DEVICE_UNSUPPORTED")}
                             </div>
                         </button>
                     );
@@ -214,8 +226,8 @@ export function VoiceSessionSetup({ controller }: VoiceSessionSetupProps) {
                 <button
                     type="button"
                     onClick={() => void controller.start()}
-                    disabled={!controller.canStart || controller.isBusy}
-                    className="rounded-2xl bg-blue-600 px-6 py-3 font-semibold text-white transition hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-50"
+                    disabled={!supports(setup.mode) || !controller.canStart || controller.isBusy}
+                    className="w-full rounded-2xl bg-blue-700 px-6 sm:w-auto py-3 font-semibold text-white transition hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                     {controller.phase === "PREPARING"
                         ? t("action.preparing")

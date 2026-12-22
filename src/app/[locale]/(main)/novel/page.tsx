@@ -1,5 +1,8 @@
 "use client";
 
+import { ServiceHeading } from "@/components/service-select/ServiceHeading";
+import { AppSidebarRecentHistory } from "@/components/navigation/app/AppSidebarRecentHistory";
+import { useSession } from "next-auth/react";
 import React, { useEffect, useRef, useState } from "react";
 import { Platform } from "@/types/platform";
 import { useTranslations } from "next-intl";
@@ -20,7 +23,8 @@ export default function PlatformSelectPage() {
     const ln = useLocalizedName();
     const t = useTranslations('Platform');
 
-    // 2. Constants & Derived State (파생 데이터)
+    const navigation = useTranslations("Navigation");
+    const { data: session } = useSession();
 
     // 3. State Management (상태 관리)
     // 그룹 A: 데이터 상태
@@ -92,25 +96,26 @@ export default function PlatformSelectPage() {
     };
 
     return (
-        <div ref={topRef} className="flex flex-col items-center justify-start min-h-screen gap-12 py-20 overflow-x-hidden">
-
-            <div className="flex flex-col items-center gap-8 min-h-[60vh] justify-center">
-                <div className="text-center">
-                    <h1 className="text-3xl font-bold text-[#2D2D2D] dark:text-white mb-2">{t('title')}</h1>
-                    <p className="text-gray-600 dark:text-gray-400">{t('subTitle')}</p>
-                </div>
-
+        <div ref={topRef} className="mx-auto flex min-h-screen max-w-6xl flex-col gap-6 px-4 py-20 sm:px-7">
+            <ServiceHeading art="t-night" title={t('title')} description={t('subTitle')} />
+            <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(220px,1fr)]">
                 <SelectionGrid
                     items={platforms.map(p => ({ ...p, name: ln(p) }))}
                     selectedId={selectedPlatform?.id}
                     onSelect={handlePlatformSelect}
                     isLoading={isLoading}
                 />
+                {session?.user?.role === "ADMIN" && (
+                    <aside className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 dark:border-white/10 dark:bg-[#192c3f]">
+                        <h2 className="mb-3 font-bold">{navigation("sections.recentActivity")}</h2>
+                        <AppSidebarRecentHistory key={session.loginSessionId ?? session.user.publicId} />
+                    </aside>
+                )}
             </div>
 
             <div
                 ref={sectionRef}
-                className={`w-full max-w-4xl flex flex-col gap-10 items-center py-20 transition-all duration-1000 ${selectedPlatform ? "opacity-100 translate-y-0" : "opacity-0 translate-y-20 pointer-events-none"
+                className={`w-full max-w-4xl flex flex-col gap-10 items-center self-center py-6 transition-opacity motion-reduce:transition-none ${selectedPlatform ? "opacity-100 translate-y-0" : "hidden"
                     }`}
             >
                 {selectedPlatform && (

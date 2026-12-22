@@ -1,0 +1,91 @@
+.home {
+    --line: #e0e7f2;
+    --muted: #52637f;
+    --accent: #304ccf;
+    --paper: white;
+    max-width: 1220px;
+    margin: auto;
+    padding: 78px clamp(16px, 3vw, 44px) 32px;
+    color: #142343;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+}
+:global(.dark) .home {
+    --paper: #192c3f;
+    --line: #30485f;
+    --muted: #b6c8df;
+    --accent: #a2bfff;
+    color: #f0f6ff;
+}
+.home a, .home button { border-radius: 16px; }
+.home a:focus-visible, .home button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.heading, .row, .heading a, .recent a, .more a, .focus span, .caption, .action {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.heading, .row, .focus span { justify-content: space-between; }
+.heading { margin-bottom: 18px; }
+.home h1 { font-weight: 800; font-size: 1.4rem; }
+.home h2 { font-weight: 750; font-size: 1.08rem; }
+.row a, .heading a { padding: 10px 2px; font-weight: 600; color: var(--accent); font-size: .85rem; }
+.layout { display: grid; gap: 20px; grid-template-columns: minmax(0, 1fr); }
+.home .hero {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    border-radius: 24px;
+    background: #cce4ff;
+    color: #102346;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 12px;
+    padding: 24px 5%;
+    min-height: clamp(190px, 47vw, 288px);
+}
+.scene { position: absolute; z-index: -1; height: 100%; width: 100%; inset: 0; }
+.hero strong { font-weight: 850; font-size: clamp(1.4rem, 3vw, 2rem); line-height: 1.22; max-width: 55%; }
+.caption { font-weight: 650; color: #214475; font-size: .82rem; }
+.action { background: #243dc5; color: white; border-radius: 32px; padding: 11px 16px; font-size: .88rem; font-weight: 700; }
+.focus { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.focus a { background: #3046df; color: white; display: flex; flex-direction: column; padding: 16px; border-radius: 24px; }
+.focus a + a { background: #a9f2df; color: #05433f; }
+.focus strong { font-size: 1.2rem; font-weight: 750; }
+.focus span { font-size: .8rem; font-weight: 650; margin-top: auto; }
+.focus a > svg { width: 100%; height: clamp(96px, 22vw, 160px); margin-block: auto; }
+.quick { min-width: 0; }
+.tiles, .more { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 10px; margin-top: 10px; }
+.tiles[data-focus=true] { grid-template-columns: repeat(3,minmax(0,1fr)); }
+.tiles a, .more a {
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    padding: 6px 0; text-align: center; font-size: .82rem; font-weight: 650;
+}
+.tiles a { flex-direction: column; }
+.tiles svg { flex: none; width: 42px; height: 42px; }
+.more { grid-template-columns: repeat(auto-fit,minmax(min(140px,100%),1fr)); border-top: 1px solid var(--line); padding-top: 16px; margin-top: 24px; }
+.more a { min-height: 46px; color: var(--muted); background: var(--paper); }
+.more a[data-service] { border-top: 3px solid var(--tc-service-color); }
+.recent a { padding: 16px 6px; font-size: .92rem; font-weight: 600; border-bottom: 1px solid var(--line); border-radius: 0; }
+.recent svg { color: var(--accent); }
+.tiles a:hover, .more a:hover, .recent a:hover { box-shadow: 0 0 0 2px var(--accent); }
+@media (max-width: 639px) {
+    .heading { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
+    .heading:focus-within { position: static; width: auto; height: auto; clip-path: none; }
+    .tiles { gap: 8px 4px; }
+    .more { grid-template-columns: repeat(2,minmax(0,1fr)); }
+    .more a:last-child:nth-child(odd) { grid-column: 1 / -1; }
+    .recent { padding-top: 16px; border-top: 1px solid var(--line); }
+}
+@media (min-width: 640px) {
+    .tiles a, .more a { flex-direction: row; background: var(--paper); border: 1px solid var(--line); padding: 15px 9px; font-size: .91rem; }
+    .tiles a { justify-content: flex-start; text-align: start; }
+}
+@media (min-width: 740px) {
+    .layout { grid-template-columns: minmax(0, 1.42fr) minmax(0, 1fr); gap: 24px; }
+    .layout[data-empty=true] { grid-template-columns: minmax(0, 1fr); }
+    .layout[data-empty=true] .scene { width: min(100%, 405px); margin-left: auto; mask-image: linear-gradient(90deg, transparent, #000 15%); }
+    .quick { grid-column: 1 / -1; grid-row: 2; }
+    .home .hero { min-height: 230px; }
+}

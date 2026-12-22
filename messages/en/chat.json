@@ -40,6 +40,8 @@
       "description": "Send the first message to start a conversation."
     },
     "input": {
+      "sendUnconfirmed": "Delivery is unconfirmed. Check the conversation before sending again.",
+      "checked": "I checked the conversation",
       "placeholder": "Type a message",
       "send": "Send message",
       "sendFailed": "Could not send the message."

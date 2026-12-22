@@ -10,9 +10,9 @@ import {
     uploadImageFiles,
 } from "@/services/image-translation/imageTranslationService";
 
-import { isImageJobPolling, type CreateImageJob, type ImageJob, type InputSelection } from "./model";
+import { imageUploadActions, isImageJobPolling, type CreateImageJob, type ImageJob, type InputSelection } from "./model";
 
-type JobAction = "prepare" | "start" | "cancel" | "retry";
+type JobAction = "prepare" | "start" | "cancel" | "retry" | "restart";
 type ActionBody = { pageIds: string[]; revision: number };
 
 type ReadFailure = { type: "read"; error: unknown };
@@ -48,6 +48,7 @@ export function useImageJob(initialJobId: string | undefined, sessionId: string 
     const [workFailure, setWorkFailure] = useState<WorkFailure>();
     const [uploadProgress, setUploadProgress] = useState<UploadProgress>();
     const activeWork = useRef<AbortController | null>(null);
+    const pendingInput = useRef<InputSelection | null>(null);
     const currentJobId = useRef(initialJobId);
     const requestKeys = useRef(new Map<string, string>());
     const shouldPoll = isImageJobPolling(job?.status);
@@ -154,6 +155,7 @@ export function useImageJob(initialJobId: string | undefined, sessionId: string 
         input: InputSelection,
         sourceLanguage: CreateImageJob["sourceLanguage"],
         targetLanguage: CreateImageJob["targetLanguage"],
+        resume?: ImageJob,
     ) {
         const controller = beginWork();
         if (!controller) return;
@@ -163,8 +165,8 @@ export function useImageJob(initialJobId: string | undefined, sessionId: string 
         setUploadProgress(undefined);
 
         try {
-            // 안내 확인 전에는 번역을 실행하지 않는다. 링크는 서버가 직접 준비한다.
-            const created = await sendMutation(
+            // 중단된 전송은 같은 작업의 원본에만 이어 쓴다. 새 작업이나 추가 슬롯은 만들지 않는다.
+            const created = resume ?? await sendMutation(
                 JSON.stringify(payload),
                 (key) => createImageJob(payload, key, request)
             );
@@ -177,12 +179,14 @@ export function useImageJob(initialJobId: string | undefined, sessionId: string 
 
             // 업로드 완료 후 서버가 원본을 검증하고 페이지 후보를 만든다.
             stage = "upload";
+            pendingInput.current = input;
             setUploadProgress({ done: 0, total: input.files.size });
             await uploadImageFiles(created.uploads ?? [], input.files, request.signal, (done) => {
                 if (!request.signal.aborted) setUploadProgress({ done, total: input.files.size });
             });
 
             // 모든 파일 전송을 마친 뒤 준비 요청을 보낸다. 완료 이후의 오류는 전송 오류와 구분한다.
+            pendingInput.current = null;
             stage = "action";
             const prepared = await sendMutation(created.jobId + "/prepare", (key) => (
                 changeImageJob(created.jobId, "prepare", key, request)
@@ -190,7 +194,10 @@ export function useImageJob(initialJobId: string | undefined, sessionId: string 
             request.signal.throwIfAborted();
             publish(prepared);
         } catch (error) {
-            if (!isAborted(request.signal, error)) setWorkFailure({ type: stage, error });
+            if (!isAborted(request.signal, error)) {
+                setWorkFailure({ type: stage, error });
+                if (currentJobId.current) refreshJob();
+            }
         } finally {
             finishWork(controller);
         }
@@ -199,6 +206,17 @@ export function useImageJob(initialJobId: string | undefined, sessionId: string 
     // 선택한 상태 변경을 현재 작업에 적용하고 서버가 반환한 리비전을 이어간다.
     async function act(action: JobAction, body?: ActionBody) {
         if (!job) return;
+        const upload = imageUploadActions(job, !!pendingInput.current);
+        if (action === "restart" && !upload.incomplete) return;
+
+        // 같은 탭에 남은 파일만 다시 보낸다. 새로고침 후에는 서버에 이미 도착한 입력을 확인한다.
+        if (action === "prepare" && !upload.canPrepare) {
+            if (upload.canContinue && pendingInput.current) {
+                return submit(pendingInput.current, job.sourceLanguage, job.targetLanguage, job);
+            }
+            return;
+        }
+
         const controller = beginWork();
         if (!controller) return;
         const request = { sessionId, signal: controller.signal };
@@ -206,12 +224,20 @@ export function useImageJob(initialJobId: string | undefined, sessionId: string 
         // 짧은 재요청에는 키를 공유하고 리비전 충돌의 경우 서버의 최신 상태를 적용한다.
         const scope = job.jobId + "/" + action + (body ? JSON.stringify(body) : "");
         try {
-            const result = await sendMutation(scope, (key) => changeImageJob(job.jobId, action, key, request, body));
-            if (currentJobId.current === result.jobId && !request.signal.aborted) publish(result);
+            const result = await sendMutation(scope, (key) => action === "restart"
+                ? changeImageJob(job.jobId, "cancel", key, request, { ifIncomplete: true })
+                : changeImageJob(job.jobId, action, key, request, body));
+            if (currentJobId.current !== result.jobId || request.signal.aborted) return;
+
+            // 취소 응답이 유실되거나 완료와 경합하면 작업 주소를 남겨 최신 결과를 확인할 수 있게 한다.
+            if (action === "restart" && result.status === "CANCELLED") resetJob();
+            else publish(result);
         } catch (error) {
             if (isAborted(request.signal, error)) return;
             setWorkFailure({ type: "action", error });
-            if (error instanceof ImageTranslationRequestError && error.status === 409) refreshJob();
+            if (action === "restart" || (error instanceof ImageTranslationRequestError && error.status === 409)) {
+                refreshJob();
+            }
         } finally {
             finishWork(controller);
         }
@@ -221,6 +247,7 @@ export function useImageJob(initialJobId: string | undefined, sessionId: string 
     function resetJob() {
         // 늦은 응답을 적용하지 않도록 현재 작업 ID를 먼저 비운다.
         currentJobId.current = undefined;
+        pendingInput.current = null;
         setJobId(undefined);
         setJob(undefined);
         setReadFailure(undefined);
@@ -230,5 +257,13 @@ export function useImageJob(initialJobId: string | undefined, sessionId: string 
         updateJobUrl();
     }
 
-    return { jobId, job, busy, readFailure, workFailure, uploadProgress, submit, act, resetJob, refreshJob };
+    // 아직 서버 상태가 불명확한 작업을 무시하고 새 작업을 만들지 않는다.
+    function newJob() {
+        if (busy || (job && !imageUploadActions(job).canReset)) return;
+        if (!job && !(readFailure?.error instanceof ImageTranslationRequestError
+            && [404, 410].includes(readFailure.error.status))) return;
+        resetJob();
+    }
+
+    return { jobId, job, busy, readFailure, workFailure, uploadProgress, submit, act, resetJob: newJob, refreshJob };
 }

@@ -442,9 +442,9 @@ export function useChatRoomPageController(
         memberProfilePreview,
         openMemberProfilePreview,
         currentUserEmail: session?.user?.email ?? null,
-        sendErrorMessage: realtime.sendErrorCode
-            ? t("input.sendFailed")
-            : null,
+        sendErrorMessage: realtime.sendErrorCode === "SEND_UNCONFIRMED"
+            ? t("input.sendUnconfirmed")
+            : realtime.sendErrorCode ? t("input.sendFailed") : null,
         loadMoreErrorMessage: chatRoom.loadMoreErrorCode
             ? t("pagination.loadFailed")
             : null,

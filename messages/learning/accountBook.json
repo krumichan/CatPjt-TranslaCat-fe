@@ -601,11 +601,15 @@
           "retryAnalysis": "失敗した分析を再試行",
           "removeFile": "画像を削除",
           "queueStatuses": {
+            "empty": "抽出なし",
             "queued": "待機中", "analyzing": "分析中", "success": "完了",
             "partial": "一部要確認", "failure": "失敗", "canceled": "キャンセル済み"
           },
           "analyzingDescription": "レシート画像を分析しています。完了するまで画面を操作せずにお待ちください。",
           "review": {
+            "registrationUnconfirmed": "登録結果を確認できません。再試行すると最初の内容で登録します。登録済みの場合は重複しません。",
+            "retryOriginal": "最初の内容で再試行",
+            "selectionLimit": "一度に登録できるのは{limit}件までです。選択を減らしてください。残りはあとで登録できます。",
             "unknownWarning": "解析結果に確認が必要な情報があります。原本のレシートと比較してください。",
             "warningCodes": {
               "PREVIOUS_PUBLISHED_RATE": "取引日以前の最も近い公表レートを適用しました。",

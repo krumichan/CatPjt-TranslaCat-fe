@@ -32,8 +32,8 @@ export function ChatHubPage({
 
     return (
         <main className="min-h-screen bg-slate-50 px-4 py-6 dark:bg-slate-950">
-            <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 pt-20">
-                <ChatHubHeader />
+            <div className="mx-auto flex w-full max-w-6xl flex-col gap-4 pt-14">
+                <ChatHubHeader friends={activeTab === "friends"} />
 
                 <ChatHubTabs
                     activeTab={activeTab}

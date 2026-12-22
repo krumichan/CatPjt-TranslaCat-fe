@@ -1,6 +1,6 @@
 export type CategoryOptionsStatus = "loading" | "error" | "empty" | "ready";
 
-export type ReceiptQueueStatus = "queued" | "analyzing" | "success" | "partial" | "failure" | "canceled";
+export type ReceiptQueueStatus = "queued" | "analyzing" | "success" | "partial" | "empty" | "failure" | "canceled";
 
 export type ReceiptQueueItem = {
     sourceImageId: string;
@@ -9,6 +9,7 @@ export type ReceiptQueueItem = {
     revision: number;
     status: ReceiptQueueStatus;
     receiptCount: number;
+    registrationPending?: boolean;
     error: string | null;
 };
 

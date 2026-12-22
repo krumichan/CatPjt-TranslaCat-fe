@@ -4,6 +4,8 @@ import { useTranslations } from "next-intl";
 
 import { AppNavigationTooltip } from "@/components/navigation/app/AppNavigationTooltip";
 import type { AppNavigationItem } from "@/components/navigation/app/appNavigationTypes";
+import { ServiceArt } from "@/components/service-select/ServiceArt";
+import { artwork, type Shortcut } from "@/components/service-select/homeModel";
 import { Link } from "@/navigation";
 
 interface AppSidebarItemProps {
@@ -22,6 +24,7 @@ export function AppSidebarItem({
 }: AppSidebarItemProps) {
     const t = useTranslations("Navigation");
     const Icon = item.icon;
+    const art = artwork[item.key as Shortcut];
     const label = t(item.labelKey);
 
     const badge = item.badge ? (
@@ -84,10 +87,11 @@ export function AppSidebarItem({
             onClick={onNavigate}
             className={commonClassName}
         >
-            <Icon
-                className="tc-nav-icon h-5 w-5 shrink-0"
-                aria-hidden="true"
-            />
+            {art ? (
+                <ServiceArt name={`tc-${art}`} className="size-6 shrink-0" />
+            ) : (
+                <Icon className="tc-nav-icon h-5 w-5 shrink-0" aria-hidden="true" />
+            )}
 
             {!isCollapsed && (
                 <>

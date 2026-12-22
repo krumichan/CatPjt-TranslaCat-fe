@@ -1,224 +1,101 @@
 "use client";
 
-import {
-    ArrowRight,
-    BookOpen,
-    BookOpenText,
-    Bookmark,
-    Camera,
-    ClipboardList,
-    GraduationCap,
-    Headphones,
-    Headset,
-    Images,
-    MessageCircle,
-    Mic,
-    WalletCards,
-} from "lucide-react";
+import { BookOpenText, ChevronRight, Headphones, SlidersHorizontal } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
-import { useSession } from "next-auth/react";
 
-import { cn } from "@/lib/utils";
-import { Link } from "@/navigation";
-import { ROUTES } from "@/constants/routes";
 import { listeningCopy } from "@/features/listening/messages";
-import { getCameraCopy } from "@/features/camera-translation/messages";
-import { CAMERA_TRANSLATION_PATH, WORDBOOK_PATH } from "@/features/camera-translation/model";
-import { getImageTranslationMessages } from "@/features/image-translation/messages";
-import { IMAGE_TRANSLATION_ENABLED, IMAGE_TRANSLATION_PATH } from "@/features/image-translation/model";
+import { Link } from "@/navigation";
+import { artwork } from "./homeModel";
+import { useHome } from "./useHome";
+import { ContinueCard } from "./ContinueCard";
+import { ServiceArt } from "./ServiceArt";
+import styles from "./home.module.css";
 
-const SERVICE_CARD_STYLE = cn(
-    "tc-service-accent tc-service-card group flex min-h-48 flex-col rounded-2xl",
-    "border border-slate-200 bg-white/95 p-5 shadow-sm transition duration-200",
-    "hover:-translate-y-1 hover:shadow-lg focus-visible:shadow-lg",
-    "dark:border-slate-700 dark:bg-slate-900 dark:hover:shadow-black/20",
-);
-
-/** ホームにサービスへの入口を表示し、管理者専用サービスは権限に応じて表示する。 */
+/** 홈과 전체 메뉴에서 같은 서비스 목록을 사용하고, 휴대폰에서는 최근 활동을 바로가기 아래로 옮긴다. */
 export function ServiceSelectPage() {
-    // 表示言語とセッションを各サービスのリンクと表示条件に反映する。
-    const t = useTranslations("ServiceSelect");
+    const t = useTranslations("Navigation");
+    const service = useTranslations("ServiceSelect");
     const locale = useLocale();
-    const guideLocale = locale === "learning" ? "ja" : locale;
-    const { data: session } = useSession();
-    const isAdmin = session?.user?.role === "ADMIN";
-    const imageTranslation = getImageTranslationMessages(locale);
-    const camera = getCameraCopy(locale);
     const listening = listeningCopy(locale);
+    const { key, items, order, prefs } = useHome();
+    const focus = prefs.mode === "translate";
+    const recent = items.filter((item) => prefs.recent.includes(item.key) && item.key !== "home")
+        .sort((a, b) => prefs.recent.indexOf(a.key) - prefs.recent.indexOf(b.key));
 
-    // ホームのカードはナビゲーションと共通のサービス識別子・アクセント色を使う。
-    const services = [
-        {
-            id: "novel",
-            title: t("novelTitle"),
-            description: t("novelDesc"),
-            icon: BookOpen,
-            href: ROUTES.NOVEL_SELECT,
-            serviceKey: "platform",
-        },
-        {
-            id: "voice",
-            title: t("voiceTitle"),
-            description: t("voiceDesc"),
-            icon: Mic,
-            href: ROUTES.VOICE_SELECT,
-            serviceKey: "voice",
-        },
-        {
-            id: "imageTranslation",
-            title: imageTranslation.title,
-            description: imageTranslation.description,
-            icon: Images,
-            href: IMAGE_TRANSLATION_PATH,
-            serviceKey: "platform",
-        },
-        {
-            id: "cameraTranslation",
-            title: camera.cameraTitle,
-            description: camera.cameraDescription,
-            icon: Camera,
-            href: CAMERA_TRANSLATION_PATH,
-            serviceKey: "platform",
-        },
-        {
-            id: "wordbook",
-            title: camera.wordbookTitle,
-            description: camera.wordbookDescription,
-            icon: Bookmark,
-            href: WORDBOOK_PATH,
-            serviceKey: "languageLearning",
-        },
-        {
-            id: "accountBook",
-            title: t("accountBookTitle"),
-            description: t("accountBookDesc"),
-            icon: WalletCards,
-            href: ROUTES.ACCOUNT_BOOKS,
-            serviceKey: "accountBook",
-        },
-        {
-            id: "chat",
-            title: t("chatTitle"),
-            description: t("chatDesc"),
-            icon: MessageCircle,
-            href: "/chat",
-            serviceKey: "chat",
-        },
-        {
-            id: "listening",
-            title: listening("title"),
-            description: listening("description"),
-            icon: Headphones,
-            href: "/listening",
-            serviceKey: "languageLearning",
-        },
-        {
-            id: "languageLearning",
-            title: t("languageLearningTitle"),
-            description: t("languageLearningDesc"),
-            icon: GraduationCap,
-            href: "/language-learning",
-            serviceKey: "languageLearning",
-        },
-        {
-            id: "boards",
-            title: t("boardsTitle"),
-            description: t("boardsDesc"),
-            icon: ClipboardList,
-            href: ROUTES.BOARDS,
-            serviceKey: "boards",
-        },
-        {
-            id: "support",
-            title: t("supportTitle"),
-            description: t("supportDesc"),
-            icon: Headset,
-            href: ROUTES.SUPPORT,
-            serviceKey: "support",
-        },
-    ] as const;
-
-    const visibleServices = services.filter((service) => {
-        if (service.id === "listening") return process.env.NEXT_PUBLIC_LISTENING_ENABLED !== "false";
-        if (service.id === "novel") return isAdmin;
-        if (service.id === "imageTranslation") return IMAGE_TRANSLATION_ENABLED;
-        return true;
-    });
+    // 번역 중심 모드에서는 상단 두 동작을 아래 목록에 중복 배치하지 않는다.
+    const featured = ["cameraTranslation", "voice"] as const;
+    const visible = order.filter((id) => !focus || (id !== "cameraTranslation" && id !== "voice"));
 
     return (
-        <main
-            className={cn(
-                "mx-auto min-h-screen w-full max-w-7xl px-5 pb-12 pt-25",
-                "sm:px-8 lg:pt-29",
-            )}
-        >
-            <div className="mb-8 max-w-2xl">
-                <p className="mb-2 text-xs font-bold uppercase tracking-[0.16em] text-blue-600 dark:text-blue-400">
-                    TranslaCat
-                </p>
-                <h1 className="text-3xl font-black tracking-tight text-slate-900 dark:text-slate-100 sm:text-4xl">
-                    {t("title")}
-                </h1>
-                <p className="mt-3 text-sm leading-6 text-slate-600 dark:text-slate-300">
-                    {t("description")}
-                </p>
-                <Link
-                    href="/guides"
-                    locale={guideLocale}
-                    data-testid="service-guide-link"
-                    className="mt-4 inline-flex min-h-10 items-center gap-2 rounded-lg text-sm font-bold text-blue-600 transition hover:text-blue-500 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-blue-500 dark:text-blue-400"
-                >
-                    <BookOpenText className="h-4 w-4" aria-hidden="true" />
-                    {t("guideLink")}
-                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
+        <div className={styles.home}>
+            <div className={styles.heading}>
+                <h1>{t("home")}</h1>
+                <Link href="/settings/general">
+                    <SlidersHorizontal size={16} />{t("prefs")}
                 </Link>
             </div>
+            <div className={styles.layout} data-empty={!recent.length}>
+                {focus ? (
+                    <div className={styles.focus}>
+                        {featured.map((id, i) => (
+                            <Link key={id} href={items.find((item) => item.key === id)!.href}
+                                data-testid={`service-card-${id}`}>
+                                <strong>{t(i ? "voice" : "photo")}</strong>
+                                <ServiceArt name={i ? "focus-audio" : "focus-photo"} />
+                                <span>{t(i ? "conversation" : "photos")} <ChevronRight size={16} /></span>
+                            </Link>
+                        ))}
+                    </div>
+                ) : <ContinueCard key={key} enabled={Boolean(key)} />}
 
-            <div
-                className={cn(
-                    "grid w-full grid-cols-1 gap-4 sm:grid-cols-2",
-                    "xl:grid-cols-3",
+                <section className={styles.quick}>
+                    <div className={styles.row}>
+                        <h2>{t("quick")}</h2>
+                        <Link href="/settings/general#order">{t("edit")}</Link>
+                    </div>
+                    <div className={styles.tiles} data-focus={focus}>
+                        {visible.map((id) => (
+                            <Link key={id} href={items.find((item) => item.key === id)!.href}
+                                data-testid={`service-card-${id === "platform" ? "novel" : id}`}
+                                aria-label={id === "platform" ? service("novelTitle") : t(id)}>
+                                <ServiceArt name={`tc-${artwork[id]}`} />
+                                <span>{id === "platform" ? service("novelTitle") : t(id === "cameraTranslation" ? "photo" : id)}</span>
+                            </Link>
+                        ))}
+                    </div>
+                </section>
+
+                {recent.length > 0 && (
+                    <section className={styles.recent}>
+                        <h2>{t("recentServices")}</h2>
+                        {recent.map(({ key: id, href, icon: Icon }) => (
+                            <Link key={id} href={href}>
+                                <Icon size={19} /> {t(id)} <ChevronRight className="ml-auto" size={16} />
+                            </Link>
+                        ))}
+                    </section>
                 )}
-            >
-                {visibleServices.map((service) => {
-                    const Icon = service.icon;
-
-                    return (
-                        <Link
-                            key={service.id}
-                            href={service.href}
-                            data-testid={`service-card-${service.id}`}
-                            data-service={service.serviceKey}
-                            className={SERVICE_CARD_STYLE}
-                        >
-                            <div
-                                className="tc-service-icon-wrap mb-4 inline-flex h-11 w-11 items-center justify-center rounded-xl"
-                            >
-                                <Icon
-                                    className="tc-service-icon h-6 w-6"
-                                    aria-hidden="true"
-                                />
-                            </div>
-
-                            <h2 className="text-lg font-bold text-slate-900 dark:text-slate-100">
-                                {service.title}
-                            </h2>
-
-                            <p className="mt-2 text-sm leading-5 text-slate-600 dark:text-slate-300">
-                                {service.description}
-                            </p>
-
-                            <div className="tc-service-action mt-auto flex items-center pt-5 text-sm font-bold">
-                                {t("start")}
-                                <ArrowRight
-                                    className="ml-2 h-4 w-4 transition-transform duration-200 group-hover:translate-x-1"
-                                    aria-hidden="true"
-                                />
-                            </div>
-                        </Link>
-                    );
-                })}
             </div>
-        </main>
+
+            <div className={styles.more}>
+                {process.env.NEXT_PUBLIC_LISTENING_ENABLED !== "false" && (
+                    <Link href="/listening" data-testid="service-card-listening"
+                        data-service="languageLearning" className="tc-service-accent tc-service-card"
+                        title={listening("description")}>
+                        <Headphones size={17} />{listening("title")}
+                    </Link>
+                )}
+                {items.filter(({ key }) => ["chat", "boards", "support"].includes(key))
+                    .map(({ key, href, icon: Icon }) => (
+                        <Link key={key} href={href} data-testid={`service-card-${key}`} data-service={key}
+                            className="tc-service-accent tc-service-card">
+                            <Icon size={17} />{t(key)}
+                        </Link>
+                    ))}
+                <Link href="/guides" locale={locale === "learning" ? "ja" : locale} data-testid="service-guide-link">
+                    <BookOpenText size={17} />{service("guideLink")}
+                </Link>
+            </div>
+        </div>
     );
 }

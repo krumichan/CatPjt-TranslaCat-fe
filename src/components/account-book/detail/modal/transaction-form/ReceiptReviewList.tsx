@@ -20,6 +20,8 @@ export default function ReceiptReviewList({
     sourcePreviews,
 }: Props) {
     const t = useTranslations("AccountBook.detail.transactionModal");
+    // 결과가 불명확한 동안에는 원래 거래 내용만 재시도할 수 있도록 편집을 잠근다.
+    const editableReview = review.unconfirmed ? { ...review, isBusy: true } : review;
 
     return (
         <section
@@ -30,7 +32,7 @@ export default function ReceiptReviewList({
             data-testid="receipt-review-list"
         >
             <ReceiptReviewHeader
-                review={review}
+                review={editableReview}
                 controller={controller}
             />
             <div
@@ -41,12 +43,12 @@ export default function ReceiptReviewList({
                 <ReceiptWarnings warnings={review.warnings} />
                 {controller.viewMode === "TABLE" ? (
                     <ReceiptReviewTable
-                        review={review}
+                        review={editableReview}
                         controller={controller}
                     />
                 ) : (
                     <ReceiptReviewCompactList
-                        review={review}
+                        review={editableReview}
                         controller={controller}
                     />
                 )}
@@ -54,7 +56,7 @@ export default function ReceiptReviewList({
                     review={review}
                     controller={controller}
                 />
-                {review.error && (
+                {review.error && !review.unconfirmed && (
                     <p
                         role="alert"
                         className="rounded-xl bg-red-50 p-3 text-sm text-red-700 dark:bg-red-500/10 dark:text-red-300"

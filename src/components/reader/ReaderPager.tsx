@@ -8,6 +8,8 @@ interface ReaderPagerProps {
     prevIdentifier: string | null;
     nextIdentifier: string | null;
     isVisible: boolean;
+    /** 소설은 본문 스크롤 영역 밖에서 실제 조작부 높이만큼 공간을 확보한다. */
+    docked?: boolean;
     onPrev: () => void;
     onNext: () => void;
     onList: () => void;
@@ -23,6 +25,7 @@ export default function ReaderPager({
     prevIdentifier,
     nextIdentifier,
     isVisible,
+    docked = false,
     onPrev,
     onNext,
     onList,
@@ -43,13 +46,15 @@ export default function ReaderPager({
     return (
         <>
             <footer
-                className={`fixed bottom-6 left-1/2 -translate-x-1/2 z-30 w-[calc(100%-2.5rem)] max-w-lg transition-all duration-500 ease-in-out ${isVisible
+                className={docked
+                    ? `relative mx-auto w-full max-w-lg px-3 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] ${isVisible ? "" : "hidden"}`
+                    : `fixed bottom-6 left-1/2 -translate-x-1/2 z-30 w-[calc(100%-2.5rem)] max-w-lg transition-all duration-500 ease-in-out ${isVisible
                         ? 'translate-y-0 opacity-100'
                         : 'translate-y-32 opacity-0 pointer-events-none'
                     }`}
             >
                 {/* 위로 펼쳐지는 서브 메뉴 영역 */}
-                <div id="reader-pager-menu" aria-hidden={!isMenuOpen} className={`
+                <div id="reader-pager-menu" aria-hidden={!isMenuOpen} inert={!isMenuOpen} className={`
                     absolute bottom-full left-1/2 -translate-x-1/2 mb-3 ${openMenuContent ? 'w-full' : 'w-48'}
                     transition-all duration-300 ease-out origin-bottom
                     ${isMenuOpen ? 'visible opacity-100 scale-100 translate-y-0' : 'invisible opacity-0 scale-95 translate-y-4 pointer-events-none'}
@@ -162,7 +167,8 @@ export default function ReaderPager({
                 }}
             />
 
-            <div className="h-20" /> {/* 여백 확보 */}
+            {/* 고정형 리더만 여백이 필요하다. 소설은 하단 바가 차지한 높이를 다시 빼지 않는다. */}
+            {!docked && <div className="h-20" />}
         </>
     );
 }

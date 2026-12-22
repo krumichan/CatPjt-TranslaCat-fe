@@ -237,9 +237,9 @@ export function PreparedPracticePanel() {
         const blockedStructure = job.state === "BLOCKED" && job.reason === "READING_B5_STRUCTURE_DEFERRED";
         const writingType = job.area.replace("WRITING_", "");
         return (
-            <li key={job.id} className="flex flex-wrap items-center justify-between gap-3 py-2">
+            <li key={job.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
                 <div>
-                    <p className="font-semibold">{labels(`areas.${job.area}`)}</p>
+                    <p className="font-bold text-slate-900 dark:text-white">{labels(`areas.${job.area}`)}</p>
                     <p className="text-sm text-slate-500">
                         {showDate && `${job.learningDate} · `}{job.state === "LOCKED" && job.availableAt
                             ? t("opensAt", { time: localTime(job.availableAt, timezone) })
@@ -293,7 +293,7 @@ export function PreparedPracticePanel() {
     }
 
     return (
-        <section className="space-y-3 rounded-2xl border border-slate-200 p-5 dark:border-slate-700" data-testid="prepared-practice">
+        <section className="space-y-3 rounded-3xl border border-blue-200 bg-white p-4 sm:p-6 dark:border-slate-700 dark:bg-[#192c3f]" data-testid="prepared-practice">
             <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="font-bold">{t("preparedTitle")}</h2>
                 <Link className={actionClass} href="/language-learning/settings/plans?mode=translacat">{t("title")}</Link>

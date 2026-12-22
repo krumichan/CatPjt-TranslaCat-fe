@@ -161,7 +161,7 @@ export function LanguageLearningDashboardView({
                 </section>
             )}
 
-            <section className="rounded-3xl border border-slate-200 bg-slate-50/70 p-4 sm:p-5 dark:border-white/10 dark:bg-white/[0.025]">
+            <section className="rounded-3xl border border-slate-200 bg-slate-50/70 p-3 sm:p-5 dark:border-white/10 dark:bg-white/[0.025]">
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                     <div className="min-w-0">
                         <h2 className="text-xl font-black text-slate-950 dark:text-white sm:text-2xl">

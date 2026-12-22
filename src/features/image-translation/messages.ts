@@ -25,8 +25,18 @@ type Messages = {
     excluded: string;
     cancel: string;
     retry: string;
+    pageResults: string;
+    failedOnly: string;
+    retryHint: string;
+    retryOne: string;
+    retryCount: string;
     retryRead: string;
     newJob: string;
+    discardJob: string;
+    continueUpload: string;
+    uploadIncomplete: string;
+    quota: string;
+    reopen: string;
     showTranslation: string;
     sourceText: string;
     translatedText: string;
@@ -76,8 +86,18 @@ const ko: Messages = {
     excluded: "제외된 파일",
     cancel: "작업 취소",
     retry: "선택한 페이지 재시도",
+    pageResults: "페이지별 결과",
+    failedOnly: "실패한 쪽만 보기",
+    retryHint: "다시 번역할 쪽을 선택하세요. 완료된 쪽은 그대로 유지돼요.",
+    retryOne: "{page}쪽만 다시 번역",
+    retryCount: "선택한 {count}쪽 다시 번역",
     retryRead: "다시 불러오기",
     newJob: "새 번역",
+    discardJob: "기존 작업 취소 후 새로 시작",
+    continueUpload: "업로드 계속하기",
+    uploadIncomplete: "아직 도착하지 않은 파일이 있어요. 업로드하던 탭에서 계속하거나 이 작업을 취소하고 다시 시작하세요.",
+    quota: "진행 중인 작업이 5개예요. 아래에서 작업을 열어 완료하거나 취소해 주세요.",
+    reopen: "작업 열기",
     showTranslation: "이미지 위 번역 표시",
     sourceText: "원문",
     translatedText: "번역",
@@ -161,8 +181,18 @@ const ja: Messages = {
     excluded: "除外されたファイル",
     cancel: "ジョブを取り消す",
     retry: "選択したページを再試行",
+    pageResults: "ページごとの結果",
+    failedOnly: "失敗したページのみ表示",
+    retryHint: "再翻訳するページを選んでください。完了したページはそのまま残ります。",
+    retryOne: "{page}ページ目だけを再翻訳",
+    retryCount: "選択した{count}ページを再翻訳",
     retryRead: "再読み込み",
     newJob: "新しい翻訳",
+    discardJob: "この作業を取り消してやり直す",
+    continueUpload: "アップロードを続ける",
+    uploadIncomplete: "届いていないファイルがあります。元のタブで続けるか、作業を取り消してやり直してください。",
+    quota: "進行中の作業が5件あります。作業を開いて完了するか、取り消してください。",
+    reopen: "作業を開く",
     showTranslation: "画像に翻訳を表示",
     sourceText: "原文",
     translatedText: "翻訳",
@@ -246,8 +276,18 @@ const en: Messages = {
     excluded: "Excluded files",
     cancel: "Cancel job",
     retry: "Retry selected pages",
+    pageResults: "Page results",
+    failedOnly: "Only show failed pages",
+    retryHint: "Select pages to translate again. Completed pages stay unchanged.",
+    retryOne: "Retry page {page} only",
+    retryCount: "Retry {count} selected pages",
     retryRead: "Reload",
     newJob: "New translation",
+    discardJob: "Cancel this job and start over",
+    continueUpload: "Continue upload",
+    uploadIncomplete: "Some files are missing. Continue in the original tab or cancel this job and start over.",
+    quota: "You have 5 open jobs. Open one to finish or cancel it.",
+    reopen: "Open job",
     showTranslation: "Show translations over images",
     sourceText: "Original",
     translatedText: "Translation",

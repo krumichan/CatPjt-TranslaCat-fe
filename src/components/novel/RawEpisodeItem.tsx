@@ -1,6 +1,7 @@
 "use client";
 
 import { RawEpisode } from "@/services/novelService";
+import { ChevronRight } from "lucide-react";
 import NovelLocalizedText from "@/components/novel/NovelLocalizedText";
 import type { NovelTargetLanguage } from "@/features/novel/translationLanguage";
 
@@ -11,23 +12,19 @@ interface ItemProps {
     targetLanguage?: NovelTargetLanguage;
 }
 
+/** 표시용 회차 번호와 원문·번역 제목을 하나의 키보드 탐색 가능한 이동 버튼으로 제공한다. */
 export const EpisodeItem = ({ episode, onClick, locale, targetLanguage = "ko" }: ItemProps) => (
-    <div
+    <button
+        type="button"
         onClick={onClick}
-        className="cursor-pointer group flex items-center gap-6 p-5 bg-white/50 dark:bg-zinc-900/20 border border-black/5 dark:border-white/5 rounded-[2rem] hover:border-blue-500/50 hover:bg-white dark:hover:bg-zinc-900 transition-all hover:shadow-xl hover:-translate-x-1"
+        className="group flex min-h-16 w-full min-w-0 cursor-pointer items-center gap-3 px-4 py-3 text-left transition-colors hover:bg-indigo-50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-indigo-500 sm:gap-4 sm:px-5 dark:hover:bg-indigo-950/50"
     >
-        <div className="flex-shrink-0 w-12 h-12 flex items-center justify-center rounded-2xl bg-black/[0.05] dark:bg-white/[0.05] text-gray-400 dark:text-zinc-500 font-mono font-bold group-hover:bg-blue-600 group-hover:text-white transition-all">
+        <span className="grid h-9 min-w-9 shrink-0 place-items-center rounded-xl bg-indigo-50 px-2 text-xs font-bold text-indigo-700 tabular-nums dark:bg-indigo-950 dark:text-indigo-200">
             {episode.sequence}
-        </div>
-        <div className="flex-1 min-w-0">
-            <div className="text-lg font-bold text-[#2D2D2D] dark:text-zinc-200 group-hover:text-blue-600 dark:group-hover:text-blue-400 transition-colors">
-                <NovelLocalizedText value={episode.title} locale={locale} targetLanguage={targetLanguage} />
-            </div>
-        </div>
-        <div className="hidden md:block opacity-0 group-hover:opacity-100 transition-opacity translate-x-2 group-hover:translate-x-0 duration-300">
-            <svg className="w-6 h-6 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M13 7l5 5-5 5M6 7l5 5-5 5" />
-            </svg>
-        </div>
-    </div>
+        </span>
+        <span className="min-w-0 flex-1 text-sm leading-7 font-semibold text-slate-900 [overflow-wrap:anywhere] sm:text-base dark:text-slate-100">
+            <NovelLocalizedText value={episode.title} locale={locale} targetLanguage={targetLanguage} />
+        </span>
+        <ChevronRight aria-hidden="true" size={18} className="shrink-0 text-slate-400 group-hover:text-indigo-600 dark:group-hover:text-indigo-200" />
+    </button>
 );

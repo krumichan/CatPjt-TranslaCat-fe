@@ -1,4 +1,6 @@
 const labels = {
+    "study":["문장 저장·복습","文を保存・復習","Save and review lines"],
+    "backToRadio":["라디오로 돌아가기","ラジオに戻る","Back to radio"],
     "title":["일본어 듣기","日本語リスニング","Japanese listening"],
     "description":["두 사람이 주고받는 일상 대화를 한일 자막과 함께 들어요.","日常の会話を日本語と韓国語の字幕付きで楽しめます。","Listen to everyday conversations with Japanese and Korean subtitles."],
     "synthetic":["AI 합성 음성","AI合成音声","AI-generated voices"],

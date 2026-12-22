@@ -31,6 +31,23 @@ export type Caption = "ja" | "dual" | "delay" | "tap" | "off";
 
 export const tabs: Tab[] = ["home", "radio", "shorts", "world", "drama", "rewind", "saved", "insights"];
 
+/** 공개 음원과 대사 번호가 모두 일치해야 해당 회차의 계정 기록을 사용할 수 있다. */
+export function reviewable(publicEpisodes: Episode[], catalog: Episode[]) {
+    const byId = new Map(catalog.map((ep) => [ep.id, ep]));
+    return publicEpisodes.filter((episode) => {
+        const server = byId.get(episode.id);
+        if (!episode.audio?.startsWith("/listening-assets/") || !server?.audio) return false;
+        if (server.audio !== "https://translacat.vercel.app" + episode.audio) return false;
+
+        // 배포 순서에 따른 일시적인 목록 차이는 해당 회차에만 영향을 준다.
+        return episode.lines.length === server.lines.length && episode.lines.every((row, i) => {
+            const other = server.lines[i];
+            return row.ja === other.ja && row.speaker === other.speaker
+                && row.startMs === other.startMs && row.endMs === other.endMs;
+        });
+    });
+}
+
 /** 재생 위치 직전의 마지막 발화 시작점을 찾는다. 짧은 무음에서는 이전 자막을 남긴다. */
 export function findLine(lines: Line[], ms: number) {
     let low = 0;

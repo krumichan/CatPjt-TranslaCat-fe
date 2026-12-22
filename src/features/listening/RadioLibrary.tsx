@@ -10,7 +10,11 @@ import { Library } from "./Library";
 export function RadioLibrary() {
     const { data, status } = useSession();
     const t = listeningCopy(useLocale());
-    const adminId = status === "authenticated" && data?.user.role === "ADMIN" && data.accessToken
-        && data.user.publicId && !data.error ? data.loginSessionId : undefined;
-    return <Library key={adminId ?? "public"} admin={!!adminId} t={t} />;
+    const id = status === "authenticated" && data?.accessToken && data.user.publicId && !data.error
+        ? data.loginSessionId : undefined;
+    const admin = !!id && data?.user.role === "ADMIN";
+    const reviewId = process.env.NEXT_PUBLIC_LISTENING_REVIEW_ENABLED === "true" ? id : undefined;
+
+    // 로그아웃이나 역할 변경 시 기존 복습 목록과 전용 음원을 폐기한다.
+    return <Library key={JSON.stringify([id, admin])} admin={admin} session={reviewId} t={t} />;
 }

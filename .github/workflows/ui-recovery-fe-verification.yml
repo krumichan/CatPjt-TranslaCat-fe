@@ -1,0 +1,46 @@
+name: Verify pinned UI recovery web candidate
+
+on:
+  push:
+    branches: [verify/ui-recovery-fe-20261222]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      UI_BASE_SHA: b419149bf8de110ef0de6081e3e1b8e8714730e6
+      UI_HEAD_SHA: 91c466101800e2ca2cbecd5d5ef3046d4eac4f78
+      NEXT_PUBLIC_LISTENING_ENABLED: 'true'
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 91c466101800e2ca2cbecd5d5ef3046d4eac4f78
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22.22.2
+      - name: Verify checkout and locked dependencies
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$UI_HEAD_SHA"
+          git merge-base --is-ancestor "$UI_BASE_SHA" HEAD
+          npm ci --no-audit --no-fund
+      - name: Check frontend structure
+        run: npm run check:structure
+      - name: Check types
+        run: npm run typecheck
+      - name: Lint affected code
+        run: |
+          set -euo pipefail
+          git diff --name-only --diff-filter=ACMR -z "$UI_BASE_SHA" "$UI_HEAD_SHA" +            -- '*.cjs' '*.js' '*.jsx' '*.mjs' '*.ts' '*.tsx' |
+            xargs -0 -r ./node_modules/.bin/eslint --
+      - name: Run unit tests
+        run: npm run test:unit
+      - name: Build production web bundle
+        run: npm run build

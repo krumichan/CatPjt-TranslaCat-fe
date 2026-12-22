@@ -101,7 +101,22 @@ test("NOVEL-LISTEN-05 PC·모바일 원문 전환과 Fish 1·2 보이스 선택�
     await expect(page.locator('article p[lang="ja"]')).toHaveCount(5);
     await page.getByRole("button", { name: "번역문 보기", exact: true }).click();
     await expect(page.locator('article p[lang="ko"]')).toHaveCount(5);
-    await page.setViewportSize({ width: 320, height: 710 });
+    // 스크롤할 수 있는 영역과 하단 바의 실제 경계가 겹치면 끝의 여백이 충분해도 본문을 가린다.
+    for (const viewport of [{ width: 1366, height: 768 }, { width: 320, height: 710 }]) {
+        await page.setViewportSize(viewport);
+        await expect(page.locator("[data-novel-dock] footer")).toBeVisible();
+        await expect.poll(() => page.locator("article").evaluate(article => {
+            const pane = article.closest(".overflow-y-auto");
+            const bar = document.querySelector("[data-novel-dock] footer");
+            if (!pane || !bar) return false;
+
+            const rect = bar.getBoundingClientRect();
+            return pane.getBoundingClientRect().bottom <= rect.top + 1
+                && rect.height > 0 && Math.abs(rect.bottom - window.innerHeight) <= 1;
+        })).toBe(true);
+    }
+
+    // 좁은 화면에서도 본문에서 낭독 모드로 진입할 수 있어야 한다.
     await page.getByRole("button", { name: "들으며 읽기" }).click();
     const dialog = page.getByRole("dialog", { name: "낭독 모드" });
     await dialog.getByRole("button", { name: "낭독 언어" }).click();

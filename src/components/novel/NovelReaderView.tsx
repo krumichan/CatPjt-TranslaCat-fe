@@ -86,8 +86,8 @@ export default function NovelReaderView({ controller: c }: { controller: NovelRe
     const canRepair = failed && !onlyRefusals;
     const showTranslationActions = canRepair || c.busy || refused || progressivePartial;
     return <>
-        <div {...c.menu.menuHandlers} style={c.menu.containerStyle} className="min-h-screen bg-white dark:bg-zinc-950 text-zinc-800 dark:text-zinc-100">
-            <main className={`${c.menu.mainClassName} mx-auto w-full max-w-[43rem] px-5 pb-40 sm:px-8`}>
+        <div {...c.menu.menuHandlers} style={c.menu.containerStyle} className="min-h-full bg-white dark:bg-zinc-950 text-zinc-800 dark:text-zinc-100">
+            <main className={`${c.menu.mainClassName} mx-auto w-full max-w-[43rem] px-5 sm:px-8`}>
                 {c.loading && !snapshot && !c.error && <NovelLoadingPanels label={labels.loading} variant="reader" />}
                 {c.error && <div role="alert" className="rounded border p-4">
                     {snapshot ? labels.translationError : labels.loadError}
@@ -145,9 +145,9 @@ export default function NovelReaderView({ controller: c }: { controller: NovelRe
             </main>
         </div>
         {/* AppShell 포탈의 pointer-events-none에서 소설 하단 조작 영역만 입력을 복원한다. */}
-        {snapshot && c.menu.portalElement && createPortal(<div className="pointer-events-auto">
+        {snapshot && c.menu.portalElement && createPortal(<div data-novel-dock="" className="pointer-events-auto bg-white dark:bg-zinc-950">
             {/* 재생 의사가 살아 있는 동안은 스크롤로 바를 숨기지 않아 일시정지·정지를 계속 누를 수 있다. */}
-            <ReaderPager prevIdentifier={snapshot.pagerInfo?.prevIdentifier ?? null} nextIdentifier={snapshot.pagerInfo?.nextIdentifier ?? null}
+            <ReaderPager docked prevIdentifier={snapshot.pagerInfo?.prevIdentifier ?? null} nextIdentifier={snapshot.pagerInfo?.nextIdentifier ?? null}
                 isVisible={c.menu.isMenuVisible || activeReading} onPrev={c.onPrev} onNext={c.onNext} onList={c.onList} onRegisterSuccess={c.onRegisterSuccess} fontSize={c.fontSize} setFontSize={c.changeFont}
                 openMenuIndicator={activeReading
                     ? <Headphones size={14} aria-hidden="true" className={c.audio.status === "paused" ? "mr-1 text-amber-500" : "mr-1 text-indigo-500 dark:text-indigo-300"} />

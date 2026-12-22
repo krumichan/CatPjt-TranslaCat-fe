@@ -9,6 +9,9 @@ import {
 } from "../support/api-mocks";
 import { TEST_USERS } from "../support/test-users";
 
+// 한국어 문구를 검증하므로 실행기 기본 언어와 분리한다.
+test.use({ locale: "ko-KR" });
+
 test("홈 카드와 왼쪽 메뉴에서 각 서비스로 바로 이동한다", async ({
     page,
     context,
@@ -40,10 +43,23 @@ test("홈 카드와 왼쪽 메뉴에서 각 서비스로 바로 이동한다", a
     }
 
     await expect(page.getByTestId("service-card-novel")).toHaveCount(0);
+    // 공개 듣기와 학습 세션은 서로 다른 경로다. 꺼진 환경에는 공개 카드가 없어야 한다.
+    const listening = page.getByTestId("service-card-listening");
+    if (process.env.NEXT_PUBLIC_LISTENING_ENABLED === "false") {
+        await expect(listening).toHaveCount(0);
+    } else {
+        await expect(listening).toHaveAttribute("href", /\/listening$/);
+        await expect(listening).toContainText("일본어 듣기");
+    }
     await expect(page.getByTestId("service-card-voice")).toContainText("음성 번역");
-    await expect(
-        page.getByRole("link", { name: "TranslaCat", exact: true }).locator("img:visible"),
-    ).toHaveAttribute("src", /translacat-wordmark-dark\.svg/);
+    // 실제 로고는 투명 PNG를 공유하며 어두운 테마에서 앞 글자만 보조 이미지로 밝힌다.
+    const logo = page.getByRole("link", { name: "TranslaCat", exact: true });
+    const base = logo.locator('img:not([aria-hidden="true"])');
+    const overlay = logo.locator('img[aria-hidden="true"]');
+    await expect(base).toHaveAttribute("src", /translacat-wordmark-light\.png/);
+    await expect(base).toBeVisible();
+    await expect(overlay).toHaveAttribute("src", /translacat-wordmark-light\.png/);
+    await expect(overlay).toBeVisible();
 
     const backgroundColor = await page.evaluate(() =>
         getComputedStyle(document.documentElement)
@@ -75,9 +91,8 @@ test("홈 카드와 왼쪽 메뉴에서 각 서비스로 바로 이동한다", a
 
     // 검증: 테마를 바꿔도 배경에 맞는 이미지 워드마크가 표시된다.
     await page.getByRole("button", { name: "Toggle Theme" }).click();
-    await expect(
-        page.getByRole("link", { name: "TranslaCat", exact: true }).locator("img:visible"),
-    ).toHaveAttribute("src", /translacat-wordmark-light\.svg/);
+    await expect(base).toBeVisible();
+    await expect(overlay).toBeHidden();
     await page.screenshot({
         path: test.info().outputPath("home-light.png"),
         animations: "disabled",

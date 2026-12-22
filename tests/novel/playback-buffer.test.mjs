@@ -716,9 +716,9 @@ test("a decode failure before sound discards old response metrics but retries us
 });
 
 // 확정된 묶음과 실제 playing 이벤트를 독립적으로 제어한다.
-function confirmedGroups(autoPlaying = true) {
+function confirmedGroups(autoPlaying = true, overlap = false) {
     const clips = Object.fromEntries(Array.from("abcdefghij", id => [id, Promise.withResolvers()]));
-    const h = setup(clips, false, true, true, "batch", autoPlaying);
+    const h = setup(clips, false, true, true, "batch", autoPlaying, overlap);
     h.queue.forEach(segment => { segment.plainJa = "字".repeat(30); });
     const head = { ...h.clip, durationSeconds: 21, batchSize: 3, batchPosition: 1 };
     const ids = () => h.calls.map(call => call.id);
@@ -1310,4 +1310,138 @@ test("묶음 선두 조건이 거절되면 실제 경계에서 재생을 이어�
     }
     assert.equal(h.states.at(-1).status, "ended");
     assert.equal(h.plays.length, 3);
+});
+
+test("원문 재생 중 저장 구간이 이어지면 40초보다 먼 첫 미스만 앞당긴다", async () => {
+    // 준비: 76.72초까지 저장된 11문장과 준비되지 않은 다음 묶음을 구분한다.
+    const responses = {};
+    const h = setup(responses, true, true, true, "batch", false, true);
+    const queue = Array.from("abcdefghijklmnopqr", id => ({ id, plainJa: id.repeat(31) }));
+    for (const [i, { id }] of queue.entries()) {
+        responses[id] = () => Promise.resolve({
+            ...h.clip, durationSeconds: i === 10 ? 6.72 : 7, cacheHit: i < 11,
+            ...(i === 11 ? { batchSize: 3, batchPosition: 1, freshSynthesis: true } : {}),
+        });
+    }
+
+    // 실행: 재생 전의 버퍼는 늘리지 않는다. 첫 playing에서부터 저장 구간을 확인한다.
+    h.player.start(queue, "ja");
+    await flush();
+    assert.ok(!h.calls.some(call => call.id === "l"));
+    h.audios[0].onplaying();
+    await flush();
+
+    // 검증: 현재 문장 이동 없이 첫 미스가 도착하고, 뒤 묶음은 연쇄 접수하지 않는다.
+    assert.deepEqual(h.calls.map(call => call.id).sort(), Array.from("abcdefghijkl"));
+    assert.equal(h.states.at(-1).segmentId, "a");
+    h.audios[0].ontimeupdate();
+    await flush();
+    assert.equal(h.calls.length, 12);
+    h.player.dispose();
+});
+
+test("저장 구간 탐색은 90초 또는 16조각에서 멈추고 조건 미확인 시 40초를 지킨다", async () => {
+    // 준비: 저장 여부와 재생 경로가 명시된 경우만 추가 여유를 허용한다.
+    for (const [durationSeconds, cacheHit, overlap, expected] of [
+        [10, true, true, 9], [2, true, true, 16], [12, undefined, true, 4], [12, true, false, 4],
+    ]) {
+        const responses = {};
+        const h = setup(responses, true, true, true, "batch", true, overlap);
+        const queue = Array.from("abcdefghijklmnopqr", id => ({ id, plainJa: id.repeat(31) }));
+        for (const { id } of queue) responses[id] = () => Promise.resolve({ ...h.clip, durationSeconds, cacheHit });
+
+        // 실행: 시작 버퍼가 채워진 뒤의 요청 수를 확인한다.
+        h.player.start(queue, "ja");
+        await flush();
+
+        // 검증: 재생 목표에 도달한 뒤의 묶음은 열지 않는다.
+        assert.deepEqual(h.calls.map(call => call.id).sort(), queue.slice(0, expected).map(item => item.id));
+        h.player.dispose();
+    }
+});
+
+test("저장 구간 뒤의 첫 미스는 재생 정지 시 취소하고 늦은 응답으로 다음 합성을 열지 않는다", async () => {
+    // 준비: 첫 60초 뒤의 응답을 열어 둔다.
+    const responses = {};
+    const h = setup(responses, true, true, true, "batch", true, true);
+    for (const item of h.queue) item.plainJa = item.id.repeat(31);
+    let finish;
+    for (const { id } of h.queue) {
+        responses[id] = () => id === "g"
+            ? new Promise(resolve => { finish = resolve; })
+            : Promise.resolve({ ...h.clip, durationSeconds: 10, cacheHit: true });
+    }
+
+    // 실행: 미스 요청을 대기하던 중 정지한 다음, 늦은 완료를 전달한다.
+    h.player.start(h.queue, "ja");
+    await flush();
+    const miss = h.calls.find(call => call.id === "g");
+    assert.ok(miss);
+    h.player.stop();
+    finish({ ...h.clip, cacheHit: false, batchSize: 2, batchPosition: 1 });
+    await flush();
+
+    // 검증: 중단 이후에는 새 합성도 재생도 시작되지 않는다.
+    assert.equal(miss.signal.aborted, true);
+    assert.equal(h.calls.length, 7);
+    assert.equal(h.plays.length, 1);
+    assert.equal(h.states.at(-1).status, "idle");
+    h.player.dispose();
+});
+
+test("확정 묶음의 마지막 6초에는 진행 중인 긴 단건 뒤 한 요청만 조건부로 기다린다", async () => {
+    // 준비: 짧은 두 문장 뒤 96자 단건과 다음 묶음이 이어지는 운영 순서다.
+    const h = confirmedGroups(true, true);
+    h.queue[2].plainJa = "音".repeat(96);
+    h.player.start(h.queue, "ja");
+    h.clips.a.resolve({ ...h.head, batchSize: 2 });
+    h.clips.b.resolve({ ...h.clip, cacheHit: true, durationSeconds: 8 });
+    await flush();
+    assert.equal(h.calls.find(call => call.id === "c").batchNextSegmentIds, undefined);
+    assert.ok(!h.ids().includes("d"));
+
+    // 실행: 마지막 문장에 진입해도 남은 시간이 길면 다음 요청을 앞당기지 않는다.
+    h.audios[0].onended();
+    await flush();
+    assert.ok(!h.ids().includes("d"));
+    h.audios[1].currentTime = 2;
+    h.audios[1].ontimeupdate();
+    h.audios[1].ontimeupdate();
+    await flush();
+
+    // 검증: 서버가 직전 단건을 확인하도록 하고, 정지하면 두 대기 모두 취소한다.
+    assert.equal(h.calls.filter(call => call.id === "d").length, 1);
+    assert.equal(h.calls.at(-1).afterSegmentId, "c");
+    assert.ok(!h.ids().includes("e"));
+    h.player.stop();
+    for (const call of h.calls.filter(item => item.id === "c" || item.id === "d")) {
+        assert.equal(call.signal.aborted, true);
+    }
+    h.player.dispose();
+});
+
+test("단건 뒤의 선행 조건이 거절돼도 같은 재생 이벤트에서 재접수하지 않는다", async () => {
+    // 준비: 긴 단건 선행 요청이 등록된 상태로 마지막 문장을 재생한다.
+    const h = confirmedGroups(true, true);
+    h.queue[2].plainJa = "音".repeat(96);
+    h.player.start(h.queue, "ja");
+    h.clips.a.resolve({ ...h.head, batchSize: 2 });
+    h.clips.b.resolve({ ...h.clip, cacheHit: true, durationSeconds: 5 });
+    await flush();
+    h.audios[0].onended();
+    await flush();
+    assert.equal(h.calls.at(-1).afterSegmentId, "c");
+
+    // 실행: 서버가 아직 접수하지 않은 선행 요청만 거절한다.
+    h.clips.d.reject(new Error("NOVEL_AUDIO_READ_AHEAD_UNAVAILABLE"));
+    await flush();
+    h.audios[1].ontimeupdate();
+    h.audios[1].ontimeupdate();
+    await flush();
+
+    // 검증: 해당 요청을 자동으로 반복하지 않고 앞 문장은 계속 재생한다.
+    assert.equal(h.calls.filter(call => call.id === "d").length, 1);
+    assert.equal(h.states.at(-1).segmentId, "b");
+    assert.equal(h.states.at(-1).status, "playing");
+    h.player.dispose();
 });

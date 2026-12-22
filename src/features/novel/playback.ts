@@ -70,6 +70,8 @@ const RECENT_SYNTHESIS_MS = 10_000;
 const PREPARED_FIRST_FETCH_MARGIN = 2;
 const PREPARED_FIRST_HANDOFF_SECONDS = 1;
 const PLAYBACK_BUFFER_SECONDS = 40;
+// 연속 캐시 구간 뒤의 첫 미저장 음성에 워커 기동 시간을 준다. Qwen 캐시 수명 120초보다 짧게 둔다.
+const CACHED_PREFIX_SECONDS = 90;
 const MAX_BUFFER_PARTS = 16;
 // 35초 PCM 상한에 여유를 남긴다. 본문 길이로 경계를 정하고 입력 상한에는 줄바꿈도 포함한다.
 const BATCH_TARGET_CHARS = 90;
@@ -607,6 +609,20 @@ export class NovelPlayback {
         if (end === undefined || !this.intent || this.state.status !== "playing" || this.pending.size >= 2) return;
 
         this.requestNextBatch(position, end, remainingMs, this.queue[end].id);
+
+        // 마지막 문장 재생 중 다음 긴 단건이 아직 준비 중이면, 인코딩과 직후 묶음의 대기를 겹친다.
+        // 선행 단건이 실제로 접수됐는지와 합성 시작 권한은 기존 서버의 직전 문장 검사로 판단한다.
+        if (position.index === end && remainingMs <= MIN_STARTUP_BUFFER_SECONDS * 1000
+            && this.dependencies.allowBatchOverlap && this.pending.size === 1 && this.queue[end + 1]) {
+            const single = { index: end + 1, part: 0 };
+            const key = this.key(single);
+            const lead = this.pending.get(key);
+            if (key === this.nextBatchKey && lead?.conditional && !lead.batchSize
+                && !lead.controller.signal.aborted && !this.retryAttempts.has(key)
+                && Array.from(this.queue[end + 1].plainJa.trim()).length >= BATCH_TARGET_CHARS) {
+                this.prepareFollowUp(single, false, remainingMs, true);
+            }
+        }
     }
 
     // 다음 묶음의 선두 한 건만 요청하며 완료 응답으로 재생을 시작하지 않는다.
@@ -639,12 +655,14 @@ export class NovelPlayback {
     }
 
     // 앞 구간과 바로 다음 구간만 겹친다. 서버가 같은 원문·사용자와 선행 합성의 진행 상태를 확인한다.
-    private prepareFollowUp(position: Position, opening: boolean, remainingMs: number) {
+    private prepareFollowUp(
+        position: Position, opening: boolean, remainingMs: number, waitingOnSingle = false,
+    ) {
         if (!this.intent || this.language !== "ja" || position.part !== 0 || this.pending.size !== 1) return;
 
-        // 현재 묶음 끝을 넘는 요청은 실제 재생 이후 prepareNextBatch가 맡는다.
+        // 확정 경계 너머에서는 마지막 문장 재생 중 확인한 단건 대기만 허용한다.
         const end = this.batchEnds.get(this.index);
-        if (end !== undefined && position.index >= end) return;
+        if (end !== undefined && position.index >= end && !waitingOnSingle) return;
 
         const leadKey = this.key(position);
         const lead = this.pending.get(leadKey);
@@ -760,13 +778,21 @@ export class NovelPlayback {
         if (startup && next && (duration - offset()) / this.rate >= this.initialBufferTarget(position, first, next)) return;
 
         let targetSeconds = startup ? STARTUP_BUFFER_SECONDS : PLAYBACK_BUFFER_SECONDS;
+        // 재생 중인 원문 묶음 경로에서만 저장 음성을 더 확인한다. 창 열기와 시작 버퍼는 늘리지 않는다.
+        let cachedPrefix = !startup && this.state.status === "playing" && this.language === "ja"
+            && this.dependencies.synthesisMode === "batch" && this.dependencies.allowBatchOverlap
+            && this.dependencies.allowContinuousLookahead
+            && first.cacheHit === true && first.partCount === 1 && position.part === 0
+            && !this.batchEnds.has(position.index);
         let slowestFetchSeconds = 0;
         const currentEnd = this.batchEnds.get(position.index);
         let nextEnd: number | undefined;
 
         // 응답 도착 순서와 무관하게 가장 가까운 미준비 조각부터 재생 시간에 반영한다.
         for (let parts = 1; next && parts < MAX_BUFFER_PARTS && active(); parts++) {
-            if ((duration - offset()) / this.rate >= targetSeconds) return;
+            // 기존 목표를 넘은 뒤에는 선행 요청을 겹치지 않는다. 첫 미스부터 일반 버퍼로 돌아간다.
+            const remainingSeconds = (duration - offset()) / this.rate;
+            if (remainingSeconds >= (cachedPrefix ? CACHED_PREFIX_SECONDS : targetSeconds)) return;
 
             // 시작 전에는 현재 묶음만 채운다. 재생 중에는 다음 선두의 실제 응답 범위까지로 제한한다.
             if (currentEnd !== undefined && next.index > currentEnd
@@ -809,6 +835,8 @@ export class NovelPlayback {
 
                 // 선두를 먼저 받아도 재생 위치는 바꾸지 않는다. 이미 저장된 앞 문장 뒤의 첫 묶음도 포함한다.
                 this.rememberBatch(next, clip);
+                cachedPrefix = cachedPrefix && clip.cacheHit === true && clip.partCount === 1
+                    && next.part === 0 && !this.batchEnds.has(next.index);
                 if (currentEnd === undefined || next.index > currentEnd) {
                     nextEnd ??= this.batchEnds.get(next.index);
                 }

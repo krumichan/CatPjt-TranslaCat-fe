@@ -1,5 +1,6 @@
 "use client";
 
+import { ServiceArt } from "@/components/service-select/ServiceArt";
 import { BookOpenCheck } from "lucide-react";
 import { useTranslations } from "next-intl";
 
@@ -26,12 +27,13 @@ export function LanguageLearningHero({
         <header
             data-testid="language-learning-hero"
             className={cn(
-                "flex min-h-46 flex-col justify-center rounded-3xl",
+                "relative isolate flex min-h-36 flex-col justify-center overflow-hidden rounded-3xl",
                 "border border-slate-200 bg-white/90 p-5 shadow-sm backdrop-blur",
                 "dark:border-white/10 dark:bg-slate-900/75",
-                "sm:h-49 sm:min-h-0 sm:p-7",
+                "sm:min-h-40 sm:p-6 sm:pr-[29%]",
             )}
         >
+            <ServiceArt name="t-market" className="absolute inset-y-0 right-0 -z-10 hidden h-full w-[27%] sm:block" />
             <div
                 className={cn(
                     "flex items-center gap-2 text-xs font-black uppercase",
@@ -47,7 +49,7 @@ export function LanguageLearningHero({
 
             {/* 제목과 도움말을 나란히 두고 링크는 제목 밖에서 독립적으로 연다. */}
             <div className="mt-3 flex items-start justify-between gap-3">
-                <h1 className="min-w-0 text-3xl font-black text-slate-950 dark:text-white sm:text-4xl">
+                <h1 className="min-w-0 text-2xl font-extrabold text-slate-950 dark:text-white sm:text-3xl">
                     {title}
                 </h1>
                 {guideTopic && <GuideHelpLink topic={guideTopic} className="shrink-0" />}

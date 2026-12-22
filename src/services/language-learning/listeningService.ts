@@ -75,8 +75,9 @@ export const listeningService = {
 
     referenceAudioUrl: (itemId: number) => `/language-learning/listening/items/${itemId}/audio`,
 
-    fetchReferenceAudio: async (itemId: number): Promise<Blob> => {
-        const response = await apiClient(`/language-learning/listening/items/${itemId}/audio`, { method: "GET" });
+    /** 문항 전환 시 이전 다운로드를 중단할 수 있다. 기록·결과 화면은 신호 없이도 조회할 수 있다. */
+    fetchReferenceAudio: async (itemId: number, signal?: AbortSignal): Promise<Blob> => {
+        const response = await apiClient(`/language-learning/listening/items/${itemId}/audio`, { method: "GET", signal });
         if (!response.ok) throw new Error(`Reference audio request failed. status=${response.status}`);
         return response.blob();
     },

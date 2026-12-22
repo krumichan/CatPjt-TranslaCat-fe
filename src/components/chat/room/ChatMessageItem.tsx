@@ -163,18 +163,18 @@ export function ChatMessageItem({
                 )}
 
                 <div
-                    className={`flex max-w-[86%] items-end gap-2 ${isMine ? "flex-row-reverse" : "flex-row"
+                    className={`flex min-w-0 max-w-full items-end gap-1.5 sm:max-w-[86%] ${isMine ? "flex-row-reverse" : "flex-row"
                         }`}
                 >
                     <div
                         data-testid={`chat-message-bubble-${message.id}`}
-                        className={`max-w-full rounded-3xl px-4 py-3 shadow-sm ${isMine
+                        className={`min-w-0 max-w-full rounded-2xl px-3.5 py-2.5 shadow-sm [overflow-wrap:anywhere] ${isMine
                                 ? "rounded-br-md bg-blue-600 text-white"
                                 : "rounded-bl-md bg-white text-slate-900 dark:bg-slate-800 dark:text-white"
                             }`}
                     >
                         {showOriginalContent && (
-                            <p className="whitespace-pre-wrap break-words text-sm leading-6">
+                            <p className="whitespace-pre-wrap text-[15px] leading-6">
                                 {message.content}
                             </p>
                         )}

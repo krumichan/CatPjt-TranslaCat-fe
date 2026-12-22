@@ -288,7 +288,7 @@ export function ChatMessageList({
                         void tryLoadNewer();
                     }
                 }}
-                className="custom-scroll mx-auto flex h-full min-h-0 w-full max-w-4xl flex-col gap-4 overflow-y-auto px-4 py-6"
+                className="custom-scroll mx-auto flex h-full min-h-0 w-full max-w-4xl flex-col gap-3 overflow-y-auto px-3 py-4 sm:px-5 sm:py-5"
             >
                 {isLoadingMore && (
                     <div className="flex justify-center">

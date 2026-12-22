@@ -439,7 +439,7 @@ test("503 재연결은 두 번으로 제한하고 정지·기한·최종 실패�
     assert.equal(stopped.calls.length, 1);
     let now = 0;
     const late = client(() => {
-        now = 90_000;
+        now = 210_000;
         return Response.json({ body: problem }, { status: 503 });
     }, 200, { performance: { now: () => now } });
     await assert.rejects(original(late.service), { message: "NOVEL_SHARED_TTS_WAIT_LIMIT" });
@@ -496,7 +496,22 @@ test("재시도 가능한 409 진행 응답 외에는 새 대기 요청을 보�
     }
 });
 
-test("연속 대기는 HTTP마다 90초를 갱신하지 않고 같은 유료 시도를 보존한다", async () => {
+test("원문은 90초를 넘어서도 같은 묶음의 진행 상태를 추적한다", async () => {
+    // 준비. 여덟 번 대기한 뒤 마지막 응답에서 음성을 돌려준다.
+    let now = 0;
+    const { service, calls } = client((options, count) => {
+        now += 18_000;
+        return count <= 8 ? Response.json({ body: pending }, { status: 409 }) : Response.json({ body: published });
+    }, 200, { performance: { now: () => now } });
+
+    // 실행 및 검증. 시도 번호와 묶음, 문장 위치를 다시 만들지 않는다.
+    const audio = await original(service);
+    assert.equal(audio.segmentId, published.segmentId);
+    assert.equal(calls.length, 9);
+    for (const call of calls) assert.deepEqual(call, calls[0]);
+});
+
+test("연속 대기는 HTTP마다 210초를 갱신하지 않고 같은 유료 시도를 보존한다", async () => {
     // 각 요청은 제한보다 짧지만 누적 응답이 원래 기한을 넘긴다.
     let now = 0;
     const { service, calls } = client(() => {
@@ -506,7 +521,7 @@ test("연속 대기는 HTTP마다 90초를 갱신하지 않고 같은 유료 시
 
     // 기한 이후에는 새 HTTP가 없고 합성 실패 확정 코드도 반환하지 않는다.
     await assert.rejects(original(service), { message: "NOVEL_SHARED_TTS_WAIT_LIMIT" });
-    assert.equal(calls.length, 5);
+    assert.equal(calls.length, 12);
     assert.ok(calls.every(call => call.retryAttempt === 0));
 });
 

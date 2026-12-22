@@ -652,7 +652,7 @@ for (const width of [320, 375, 390, 430, 768, 1024]) {
         await page.goto("/account-books");
         await expect(page.getByRole("heading", { name: longName, exact: true, level: 3 })).toBeVisible();
         await expectNoPageOverflow(page);
-        await page.getByRole("button", { name: "신규 가계부 작성", exact: true }).click();
+        await page.getByRole("button", { name: "가계부 만들기", exact: true }).click();
         await expect(page.getByRole("button", { name: "취소", exact: true })).toBeVisible();
         await expectNoPageOverflow(page);
         await page.getByRole("button", { name: "취소", exact: true }).click();

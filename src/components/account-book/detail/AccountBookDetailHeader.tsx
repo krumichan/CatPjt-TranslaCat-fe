@@ -42,7 +42,7 @@ export default function AccountBookDetailHeader({
 
             <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
                 <div className="min-w-0">
-                    <p className="mb-2 text-sm font-medium text-orange-500">
+                    <p className="mb-2 text-sm font-semibold text-orange-700 dark:text-orange-300">
                         {t("eyebrow")}
                     </p>
 
@@ -70,7 +70,7 @@ export default function AccountBookDetailHeader({
                     <button
                         type="button"
                         onClick={onClickCreateTransaction}
-                        className="inline-flex items-center justify-center gap-2 rounded-xl bg-orange-500 px-4 py-3 text-sm font-semibold text-white shadow-[0_10px_20px_rgba(249,115,22,0.28)] transition hover:bg-orange-600 hover:shadow-[0_14px_28px_rgba(249,115,22,0.34)]"
+                        className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#c2410c] px-4 py-2 text-sm font-bold text-white transition-colors hover:bg-orange-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-700 dark:bg-[#fdba74] dark:text-[#10182b] dark:hover:bg-orange-200"
                     >
                         <Plus size={18} />
                         {t("createTransaction")}

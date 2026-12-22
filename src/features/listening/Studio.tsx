@@ -4,12 +4,14 @@ import { useEffect, useRef, useState } from "react";
 
 import { library, save } from "./api";
 import type { Copy } from "./messages";
-import { selections, tabs, type Episode, type Mark, type Selection, type Tab } from "./model";
+import { reviewable, selections, tabs, type Episode, type Mark, type Selection, type Tab } from "./model";
 import { Player } from "./Player";
 import styles from "./listening.module.css";
 
 /** 명시적으로 저장한 항목만 동기화하고, 채널 전환 중에도 현재 음원을 유지한다. */
-export function Studio({ session, t }: { session: string; t: Copy }) {
+export function Studio({ session, t, broadcasts, close }: {
+    session: string; t: Copy; broadcasts?: Episode[]; close?: () => void;
+}) {
     const [tab, setTab] = useState<Tab>("home");
     const [episodes, setEpisodes] = useState<Episode[]>([]);
     const [marks, setMarks] = useState<Mark[]>([]);
@@ -26,9 +28,12 @@ export function Studio({ session, t }: { session: string; t: Copy }) {
         const { signal } = controller;
         library(session, signal).then((data) => {
             if (signal.aborted) return;
-            setEpisodes(data.episodes);
+            // 서버가 같은 문장 번호를 사용하는 회차만 표시한다.
+            const available = broadcasts ? reviewable(broadcasts, data.episodes) : data.episodes;
+            if (broadcasts && !available.length) throw new Error("No matching study catalog");
+            setEpisodes(available);
             setMarks(data.marks);
-            if (data.episodes[0]) setSelection({ episode: data.episodes[0], line: 0, play: false, key: 0, single: false });
+            if (available[0]) setSelection({ episode: available[0], line: 0, play: false, key: 0, single: false });
             setStatus("ready");
         }).catch(() => {
             if (!signal.aborted) setStatus("failure");
@@ -37,7 +42,7 @@ export function Studio({ session, t }: { session: string; t: Copy }) {
             controller.abort();
             writing.current?.abort();
         };
-    }, [session, attempt]);
+    }, [session, attempt, broadcasts]);
 
     // 같은 대사의 보관과 복습은 독립적으로 변경한다.
     async function toggle(mark?: Mark) {
@@ -62,6 +67,7 @@ export function Studio({ session, t }: { session: string; t: Copy }) {
         }
     }
 
+    const visibleTabs: Tab[] = broadcasts ? ["home", "rewind", "saved", "insights"] : tabs;
     const queue = selections(episodes, marks, tab, new Date().getHours());
     const personal = tab === "rewind" || tab === "saved" || tab === "insights";
     const current = queue.findIndex((item) => selection?.episode.id === item.episode.id && item.line === selection.line);
@@ -76,8 +82,10 @@ export function Studio({ session, t }: { session: string; t: Copy }) {
             <p className={styles.kicker}>TranslaCat　/　Listening</p>
             <h1>{t("title")}</h1>
             <nav className={styles.tabs} aria-label={t("list")}>
-                {tabs.map((id) => <button key={id} aria-pressed={id === tab} onClick={() => setTab(id)}>{t(id)}</button>)}
+                {close && <button onClick={close}>{t("backToRadio")}</button>}
+                {visibleTabs.map((id) => <button key={id} aria-pressed={id === tab} onClick={() => setTab(id)}>{t(id)}</button>)}
             </nav>
+            {broadcasts && <p className={styles.byline}>{t("synthetic")} · Marin &amp; Cedar</p>}
             {status !== "ready" && <p role="status">{t(status)}</p>}
             {status === "failure" && <button onClick={() => {
                 setStatus("loading");
@@ -95,7 +103,7 @@ export function Studio({ session, t }: { session: string; t: Copy }) {
                     <h2>{t(tab === "home" ? "list" : tab)} · {queue.length}</h2>
                     {tab === "insights" && <>
                         <p>{t("stats")}</p>
-                        {(["radio", "shorts", "world", "drama"] as const).map((kind) =>
+                        {(broadcasts ? ["radio"] as const : ["radio", "shorts", "world", "drama"] as const).map((kind) =>
                             <div key={kind} className={styles.stat}>
                                 <span>{t(kind)}</span><b>{queue.filter(({ episode }) => episode.kind === kind).length}</b>
                             </div>)}

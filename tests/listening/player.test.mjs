@@ -1,8 +1,28 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { Deck } from "../../src/features/listening/deck.ts";
+import { decodeCatalog } from "../../src/features/listening/broadcast.ts";
 
-import { findLine, nextStep, selections } from "../../src/features/listening/model.ts";
+import { findLine, nextStep, reviewable, selections } from "../../src/features/listening/model.ts";
+
+// 두 음성판과 이전 배포의 대사 인덱스가 섞이지 않아야 한다.
+test("study uses only the matching published edition and line numbers", () => {
+    // 준비
+    const line = { speaker: "蓮", ja: "そうだね", startMs: 1000, endMs: 2300 };
+    const ep = { id: "radio-a", lines: [line], audio: "/listening-assets/a.m4a" };
+    const server = { ...ep, audio: "https://translacat.vercel.app" + ep.audio };
+    const fish = { ...ep, audio: "/api/listening/private/a.m4a" };
+
+    // 실행
+    const valid = reviewable([ep, fish], [server]);
+    const shifted = reviewable([ep], [{ ...server, lines: [{ ...line, startMs: 5 }] }]);
+
+    // 검증
+    assert.deepEqual(valid, [ep]);
+    assert.deepEqual(shifted, []);
+    assert.deepEqual(reviewable([ep], []), []);
+    assert.deepEqual(reviewable([ep], [{ ...server, audio: server.audio + "2" }]), []);
+});
 
 // 준비한 두 발화 사이에서 자막이 조기에 바뀌지 않아야 한다.
 test("caption switches at the next start and handles backward seeks", () => {
@@ -77,4 +97,24 @@ test("cancelled preview cannot advance and rewind stops at the selected line", (
         if (old === undefined) delete globalThis.window;
         else globalThis.window = old;
     }
+});
+
+// 공개판과 보호판 모두 기존 다섯 회차와 날짜형 회차 일곱 개를 담을 수 있어야 한다.
+test("two editions accept twelve broadcasts including seven dated episodes", () => {
+    const ids = ["radio-a", "radio-b", "radio-c", "radio-d", "radio-e",
+        ...Array.from({ length: 7 }, (_, day) => "radio-202612" + (day + 23))];
+    const episodes = ids.map((id) => ({
+        id, file: id + "-" + "a".repeat(64) + ".m4a",
+        title: "라디오", jaTitle: "ラジオ", level: "N4", durationMs: 1000,
+        lines: [{ startMs: 0, endMs: 900, ja: "雨", ko: "비", reading: "あめ", speaker: "蓮" }],
+    }));
+
+    // 같은 날짜형 ID가 두 음성판에서 각각 올바른 미디어 경로를 사용한다.
+    const standard = decodeCatalog({ edition: "standard", episodes }, "standard");
+    const fish = decodeCatalog({ edition: "fish", episodes }, "fish");
+
+    assert.deepEqual(standard.map(({ id }) => id), ids);
+    assert.deepEqual(fish.map(({ id }) => id), ids);
+    assert.equal(standard.at(-1).audio, "/listening-assets/" + episodes.at(-1).file);
+    assert.equal(fish.at(-1).audio, "/api/listening/private/" + episodes.at(-1).file);
 });

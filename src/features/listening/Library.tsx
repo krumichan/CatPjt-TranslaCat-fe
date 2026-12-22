@@ -6,10 +6,12 @@ import { Headphones, Radio } from "lucide-react";
 import { loadBroadcasts, type Broadcast, type Edition } from "./broadcast";
 import type { Copy } from "./messages";
 import { Player } from "./Player";
+import { Studio } from "./Studio";
 import styles from "./listening.module.css";
 
 /** 두 음성판 간에는 회차만 이어가고, 재생 위치는 선택한 판의 처음으로 돌린다. */
-export function Library({ admin, t }: { admin: boolean; t: Copy }) {
+export function Library({ admin, session, t }: { admin: boolean; session?: string; t: Copy }) {
+    const [review, setReview] = useState(false);
     const [edition, setEdition] = useState<Edition>("standard");
     const [requested, setRequested] = useState("");
     const [attempt, setAttempt] = useState(0);
@@ -45,6 +47,14 @@ export function Library({ admin, t }: { admin: boolean; t: Copy }) {
         setPlay(true);
     }
 
+    // 두 음성판은 대사 순서가 다를 수 있어 공개판만 복습 목록에 연결한다.
+    if (review && session && edition === "standard") {
+        return <Studio session={session} t={t} broadcasts={episodes} close={() => {
+            setPlay(false);
+            setReview(false);
+        }} />;
+    }
+
     return (
         <main className={styles.page}>
             <p className={styles.kicker}>TranslaCat　/　Listening</p>
@@ -58,6 +68,9 @@ export function Library({ admin, t }: { admin: boolean; t: Copy }) {
                     onClick={() => reload("standard")}>Marin · Cedar</button>
                 <button aria-pressed={edition === "fish"} disabled={edition === "fish"}
                     onClick={() => reload("fish")}>Fish 1 · Fish 2</button>
+            </div>}
+            {session && edition === "standard" && current && <div className={styles.tabs}>
+                <button onClick={() => setReview(true)}>{t("study")}</button>
             </div>}
             {result.failed && <div role="alert">
                 <p>{t("failure")}</p>

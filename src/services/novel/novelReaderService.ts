@@ -4,7 +4,9 @@ import type { NovelAudioPart, NovelAudioWait, NovelLanguage, NovelTransportTimin
 import type { NovelTargetLanguage, NovelVoice } from "@/features/novel/translationLanguage";
 
 const REQUEST_TIMEOUT_MS = 90_000;
-const MAX_PENDING_REPLIES = 6;
+// 원문 합성 180초와 직전 묶음 대기·전달을 포함한다. 일반 API 기한은 그대로 둔다.
+const ORIGINAL_PLAYBACK_MS = 210_000;
+const MAX_IMMEDIATE_REPLIES = 6;
 const IMMEDIATE_REPLY_MS = 1000;
 const RECHECK_DELAY_MS = 150;
 const SERVICE_RECONNECT_MS = [350, 900] as const;
@@ -22,6 +24,7 @@ export class NovelRequestError extends Error {
 async function withRequestDeadline(
     signal: AbortSignal,
     run: (active: AbortSignal, started: number) => Promise<unknown>,
+    timeoutMs = REQUEST_TIMEOUT_MS,
 ): Promise<unknown> {
     signal.throwIfAborted();
     const started = performance.now();
@@ -30,7 +33,7 @@ async function withRequestDeadline(
     signal.addEventListener("abort", cancel, { once: true });
 
     // 타이머와 화면 이벤트를 정상·실패·취소 경로에서 모두 해제한다.
-    const timer = setTimeout(cancel, REQUEST_TIMEOUT_MS);
+    const timer = setTimeout(cancel, timeoutMs);
     try {
         return await run(request.signal, started);
     } finally {
@@ -126,19 +129,22 @@ async function requestAudio(
     traceId?: string,
     onWait?: (stage: NovelAudioWait) => void,
 ) {
+    const original = body.language === "ja" && body.retryAttempt !== undefined
+        && (body.voice === "qwen-prepared-01" || body.voice === "qwen-prepared-02");
+    const timeoutMs = original ? ORIGINAL_PLAYBACK_MS : REQUEST_TIMEOUT_MS;
     return withRequestDeadline(signal, async (active, started) => {
-        let pendingReplies = 0;
+        let immediateReplies = 0;
         let queueRetries = 0;
         let reconnects = 0;
         while (true) {
             // 백그라운드 탭에서 타이머가 밀려도 기존 기한을 넘겨 새 요청을 보내지 않는다.
             active.throwIfAborted();
             const sent = performance.now();
-            if (sent - started >= REQUEST_TIMEOUT_MS) throw new Error("NOVEL_SHARED_TTS_WAIT_LIMIT");
+            if (sent - started >= timeoutMs) throw new Error("NOVEL_SHARED_TTS_WAIT_LIMIT");
 
             try {
                 const value = await sendRequest(path, active, started, body, traceId);
-                if (performance.now() - started >= REQUEST_TIMEOUT_MS) throw new Error("NOVEL_SHARED_TTS_WAIT_LIMIT");
+                if (performance.now() - started >= timeoutMs) throw new Error("NOVEL_SHARED_TTS_WAIT_LIMIT");
                 return value;
             } catch (error) {
                 signal.throwIfAborted();
@@ -156,10 +162,12 @@ async function requestAudio(
                 // 진행 중인 Qwen 원문만 같은 본문으로 다시 연결한다. 즉시 응답이 반복되면 연속 호출을 줄인다.
                 if (body.retryAttempt !== undefined && error.status === 409
                     && error.code === "NOVEL_SHARED_TTS_PENDING" && error.retryable) {
-                    pendingReplies += 1;
-                    if (pendingReplies >= MAX_PENDING_REPLIES) throw new Error("NOVEL_SHARED_TTS_WAIT_LIMIT");
+                    // 정상적인 장기 대기는 시간으로 제한하고, 즉시 응답만 연속 횟수를 센다.
+                    const immediate = performance.now() - sent < IMMEDIATE_REPLY_MS;
+                    immediateReplies = immediate ? immediateReplies + 1 : 0;
+                    if (immediateReplies >= MAX_IMMEDIATE_REPLIES) throw new Error("NOVEL_SHARED_TTS_WAIT_LIMIT");
                     onWait?.("pending");
-                    if (performance.now() - sent < IMMEDIATE_REPLY_MS) await waitForAudio(active, RECHECK_DELAY_MS);
+                    if (immediate) await waitForAudio(active, RECHECK_DELAY_MS);
                     continue;
                 }
 
@@ -174,7 +182,7 @@ async function requestAudio(
                 // 서버가 묶음과 합성 키를 고정한 시도에만 다시 연결한다. 409와 교차해도 횟수와 기한을 초기화하지 않는다.
                 if (reconnects < SERVICE_RECONNECT_MS.length && canReconnectAudio(body, traceId, error)) {
                     const delay = SERVICE_RECONNECT_MS[reconnects++];
-                    if (performance.now() - started + delay >= REQUEST_TIMEOUT_MS) {
+                    if (performance.now() - started + delay >= timeoutMs) {
                         throw new Error("NOVEL_SHARED_TTS_WAIT_LIMIT");
                     }
                     onWait?.("reconnect");
@@ -190,7 +198,7 @@ async function requestAudio(
                 throw error;
             }
         }
-    });
+    }, timeoutMs);
 }
 
 export const novelReaderService = {

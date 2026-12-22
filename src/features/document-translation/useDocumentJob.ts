@@ -10,7 +10,7 @@ import {
     retryDocumentJob,
 } from "@/services/document-translation/documentTranslationService";
 
-import { documentJobPath, documentResultFileName, isActiveDocumentJob, type DocumentJob } from "./model";
+import { documentActions, documentJobPath, documentResultFileName, isActiveDocumentJob, type DocumentJob } from "./model";
 
 type Action = "cancel" | "retry" | "download";
 
@@ -39,13 +39,13 @@ export function useDocumentJob(jobId: string, loginSessionId: string) {
     const [actionError, setActionError] = useState<string>();
     const [action, setAction] = useState<Action>();
     const [retryAt, setRetryAt] = useState<number>();
-    const [downloaded, setDownloaded] = useState(false);
+    const [delivery, setDelivery] = useState<"idle" | "checking" | "downloaded">("idle");
     const [revision, setRevision] = useState(0);
     const [now, setNow] = useState(() => Date.now());
     const pending = useRef<AbortController | null>(null);
     const retryKey = useRef<string | null>(null);
     const pollRetryAt = useRef<number | undefined>(undefined);
-    const pausesPolling = action === "cancel" || action === "retry";
+    const pausesPolling = action !== undefined || delivery === "downloaded";
 
     useEffect(() => () => pending.current?.abort(), []);
 
@@ -71,6 +71,7 @@ export function useDocumentJob(jobId: string, loginSessionId: string) {
                 const snapshot = await readDocumentJob(jobId, { loginSessionId, signal: controller.signal });
                 controller.signal.throwIfAborted();
                 setJob(snapshot);
+                setDelivery("idle");
                 setStatusError(undefined);
                 pollRetryAt.current = undefined;
                 failures = 0;
@@ -121,6 +122,13 @@ export function useDocumentJob(jobId: string, loginSessionId: string) {
         if (!job || pending.current || (retryAt !== undefined && retryAt > Date.now())) {
             return;
         }
+
+        // 표시용 시계는 초 단위이므로 클릭 순간에 실제 기한과 수령 여부를 다시 확인한다.
+        const available = documentActions(job, Date.now(), delivery);
+        if ((nextAction === "download" && !available.canDownload)
+            || (nextAction === "cancel" && !available.canCancel)
+            || (nextAction === "retry" && !available.canRetry)) return;
+
         const controller = new AbortController();
         pending.current = controller;
         setAction(nextAction);
@@ -129,11 +137,10 @@ export function useDocumentJob(jobId: string, loginSessionId: string) {
 
         try {
             if (nextAction === "download") {
-                setDownloaded(false);
                 const blob = await readDocumentResult(job, request);
                 controller.signal.throwIfAborted();
                 handOffToBrowser(blob, documentResultFileName(job));
-                setDownloaded(true);
+                setDelivery("downloaded");
             } else if (nextAction === "cancel") {
                 const updated = await cancelDocumentJob(jobId, request);
                 controller.signal.throwIfAborted();
@@ -156,7 +163,12 @@ export function useDocumentJob(jobId: string, loginSessionId: string) {
                 }
                 setActionError(apiError?.code ?? (nextAction === "download" ? "INCOMPLETE_DOWNLOAD" : "NETWORK"));
                 setRetryAt(apiError?.retryAt);
-                if (apiError?.status === 409 || apiError?.status === 410) {
+                // 전송 도중 서버가 결과를 이미 소진할 수 있다. 상태 확인이 실패해도 기존 링크는 잠근다.
+                if (nextAction === "download") {
+                    setDelivery("checking");
+                    pollRetryAt.current = apiError?.retryAt;
+                    refresh();
+                } else if (apiError?.status === 409 || apiError?.status === 410) {
                     refresh();
                 }
             }
@@ -169,7 +181,7 @@ export function useDocumentJob(jobId: string, loginSessionId: string) {
     }
 
     return {
-        job, statusError, actionError, action, now, downloaded, refresh, execute,
+        job, statusError, actionError, action, now, delivery, refresh, execute,
         waitBeforeAction: retryAt !== undefined && retryAt > now,
     };
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { UploadCloud } from "lucide-react";
+import { FileText, UploadCloud } from "lucide-react";
 import { useEffect, useId, useRef, useState, type DragEvent, type FormEvent } from "react";
 
 import { useRouter } from "@/navigation";
@@ -11,6 +11,7 @@ import {
 } from "@/services/document-translation/documentTranslationService";
 
 import { documentErrorMessage, type DocumentTranslationCopy } from "./messages";
+import { DocumentSteps } from "./DocumentSteps";
 import {
     DOCUMENT_FORMATS,
     DOCUMENT_LANGUAGE_OPTIONS,
@@ -114,7 +115,8 @@ export function DocumentUploadForm({ loginSessionId, copy }: Props) {
 
     return (
         <form className={DOCUMENT_PANEL + " space-y-6"} onSubmit={(event) => void submit(event)}>
-            <fieldset disabled={uploading} className="space-y-6">
+            <DocumentSteps copy={copy} stage="upload" blocked={!!error} />
+            <fieldset disabled={uploading} className="min-w-0 space-y-6">
                 <div>
                     <p className="mb-2 text-sm font-semibold">{copy.file}</p>
                     <label
@@ -139,9 +141,17 @@ export function DocumentUploadForm({ loginSessionId, copy }: Props) {
                         <span id={inputId + "-limit"} className="text-xs font-normal text-slate-600 dark:text-slate-300">{copy.fileLimit}</span>
                     </label>
                     {file && (
-                        <p className="mt-3 break-all text-sm text-slate-600 dark:text-slate-300" role="status">
-                            <span className="font-semibold">{copy.currentFile}</span>{" · "}{file.name}
-                        </p>
+                        <div className="mt-3 flex items-center gap-3 text-sm" role="status">
+                            <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-orange-100 text-orange-800 dark:bg-orange-950 dark:text-orange-200">
+                                <FileText className="size-5" aria-hidden="true" />
+                            </span>
+                            <div className="min-w-0">
+                                <p className="break-all font-semibold">{file.name}</p>
+                                <p className="text-xs text-slate-600 dark:text-slate-300">
+                                    {copy.currentFile} · {Math.ceil(file.size / 1024)} KiB
+                                </p>
+                            </div>
+                        </div>
                     )}
                 </div>
                 <div className="grid gap-4 sm:grid-cols-2">
@@ -181,7 +191,7 @@ export function DocumentUploadForm({ loginSessionId, copy }: Props) {
                 <button
                     type="submit"
                     disabled={!file || !target || sameLanguage || uploading || retryAt !== undefined}
-                    className={DOCUMENT_PRIMARY_BUTTON + " w-full sm:w-auto"}
+                    className={DOCUMENT_PRIMARY_BUTTON + " w-full"}
                 >
                     {uploading ? copy.uploading : copy.start}
                 </button>

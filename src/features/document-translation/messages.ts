@@ -19,6 +19,8 @@ const en = {
     newDocument: "Translate another document",
     readAgain: "Check status",
     stage: "Translation status",
+    steps: { upload: "Upload", translate: "Translate", receive: "Download" },
+    elapsed: "Elapsed",
     segmentProgress: "Text segments translated",
     longerWait: "This is taking longer than one minute. You can close this page and return using its link.",
     expires: "Available until",
@@ -30,7 +32,11 @@ const en = {
     retryLater: "Wait before trying again.",
     download: "Download translated file",
     downloading: "Receiving the full file…",
-    downloadStarted: "The full file was received and sent to your browser for download.",
+    downloadOnce: "You can download this result only once. Check your connection first.",
+    minutesLeft: "About {minutes} min left",
+    chooseAgain: "Select the original file again",
+    downloadStarted: "Sent to your browser. Check your browser’s downloads.",
+    downloadUnavailable: "This download is no longer available. Check your browser’s downloads or select the original file again.",
     genericError: "Something interrupted the request. Try again.",
     states: {
         QUEUED: "Waiting to start",
@@ -85,7 +91,7 @@ const en = {
         TRANSLATION_UNAVAILABLE: "Translation is temporarily unavailable. You can try again.",
         TRANSLATION_TIMEOUT: "The translation timed out. You can try again.",
         WORKER_UNAVAILABLE: "The translation worker is temporarily unavailable. You can try again.",
-        INCOMPLETE_DOWNLOAD: "The full result did not arrive. Download it again.",
+        INCOMPLETE_DOWNLOAD: "We couldn’t confirm that the full file arrived.",
     },
 };
 
@@ -112,6 +118,8 @@ const ko: DocumentTranslationCopy = {
     newDocument: "다른 문서 번역",
     readAgain: "상태 다시 확인",
     stage: "번역 상태",
+    steps: { upload: "파일 선택", translate: "번역", receive: "수령" },
+    elapsed: "경과 시간",
     segmentProgress: "번역한 텍스트 구간",
     longerWait: "1분 넘게 처리 중입니다. 이 창을 닫아도 같은 링크로 돌아올 수 있습니다.",
     expires: "파일 보관 기한",
@@ -123,7 +131,11 @@ const ko: DocumentTranslationCopy = {
     retryLater: "잠시 후 다시 시도하세요.",
     download: "번역 파일 다운로드",
     downloading: "파일 전체를 받고 있습니다…",
-    downloadStarted: "파일 전체를 받아 브라우저에 다운로드를 요청했습니다.",
+    downloadOnce: "한 번만 다운로드할 수 있어요. 연결이 안정적인지 먼저 확인해 주세요.",
+    minutesLeft: "약 {minutes}분 남음",
+    chooseAgain: "원본 다시 선택",
+    downloadStarted: "파일을 브라우저에 전달했어요. 브라우저의 다운로드 목록을 확인해 주세요.",
+    downloadUnavailable: "더 이상 다운로드할 수 없어요. 브라우저의 다운로드 목록을 확인하거나 원본을 다시 선택해 주세요.",
     genericError: "요청을 완료하지 못했습니다. 다시 시도하세요.",
     states: {
         QUEUED: "작업 대기 중",
@@ -178,7 +190,7 @@ const ko: DocumentTranslationCopy = {
         TRANSLATION_UNAVAILABLE: "번역 서비스가 일시적으로 응답하지 않습니다. 다시 시도할 수 있습니다.",
         TRANSLATION_TIMEOUT: "번역 요청 시간이 초과되었습니다. 다시 시도할 수 있습니다.",
         WORKER_UNAVAILABLE: "번역 처리기가 일시적으로 응답하지 않습니다. 다시 시도할 수 있습니다.",
-        INCOMPLETE_DOWNLOAD: "파일 전체를 받지 못했습니다. 다운로드를 다시 시도하세요.",
+        INCOMPLETE_DOWNLOAD: "파일 전체를 받았는지 확인할 수 없어요.",
     },
 };
 
@@ -203,6 +215,8 @@ const ja: DocumentTranslationCopy = {
     newDocument: "別の文書を翻訳",
     readAgain: "状況を再確認",
     stage: "翻訳状況",
+    steps: { upload: "ファイル選択", translate: "翻訳", receive: "受け取り" },
+    elapsed: "経過時間",
     segmentProgress: "翻訳済みのテキスト区間",
     longerWait: "処理に1分以上かかっています。このページを閉じても同じリンクから戻れます。",
     expires: "ファイルの保存期限",
@@ -214,7 +228,11 @@ const ja: DocumentTranslationCopy = {
     retryLater: "しばらく待ってから再試行してください。",
     download: "翻訳ファイルをダウンロード",
     downloading: "ファイル全体を受信しています…",
-    downloadStarted: "ファイル全体を受信し、ブラウザーにダウンロードを渡しました。",
+    downloadOnce: "ダウンロードは一度だけです。通信状態を確認してください。",
+    minutesLeft: "残り約{minutes}分",
+    chooseAgain: "元のファイルを選び直す",
+    downloadStarted: "ブラウザーにファイルを渡しました。ダウンロード一覧をご確認ください。",
+    downloadUnavailable: "もうダウンロードできません。ブラウザーのダウンロード一覧を確認するか、元のファイルを選び直してください。",
     genericError: "リクエストを完了できませんでした。再試行してください。",
     states: {
         QUEUED: "開始待ち",
@@ -269,7 +287,7 @@ const ja: DocumentTranslationCopy = {
         TRANSLATION_UNAVAILABLE: "翻訳サービスが一時的に利用できません。再試行できます。",
         TRANSLATION_TIMEOUT: "翻訳がタイムアウトしました。再試行できます。",
         WORKER_UNAVAILABLE: "翻訳処理が一時的に利用できません。再試行できます。",
-        INCOMPLETE_DOWNLOAD: "ファイル全体を受信できませんでした。もう一度ダウンロードしてください。",
+        INCOMPLETE_DOWNLOAD: "ファイル全体を受信できたか確認できませんでした。",
     },
 };
 

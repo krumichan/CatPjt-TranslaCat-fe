@@ -55,6 +55,27 @@ export function isActiveDocumentJob(status: DocumentJobStatus): boolean {
         || status === "REPACKING" || status === "CANCELLING";
 }
 
+/** 화면 표시와 클릭 시점에 같은 기준으로 유효 기한·취소·결과 1회 수령 계약을 판정한다. */
+export function documentActions(
+    job: Pick<DocumentJob, "status" | "expiresAt" | "retryable" | "downloadPath">,
+    now: number,
+    delivery: "idle" | "checking" | "downloaded",
+) {
+    const expires = Date.parse(job.expiresAt);
+    const expired = job.status === "EXPIRED" || !Number.isFinite(expires) || now >= expires;
+    const active = !expired && isActiveDocumentJob(job.status);
+
+    // 중단된 응답의 기존 URL은 조회 전까지 재사용하지 않는다. 취소 시 원본은 폐기된다.
+    return {
+        expired,
+        active,
+        canCancel: active && job.status !== "CANCELLING",
+        canRetry: !expired && job.status === "FAILED" && job.retryable,
+        canDownload: !expired && job.status === "SUCCEEDED" && !!job.downloadPath && delivery === "idle",
+        consumed: !expired && job.status === "SUCCEEDED" && !job.downloadPath && delivery === "idle",
+    };
+}
+
 /** 로컬에서 판정할 수 있는 파일 크기와 확장자 오류를 반환한다. */
 export function documentUploadError(file: File): string | undefined {
     if (file.size === 0) {

@@ -1,4 +1,5 @@
 import { apiClient } from "@/lib/apiClient";
+import { imageJobLinks } from "@/features/image-translation/model";
 import type { CreateImageJob, ImageJob, ImagePage, ImageUpload } from "@/features/image-translation/model";
 import { signedImageAssetUrl } from "@/features/image-translation/signedImageAsset";
 
@@ -9,14 +10,16 @@ export class ImageTranslationRequestError extends Error {
     readonly status: number;
     readonly code?: string;
     readonly retryAfterSeconds?: number;
+    readonly openJobIds: string[];
 
     /** 사용자 화면과 재시도 판단에 필요한 HTTP 상태, 공개 오류 코드와 서버가 제시한 대기 시간을 보관한다. */
-    constructor(status: number, code?: string, retryAfterSeconds?: number) {
+    constructor(status: number, code?: string, retryAfterSeconds?: number, openJobIds?: unknown) {
         super(code ?? String(status));
         this.name = "ImageTranslationRequestError";
         this.status = status;
         this.code = code;
         this.retryAfterSeconds = retryAfterSeconds;
+        this.openJobIds = status === 429 && code === "QUOTA_EXCEEDED" ? imageJobLinks(openJobIds) : [];
     }
 }
 
@@ -33,7 +36,9 @@ async function readImageResponse<T>(path: string, init: RequestInit, request: Im
         { ...init, signal, cache: "no-store", credentials: "omit", redirect: "error" },
         request.sessionId,
     );
-    const envelope = await response.json().catch(() => null) as { body?: (T & { errorCode?: string }) | null } | null;
+    const envelope = await response.json().catch(() => null) as {
+        body?: (T & { errorCode?: string; openJobIds?: unknown }) | null;
+    } | null;
 
     // HTTP 성공이어도 본문 계약을 충족해야 결과로 반환한다. 실패 시 원본 응답 대신 공개 필드만 읽는다.
     if (!response.ok || !envelope?.body) {
@@ -42,6 +47,7 @@ async function readImageResponse<T>(path: string, init: RequestInit, request: Im
             response.ok ? 502 : response.status,
             envelope?.body?.errorCode,
             Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter : undefined,
+            envelope?.body?.openJobIds,
         );
     }
     return envelope.body;
@@ -67,7 +73,7 @@ export function changeImageJob(
     action: JobAction,
     key: string,
     request: ImageRequest,
-    body?: PageActionBody,
+    body?: PageActionBody | { ifIncomplete: true },
 ): Promise<ImageJob> {
     return readImageResponse(`${JOBS_PATH}/${jobId}/${action}`, {
         method: "POST",

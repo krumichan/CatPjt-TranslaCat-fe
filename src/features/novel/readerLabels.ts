@@ -1,4 +1,12 @@
 const ko = {
+    openAudio: "들으며 읽기", showSource: "원문 보기", showTranslation: "번역문 보기", showParallel: "대조 보기",
+    originalVoice: "일본어 음성", chooseLine: "시작할 문장을 선택하세요", returnToLine: "현재 문장",
+    audioFirst: "첫 문장 준비 중", audioQueue: "음성 서버 대기 중", audioPending: "합성 진행 상황 확인 중",
+    audioReconnect: "음성 서버 연결 확인 중", audioBuffer: "이어 읽을 음성 준비 중", cancelAudio: "준비 중단",
+    audioNetwork: "연결이 끊겨 음성 준비 결과를 확인하지 못했어요. 연결을 확인하고 다시 시도해 주세요.",
+    audioResponse: "받은 음성을 확인할 수 없습니다. 해당 구간을 다시 불러와 주세요.",
+    audioTerminal: "음성 합성이 끝나지 못했어요. 다시 시도하면 이 구간을 새로 합성합니다.",
+    audioTimedOut: "음성 준비 결과를 기다리는 시간이 길어졌어요. 다시 시도하면 같은 요청을 확인합니다.",
     repairWaiting: "진행 중인 번역이 끝나면 실패한 문장만 복구합니다.",
     audioSection: "회차 음성 듣기", sourceAll: "원문 전체 읽기", translationAll: "번역문 전체 읽기", source: "일본어 원문", translation: "한국어 번역", parallel: "대조 보기",
     pause: "일시정지", resume: "재생", replay: "처음부터 다시 재생", rewind: "10초 뒤로", forward: "10초 앞으로", seek: "재생 위치", preparedTo: "준비된 음성", stop: "정지", speed: "낭독 속도", follow: "읽는 문장 따라가기",
@@ -16,6 +24,14 @@ const ko = {
     recoveredEpisode: "최초 번역 시도의 실패 기록은 유지되며, 필요한 부분을 복구해 회차가 완성됐습니다.",
 };
 const ja: typeof ko = {
+    openAudio: "聞きながら読む", showSource: "原文を見る", showTranslation: "翻訳を見る", showParallel: "対訳を見る",
+    originalVoice: "日本語の声", chooseLine: "開始する文を選んでください", returnToLine: "現在の文",
+    audioFirst: "最初の文を準備中", audioQueue: "音声サーバーの順番待ち", audioPending: "音声合成の進捗を確認中",
+    audioReconnect: "音声サーバーへの接続を確認中", audioBuffer: "続きの音声を準備中", cancelAudio: "準備を中止",
+    audioNetwork: "通信が切れたため音声の状態を確認できませんでした。接続を確認して再試行してください。",
+    audioResponse: "受信した音声を確認できません。この部分をもう一度読み込んでください。",
+    audioTerminal: "音声合成を完了できませんでした。再試行するとこの部分を新たに合成します。",
+    audioTimedOut: "音声の準備に時間がかかっています。再試行すると同じ依頼の状態を確認します。",
     repairWaiting: "進行中の翻訳が終わり次第、失敗した文だけを復旧します。",
     audioSection: "エピソードの音声", sourceAll: "原文を全文再生", translationAll: "翻訳を全文再生", source: "日本語原文", translation: "韓国語訳", parallel: "対訳表示",
     pause: "一時停止", resume: "再生", replay: "最初から再生", rewind: "10秒戻る", forward: "10秒進む", seek: "再生位置", preparedTo: "準備済みの音声", stop: "停止", speed: "読み上げ速度", follow: "読み上げ中の文を追従",
@@ -33,6 +49,14 @@ const ja: typeof ko = {
     recoveredEpisode: "最初の翻訳試行の失敗記録は保持され、必要な部分の復旧によりこの話が完成しました。",
 };
 const en: typeof ko = {
+    openAudio: "Read along", showSource: "Show original", showTranslation: "Show translation", showParallel: "Show both",
+    originalVoice: "Japanese voice", chooseLine: "Choose a starting sentence", returnToLine: "Current sentence",
+    audioFirst: "Preparing the first sentence", audioQueue: "Waiting for the audio server", audioPending: "Checking synthesis progress",
+    audioReconnect: "Checking the audio connection", audioBuffer: "Buffering the next sentences", cancelAudio: "Stop waiting",
+    audioNetwork: "Connection lost before audio was confirmed. Check your connection and try again.",
+    audioResponse: "The audio response could not be verified. Reload this section.",
+    audioTerminal: "Audio synthesis did not finish. Retrying will start a new synthesis for this section.",
+    audioTimedOut: "Audio is taking longer than expected. Retry to check the same request.",
     repairWaiting: "When the current translation finishes, only failed sentences will be retried.",
     audioSection: "Episode audio", sourceAll: "Read all source text", translationAll: "Read all translation", source: "Japanese source", translation: "Korean translation", parallel: "Side by side",
     pause: "Pause", resume: "Play", replay: "Replay from the beginning", rewind: "Back 10 seconds", forward: "Forward 10 seconds", seek: "Playback position", preparedTo: "Audio ready", stop: "Stop", speed: "Playback speed", follow: "Follow the current sentence",
@@ -56,6 +80,10 @@ export const readerLabels = (locale: string, targetLanguage: "ko" | "en" = "ko")
 
 /** 서버의 음성 준비 실패와 기기의 재생 실패를 구분한다. */
 export function playbackErrorLabel(code: string, labels: ReturnType<typeof readerLabels>) {
+    if (code === "NOVEL_AUDIO_NETWORK_ERROR") return labels.audioNetwork;
+    if (code === "INVALID_AUDIO_CONTRACT" || code === "AUDIO_DECODE_FAILED") return labels.audioResponse;
+    if (code === "NOVEL_SHARED_TTS_WAIT_LIMIT") return labels.audioTimedOut;
+    if (code === "NOVEL_SHARED_TTS_JOB_TERMINAL" || code === "NOVEL_SHARED_TTS_DEADLINE") return labels.audioTerminal;
     if (code === "AUDIO_QUEUE_FULL") return labels.audioBusy;
     if (code === "NOVEL_VOICE_UNAVAILABLE") return labels.voiceUnavailable;
     if (code === "NOVEL_QWEN_AUDIO_NOT_PREPARED") return labels.preparedAudioMissing;

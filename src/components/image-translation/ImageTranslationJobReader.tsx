@@ -1,12 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useState } from "react";
 
 import type { ImageJob } from "@/features/image-translation/model";
 import type { ImageTranslationMessages } from "@/features/image-translation/messages";
 
 import { ImageReaderPage } from "./ImageReaderPage";
-import { panelStyle, quietButton } from "./ImageTranslationInputs";
+import { ImagePageResults } from "./ImagePageResults";
 
 type JobProps = {
     job: ImageJob;
@@ -18,57 +18,28 @@ type JobProps = {
 /** 페이지를 고정 순서로 읽고 선택한 실패 항목의 재시도만 요청한다. */
 export function ImageTranslationJobReader({ job, messages, sessionId, busy, onRetry }: JobProps & { onRetry: (ids: string[]) => void }) {
     const [overlay, setOverlay] = useState(true);
-    const [skippedRetries, setSkippedRetries] = useState<ReadonlySet<string>>(() => new Set());
-    const retryable = job.status === "FAILED" || job.status === "PARTIAL_FAILED"
-        ? job.pages.filter((page) => page.state === "FAILED" && page.failure?.retryable)
-        : [];
-    const retryIds = retryable.map((page) => page.pageId).filter((id) => !skippedRetries.has(id));
+    const [previews, setPreviews] = useState<Record<string, string>>({});
 
-    // 지정 페이지를 재시도에 포함하거나 제외한다. 다른 페이지의 선택은 유지한다.
-    function toggleRetry(pageId: string, included: boolean) {
-        const next = new Set(skippedRetries);
-        if (included) next.delete(pageId);
-        else next.add(pageId);
-
-        setSkippedRetries(next);
-    }
+    // 현재 작업 화면을 벗어나면 서명 주소도 함께 사라지도록 메모리에서만 관리한다.
+    const rememberPreview = useCallback((id: string, url: string) => {
+        setPreviews((previous) => previous[id] === url ? previous : { ...previous, [id]: url });
+    }, []);
 
     return (
         <section aria-label={messages.title} className="space-y-4">
+            <ImagePageResults
+                job={job}
+                messages={messages}
+                previews={previews}
+                busy={busy}
+                onRetry={onRetry}
+            />
             <div className="flex flex-wrap items-center gap-3">
                 <label className="flex min-h-10 items-center gap-2 font-semibold">
                     <input type="checkbox" checked={overlay} onChange={(event) => setOverlay(event.target.checked)} />
                     {messages.showTranslation}
                 </label>
             </div>
-
-            {retryable.length > 0 && (
-                <fieldset className={panelStyle}>
-                    <legend className="px-1 text-base font-semibold">{messages.retry}</legend>
-                    <div className="mb-3 flex flex-wrap gap-x-4 gap-y-2">
-                        {retryable.map((page) => (
-                            <label key={page.pageId} className="flex items-center gap-2 text-sm">
-                                <input
-                                    type="checkbox"
-                                    checked={!skippedRetries.has(page.pageId)}
-                                    disabled={busy}
-                                    onChange={(event) => toggleRetry(page.pageId, event.target.checked)}
-                                />
-                                {messages.page} {page.order + 1}
-                            </label>
-                        ))}
-                    </div>
-                    <button
-                        type="button"
-                        data-testid="image-translation-retry"
-                        className={quietButton}
-                        disabled={busy || retryIds.length === 0}
-                        onClick={() => onRetry(retryIds)}
-                    >
-                        {messages.retry}
-                    </button>
-                </fieldset>
-            )}
 
             {job.pages.map((page) => (
                 <ImageReaderPage
@@ -78,6 +49,7 @@ export function ImageTranslationJobReader({ job, messages, sessionId, busy, onRe
                     messages={messages}
                     sessionId={sessionId}
                     overlay={overlay}
+                    onPreview={rememberPreview}
                 />
             ))}
         </section>

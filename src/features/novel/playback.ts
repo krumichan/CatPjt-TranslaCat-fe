@@ -1,4 +1,4 @@
-import type { NovelAudioPart, NovelLanguage, NovelSegment } from "@/types/novel/reader";
+import type { NovelAudioPart, NovelAudioWait, NovelLanguage, NovelSegment } from "@/types/novel/reader";
 import { novelTranslation } from "@/features/novel/translationLanguage";
 
 export interface PlaybackState {
@@ -7,6 +7,7 @@ export interface PlaybackState {
     index: number;
     count: number;
     error: string | null;
+    audioWait?: NovelAudioWait | null;
     firstAudioPlayableMs: number | null;
     firstAudioPlayingMs: number | null;
     firstAudioResponseMs: number | null;
@@ -32,6 +33,7 @@ interface Dependencies {
         afterSegmentId?: string,
         retryAttempt?: number,
         batchNextSegmentIds?: string[],
+        onWait?: (stage: NovelAudioWait) => void,
     ) => Promise<NovelAudioPart>;
     allowOpeningLookahead?: boolean;
     allowContinuousLookahead?: boolean;
@@ -52,7 +54,7 @@ const initialAudioMetrics = {
 };
 
 export const initialPlayback: PlaybackState = {
-    status: "idle", segmentId: null, index: 0, count: 0, error: null,
+    status: "idle", segmentId: null, index: 0, count: 0, error: null, audioWait: null,
     ...initialAudioMetrics, gapsMs: [], delivery: [],
     positionSeconds: 0, bufferedSeconds: 0, bufferedSegments: 0,
 };
@@ -71,6 +73,7 @@ const PLAYBACK_BUFFER_SECONDS = 40;
 const MAX_BUFFER_PARTS = 16;
 // 35초 PCM 상한에 여유를 남긴다. 본문 길이로 경계를 정하고 입력 상한에는 줄바꿈도 포함한다.
 const BATCH_TARGET_CHARS = 90;
+const OPENING_TARGET_CHARS = 45;
 const NEXT_BATCH_TARGET_CHARS = 100;
 const BATCH_MAX_CHARS = 125;
 const BATCH_MAX_SENTENCES = 8;
@@ -462,7 +465,7 @@ export class NovelPlayback {
             || this.batchEnds.has(position.index)
             || position.part !== 0 || this.retryAttempts.has(this.key(position))) return;
 
-        // 첫 소리와 이동 직후에는 원래 길이를 유지한다. 재생 중인 선행 요청만 다음 경계까지 비교한다.
+        // 재생 중인 선행 요청만 다음 경계까지 비교한다. 첫 묶음의 축소 여부는 후보를 모두 확인한 뒤 결정한다.
         const ahead = Boolean(afterSegmentId && (this.state.status === "playing"
             || (this.dependencies.allowBatchOverlap && this.queue[position.index - 1]?.id !== afterSegmentId)));
         const first = this.queue[position.index];
@@ -490,6 +493,16 @@ export class NovelPlayback {
 
         // 두 번째 구간은 요청하거나 예약하지 않고 실제 재생 시점에 다시 판단한다.
         const end = ahead ? readAheadEnd(lengths) : batchRange(lengths, 0, BATCH_TARGET_CHARS).end;
+        // Qwen 첫 묶음이 네 문장 이상일 때만 짧게 연다. 대사가 짧으면 최소 분량까지 포함한다.
+        // 제안이 짧아져도 시작 버퍼 기준은 유지하고, 다음 선행 요청은 기존 한 묶음으로 제한한다.
+        if (position.index === 0 && !afterSegmentId && end >= 4
+            && this.dependencies.allowBatchOverlap && this.dependencies.deferColdOpeningFollowUp) {
+            let chars = lengths[0];
+            for (let i = 1; i < end - 1; i++) {
+                chars += lengths[i];
+                if (chars >= OPENING_TARGET_CHARS) return followers.slice(0, i);
+            }
+        }
         return end > 1 ? followers.slice(0, end - 1) : undefined;
     }
 
@@ -513,7 +526,12 @@ export class NovelPlayback {
         const batch = position && this.batchFollowers(position, afterSegmentId);
         const promise = this.dependencies.fetchAudio(
             segment.id, language, part, controller.signal, bufferMs, afterSegmentId, this.retryAttempts.get(key),
-            batch,
+            batch, (stage) => {
+                // 다음 묶음의 선행 조회와 중단된 요청은 현재 문장의 대기 표시를 바꾸지 않는다.
+                if (controller.signal.aborted || !this.intent || this.state.status !== "loading"
+                    || this.queue[this.index]?.id !== segment.id || this.part !== part || this.language !== language) return;
+                this.emit({ audioWait: stage });
+            },
         ).then(value => {
             if (controller.signal.aborted) throw new DOMException("Cancelled", "AbortError");
             // 권한/회차/revision/정책 수명은 hook 인스턴스가 소유한다. 메모리는 TTL/개수/바이트 모두 제한한다.
@@ -891,7 +909,7 @@ export class NovelPlayback {
         if (previous) this.buffering = null;
         else this.abortPending(key);
         const localCacheHit = !!this.cached(key);
-        this.emit({ status: "loading", segmentId: null, index: this.index, count: this.queue.length, error: null });
+        this.emit({ status: "loading", segmentId: null, index: this.index, count: this.queue.length, error: null, audioWait: null });
         try {
             const lookaheadFailure = this.failedLookahead.get(key);
             if (lookaheadFailure) throw new Error(lookaheadFailure.code);
@@ -927,6 +945,7 @@ export class NovelPlayback {
             }
 
             const responseAt = this.dependencies.now();
+            if (this.state.audioWait) this.emit({ audioWait: null });
             if (this.state.firstAudioResponseMs === null) this.emit({
                 firstAudioResponseMs: responseAt - this.started,
                 firstAudioHeadersMs: localCacheHit ? null : result.transport?.requestToHeadersMs ?? null, firstAudioCacheHit: localCacheHit || result.cacheHit === true

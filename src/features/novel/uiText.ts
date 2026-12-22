@@ -1,4 +1,5 @@
 const ko = {
+    episodes: "회차 목록", emptyEpisodes: "표시할 회차가 없습니다.", detailError: "작품 정보를 불러오지 못했습니다.",
     moreResults: "작품을 불러오는 중", noResults: "표시할 작품이 없습니다.",
     title: "작품 제목", author: "작가", synopsis: "줄거리", workList: "작품 목록",
     loadingList: "원본 목록을 가져오는 중", listError: "목록 상태를 확인하지 못했습니다", reloadList: "상태 다시 확인",
@@ -9,6 +10,7 @@ const ko = {
     translationLanguage: "번역 언어", korean: "한국어", english: "영어",
 };
 const ja: typeof ko = {
+    episodes: "目次", emptyEpisodes: "表示できるエピソードがありません。", detailError: "作品情報を読み込めませんでした。",
     moreResults: "作品を読み込み中", noResults: "表示できる作品がありません。",
     title: "作品名", author: "作者", synopsis: "あらすじ", workList: "作品一覧",
     loadingList: "元の一覧を取得中", listError: "一覧を取得できませんでした", reloadList: "状態を再取得",
@@ -19,6 +21,7 @@ const ja: typeof ko = {
     translationLanguage: "翻訳言語", korean: "韓国語", english: "英語",
 };
 const en: typeof ko = {
+    episodes: "Episodes", emptyEpisodes: "No episodes to display.", detailError: "Could not load the novel details.",
     moreResults: "Loading more novels", noResults: "No novels to display.",
     title: "Title", author: "Author", synopsis: "Synopsis", workList: "Novels",
     loadingList: "Loading the source list", listError: "Could not load the list", reloadList: "Check again",

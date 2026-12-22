@@ -84,9 +84,9 @@ export function useNovelReadAloud(base: string, snapshot: ReaderSnapshot | null,
             deferColdOpeningFollowUp: originalVoice,
             // 재생기가 일본어 원문을 연속으로 읽을 때만 묶음을 제안한다. 저장 음성은 그대로 재사용한다.
             synthesisMode: originalVoice ? "batch" : "single",
-            fetchAudio: (id, lang, part, signal, bufferMs, afterSegmentId, retryAttempt, batchNextSegmentIds) => novelReaderService.audio(
+            fetchAudio: (id, lang, part, signal, bufferMs, afterSegmentId, retryAttempt, batchNextSegmentIds, onWait) => novelReaderService.audio(
                 base, revision, id, lang, part, signal, traceId, targetLanguage, narrationVoice(voice, lang),
-                bufferMs, afterSegmentId, retryAttempt, batchNextSegmentIds,
+                bufferMs, afterSegmentId, retryAttempt, batchNextSegmentIds, onWait,
             ),
             createAudio: url => new Audio(url),
             createUrl: blob => URL.createObjectURL(blob),
@@ -141,9 +141,21 @@ export function useNovelReadAloud(base: string, snapshot: ReaderSnapshot | null,
         }
     }, [follow, state.segmentId, state.status]);
 
+    // 수동 스크롤 뒤 현재 문장으로 돌아온다. 이미 재생 중인 음원을 다시 요청하지 않는다.
+    const followCurrent = () => {
+        if (!state.segmentId || state.status !== "playing") return;
+        holdScroll.current = false;
+        setFollow(true);
+        document.getElementById(`novel-segment-${state.segmentId}`)?.scrollIntoView({ block: "center", behavior: "instant" });
+    };
+
     /** 언어 변경은 현재 요청만 취소한다. 새 음성은 재생을 누를 때 요청한다. */
     const setLanguage = (value: NovelLanguage) => {
-        if (value === language) return;
+        // 보이스에 따라 기본 언어가 바뀌어도 사용자가 직접 고른 원문 언어는 그대로 유지한다.
+        if (value === language) {
+            setLanguageChoice({ locale: languageScope, value });
+            return;
+        }
 
         readingIntent.current = null;
         player.current?.stop();
@@ -194,7 +206,7 @@ export function useNovelReadAloud(base: string, snapshot: ReaderSnapshot | null,
     }, [segments, selectedStart]);
 
     return {
-        ...state, ...chapter, language, rate, follow, repeat, read, closeReader, setFollow, setRepeat,
+        ...state, ...chapter, language, rate, follow, repeat, read, closeReader, setFollow, setRepeat, followCurrent,
         jumpToSentence: (id: string) => read("from", id, language),
         setLanguage,
         setRate: (value: number) => setRateState(Number.isFinite(value) ? Math.max(0.5, Math.min(2, value)) : 1),

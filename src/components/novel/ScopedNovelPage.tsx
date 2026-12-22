@@ -1,5 +1,7 @@
 import { useParams, useSearchParams } from "next/navigation";
 import { useLocale } from "next-intl";
+import { ListOrdered } from "lucide-react";
+import { novelUiText } from "@/features/novel/uiText";
 import { useEffect, useRef, useState } from "react";
 import { NovelDetail, novelService } from "@/services/novelService";
 import SpinLoader from "@/components/common/SpinLoader";
@@ -24,6 +26,7 @@ export function ScopedNovelPage({ targetLanguage, ownerScope }: { targetLanguage
     const searchParams = useSearchParams();
     const router = useAppRouter();
     const locale = useLocale();
+    const labels = novelUiText(locale);
 
     // 2. Constants & Derived State (파생 데이터)
     const platformCode = params.platformCode as string;
@@ -98,7 +101,7 @@ export function ScopedNovelPage({ targetLanguage, ownerScope }: { targetLanguage
     if (isError) {
         return (
             <FullPageError
-                message="failed to load novel information."
+                message={labels.detailError}
                 onRetry={() => mutate()}
                 onListPath="/"
             />
@@ -106,9 +109,9 @@ export function ScopedNovelPage({ targetLanguage, ownerScope }: { targetLanguage
     }
 
     return (
-        <div className="max-w-5xl mx-auto px-4 pt-24 py-10 flex flex-col gap-10">
+        <div className="mx-auto grid w-full max-w-6xl items-start gap-6 px-4 pt-24 pb-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-8 lg:px-8">
             {/* 1. 상단 카드 영역 */}
-            <section className="relative min-h-50">
+            <section className="relative min-h-50 min-w-0">
                 <SpinLoader isLoading={isLoading && !displayNovelInfo} size="lg" />
                 {displayNovelInfo && <NovelHeroCard novelInfo={displayNovelInfo} locale={locale} targetLanguage={targetLanguage} />}
             </section>
@@ -116,22 +119,23 @@ export function ScopedNovelPage({ targetLanguage, ownerScope }: { targetLanguage
             {/* 2. 에피소드 리스트 영역 */}
             <section
                 id="episode-list"
-                className="flex flex-col gap-6 relative min-h-100 scroll-margin-top-[80px]"
+                className="relative flex min-h-60 min-w-0 scroll-mt-20 flex-col gap-4"
             >
 
                 {/* 부분 로딩 인디케이터 */}
                 <OverlayLoader isLoading={isLoading || !displayNovelInfo} blur={true} size="lg" />
 
                 {/* 헤더 (타이틀) */}
-                <div className="flex items-center justify-between px-4">
-                    <h2 className="text-xl font-black text-[#2D2D2D] dark:text-white flex items-center gap-2">
-                        <span className="w-2 h-6 bg-blue-600 rounded-full"></span>
-                        Episodes
-                    </h2>
-                </div>
+                <h2 className="flex items-center gap-2 text-lg font-bold tracking-tight text-slate-900 dark:text-white">
+                    <ListOrdered size={21} className="text-indigo-700 dark:text-indigo-300" aria-hidden="true" />
+                    {labels.episodes}
+                </h2>
 
                 {/* 실제 목록 */}
-                <div className="grid gap-3">
+                <div className="grid divide-y divide-slate-100 overflow-hidden rounded-2xl border border-slate-200 bg-white dark:divide-slate-800 dark:border-slate-700 dark:bg-slate-900">
+                    {!isLoading && displayNovelInfo?.episodes.length === 0 && (
+                        <p role="status" className="px-5 py-8 text-center text-sm text-slate-600 dark:text-slate-300">{labels.emptyEpisodes}</p>
+                    )}
                     {(novelDetail?.episodes || cachedNovelInfo?.episodes)?.map((episode) => (
                         <EpisodeItem
                             key={episode.identifier}

@@ -25,8 +25,8 @@ function setup(responses = {}, allowOpeningLookahead = false, allowContinuousLoo
         deferColdOpeningFollowUp,
         allowBatchOverlap,
         synthesisMode,
-        fetchAudio: (id, _language, _part, signal, _bufferMs, afterSegmentId, retryAttempt, batchNextSegmentIds) => {
-            calls.push({ id, signal, afterSegmentId, retryAttempt, batchNextSegmentIds });
+        fetchAudio: (id, _language, _part, signal, _bufferMs, afterSegmentId, retryAttempt, batchNextSegmentIds, onWait) => {
+            calls.push({ id, signal, afterSegmentId, retryAttempt, batchNextSegmentIds, onWait });
             const response = responses[id];
             return (typeof response === "function" ? response(afterSegmentId) : response?.promise) ?? Promise.resolve(clip);
         },
@@ -1233,6 +1233,35 @@ test("a full Qwen episode stays ordered and bounded while synthesis trails playb
     assert.equal(h.calls.length, h.queue.length);
     assert.equal(h.states.at(-1).status, "ended");
     h.player.dispose();
+});
+
+test("콜드 시작 때 여섯 문장을 세 문장부터 준비하고 후속 대기 상태가 앞 문장 표시를 덮지 않는다", async () => {
+    // 15자 문장 여섯 개가 기존 90자 묶음에 들어가는 경우다.
+    const first = Promise.withResolvers();
+    const next = Promise.withResolvers();
+    const h = setup({ a: first, d: next }, false, true, true, "batch", true, true);
+    for (const item of h.queue) item.plainJa = item.id.repeat(15);
+
+    // 첫 묶음과 선두 조건이 걸린 후속 묶음만 준비한다. 사용자 연타로 추가 요청을 만들지 않는다.
+    h.player.start(h.queue.slice(0, 6), "ja");
+    h.player.start(h.queue.slice(0, 6), "ja");
+    assert.deepEqual(h.calls.map(x => [x.id, x.afterSegmentId, x.batchNextSegmentIds]), [
+        ["a", undefined, ["b", "c"]], ["d", "a", ["e", "f"]],
+    ]);
+    h.calls[0].onWait("pending");
+    h.calls[1].onWait("queue");
+    assert.equal(h.states.at(-1).audioWait, "pending");
+
+    // 중단 후에는 늦게 돌아온 서버 상태나 성공 응답을 재생하지 않는다.
+    h.player.stop();
+    h.calls[0].onWait("reconnect");
+    first.resolve(h.clip);
+    next.resolve(h.clip);
+    await flush();
+    assert.equal(h.states.at(-1).status, "idle");
+    assert.equal(h.states.at(-1).audioWait, null);
+    assert.equal(h.plays.length, 0);
+    assert.equal(h.calls.length, 2);
 });
 
 test("묶음 선두의 저장 전에는 다음 한 묶음만 조건부로 대기하고 정지하면 둘 다 취소한다", async () => {

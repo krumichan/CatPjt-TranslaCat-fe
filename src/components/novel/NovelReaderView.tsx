@@ -2,7 +2,7 @@
 
 import { useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Headphones } from "lucide-react";
+import { Headphones, Languages } from "lucide-react";
 import ReaderPager from "@/components/reader/ReaderPager";
 import NovelSentence from "@/components/novel/NovelSentence";
 import NovelLocalizedText from "@/components/novel/NovelLocalizedText";
@@ -32,6 +32,11 @@ export default function NovelReaderView({ controller: c }: { controller: NovelRe
     const labels = readerLabels(c.locale, c.targetLanguage);
     const snapshot = c.snapshot;
     const [listening, setListening] = useState(false);
+    const [alternateView, setAlternateView] = useState(false);
+    // 언어 학습의 대조 보기는 기본값으로 유지한다. 본문 보기 전환은 번역이나 낭독을 호출하지 않는다.
+    const view = alternateView ? (c.view === "ja" ? "ko" : "ja") : c.view;
+    const viewAction = view !== "ja" ? labels.showSource
+        : c.view === "parallel" ? labels.showParallel : labels.showTranslation;
     const [opening, setOpening] = useState<{ revision: string; id: string }>();
     const article = useRef<HTMLElement>(null);
     const readerScroll = useRef<{ viewport: HTMLElement | null; top: number } | null>(null);
@@ -82,7 +87,7 @@ export default function NovelReaderView({ controller: c }: { controller: NovelRe
     const showTranslationActions = canRepair || c.busy || refused || progressivePartial;
     return <>
         <div {...c.menu.menuHandlers} style={c.menu.containerStyle} className="min-h-screen bg-white dark:bg-zinc-950 text-zinc-800 dark:text-zinc-100">
-            <main className={`${c.menu.mainClassName} mx-auto w-full max-w-4xl px-4 pb-40`}>
+            <main className={`${c.menu.mainClassName} mx-auto w-full max-w-[43rem] px-5 pb-40 sm:px-8`}>
                 {c.loading && !snapshot && !c.error && <NovelLoadingPanels label={labels.loading} variant="reader" />}
                 {c.error && <div role="alert" className="rounded border p-4">
                     {snapshot ? labels.translationError : labels.loadError}
@@ -90,7 +95,24 @@ export default function NovelReaderView({ controller: c }: { controller: NovelRe
                 </div>}
                 {snapshot && <>
                     {/* 카쿠요무 고유 ID를 회차 번호로 노출하지 않고 본문 제목을 표시한다. */}
-                    <header className="py-8">{c.platform.toLowerCase() !== "kakuyomu" && <p>EPISODE {c.episode}</p>}<h1 className="text-3xl font-bold"><NovelLocalizedText value={snapshot.title} locale={c.locale} targetLanguage={c.targetLanguage} /></h1></header>
+                    <header className="mb-6 space-y-4 border-b border-slate-200 pt-7 pb-5 dark:border-slate-800">
+                        {c.platform.toLowerCase() !== "kakuyomu" && (
+                            <p className="text-xs font-bold tracking-widest text-indigo-700 dark:text-indigo-300">EPISODE {c.episode}</p>
+                        )}
+                        <h1 className="text-2xl leading-relaxed font-bold tracking-tight text-balance [overflow-wrap:anywhere] sm:text-3xl">
+                            <NovelLocalizedText value={snapshot.title} locale={c.locale} targetLanguage={c.targetLanguage} />
+                        </h1>
+                        <div className="flex flex-wrap items-center gap-2">
+                            <button type="button" onClick={() => setAlternateView(previous => !previous)}
+                                className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-200 px-3 text-sm font-semibold hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800">
+                                <Languages size={17} aria-hidden="true" />{viewAction}
+                            </button>
+                            <button type="button" onClick={openListening} aria-haspopup="dialog"
+                                className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-indigo-50 px-3 text-sm font-semibold text-indigo-800 hover:bg-indigo-100 dark:bg-indigo-950 dark:text-indigo-100">
+                                <Headphones size={17} aria-hidden="true" />{labels.openAudio}
+                            </button>
+                        </div>
+                    </header>
                     {/* 계측 데이터는 유지하되 본문 위에 완료 수치나 내부 이력을 노출하지 않는다. */}
                     <span hidden data-testid="novel-translation-state" data-state={snapshot.state} data-target-language={c.targetLanguage}
                         data-completed-segments={snapshot.completedSegments} data-total-segments={snapshot.totalSegments}
@@ -114,8 +136,8 @@ export default function NovelReaderView({ controller: c }: { controller: NovelRe
                         {refused && <p role="alert">{labels.refused}</p>}
                         {progressivePartial && <p role="alert">{labels.progressivePartial}</p>}
                     </section>}
-                    {!listening && <article ref={article} className="space-y-4 leading-[2.3] break-words" style={{ fontSize: `${c.fontSize}px` }}>
-                        {snapshot.segments.map(segment => <NovelSentence key={`${snapshot.revision}:${segment.id}`} segment={segment} locale={c.locale} view={c.view} targetLanguage={c.targetLanguage}
+                    {!listening && <article ref={article} className="space-y-[1em] leading-[2.05] [overflow-wrap:anywhere]" style={{ fontSize: `${c.fontSize}px` }}>
+                        {snapshot.segments.map(segment => <NovelSentence key={`${snapshot.revision}:${segment.id}`} segment={segment} locale={c.locale} view={view} targetLanguage={c.targetLanguage}
                             active={c.audio.status === "playing" && c.audio.segmentId === segment.id}
                             repair={(id, clickedAt) => void c.repair(id, clickedAt)} repairing={c.repairTimings?.state === "RUNNING"} repairRequested={c.repairTimings?.targetIds.includes(segment.id)} />)}
                     </article>}
@@ -141,6 +163,7 @@ export default function NovelReaderView({ controller: c }: { controller: NovelRe
             translated={snapshot.segments.some(item => item.status === "SUCCEEDED" && !!novelTranslation(item, c.targetLanguage))}
             openingId={opening?.revision === snapshot.revision ? opening.id : undefined}
             onChooseSource={chooseListeningSource}
+            onRememberSource={id => setOpening({ revision: snapshot.revision, id })}
             onClose={closeListening}
         />}
     </>;

@@ -131,7 +131,10 @@ function useImageWidth() {
 }
 
 /** 결과 페이지를 고정 순서로 그리고 검토가 필요한 영역은 읽기 목록에서 제공한다. */
-export function ImageReaderPage(props: PageMediaProps & { overlay: boolean }) {
+export function ImageReaderPage(props: PageMediaProps & {
+    overlay: boolean;
+    onPreview?: (pageId: string, url: string) => void;
+}) {
     const { messages, page, overlay } = props;
     const { ref, near } = usePageProximity(page.order < 5);
     const [attempt, setAttempt] = useState(0);
@@ -168,11 +171,12 @@ export function ImageReaderPage(props: PageMediaProps & { overlay: boolean }) {
     return (
         <article
             ref={ref}
+            id={"image-translation-page-" + pageNumber}
             data-testid={"image-translation-page-" + pageNumber}
             data-page-state={page.state}
             data-display={display}
             aria-label={messages.page + " " + pageNumber}
-            className="overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900"
+            className="scroll-mt-20 overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900"
         >
             <header className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
                 <h3 className="text-sm font-semibold">{messages.page} {pageNumber}</h3>
@@ -191,7 +195,11 @@ export function ImageReaderPage(props: PageMediaProps & { overlay: boolean }) {
                         unoptimized
                         referrerPolicy="no-referrer"
                         className="block h-auto w-full"
-                        onLoad={(event) => void recordDisplay(event.currentTarget)}
+                        onLoad={(event) => {
+                            // 미리보기는 본문에서 이미 불러온 원본만 사용해 별도 서명 주소를 요청하지 않는다.
+                            props.onPreview?.(page.pageId, originalURL);
+                            void recordDisplay(event.currentTarget);
+                        }}
                         onError={handleAssetError}
                     />
                 ) : (

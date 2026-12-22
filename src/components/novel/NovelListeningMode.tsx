@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { ChevronDown, Square } from "lucide-react";
+import { ChevronDown, LocateFixed, Square } from "lucide-react";
+import { novelVoice } from "@/features/novel/translationLanguage";
+import { useNovelPreferences } from "@/hooks/novel/useNovelPreferences";
 import NovelLocalizedText from "@/components/novel/NovelLocalizedText";
 import NovelPlaybackControls from "@/components/novel/NovelPlaybackControls";
 import NovelSentence from "@/components/novel/NovelSentence";
@@ -15,14 +17,26 @@ interface Props {
     translated: boolean;
     openingId?: string;
     onChooseSource: (id: string) => void;
+    onRememberSource: (id: string) => void;
     onClose: () => void;
 }
 
 /** 원문과 번역을 한 줄씩 보여주고, 스크롤 영역 밖에 낭독 조작을 고정한다. */
-export default function NovelListeningMode({ controller, snapshot, translated, openingId, onChooseSource, onClose }: Props) {
+export default function NovelListeningMode({ controller, snapshot, translated, openingId, onChooseSource, onRememberSource, onClose }: Props) {
     const dialog = useRef<HTMLDialogElement>(null);
     const { audio, locale, targetLanguage } = controller;
     const labels = readerLabels(locale, targetLanguage);
+    const preferences = useNovelPreferences();
+
+    // 보이스를 바꾸면 현재 위치만 기억한다. 새 보이스의 합성은 다음 재생 동작까지 시작하지 않는다.
+    const changeVoice = (value: string) => {
+        const voice = novelVoice(value);
+        if (voice === preferences.voice) return;
+        if (audio.segmentId) onRememberSource(audio.segmentId);
+        audio.stop();
+        audio.setLanguage("ja");
+        preferences.setVoice(voice);
+    };
 
     useEffect(() => {
         // 브라우저 모달은 뒤쪽 읽기 화면의 탭 이동과 스크롤을 막는다.
@@ -41,7 +55,7 @@ export default function NovelListeningMode({ controller, snapshot, translated, o
     return <dialog ref={dialog} aria-label={labels.listeningMode}
         onCancel={event => { event.preventDefault(); onClose(); }}
         className="fixed inset-0 m-0 h-dvh max-h-none w-full max-w-none flex-col overflow-hidden bg-slate-50 text-slate-900 open:flex dark:bg-slate-950 dark:text-slate-100">
-        <header className="mx-auto flex w-full max-w-3xl items-center gap-2 border-b border-indigo-100 px-3 py-2 dark:border-slate-800">
+        <header className="mx-auto flex w-full max-w-[43rem] items-center gap-2 border-b border-indigo-100 px-3 pt-[max(.5rem,env(safe-area-inset-top))] pb-2 dark:border-slate-800">
             <button type="button" aria-label={labels.closeListening} onClick={onClose}
                 className="grid size-11 shrink-0 place-items-center rounded-xl text-indigo-700 hover:bg-indigo-100 focus-visible:outline-2 dark:text-indigo-200 dark:hover:bg-indigo-950">
                 <ChevronDown size={25} aria-hidden="true" />
@@ -56,8 +70,8 @@ export default function NovelListeningMode({ controller, snapshot, translated, o
             </button>
         </header>
 
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-gradient-to-b from-indigo-100/60 via-slate-50 to-slate-50 dark:from-indigo-950/35 dark:via-slate-950 dark:to-slate-950">
-            <article className="mx-auto max-w-3xl space-y-4 break-words px-4 py-8 leading-relaxed sm:px-8"
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-white dark:bg-slate-950">
+            <article className="mx-auto max-w-[43rem] space-y-2 px-3 py-6 leading-[1.85] [overflow-wrap:anywhere] sm:px-5"
                 style={{ fontSize: `${Math.max(18, controller.fontSize)}px` }}>
                 {snapshot.segments.map(segment => <NovelSentence
                     key={segment.id}
@@ -66,6 +80,7 @@ export default function NovelListeningMode({ controller, snapshot, translated, o
                     view="parallel"
                     targetLanguage={targetLanguage}
                     listening
+                    startHere={audio.status === "idle" && openingId === segment.id}
                     active={audio.status === "playing" && audio.segmentId === segment.id}
                     onJump={onChooseSource}
                     repair={(id, clickedAt) => void controller.repair(id, clickedAt)}
@@ -75,9 +90,31 @@ export default function NovelListeningMode({ controller, snapshot, translated, o
             </article>
         </div>
 
-        <footer className="shrink-0 border-t border-indigo-100 bg-white pb-[env(safe-area-inset-bottom)] dark:border-slate-800 dark:bg-slate-900">
-            <NovelPlaybackControls audio={audio} locale={locale} targetLanguage={targetLanguage}
-                translated={translated} openingId={openingId} />
+        <footer className="max-h-[52dvh] shrink-0 overflow-y-auto bg-white px-2 pb-[max(.5rem,env(safe-area-inset-bottom))] dark:bg-slate-950">
+            <div className="mx-auto max-w-[43rem] rounded-3xl bg-indigo-50 pt-1 dark:bg-slate-900">
+                <div className="flex flex-wrap items-center justify-between gap-x-2 px-4 text-xs font-semibold text-indigo-900 sm:px-8 dark:text-indigo-100">
+                    {audio.status === "playing" && audio.segmentId ? (
+                        <button type="button" onClick={audio.followCurrent} title={labels.follow}
+                            className="inline-flex min-h-11 items-center gap-1.5 rounded-lg hover:underline">
+                            <LocateFixed size={16} aria-hidden="true" />{labels.returnToLine}
+                        </button>
+                    ) : <span className="py-2">{audio.status === "idle" ? labels.chooseLine : labels.listeningMode}</span>}
+                    {audio.language === "ja" ? (
+                        <label className="flex min-h-11 items-center gap-1.5">
+                            <span className="sr-only sm:not-sr-only">{labels.originalVoice}</span>
+                            <select aria-label={labels.originalVoice} value={preferences.voice} disabled={!preferences.ready}
+                                onChange={event => changeVoice(event.target.value)}
+                                className="min-h-11 min-w-0 cursor-pointer rounded-lg bg-transparent px-1 text-base font-semibold dark:[color-scheme:dark]">
+                                <option value="marin">Marin</option>
+                                <option value="qwen-prepared-01">Fish 1</option>
+                                <option value="qwen-prepared-02">Fish 2</option>
+                            </select>
+                        </label>
+                    ) : <span className="inline-flex min-h-11 items-center">{labels.translatedAudio} · Marin</span>}
+                </div>
+                <NovelPlaybackControls audio={audio} locale={locale} targetLanguage={targetLanguage}
+                    translated={translated} openingId={openingId} />
+            </div>
         </footer>
     </dialog>;
 }

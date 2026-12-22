@@ -1,6 +1,6 @@
 import { apiClient } from "@/lib/apiClient";
 import { parseReaderSnapshot } from "@/features/novel/readerModel";
-import type { NovelAudioPart, NovelLanguage, NovelTransportTiming } from "@/types/novel/reader";
+import type { NovelAudioPart, NovelAudioWait, NovelLanguage, NovelTransportTiming } from "@/types/novel/reader";
 import type { NovelTargetLanguage, NovelVoice } from "@/features/novel/translationLanguage";
 
 const REQUEST_TIMEOUT_MS = 90_000;
@@ -119,7 +119,13 @@ function canReconnectAudio(body: Record<string, unknown>, traceId: string | unde
 }
 
 // 접수가 불확실한 통신 단절은 전파한다. 진행 응답과 일시적 서비스 오류만 같은 요청 기한 안에서 처리한다.
-async function requestAudio(path: string, signal: AbortSignal, body: Record<string, unknown>, traceId?: string) {
+async function requestAudio(
+    path: string,
+    signal: AbortSignal,
+    body: Record<string, unknown>,
+    traceId?: string,
+    onWait?: (stage: NovelAudioWait) => void,
+) {
     return withRequestDeadline(signal, async (active, started) => {
         let pendingReplies = 0;
         let queueRetries = 0;
@@ -137,13 +143,22 @@ async function requestAudio(path: string, signal: AbortSignal, body: Record<stri
             } catch (error) {
                 signal.throwIfAborted();
                 if (active.aborted) throw new Error("NOVEL_SHARED_TTS_WAIT_LIMIT");
-                if (!(error instanceof NovelRequestError)) throw error;
+                // 전송 여부가 불분명하거나 응답을 해석할 수 없으면 자동으로 유료 작업을 다시 만들지 않는다.
+                if (!(error instanceof NovelRequestError)) {
+                    if (error instanceof Error || (error && typeof error === "object" && "name" in error)) {
+                        if (error.name === "SyntaxError") throw new Error("INVALID_AUDIO_CONTRACT");
+                        if (error.name === "TypeError" || error.name === "NetworkError")
+                            throw new Error("NOVEL_AUDIO_NETWORK_ERROR");
+                    }
+                    throw error;
+                }
 
                 // 진행 중인 Qwen 원문만 같은 본문으로 다시 연결한다. 즉시 응답이 반복되면 연속 호출을 줄인다.
                 if (body.retryAttempt !== undefined && error.status === 409
                     && error.code === "NOVEL_SHARED_TTS_PENDING" && error.retryable) {
                     pendingReplies += 1;
                     if (pendingReplies >= MAX_PENDING_REPLIES) throw new Error("NOVEL_SHARED_TTS_WAIT_LIMIT");
+                    onWait?.("pending");
                     if (performance.now() - sent < IMMEDIATE_REPLY_MS) await waitForAudio(active, RECHECK_DELAY_MS);
                     continue;
                 }
@@ -151,6 +166,7 @@ async function requestAudio(path: string, signal: AbortSignal, body: Record<stri
                 // 합성 전 대기열 거절은 이전 정책대로 세 번까지만 기다린다.
                 if (error.status === 429 && error.code === "AUDIO_QUEUE_FULL" && queueRetries < 3) {
                     queueRetries += 1;
+                    onWait?.("queue");
                     await waitForAudio(active, 1000 * queueRetries);
                     continue;
                 }
@@ -161,6 +177,7 @@ async function requestAudio(path: string, signal: AbortSignal, body: Record<stri
                     if (performance.now() - started + delay >= REQUEST_TIMEOUT_MS) {
                         throw new Error("NOVEL_SHARED_TTS_WAIT_LIMIT");
                     }
+                    onWait?.("reconnect");
                     await waitForAudio(active, delay);
                     continue;
                 }
@@ -225,6 +242,7 @@ export const novelReaderService = {
         afterSegmentId?: string,
         retryAttempt?: number,
         batchNextSegmentIds?: string[],
+        onWait?: (stage: NovelAudioWait) => void,
     ): Promise<NovelAudioPart> {
         if (language !== "ja" && language !== targetLanguage) throw new Error("INVALID_TRANSLATION_TARGET");
 
@@ -246,7 +264,7 @@ export const novelReaderService = {
             ...(batch && batchNextSegmentIds ? { batchNextSegmentIds: [...batchNextSegmentIds] } : {}),
             // 원문 Qwen은 첫 시도도 0으로 명시해 대기를 이어갈 수 있음을 알린다.
             ...(qwen && language === "ja" ? { retryAttempt: retryAttempt ?? 0 } : {}),
-        }, traceId);
+        }, traceId, onWait);
 
         // 보이스에 맞는 제공자와 정책, 현재 문장과 원문 버전을 확인한 뒤에만 디코딩한다.
         const expectedProvider = qwen ? "qwen" : fish ? "fish" : "openai";

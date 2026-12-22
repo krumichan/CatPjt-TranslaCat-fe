@@ -337,6 +337,27 @@ test("두 사이트 모두 실제 재생되는 첫 음성에서 확정 경계 �
     }
 });
 
+// 최초 요청 결과를 모르는 상태는 사용자 확인 없이 다른 작업으로 바꾸지 않는다.
+test("Qwen 두 보이스는 연결 끊김·잘못된 응답·최종 실패를 구분하고 새 합성을 예약하지 않는다", async () => {
+    const labels = readerLabels("ko");
+    for (const voice of ["qwen-prepared-01", "qwen-prepared-02"]) {
+        for (const [response, expected] of [
+            [() => { throw new TypeError("Failed to fetch"); }, labels.audioNetwork],
+            [() => new Response("invalid JSON"), labels.audioResponse],
+            [() => Response.json({ body: { code: "NOVEL_SHARED_TTS_JOB_TERMINAL" } }, { status: 503 }), labels.audioTerminal],
+        ]) {
+            const { service, calls } = client(response);
+
+            // 대기 실패 시에도 원래 문장과 합성 시도 번호를 보존한다.
+            await assert.rejects(service.audio("/episode", "rev", "line1", "ja", 0, new AbortController().signal,
+                trace, "ko", voice, undefined, undefined, 0, ["line2", "line3"]),
+            error => playbackErrorLabel(error.message, labels) === expected);
+            assert.equal(calls.length, 1);
+            assert.equal(calls[0].retryAttempt, 0);
+        }
+    }
+});
+
 test("피쉬 1 선행 요청은 일시적인 503 뒤 같은 본문과 추적 ID로 한 작업에 복귀한다", async () => {
     // 준비. 첫 응답 유실, 진행 중인 작업, 두 번째 일시 장애를 차례대로 재현한다.
     const sent = [];
@@ -352,8 +373,9 @@ test("피쉬 1 선행 요청은 일시적인 503 뒤 같은 본문과 추적 ID�
 
     // 실행. 묶음 구성과 직전 문장, 남은 재생 시간까지 고정한다.
     const followers = ["line2", "line3"];
+    const progress = [];
     const request = service.audio("/episode", "rev", "line1", "ja", 0, new AbortController().signal,
-        trace, "ko", "qwen-prepared-01", 4800, "prev", 0, followers);
+        trace, "ko", "qwen-prepared-01", 4800, "prev", 0, followers, stage => progress.push(stage));
     followers.pop();
     const audio = await request;
 
@@ -362,6 +384,7 @@ test("피쉬 1 선행 요청은 일시적인 503 뒤 같은 본문과 추적 ID�
     assert.equal(calls[0].retryAttempt, 0);
     assert.deepEqual(calls[0].batchNextSegmentIds, ["line2", "line3"]);
     assert.deepEqual(sent, Array(4).fill([sent[0][0], trace]));
+    assert.deepEqual(progress, ["reconnect", "pending", "reconnect"]);
 });
 
 test("재생 중 다음 묶음의 503이 복구되면 수동 조작 없이 마지막 문장까지 이어진다", async () => {

@@ -38,7 +38,8 @@ jobs:
       - name: Lint affected code
         run: |
           set -euo pipefail
-          git diff --name-only --diff-filter=ACMR -z "$UI_BASE_SHA" "$UI_HEAD_SHA" +            -- '*.cjs' '*.js' '*.jsx' '*.mjs' '*.ts' '*.tsx' |
+          git diff --name-only --diff-filter=ACMR -z "$UI_BASE_SHA" "$UI_HEAD_SHA" \
+            -- '*.cjs' '*.js' '*.jsx' '*.mjs' '*.ts' '*.tsx' |
             xargs -0 -r ./node_modules/.bin/eslint --
       - name: Run unit tests
         run: npm run test:unit

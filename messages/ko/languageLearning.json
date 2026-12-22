@@ -211,7 +211,7 @@
       "profile": "학습 프로필",
       "settings": "마이 페이지",
       "speaking": "Speaking",
-      "listening": "Listening",
+      "listening": "듣기",
       "reading": "Reading",
       "vocabulary": "Vocabulary"
     },
@@ -239,17 +239,17 @@
     },
     "dashboard": {
       "title": "언어 학습 대시보드",
-      "description": "오늘의 학습 진행도부터 장기 Skill 변화, Keyword 숙련도와 약점까지 한 곳에서 확인합니다.",
+      "description": "오늘의 진도와 실력 변화를 확인하세요.",
       "loading": "학습 상태를 확인하고 있습니다.",
       "loadingData": "대시보드와 학습 프로필을 불러오고 있습니다.",
       "loadFailed": "언어 학습 대시보드를 불러오지 못했습니다.",
       "calibration": {
         "title": "학습 패턴 분석 중",
-        "description": "초기 7일 동안 실제 Writing 결과를 바탕으로 Base Level과 Learning Profile을 조정하고 있습니다."
+        "description": "첫 7일은 쓰기 결과를 바탕으로 기초 수준과 학습 프로필을 조정합니다."
       },
       "recheck": {
         "title": "현재 실력을 다시 확인해볼까요?",
-        "description": "오랜만에 학습을 다시 시작했다면 Level Recheck로 현재 수준을 확인할 수 있습니다.",
+        "description": "학습을 다시 시작했다면 현재 수준을 확인해 보세요.",
         "action": "레벨 다시 측정"
       },
       "summary": {
@@ -263,12 +263,12 @@
       },
       "widgets": {
         "radar": {
-          "title": "5대 Skill Radar",
-          "description": "현재 Writing 능력을 다섯 축으로 확인합니다."
+          "title": "다섯 가지 쓰기 능력",
+          "description": "영역별 쓰기 실력을 비교합니다."
         },
         "trend": {
           "title": "점수 추이",
-          "description": "최근 Daily 평가의 주요 Metric 변화를 확인합니다.",
+          "description": "최근 일별 평가 점수를 비교합니다.",
           "empty": "아직 추이를 그릴 만큼 학습 데이터가 없습니다.",
           "ariaLabel": "언어 학습 평가 점수 추이 차트",
           "overall": "종합",
@@ -282,22 +282,22 @@
           "challenge": "도전"
         },
         "keyword": {
-          "title": "Keyword 숙련도",
-          "empty": "아직 Keyword 숙련도 데이터가 없습니다."
+          "title": "핵심어 숙련도",
+          "empty": "아직 핵심어 숙련도 데이터가 없습니다."
         },
         "weakness": {
           "title": "약점과 반복 오류",
           "grammar": "문법 약점",
           "patterns": "오류 패턴",
           "emptyGrammar": "아직 반복되는 문법 약점이 없습니다.",
-          "emptyPattern": "아직 반복 Error Pattern이 없습니다."
+          "emptyPattern": "아직 반복되는 오류가 없습니다."
         },
         "insight": {
           "title": "학습 인사이트",
-          "description": "누적 평가에서 발견된 강점·약점과 다음 학습 Focus입니다.",
+          "description": "강점과 보완할 점을 바탕으로 다음 학습을 추천합니다.",
           "strengths": "강점",
           "weaknesses": "약점",
-          "focus": "추천 Focus",
+          "focus": "추천 학습 주제",
           "empty": "아직 충분한 데이터가 없습니다."
         },
         "monthly": {
@@ -305,8 +305,8 @@
           "month": "월",
           "count": "평가 문장",
           "average": "평균 점수",
-          "strongest": "가장 강한 Metric",
-          "weakest": "이번 달 보완 Focus: {metric}"
+          "strongest": "가장 자신 있는 영역",
+          "weakest": "이번 달 보완할 영역은 {metric}입니다."
         },
         "recent": {
           "title": "최근 학습",
@@ -317,13 +317,13 @@
       },
       "sections": {
         "overview": "학습 현황",
-        "overviewDescription": "현재 실력, 학습 성과, 추이, 약점과 추천을 한 곳에서 확인합니다."
+        "overviewDescription": "영역별 점수와 추천 학습을 살펴보세요."
       },
-      "writingToday": "오늘 Writing",
-      "speakingToday": "오늘 Speaking",
+      "writingToday": "오늘의 쓰기",
+      "speakingToday": "오늘의 말하기",
       "writingProgress": "{completed} / {total}문장",
-      "speakingProgress": "{minutes} / {goal}분 · {sessions} Session",
-      "speakingSummary": "Speaking 요약",
+      "speakingProgress": "{minutes} / {goal}분 · {sessions}회",
+      "speakingSummary": "말하기 요약",
       "collectingData": "데이터 수집 중",
       "sessions": "세션",
       "minutes": "학습 분",
@@ -331,8 +331,8 @@
       "fluency": "유창성",
       "pronunciation": "발음",
       "interaction": "대화 능력",
-      "skillTrend": "Source별 Skill 추이",
-      "trendSamples": "평가 Sample {count}개",
+      "skillTrend": "학습 유형별 실력 변화",
+      "trendSamples": "평가 {count}건",
       "source": {
         "ALL": "전체",
         "WRITING": "쓰기",
@@ -385,22 +385,22 @@
         "COMPOSITION": "조합·구성"
       },
       "points": "{count}포인트",
-      "unifiedInsight": "통합 Learning Insight",
+      "unifiedInsight": "종합 학습 분석",
       "strengths": "강점",
       "weaknesses": "약점",
-      "focus": "추천 Focus",
+      "focus": "추천 학습 주제",
       "widgetFailed": "이 위젯을 표시하지 못했습니다. 다른 대시보드 정보는 계속 확인할 수 있습니다.",
-      "startWriting": "Writing 시작",
-      "startSpeaking": "Speaking 시작",
-      "sourceEvidence": "근거 Source",
+      "startWriting": "쓰기 시작",
+      "startSpeaking": "말하기 시작",
+      "sourceEvidence": "평가 근거",
       "trendPeriod": "조회 기간",
       "integrated": {
         "eyebrow": "종합 평가",
         "title": "통합 언어 능력",
-        "confidence": "신뢰도 {value}",
+        "confidence": "신뢰도 {value, select, HIGH {높음} MEDIUM {보통} MODERATE {보통} LOW {낮음} NONE {미정} other {확인 중}}",
         "measured": "측정 영역 {measured}/{total}",
-        "groupMeasured": "측정 Metric {count}개",
-        "metricMeta": "Sample {count} · {confidence}"
+        "groupMeasured": "평가 항목 {count}개",
+        "metricMeta": "평가 {count}건 · 신뢰도 {confidence, select, HIGH {높음} MEDIUM {보통} MODERATE {보통} LOW {낮음} NONE {미정} other {확인 중}}"
       },
       "activity": {
         "eyebrow": "기능별 평가",
@@ -411,7 +411,7 @@
         "reading": "읽기",
         "vocabulary": "어휘",
         "recentScore": "최근 점수",
-        "samples": "Sample {count}",
+        "samples": "평가 {count}건",
         "coverage": "평가 범위 {evaluated}/{total}",
         "today": "오늘 {completed}/{target} {unit}",
         "start": "학습 시작",
@@ -449,9 +449,9 @@
         "start": "추천 학습 시작"
       },
       "trend": {
-        "listeningTitle": "Listening Task·Metric 추이",
-        "listeningDescription": "선택 범위가 다른 Overall을 한 선으로 합치지 않고 Task와 Metric을 분리합니다.",
-        "samples": "Sample {count}"
+        "listeningTitle": "듣기 세부 점수 변화",
+        "listeningDescription": "문제 유형과 평가 항목별로 점수를 비교합니다.",
+        "samples": "평가 {count}건"
       },
       "task": {
         "DICTATION": "받아쓰기",
@@ -1990,8 +1990,8 @@
       }
     },
     "listening": {
-      "title": "AI Listening",
-      "description": "받아쓰기·객관식 이해·핵심 요약 중 원하는 유형을 선택해 5문제씩 연습하고 상세 평가를 받습니다.",
+      "title": "듣기 연습",
+      "description": "받아쓰기, 내용 이해, 핵심 요약을 연습해요.",
       "difficulty": {
         "EASY": "쉬움",
         "MY_LEVEL": "내 레벨",
@@ -2027,14 +2027,14 @@
         "SKIPPED": "건너뜀"
       },
       "landing": {
-        "loading": "오늘의 Listening을 준비하고 있습니다.",
+        "loading": "오늘의 듣기을 준비하고 있습니다.",
         "loadFailed": "Listening 정보를 불러오지 못했습니다.",
         "disabledTitle": "Listening을 사용할 수 없습니다",
         "disabledDescription": "현재 운영 설정에서 Listening 기능이 비활성화되어 있습니다.",
         "resumeTitle": "진행 중인 Listening이 있습니다",
         "resumeDescription": "Server에 남아 있는 진행 상태에서 계속할 수 있습니다.",
         "resume": "계속하기",
-        "todayTitle": "오늘의 Listening",
+        "todayTitle": "오늘의 듣기",
         "progressAria": "오늘 Listening 진행률",
         "readyCount": "준비된 문제 {ready} · 생성된 문제 {physical}",
         "generating": "문장과 Reference Audio를 준비하고 있습니다. 준비된 문제부터 곧 시작할 수 있습니다.",
@@ -2045,7 +2045,7 @@
       "setup": {
         "title": "Listening 학습 방식 선택",
         "description": "이번 Session에서 사용할 Task 조합을 선택합니다. 시작 후에는 변경하지 않습니다.",
-        "loading": "오늘의 Listening Set을 확인하고 있습니다.",
+        "loading": "오늘의 듣기 문제을 확인하고 있습니다.",
         "loadFailed": "Listening Set을 불러오지 못했습니다.",
         "dailySummary": "오늘 {count}문제 · {difficulty}",
         "taskLegend": "오늘 진행할 학습",
@@ -2063,7 +2063,7 @@
         "activeAction": "계속하기"
       },
       "session": {
-        "title": "AI Listening Session",
+        "title": "듣기 연습",
         "description": "Audio를 듣고 답안을 제출하면 AI 평가는 백그라운드에서 진행되며 바로 다음 문제로 이동합니다.",
         "loading": "Session 상태를 복원하고 있습니다.",
         "loadFailed": "Listening Session을 불러오지 못했습니다.",
@@ -2284,7 +2284,7 @@
       },
       "errors": {
         "LISTENING_SETTING_REQUIRED": "학습 설정을 먼저 완료해 주세요.",
-        "LISTENING_DAILY_LIMIT_EXCEEDED": "오늘의 Listening 한도에 도달했습니다.",
+        "LISTENING_DAILY_LIMIT_EXCEEDED": "오늘의 듣기 한도에 도달했습니다.",
         "LISTENING_INVALID_TASK_COMBINATION": "선택한 학습 방식 조합을 확인해 주세요.",
         "LISTENING_ACTIVE_SESSION_EXISTS": "진행 중인 Listening Session이 있어 해당 Session을 계속합니다.",
         "LISTENING_SESSION_EXPIRED": "Session이 만료되었습니다.",
@@ -2307,8 +2307,8 @@
       },
       "modeSelector": {
         "durationFailed": "음성 길이 기준을 충족하지 못해 이 문항을 게시하지 않았습니다. 이미 준비된 문항은 유지됩니다.",
-        "title": "오늘 어떤 방식으로 Listening을 연습할까요?",
-        "description": "유형을 선택할 때만 해당 5문제를 준비합니다. 한 유형만 풀어도 되고, 다른 유형을 이어서 추가로 풀어도 됩니다.",
+        "title": "어떻게 연습할까요?",
+        "description": "원하는 유형을 선택하면 5문제를 준비해요.",
         "start": "이 유형 시작하기",
         "continue": "이어서 학습하기",
         "resume": "계속하기",
@@ -2318,9 +2318,9 @@
         "failed": "준비 실패",
         "retry": "다시 준비하기",
         "progress": "진행 {value}",
-        "preparing": "문제와 Audio 준비 중…",
+        "preparing": "문제와 음성 준비 중…",
         "recoveryChecking": "준비가 지연되고 있습니다. 서버 재시작·중단 상태에서 자동 복구할 수 있는지 확인 중입니다…",
-        "preparationProgress": "문제 생성 {generated}/{total} · Audio 준비 {ready}/{total}",
+        "preparationProgress": "문제 생성 {generated}/{total} · 음성 준비 {ready}/{total}",
         "learningProgress": "학습 진행 {completed}/{total}",
         "learningCompleted": "학습 완료 {completed}/{total}",
         "evaluationCoverageDetail": "평가 반영 {evaluated}/{total}",
@@ -2330,7 +2330,7 @@
         "evaluationProgress": "평가 진행 상황 보기",
         "evaluating": "AI 평가 중",
         "evaluationProgressCount": "AI 평가 처리 {value}",
-        "eyebrow": "오늘의 Listening"
+        "eyebrow": "오늘의 듣기"
       },
       "mode": {
         "DICTATION": {

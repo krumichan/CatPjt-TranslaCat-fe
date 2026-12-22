@@ -16,6 +16,12 @@ jobs:
       UI_HEAD_SHA: 503847f7335d2d4f4d753be5e6569340454b81fd
       NEXT_PUBLIC_LISTENING_ENABLED: 'true'
       NEXT_TELEMETRY_DISABLED: '1'
+      NEXTAUTH_URL: http://localhost:3684
+      NEXT_PUBLIC_SITE_URL: http://localhost:3684
+      API_URL: http://127.0.0.1:3699/api/v1
+      NEXT_PUBLIC_API_URL: http://127.0.0.1:3699/api/v1
+      NEXT_PUBLIC_WS_URL: ws://127.0.0.1:3699/ws/chat
+      GOOGLE_CLIENT_ID: local-test
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -30,6 +36,8 @@ jobs:
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$UI_HEAD_SHA"
           git merge-base --is-ancestor "$UI_BASE_SHA" HEAD
+          printf 'NEXTAUTH_SECRET=%s\n' "$(openssl rand -hex 32)" >> "$GITHUB_ENV"
+          printf 'GOOGLE_CLIENT_SECRET=%s\n' "$(openssl rand -hex 32)" >> "$GITHUB_ENV"
           npm ci --no-audit --no-fund
       - name: Check frontend structure
         run: npm run check:structure

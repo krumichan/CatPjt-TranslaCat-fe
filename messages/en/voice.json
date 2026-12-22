@@ -27,11 +27,11 @@
       "failed": "Could not create the notes. Try again."
     },
     "title": "Live voice translation",
-    "description": "Stream microphone and system audio from your browser as PCM. Speech recognition and translation run through the server AI pipeline.",
+    "description": "Audio from your microphone or screen is sent to the server for live translation.",
     "mode": {
       "MIC": { "title": "Microphone", "description": "Translate speech from your microphone." },
       "MEDIA": { "title": "System audio", "description": "Translate audio playing in a tab or on your screen." },
-      "MEETING": { "title": "Meeting", "description": "Process your microphone and the other person's system audio on separate channels." }
+      "MEETING": { "title": "Meeting", "description": "Translate your voice and the other speaker’s voice separately." }
     },
     "channel": {
       "SELF": "My voice",

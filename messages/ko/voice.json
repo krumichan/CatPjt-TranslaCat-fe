@@ -27,11 +27,11 @@
       "failed": "회의록을 만들지 못했습니다. 다시 시도해 주세요."
     },
     "title": "실시간 음성 번역",
-    "description": "브라우저의 마이크·시스템 오디오를 PCM 스트림으로 전송하고, 서버 AI 파이프라인에서 음성 인식과 번역을 처리합니다.",
+    "description": "마이크나 화면 소리를 서버로 보내 실시간으로 번역합니다.",
     "mode": {
       "MIC": { "title": "마이크", "description": "내 마이크 음성을 번역합니다." },
       "MEDIA": { "title": "시스템 오디오", "description": "탭·화면에서 재생되는 오디오를 번역합니다." },
-      "MEETING": { "title": "회의", "description": "내 마이크와 상대방 시스템 오디오를 독립 채널로 처리합니다." }
+      "MEETING": { "title": "회의", "description": "나와 상대방의 말을 구분해 번역합니다." }
     },
     "channel": {
       "SELF": "내 음성",

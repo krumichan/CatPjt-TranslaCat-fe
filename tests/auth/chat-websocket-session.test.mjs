@@ -7,6 +7,7 @@ import ts from "typescript";
 import * as authErrors from "../../src/lib/authError.ts";
 import * as authEvents from "../../src/lib/authEvents.ts";
 import * as chatParser from "../../src/utils/chat/chatWebSocketParser.ts";
+import * as messageContent from "../../src/utils/chat/messageContent.ts";
 
 const hookCases = [
   { file: "useChatRoomWebSocket.ts", name: "useChatRoomWebSocket", room: true },
@@ -115,6 +116,7 @@ function harness(definition, getSession, fetchSession) {
     "@/lib/authError": authErrors,
     "@/lib/authEvents": authEvents,
     "@/utils/chat/chatWebSocketParser": chatParser,
+    "@/utils/chat/messageContent": messageContent,
     "@/utils/websocket": { getChatWebSocketUrl: () => "wss://fixture.example.test/ws/chat" },
   };
   const source = fs.readFileSync(new URL(`../../src/hooks/chat/${definition.file}`, import.meta.url), "utf8");
@@ -153,6 +155,56 @@ function harness(definition, getSession, fetchSession) {
     cleanup: () => cleanups.reverse().forEach(cleanup => cleanup()),
   };
 }
+
+// 실제 송신 훅이 저장 확인을 요구하고 다른 송신의 늦은 응답에 반응하지 않는지 검증한다.
+test("CHAT 본문 4999·5000자는 해당 저장 확인을 기다리고 5001자는 발행하지 않는다", async () => {
+  const value = harness(hookCases[0], async () => session());
+  const client = value.clients[0];
+  await client.pending;
+
+  // 같은 본문을 다시 눌러도 새 프레임이 생기면 안 된다. 다음 요청에 이전 확인도 주입한다.
+  for (const length of [4999, 5000]) {
+    const message = "あ".repeat(length);
+    const pending = value.result.sendMessage(message);
+    const frame = client.sent.at(-1);
+    assert.ok(frame.headers.receipt);
+    client.onUnhandledReceipt({ headers: { "receipt-id": client.sent.at(-2)?.headers.receipt ?? "unrelated" } });
+    assert.equal(await value.result.sendMessage(message), false);
+
+    // 요청과 일치하는 프레임만 성공으로 처리하고 대기 타이머를 해제한다.
+    client.onUnhandledReceipt({ headers: { "receipt-id": frame.headers.receipt } });
+    assert.equal(await pending, true);
+    assert.equal(value.timers.size, 0);
+    assert.equal(JSON.parse(frame.body).content.length, length);
+  }
+  assert.equal(await value.result.sendMessage("가".repeat(5001)), false);
+  assert.equal(await value.result.sendMessage("😀".repeat(2501)), false);
+  assert.equal(client.sent.length, 2);
+  value.cleanup();
+});
+
+// 서버 거절·시간 초과·재연결은 저장 성공으로 볼 수 없다. 중복 송신 없이 실패를 반환한다.
+test("CHAT 확인 전 오류·응답 유실·재연결에는 초안 삭제를 허용하지 않는다", async () => {
+  for (const failure of ["error", "timeout", "reconnect", "unmount"]) {
+    const value = harness(hookCases[0], async () => session());
+    const client = value.clients[0];
+    await client.pending;
+
+    // 저장 확인 전에 전송 경로를 끊은 뒤 늦은 프레임이 도착하는 경우를 재현한다.
+    const pending = value.result.sendMessage("초안을 보존합니다");
+    if (failure === "error") client.subscriptions.find(item => item.destination === "/user/queue/errors").callback({});
+    if (failure === "timeout") await value.runNextRetry();
+    if (failure === "reconnect") await client.serverExpiresSocket();
+    if (failure === "unmount") value.cleanup();
+    client.onUnhandledReceipt({ headers: { "receipt-id": client.sent[0].headers.receipt } });
+
+    // 초안 삭제 신호나 재발행이 없어야 하며, 다음 채팅방에 대기가 남지 않아야 한다.
+    assert.equal(await pending, false);
+    assert.equal(client.sent.length, 1);
+    assert.equal(value.timers.size, 0);
+    if (failure !== "unmount") value.cleanup();
+  }
+});
 
 test("session lookup: 200 null/빈 객체와 401/403은 확정된 세션 소실로 구분한다", async () => {
   // 준비
@@ -243,7 +295,9 @@ for (const definition of hookCases) {
     assert.ok(client.subscriptions.slice(-3).every(subscription => subscription.headers.Authorization === "Bearer fixture-refreshed-2"));
     assert.equal(value.reconnects.length, 1);
     if (definition.room) {
-      await value.result.sendMessage("합성 메시지");
+      const sent = value.result.sendMessage("합성 메시지");
+      client.onUnhandledReceipt({ headers: { "receipt-id": client.sent[0].headers.receipt } });
+      assert.equal(await sent, true);
       assert.equal(client.sent[0].headers.Authorization, "Bearer fixture-refreshed-2");
     }
     value.cleanup();

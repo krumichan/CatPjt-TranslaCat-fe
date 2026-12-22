@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback } from "react";
+import { useCallback, useState } from "react";
 
 import { useChatRoomWebSocket } from "@/hooks/chat/useChatRoomWebSocket";
 import type {
@@ -133,8 +133,13 @@ export function useChatRoomRealtime({
             syncLatestMessages,
     });
 
+    const [lastTransport, setLastTransport] = useState<"socket" | "rest">("socket");
     const sendMessage = useCallback(
         async (content: string) => {
+            // 送信中の切断で HTTP に切り替えても、元の送信結果を確認するまでは同じ本文を送らない。
+            if (isWebSocketSending || isRestSending) return false;
+            setLastTransport(isConnected ? "socket" : "rest");
+
             // 同じ送信を二つの経路へ出さず、接続の有無で送信先を決める。
             if (isConnected) {
                 return sendWebSocketMessage(content);
@@ -144,6 +149,8 @@ export function useChatRoomRealtime({
         },
         [
             isConnected,
+            isWebSocketSending,
+            isRestSending,
             sendRestMessage,
             sendWebSocketMessage,
         ],
@@ -152,12 +159,8 @@ export function useChatRoomRealtime({
     return {
         connectionStatus,
         isConnected,
-        isSending: isConnected
-            ? isWebSocketSending
-            : isRestSending,
-        sendErrorCode:
-            webSocketSendErrorCode ??
-            restSendErrorCode,
+        isSending: isWebSocketSending || isRestSending,
+        sendErrorCode: lastTransport === "socket" ? webSocketSendErrorCode : restSendErrorCode,
         sendMessage,
     };
 }

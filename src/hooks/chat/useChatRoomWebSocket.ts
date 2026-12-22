@@ -35,8 +35,13 @@ import {
     getChatWebSocketEventType,
 } from "@/utils/chat/chatWebSocketParser";
 import { getChatWebSocketUrl } from "@/utils/websocket";
+import { chatMessageBody } from "@/utils/chat/messageContent";
 
-type ChatWebSocketSendErrorCode = "NOT_CONNECTED" | "SEND_FAILED";
+type ChatWebSocketSendErrorCode = "NOT_CONNECTED" | "SEND_UNCONFIRMED";
+type PendingSend = {
+    receipt: string;
+    finish: (confirmed: boolean) => void;
+};
 
 interface UseChatRoomWebSocketParams {
     roomId: number;
@@ -103,6 +108,8 @@ export const useChatRoomWebSocket = ({
     const { data: session } = useSession();
     const loginSessionId = session?.loginSessionId ?? null;
     const clientRef = useRef<Client | null>(null);
+    const pendingSend = useRef<PendingSend | null>(null);
+    const sendSequence = useRef(0);
     const connectionKeyRef = useRef<string | null>(null);
 
     /**
@@ -397,6 +404,7 @@ export const useChatRoomWebSocket = ({
 
         const stopForSession = () => {
             if (!isCurrentConnection()) return;
+            pendingSend.current?.finish(false);
             setRawConnectionStatus("ERROR");
             stoppedForSession = true;
             cancelSessionRetry();
@@ -494,6 +502,15 @@ export const useChatRoomWebSocket = ({
                     },
                 );
 
+                // 사용자 오류에는 요청 ID가 없으므로 초안을 남기고 자동으로 재발행하지 않는다.
+                client.subscribe(
+                    "/user/queue/errors",
+                    () => {
+                        if (isCurrentConnection()) pendingSend.current?.finish(false);
+                    },
+                    { Authorization: `Bearer ${connectedAccessToken}` },
+                );
+
                 if (openChatEventsEnabled) {
                     client.subscribe(
                         `/user/queue/chat/open-rooms/${roomId}`,
@@ -510,11 +527,20 @@ export const useChatRoomWebSocket = ({
                 }
             },
 
+            // CHAT은 저장 완료 후에만 해당 SEND의 receipt를 돌려준다. 이전 연결·다른 요청은 무시한다.
+            onUnhandledReceipt: (frame) => {
+                const pending = pendingSend.current;
+                if (isCurrentConnection() && pending && frame.headers["receipt-id"] === pending.receipt) {
+                    pending.finish(true);
+                }
+            },
+
             onDisconnect: () => {
                 if (!isCurrentConnection()) {
                     return;
                 }
 
+                pendingSend.current?.finish(false);
                 setRawConnectionStatus("DISCONNECTED");
             },
 
@@ -540,6 +566,7 @@ export const useChatRoomWebSocket = ({
                     return;
                 }
 
+                pendingSend.current?.finish(false);
                 console.error(
                     "Chat websocket error.",
                     event,
@@ -557,6 +584,7 @@ export const useChatRoomWebSocket = ({
                     return;
                 }
 
+                pendingSend.current?.finish(false);
                 if (stoppedByStompError) {
                     setRawConnectionStatus("ERROR");
                     return;
@@ -593,6 +621,7 @@ export const useChatRoomWebSocket = ({
             }
 
             if (clientRef.current === client) {
+                pendingSend.current?.finish(false);
                 clientRef.current = null;
             }
 
@@ -608,12 +637,13 @@ export const useChatRoomWebSocket = ({
         roomId,
     ]);
 
+    // 동시에 한 건만 보낸다. publish가 끝나도 서버 저장 확인이 올 때까지 원문을 유지한다.
     const sendMessage = useCallback(
         async (content: string) => {
             const client = clientRef.current;
-            const trimmedContent = content.trim();
+            const trimmedContent = chatMessageBody(content);
 
-            if (!trimmedContent) {
+            if (!trimmedContent || pendingSend.current) {
                 return false;
             }
 
@@ -631,25 +661,31 @@ export const useChatRoomWebSocket = ({
             setIsSending(true);
             setSendErrorCode(null);
 
-            try {
-                client.publish({
-                    destination: `/app/chat/rooms/${roomId}/messages`,
-                    headers: {
-                        Authorization: authorization,
-                    },
-                    body: JSON.stringify({
-                        content: trimmedContent,
-                    }),
-                });
+            const receipt = `chat-${roomId}-${connectionGenerationRef.current}-${++sendSequence.current}`;
+            return new Promise<boolean>((resolve) => {
+                // 제한 시간·연결 종료·서버 응답 중 최초 한 번만 이 전송을 완료할 수 있다.
+                const finish = (confirmed: boolean) => {
+                    if (pendingSend.current?.receipt !== receipt) return;
+                    clearTimeout(timeout);
+                    pendingSend.current = null;
+                    setIsSending(false);
+                    setSendErrorCode(confirmed ? null : "SEND_UNCONFIRMED");
+                    resolve(confirmed);
+                };
+                const timeout = setTimeout(() => finish(false), 15_000);
+                pendingSend.current = { receipt, finish };
 
-                return true;
-            } catch (error) {
-                console.error("Failed to send chat websocket message.", error);
-                setSendErrorCode("SEND_FAILED");
-                return false;
-            } finally {
-                setIsSending(false);
-            }
+                // 동기적으로 응답이 돌아오는 경우에도 확인을 놓치지 않도록 대기를 먼저 등록한다.
+                try {
+                    client.publish({
+                        destination: `/app/chat/rooms/${roomId}/messages`,
+                        headers: { Authorization: authorization, receipt },
+                        body: JSON.stringify({ content: trimmedContent }),
+                    });
+                } catch {
+                    finish(false);
+                }
+            });
         },
         [accessToken, roomId],
     );

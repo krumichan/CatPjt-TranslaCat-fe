@@ -2,6 +2,9 @@ import type { ReceiptReviewItem, ReceiptBatchAttempt } from "./types";
 import type { ReceiptRegistrationCandidate, ReceiptBatchRegistrationRequest } from "@/types/accountBook";
 import { canRegisterReceipt } from "./validation";
 
+/** 한 사진에서 여러 거래 후보가 나올 수 있으므로 사진 수와 별개로 제한한다. */
+export const RECEIPT_BATCH_LIMIT = 30;
+
 /**
  * 검토 화면의 한 영수증을 등록 요청에 넣을 후보로 변환한다.
  * 문자열을 정규화하고, 보조 검토 모드는 원본 영역과 확인 리비전도 보낸다. 등록 가능 여부는 호출자가 검증한다.
@@ -56,6 +59,8 @@ export function toReceiptCandidate(item: ReceiptReviewItem): ReceiptRegistration
 export function buildReceiptBatch(items: ReceiptReviewItem[]): ReceiptBatchRegistrationRequest {
     // 선택한 전체를 먼저 검증해 일부 영수증만 담긴 요청이 생성되지 않게 한다.
     const selected = items.filter((item) => item.selected);
+    if (selected.length > RECEIPT_BATCH_LIMIT)
+        throw new RangeError("Receipt batch exceeds the transaction limit.");
     if (!selected.length || selected.some((item) => !canRegisterReceipt(item)))
         throw new Error("Selected receipts require review and a current conversion preview.");
 

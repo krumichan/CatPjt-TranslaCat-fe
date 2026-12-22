@@ -8,7 +8,6 @@ import type {
 import {
     applyReceiptConversion,
     applyReceiptInlineAmountCorrection,
-    buildReceiptBatch,
     completeReceiptReview,
     createManualReceiptReview,
     createReceiptReview,
@@ -18,7 +17,6 @@ import {
     hasValidReceiptSource,
     receiptSourceKey,
     selectReceiptReview,
-    getOrCreateReceiptBatchAttempt,
     selectRegisterableReceiptReviews,
     summarizeReceiptSelection,
     validateReceiptForRegistration,
@@ -27,11 +25,17 @@ import {
     type ReceiptReviewItem,
 } from "@/utils/account-book/receiptReview";
 import type { TransactionFormModalProps } from "@/types/accountBookTransactionForm";
+import { RECEIPT_BATCH_LIMIT } from "@/utils/account-book/receipt-review/batch";
+import {
+    prepareReceiptSubmission,
+    ReceiptRegistrationRejected,
+} from "@/utils/account-book/receipt-review/submission";
 
 type Props = Pick<TransactionFormModalProps, "onPreviewReceiptConversion" | "onSubmitReceiptBatch" | "onClose"> & {
     accountBookCurrencyCode: string;
 };
 
+/** 후보를 편집하고 저장한다. 응답을 잃은 등록은 목록 변화와 무관하게 원본 키와 본문을 보존한다. */
 export function useReceiptReview(
     {
         onPreviewReceiptConversion,
@@ -54,12 +58,17 @@ export function useReceiptReview(
     const [previewingId, setPreviewingId] = useState<string | null>(null);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [error, setError] = useState<string | null>(null);
-    const batchAttempt = useRef<ReturnType<typeof getOrCreateReceiptBatchAttempt> | null>(null);
+    const batchAttempt = useRef<ReturnType<typeof prepareReceiptSubmission> | null>(null);
+    const submitting = useRef(false);
+    const [protectedSources, setProtectedSources] = useState<ReadonlySet<string> | null>(null);
+    const unconfirmed = protectedSources !== null;
     const amountRequestVersions = useRef(new Map<string, number>());
     const reviewAssisted = process.env.NEXT_PUBLIC_RECEIPT_REVIEW_ASSISTED === "true";
     const selectionSummary = useMemo(() => summarizeReceiptSelection(items), [items]);
-    const canSubmit = !analysisPending && !!onSubmitReceiptBatch
-        && selectionSummary.selectedCount > 0 && selectionSummary.blockedCount === 0;
+    const exceedsLimit = selectionSummary.selectedCount > RECEIPT_BATCH_LIMIT;
+    const canSubmit = !analysisPending && !!onSubmitReceiptBatch && (
+        unconfirmed || (!exceedsLimit && selectionSummary.selectedCount > 0 && selectionSummary.blockedCount === 0)
+    );
     const isBusy = isSubmitting || previewingId !== null;
 
     function applyAnalysis(
@@ -93,7 +102,6 @@ export function useReceiptReview(
             return [...options.values()];
         });
         setError(null);
-        batchAttempt.current = null;
     }
 
     function addManualCandidate(
@@ -112,7 +120,6 @@ export function useReceiptReview(
             accountBookCurrencyCode
         );
         commitItems((current) => [...current, item]);
-        batchAttempt.current = null;
     }
 
     function completeReview(clientId: string) {
@@ -120,20 +127,20 @@ export function useReceiptReview(
             return;
         commitItems((current) => current.map((item) => item.clientId === clientId
             ? completeReceiptReview(item) : item));
-        batchAttempt.current = null;
     }
 
+    // 미확정 거래의 원본은 고정하지만 관련 없는 분석 실패 사진은 정리할 수 있다.
     function removeSource(sourceImageId: string) {
+        if (batchAttempt.current?.sourceIds.has(sourceImageId)) return;
         commitItems((current) => current.filter((item) => item.sourceImageId !== sourceImageId));
-        batchAttempt.current = null;
     }
 
     function reset() {
+        if (submitting.current || batchAttempt.current) return;
         commitItems(() => []);
         setCategoryOptions([]);
         setWarnings([]);
         setError(null);
-        batchAttempt.current = null;
     }
 
     function edit(clientId: string, field: ReceiptEditableField, value: string) {
@@ -182,7 +189,6 @@ export function useReceiptReview(
                 reviewedRevision: draft.reviewedRevision === baseRevision ? nextRevision : null,
             } : item));
         setError(null);
-        batchAttempt.current = null;
         return true;
     }
 
@@ -196,14 +202,12 @@ export function useReceiptReview(
             }
             : item));
         setError(null);
-        batchAttempt.current = null;
     }
 
     function selectRegisterable() {
         if (isBusy)
             return;
         commitItems((current) => selectRegisterableReceiptReviews(current));
-        batchAttempt.current = null;
     }
 
     async function preview(clientId: string) {
@@ -239,7 +243,6 @@ export function useReceiptReview(
         if (!corrected)
             return "DETAILS_REQUIRED";
         const changed = { ...corrected, draftRevision: item.draftRevision + 1 };
-        batchAttempt.current = null;
         if (!hasValidReceiptSource(changed))
             return "INVALID";
         const previousSourceKey = receiptSourceKey(item);
@@ -305,21 +308,34 @@ export function useReceiptReview(
         }
     }
 
+    // 저장 응답을 잃었으면 서버가 기존 등록을 돌려주도록 최초 요청을 그대로 보낸다.
     async function submit() {
-        if (!canSubmit || !onSubmitReceiptBatch || isBusy || analysisPending)
+        if (!canSubmit || !onSubmitReceiptBatch || isBusy || analysisPending || submitting.current)
             return;
+
+        // 렌더 전에 연달아 눌러도 동시에 두 번 호출되지 않게 동기적으로 잠근다.
+        submitting.current = true;
         setIsSubmitting(true);
         setError(null);
         try {
-            const request = buildReceiptBatch(items);
-            batchAttempt.current = getOrCreateReceiptBatchAttempt(batchAttempt.current, request);
-            await onSubmitReceiptBatch(request, batchAttempt.current.idempotencyKey);
+            const attempt = batchAttempt.current ?? prepareReceiptSubmission(items);
+            batchAttempt.current = attempt;
+            await onSubmitReceiptBatch(attempt.request, attempt.idempotencyKey);
+
+            // 상한 때문에 나누어 등록하거나 확인 중 새 후보가 추가되면 남은 후보를 계속 검토한다.
             batchAttempt.current = null;
-            onClose();
-        } catch {
-            // Keep every candidate and selection so the user can correct or retry.
-            setError(t("registrationFailed"));
+            setProtectedSources(null);
+            if (items.length > RECEIPT_BATCH_LIMIT || items.some((item) => item.selected && !attempt.clientIds.has(item.clientId))) {
+                commitItems((current) => current.filter((item) => !attempt.clientIds.has(item.clientId)));
+            } else {
+                onClose();
+            }
+        } catch (failure) {
+            if (failure instanceof ReceiptRegistrationRejected) batchAttempt.current = null;
+            setProtectedSources(batchAttempt.current?.sourceIds ?? null);
+            if (!batchAttempt.current) setError(t("registrationFailed"));
         } finally {
+            submitting.current = false;
             setIsSubmitting(false);
         }
     }
@@ -328,7 +344,10 @@ export function useReceiptReview(
         items,
         warnings,
         categoryOptions,
-        error,
+        error: unconfirmed ? t("registrationUnconfirmed") : error,
+        unconfirmed,
+        exceedsLimit,
+        protectedSources,
         previewingId,
         isSubmitting,
         isBusy,

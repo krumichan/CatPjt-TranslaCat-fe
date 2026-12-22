@@ -1,4 +1,5 @@
 import { useTranslations } from "next-intl";
+import { RECEIPT_BATCH_LIMIT } from "@/utils/account-book/receipt-review/batch";
 import type { ReceiptReviewContentProps } from "./types";
 
 type Props = ReceiptReviewContentProps & {
@@ -18,6 +19,13 @@ export default function ReceiptReviewFooter({ review, controller, onClose }: Pro
             >
                 {t("receipt.review.selectionSummary", review.selectionSummary)}
             </p>
+            {(review.unconfirmed || review.exceedsLimit) && (
+                <p role="alert" className="text-xs font-semibold text-amber-700 dark:text-amber-300">
+                    {review.unconfirmed
+                        ? review.error
+                        : t("receipt.review.selectionLimit", { limit: RECEIPT_BATCH_LIMIT })}
+                </p>
+            )}
             {hasInlineEdit && (
                 <p
                     role="status"
@@ -48,7 +56,9 @@ export default function ReceiptReviewFooter({ review, controller, onClose }: Pro
                     }
                     className="rounded-xl bg-orange-500 px-4 py-2 text-sm font-semibold text-white sm:py-3 disabled:cursor-not-allowed disabled:bg-slate-300 dark:disabled:bg-slate-700"
                 >
-                    {review.isSubmitting ? t("actions.submitting") : t("receipt.review.register", { count: review.selectedCount })}
+                    {review.isSubmitting ? t("actions.submitting")
+                        : review.unconfirmed ? t("receipt.review.retryOriginal")
+                        : t("receipt.review.register", { count: review.selectedCount })}
                 </button>
             </div>
         </footer>

@@ -17,6 +17,7 @@ import {
 } from "@/types/accountBook";
 import { ResponseDto } from "@/types/common";
 import { resizeReceiptImage } from "@/utils/account-book/resizeReceiptImage";
+import { ReceiptRegistrationRejected } from "@/utils/account-book/receipt-review/submission";
 
 // 운영에서는 다중 영수증 Vision 분석이 35초를 넘겨도 BE가 정상 응답한다.
 // BE/프록시의 300초 이상 제한보다 짧게 두되, 관측된 121초 응답을 기다린다.
@@ -85,6 +86,7 @@ export const accountBookTransactionService = {
             throw new Error("Failed to preview receipt conversion.");
         return ((await response.json()) as ResponseDto<ReceiptConversion>).body;
     },
+    /** 등록 결과가 요청 건수와 일치해야 확정한다. 전송 오류나 불완전한 응답은 같은 키로만 재시도한다. */
     async registerReceiptBatch(accountBookId: number, request: ReceiptBatchRegistrationRequest, idempotencyKey: string): Promise<AccountBookTransaction[]> {
         const response = await apiClient(
             `/account-books/${accountBookId}/transactions/receipt-batch`,
@@ -94,9 +96,16 @@ export const accountBookTransactionService = {
                 headers: { "Idempotency-Key": idempotencyKey },
             }
         );
+        // 입력 검증 실패만 수정 가능한 거절로 본다. 409나 게이트웨이 오류는 결과를 단정할 수 없다.
+        if (response.status === 400 || response.status === 422)
+            throw new ReceiptRegistrationRejected("Invalid receipt batch.");
         if (!response.ok)
             throw new Error("Failed to register receipt batch.");
-        return ((await response.json()) as ResponseDto<AccountBookTransaction[]>).body;
+
+        const { body } = (await response.json()) as ResponseDto<AccountBookTransaction[]>;
+        if (!Array.isArray(body) || body.length !== request.receipts.length)
+            throw new Error("Incomplete receipt registration response.");
+        return body;
     },
     async listStoreSuggestions(accountBookId: number, type: TransactionType, keyword?: string): Promise<AccountBookStoreSuggestion[]> {
         const searchParams = new URLSearchParams();

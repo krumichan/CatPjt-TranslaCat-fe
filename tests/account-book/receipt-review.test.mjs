@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { receiptWorkflow } from "./receipt-workflow-fixture.mjs";
 import {
   applyReceiptConversion, buildReceiptBatch, canRegisterReceipt, completeReceiptReview,
   createManualReceiptReview, createReceiptReview,
@@ -22,6 +23,102 @@ const ready = {
 };
 const response = (receipts) => ({ receipts, receiptCount: receipts.length, warnings: [], ocrEngine: null, usedAi: true });
 const reviews = (...items) => createReceiptReview(response(items.length ? items : [ready]));
+
+// 응답을 잃은 등록은 사진 B를 제거한 뒤에도 A를 같은 키로 한 번만 저장해야 한다.
+test("receipt: 저장 후 응답 유실·실패 사진 제거·연속 클릭에도 거래와 잔액은 한 번만 변한다", async () => {
+  const saved = new Map();
+  const attempts = [];
+  let closed = 0;
+  const render = receiptWorkflow({
+    onAnalyzeReceipt: async file => {
+      if (file.name === "B") throw new Error("analysis failed");
+      return response([ready]);
+    },
+    onSubmitReceiptBatch: async (payload, key) => {
+      attempts.push({ payload, key });
+      if (!saved.has(key)) {
+        saved.set(key, Number(payload.receipts[0].originalAmount));
+        throw new Error("response lost after commit");
+      }
+    },
+    onClose: () => { closed++; },
+  });
+
+  // 같은 렌더에서 두 번 등록하고, 저장을 확인하기 전에 별도의 실패 사진만 제거한다.
+  render().addReceiptFiles([{ name: "A" }, { name: "B" }]);
+  await render().handleAnalyzeReceipt();
+  const { submit } = render().receiptReview;
+  await Promise.all([submit(), submit()]);
+  assert.equal(attempts.length, 1);
+  assert.equal(render().receiptReview.unconfirmed, true);
+  const [a, b] = render().receiptQueue;
+  render().removeReceiptFile(b.sourceImageId);
+  render().removeReceiptFile(a.sourceImageId);
+  assert.equal(render().receiptQueue.length, 1);
+  await render().receiptReview.submit();
+
+  // 요청과 키가 모두 같아야 하며 화면은 확인을 받은 후에만 닫는다.
+  assert.equal(attempts.length, 2);
+  assert.deepEqual(attempts[0], attempts[1]);
+  assert.deepEqual([...saved.values()], [12.34]);
+  assert.equal(closed, 1);
+});
+
+// 후보 추출이 없었던 사진만 다시 처리하고, 미확정 거래와 새 거래를 합치지 않는다.
+test("receipt: 결과 없음과 실패를 구분하고 미확정 거래 외 사진을 재분석한다", async () => {
+  let empty = true;
+  const keys = [];
+  const render = receiptWorkflow({
+    onAnalyzeReceipt: async file => response(empty ? [] : [{ ...ready, receiptId: file.name }]),
+    onSubmitReceiptBatch: async (payload, key) => {
+      keys.push(key);
+      assert.equal(payload.receipts.length, 1);
+      if (keys.length === 1) throw new Error("timeout");
+    },
+    onClose: () => assert.fail("새 거래를 남겨야 합니다"),
+  });
+
+  // 두 사진이 모두 비었을 때 성공 문구는 보이지 않는다.
+  render().addReceiptFiles([{ name: "A" }, { name: "B" }]);
+  await render().handleAnalyzeReceipt();
+  assert.equal(render().receiptAnalysisMessage, null);
+  const [a, b] = render().receiptQueue;
+  assert.equal(a.status, "empty");
+  empty = false;
+  await render().retryReceiptAnalysis(a.sourceImageId);
+  await render().receiptReview.submit();
+  await render().retryReceiptAnalysis(b.sourceImageId);
+  await render().receiptReview.submit();
+
+  // 두 번째 응답은 A만 확정하고 B는 다음 등록 후보로 남긴다.
+  assert.equal(keys.length, 2);
+  assert.equal(keys[0], keys[1]);
+  assert.equal(render().receiptReview.items.length, 1);
+  assert.equal(render().receiptReview.items[0].sourceImageId, b.sourceImageId);
+});
+
+// 30건 상한은 원본 사진 수와 무관하다. 초과 후보를 버리거나 일부만 몰래 전송하지 않는다.
+test("receipt: 거래 29·30건을 허용하고 31건은 선택 변경까지 전송을 막는다", async () => {
+  const rows = Array.from({ length: 31 }, (_, i) => ({ ...ready, receiptId: String(i + 1) }));
+  const items = reviews(...rows);
+  const saved = [];
+  const render = receiptWorkflow({
+    onSubmitReceiptBatch: async body => saved.push(body.receipts.length),
+    onClose: () => assert.fail("초과 거래를 남겨야 합니다"),
+  });
+
+  // 상한의 전후를 직접 대조하고, 실제 훅에서도 31건 요청이 발생하지 않아야 한다.
+  for (const count of [29, 30]) assert.equal(buildReceiptBatch(items.slice(0, count)).receipts.length, count);
+  assert.throws(() => buildReceiptBatch(items), RangeError);
+  render().receiptReview.applyAnalysis(response(rows));
+  await render().receiptReview.submit();
+  assert.equal(saved.length, 0);
+  render().receiptReview.select(render().receiptReview.items[30].clientId, false);
+  await render().receiptReview.submit();
+
+  assert.deepEqual(saved, [30]);
+  assert.equal(render().receiptReview.items.length, 1);
+});
 
 test("one receipt becomes one independent selected review candidate with decimal strings", () => {
   const [item] = reviews();

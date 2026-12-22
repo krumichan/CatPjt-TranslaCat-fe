@@ -601,11 +601,15 @@
           "retryAnalysis": "실패한 분석 다시 시도",
           "removeFile": "사진 제거",
           "queueStatuses": {
+            "empty": "추출된 거래 없음",
             "queued": "대기", "analyzing": "분석 중", "success": "완료",
             "partial": "일부 검토 필요", "failure": "실패", "canceled": "취소됨"
           },
           "analyzingDescription": "영수증 이미지를 분석하고 있습니다. 완료될 때까지 화면을 조작하지 말아 주세요.",
           "review": {
+            "registrationUnconfirmed": "등록 결과를 확인하지 못했어요. 다시 시도하면 처음 요청한 내용으로 등록합니다. 이미 등록된 거래는 중복으로 저장되지 않습니다.",
+            "retryOriginal": "처음 요청으로 다시 시도",
+            "selectionLimit": "한 번에 {limit}건까지 등록할 수 있어요. 선택을 줄여 주세요. 나머지는 이어서 등록할 수 있습니다.",
             "unknownWarning": "분석 결과에 확인이 필요한 정보가 있습니다. 원본 영수증과 비교하세요.",
             "warningCodes": {
               "PREVIOUS_PUBLISHED_RATE": "거래일 이전의 가장 가까운 공시 환율을 적용했습니다.",

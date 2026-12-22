@@ -62,10 +62,11 @@ export default function ReceiptFileQueueItem({
                         <Square size={16} />
                     </button>
                 )}
-                {item.status === "failure" && (
+                {(item.status === "failure" || item.status === "empty") && (
                     <button
                         type="button"
                         onClick={() => onRetry(item.sourceImageId)}
+                        disabled={item.registrationPending}
                         aria-label={t("receipt.retryAnalysis")}
                         className="rounded p-1 text-orange-600"
                     >
@@ -87,7 +88,7 @@ export default function ReceiptFileQueueItem({
                     )}
                 <button
                     type="button"
-                    disabled={item.status === "analyzing"}
+                    disabled={item.status === "analyzing" || item.registrationPending}
                     onClick={() => onRemove(item.sourceImageId)}
                     aria-label={t("receipt.removeFile")}
                     className="rounded p-1 text-slate-500 disabled:opacity-30"

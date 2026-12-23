@@ -6,7 +6,7 @@ import { apiClient } from "@/lib/apiClient";
 import { draft, verified, type Explanation, type PickedText } from "@/features/novel/expression";
 import { newCameraRequestId, saveWordbookEntry } from "@/services/camera-translation/cameraTranslationService";
 
-const labels = {
+export const labels = {
     ko: ["표현 찾기", "뜻을 확인하고 있어요", "설명을 불러오지 못했습니다.", "다시 시도", "단어장 등록", "저장됨",
         "저장하지 못했습니다. 다시 시도해 주세요.", "닫기", "발음 듣기", "200자 이내로 선택해 주세요.", "일본어 음성을 사용할 수 없습니다."],
     en: ["Look up", "Looking up this expression…", "Could not load the explanation.", "Retry", "Save to wordbook",

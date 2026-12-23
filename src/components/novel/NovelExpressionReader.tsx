@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type ReactNode, type PointerEvent } from "
 import { useSession } from "next-auth/react";
 import { novelReaderBasePath } from "@/features/novel/readerModel";
 import { phrase, point, type PickedText } from "@/features/novel/expression";
-import { ExpressionCard } from "./NovelExpressionCard";
+import { ExpressionCard, labels } from "./NovelExpressionCard";
 import type { NovelReaderController } from "@/hooks/novel/useNovelReaderController";
 import type { ReaderSnapshot } from "@/types/novel/reader";
 

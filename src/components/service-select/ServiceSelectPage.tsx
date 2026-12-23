@@ -1,9 +1,8 @@
 "use client";
 
-import { BookOpenText, ChevronRight, Headphones, SlidersHorizontal } from "lucide-react";
+import { BookOpenText, ChevronRight, SlidersHorizontal } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
-import { listeningCopy } from "@/features/listening/messages";
 import { Link } from "@/navigation";
 import { artwork } from "./homeModel";
 import { useHome } from "./useHome";
@@ -16,7 +15,6 @@ export function ServiceSelectPage() {
     const t = useTranslations("Navigation");
     const service = useTranslations("ServiceSelect");
     const locale = useLocale();
-    const listening = listeningCopy(locale);
     const { key, items, order, prefs } = useHome();
     const focus = prefs.mode === "translate";
     const recent = items.filter((item) => prefs.recent.includes(item.key) && item.key !== "home")
@@ -78,13 +76,6 @@ export function ServiceSelectPage() {
             </div>
 
             <div className={styles.more}>
-                {process.env.NEXT_PUBLIC_LISTENING_ENABLED !== "false" && (
-                    <Link href="/listening" data-testid="service-card-listening"
-                        data-service="languageLearning" className="tc-service-accent tc-service-card"
-                        title={listening("description")}>
-                        <Headphones size={17} />{listening("title")}
-                    </Link>
-                )}
                 {items.filter(({ key }) => ["chat", "boards", "support"].includes(key))
                     .map(({ key, href, icon: Icon }) => (
                         <Link key={key} href={href} data-testid={`service-card-${key}`} data-service={key}

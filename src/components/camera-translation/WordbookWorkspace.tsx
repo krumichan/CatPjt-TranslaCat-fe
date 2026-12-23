@@ -11,6 +11,8 @@ import { CAMERA_TRANSLATION_PATH, type WordbookEntry, type WordbookPage } from "
 import { Link } from "@/navigation";
 import { CameraRequestError, deleteWordbookEntry, readWordbook } from "@/services/camera-translation/cameraTranslationService";
 
+import { NovelOrigin, useNovelTitles } from "./WordbookNovelOrigin";
+
 const button = "inline-flex min-h-11 items-center gap-2 rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold disabled:opacity-50 dark:border-slate-600";
 
 /** 현재 로그인 계정의 저장 표현을 읽고 서버 버전을 기준으로 삭제한다. */
@@ -19,6 +21,7 @@ export function WordbookWorkspace({ sessionId }: { sessionId: string }) {
     const copy = getCameraCopy(locale);
     const active = useRef<AbortController | null>(null);
     const [page, setPage] = useState<WordbookPage | null>(null);
+    const novelTitles = useNovelTitles(page, sessionId);
     const [working, setWorking] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const t = useTranslations("Navigation");
@@ -159,6 +162,7 @@ export function WordbookWorkspace({ sessionId }: { sessionId: string }) {
                                                 {entry.targetText}
                                             </p>
                                             {entry.context && <p className="break-words text-sm text-slate-600 dark:text-slate-300">{entry.context}</p>}
+                                    <NovelOrigin entry={entry} titles={novelTitles} />
                                         </>
                                     )}
                                 </div>

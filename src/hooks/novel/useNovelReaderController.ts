@@ -332,7 +332,7 @@ export function useNovelReaderController(platform: string, novel: string, episod
 
     return {
         snapshot, loading, error, busy, fontSize, changeFont, timings, repairTimings, repair, cancel, view,
-        locale, platform, episode, menu, audio, targetLanguage,
+        locale, platform, novel, episode, menu, audio, targetLanguage,
         retryLoad: () => {
             if (error === "TRANSLATION_REQUEST_FAILED" && entryTranslation.current) {
                 entryTranslation.current.attempted = false;

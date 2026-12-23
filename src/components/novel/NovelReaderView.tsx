@@ -5,6 +5,7 @@ import { createPortal } from "react-dom";
 import { Headphones, Languages } from "lucide-react";
 import ReaderPager from "@/components/reader/ReaderPager";
 import NovelSentence from "@/components/novel/NovelSentence";
+import NovelExpressionReader from "@/components/novel/NovelExpressionReader";
 import NovelLocalizedText from "@/components/novel/NovelLocalizedText";
 import NovelLoadingPanels from "@/components/novel/NovelLoadingPanels";
 import NovelListeningMode from "@/components/novel/NovelListeningMode";
@@ -136,11 +137,13 @@ export default function NovelReaderView({ controller: c }: { controller: NovelRe
                         {refused && <p role="alert">{labels.refused}</p>}
                         {progressivePartial && <p role="alert">{labels.progressivePartial}</p>}
                     </section>}
-                    {!listening && <article ref={article} className="space-y-[1em] leading-[2.05] [overflow-wrap:anywhere]" style={{ fontSize: `${c.fontSize}px` }}>
-                        {snapshot.segments.map(segment => <NovelSentence key={`${snapshot.revision}:${segment.id}`} segment={segment} locale={c.locale} view={view} targetLanguage={c.targetLanguage}
-                            active={c.audio.status === "playing" && c.audio.segmentId === segment.id}
-                            repair={(id, clickedAt) => void c.repair(id, clickedAt)} repairing={c.repairTimings?.state === "RUNNING"} repairRequested={c.repairTimings?.targetIds.includes(segment.id)} />)}
-                    </article>}
+                    {!listening && <NovelExpressionReader controller={c} snapshot={snapshot}>
+                        <article ref={article} className="space-y-[1em] leading-[2.05] [overflow-wrap:anywhere]" style={{ fontSize: `${c.fontSize}px` }}>
+                            {snapshot.segments.map(segment => <NovelSentence key={`${snapshot.revision}:${segment.id}`} segment={segment} locale={c.locale} view={view} targetLanguage={c.targetLanguage}
+                                active={c.audio.status === "playing" && c.audio.segmentId === segment.id}
+                                repair={(id, clickedAt) => void c.repair(id, clickedAt)} repairing={c.repairTimings?.state === "RUNNING"} repairRequested={c.repairTimings?.targetIds.includes(segment.id)} />)}
+                        </article>
+                    </NovelExpressionReader>}
                 </>}
             </main>
         </div>

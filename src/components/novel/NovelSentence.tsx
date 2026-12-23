@@ -77,7 +77,7 @@ export default function NovelSentence({
                 event.preventDefault();
                 onJump(segment.id);
             } : undefined}>
-            {(!hasSourceText || view !== "ko" || !translated) && <p lang="ja" className="font-ja"><NovelSourceText segment={segment} /></p>}
+            {(!hasSourceText || view !== "ko" || !translated) && <p lang="ja" data-novel-source={segment.id} className="font-ja cursor-text select-text"><NovelSourceText segment={segment} /></p>}
             {hasSourceText && view !== "ja" && translated && <p lang={targetLanguage} className={`${targetLanguage === "ko" ? "font-novel-ko" : ""} ${view === "parallel" ? "mt-1.5 text-[0.93em] text-zinc-700 dark:text-zinc-300" : ""}`}>{translation}</p>}
             {hasSourceText && view !== "ja" && !translated && <span className="block text-xs text-amber-700 dark:text-amber-300">{segment.status === "FAILED" ? labels.failed : labels.sourceOnly}</span>}
         </div>

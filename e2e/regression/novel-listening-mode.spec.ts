@@ -240,3 +240,84 @@ test("NOVEL-LISTEN-04 repeat starts at line one and reuses the prepared audio", 
     await dialog.getByRole("button", { name: "낭독 모드 닫기" }).click();
     await expect(dialog).toHaveCount(0);
 });
+
+for (const [platform, work, episode] of [
+    ["syosetu", "n123aa", "2"],
+    ["kakuyomu", "11054822662896759076", "11054822662896857470"],
+]) {
+    test(`NOVEL-WORD ${platform} 원문·루비 선택과 낭독 복귀`, async ({ page }) => {
+        // 준비: 회차·단어장·음성 경계만 고정하고 실제 브라우저의 선택과 재생을 사용한다.
+        const sentence = "彼は振り返った。";
+        const snapshot = readerSnapshot(true);
+        const line = {
+            ...snapshot.segments[0], rawJa: sentence, plainJa: sentence, endOffset: sentence.length,
+            rubyTokens: [{ text: "振", startOffset: 2, endOffset: 3, reading: "ふ" }],
+        };
+        const body = { ...snapshot, segments: [line, ...snapshot.segments.slice(1)],
+            pagerInfo: { listIdentifier: work, prevIdentifier: null, nextIdentifier: null } };
+        await page.route(`**/episodes/${episode}/reader`, route => fulfillJson(route, responseDto(body)));
+        const saved: unknown[] = [];
+        await page.route("**/wordbook/entries", route => {
+            saved.push(route.request().postDataJSON());
+            return fulfillJson(route, responseDto({ duplicate: false }));
+        });
+        await page.route(`**/episodes/${episode}/expression`, route => {
+            const { start, end = 7 } = route.request().postDataJSON();
+            return fulfillJson(route, responseDto({
+                surface: sentence.slice(start, end), lemma: "振り返る", start, end, reading: "ふりかえった",
+                meaning: "뒤돌아보다", grammar: "동사의 과거형", example: "振り返る。", translation: "뒤돌아본다.",
+            }));
+        });
+        const audioBase64 = fixtureWav(12);
+        await page.route(`**/episodes/${episode}/audio`, route => fulfillJson(route, responseDto({
+            ...route.request().postDataJSON(), audioBase64, partCount: 1, contentType: "audio/wav", provider: "openai",
+            model: "gpt-4o-mini-tts", durationSeconds: 12,
+            audioPolicyVersion: "pronunciation-plain-v1-marin-normal|gpt-4o-mini-tts",
+        })));
+
+        // 실행: 읽는 법을 눌러도 후리가나가 섞이지 않은 원문과 기본형이 저장되어야 한다.
+        await page.goto(`/learning/novel/${platform}/novels/${work}/episode/${episode}`);
+        const ruby = page.locator("[data-novel-source] rt").first();
+        await ruby.click();
+        await page.getByRole("button", { name: "단어장 등록" }).click();
+        await expect(page.getByRole("button", { name: "저장됨" })).toBeVisible();
+        expect(saved[0]).toMatchObject({ sourceKind: "NOVEL", sourceLanguage: "ja", targetLanguage: "ko",
+            sourceText: "振り返る", context: sentence });
+        await page.getByRole("button", { name: "닫기", exact: true }).click();
+
+        // 루비를 가로질러 구문을 선택해도 읽기 글자는 요청 범위에 더하지 않는다.
+        const text = page.locator("[data-novel-source]").first();
+        const points = await text.evaluate(element => {
+            function position(node: Node, offset: number) {
+                const range = new Range();
+                range.setStart(node, offset);
+                range.setEnd(node, offset + 1);
+                const box = range.getBoundingClientRect();
+                return { x: box.left + 1, y: box.top + box.height / 2 };
+            }
+            const source = element.querySelector("span")!;
+            return [position(source.firstChild!, 0), position(source.lastChild!, 4)];
+        });
+        await page.mouse.move(points[0].x, points[0].y);
+        await page.mouse.down();
+        await page.mouse.move(points[1].x, points[1].y, { steps: 12 });
+        await page.mouse.up();
+        await expect(page.getByRole("heading", { name: "彼は振り返った" })).toBeVisible();
+        await page.getByRole("button", { name: "닫기", exact: true }).click();
+
+        // 검증: 낭독 중 길게 누르면 재생만 잠시 멈추고 닫으면 같은 줄부터 이어진다.
+        await page.getByRole("button", { name: "OPEN", exact: true }).click();
+        await page.getByRole("button", { name: "낭독 모드", exact: true }).click();
+        const player = page.getByRole("dialog", { name: "낭독 모드" });
+        const status = player.getByTestId("novel-playback-state");
+        await player.getByRole("button", { name: "재생", exact: true }).click();
+        await expect(status).toHaveAttribute("data-state", "playing");
+        await ruby.click({ delay: 550 });
+        const lookup = page.getByRole("dialog", { name: "표현 찾기" });
+        await expect(lookup).toContainText("뒤돌아보다");
+        await expect(status).toHaveAttribute("data-state", "paused");
+        await lookup.getByRole("button", { name: "닫기" }).click();
+        await expect(status).toHaveAttribute("data-state", "playing");
+        await expect(player.locator('[data-segment-id="line0"]')).toHaveAttribute("data-active", "true");
+    });
+}

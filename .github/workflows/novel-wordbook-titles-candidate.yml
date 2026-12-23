@@ -1,0 +1,68 @@
+name: Verify novel expression and wordbook origins
+on:
+  push:
+    branches: [ci/novel-wordbook-titles-20261223]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 12
+          persist-credentials: false
+          lfs: false
+      - name: Verify the exact candidate and base
+        run: |
+          git merge-base --is-ancestor bb6333ed4f7ce345241a9c4c87bd84207dcfd6b8 HEAD
+          test "$(git diff --name-only bb6333ed4f7ce345241a9c4c87bd84207dcfd6b8 HEAD)" = ".github/workflows/novel-wordbook-titles-candidate.yml"
+          git checkout --detach bb6333ed4f7ce345241a9c4c87bd84207dcfd6b8
+          test "$(git rev-parse HEAD^{tree})" = "c801af56edff03121fe7af4799bd5bad4c3099d9"
+          git merge-base --is-ancestor bef2375ab65eb0426995ccc5a5fa79bd142cf70a HEAD
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Install the locked FE packages
+        run: npm ci
+      - name: Verify structure, translations and types
+        run: |
+          npm run check:structure
+          npm run check:i18n
+          npm run typecheck
+      - name: Lint the changed source and run FE unit tests
+        run: |
+          git diff --name-only -z bef2375ab65eb0426995ccc5a5fa79bd142cf70a HEAD -- '*.ts' '*.tsx' | xargs -0 npx --no-install eslint --max-warnings=0
+          npm run test:unit
+      - name: Build the production frontend
+        env:
+          NEXT_TELEMETRY_DISABLED: '1'
+          AUTH_TRUST_HOST: 'true'
+          NEXTAUTH_SECRET: synthetic-ci-novel-expression-session
+          NEXTAUTH_URL: http://127.0.0.1:3000
+          NEXT_PUBLIC_SITE_URL: http://127.0.0.1:3000
+          NEXT_PUBLIC_API_URL: http://127.0.0.1:3000/api/v1
+        run: npm run build
+      - name: Verify both novel platforms with mock Chromium and built FE
+        env:
+          NEXT_TELEMETRY_DISABLED: '1'
+          AUTH_TRUST_HOST: 'true'
+          NEXTAUTH_SECRET: synthetic-ci-novel-expression-session
+          NEXTAUTH_URL: http://127.0.0.1:3000
+          NEXT_PUBLIC_SITE_URL: http://127.0.0.1:3000
+          NEXT_PUBLIC_API_URL: http://127.0.0.1:3000/api/v1
+          API_URL: http://127.0.0.1:3000/api/v1
+          E2E_BASE_URL: http://127.0.0.1:3000
+        run: |
+          npx --no-install playwright install --with-deps chromium
+          python3 - <<'PY'
+          from pathlib import Path
+          original = Path("playwright.config.ts").read_text()
+          command = "npm run dev -- --webpack --hostname"
+          assert original.count(command) == 1
+          Path("playwright.novel-title-release.config.ts").write_text(
+              original.replace(command, "npm run start -- --hostname"))
+          PY
+          npx --no-install playwright test --config playwright.novel-title-release.config.ts e2e/regression/novel-listening-mode.spec.ts --project=mock-chromium --grep NOVEL-WORD --workers=1 --retries=0 --reporter=list

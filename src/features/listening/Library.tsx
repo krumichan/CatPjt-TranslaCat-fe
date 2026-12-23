@@ -1,123 +1,126 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Headphones, Radio } from "lucide-react";
+import { useCallback, useState } from "react";
+import { ArrowLeft, Bookmark, History } from "lucide-react";
 
-import { loadBroadcasts, type Broadcast, type Edition } from "./broadcast";
-import { radioFormat, runningTime, type RadioFormat } from "./radioFormat";
+import type { Broadcast } from "./broadcast";
 import type { Copy } from "./messages";
+import { category, collection, isPrivate, voices, type Entry, type Section } from "./shelf";
+import { useCatalog } from "./useCatalog";
+import { useListeningRecords } from "./useListeningRecords";
+import { Browse } from "./Browse";
 import { Player } from "./Player";
-import { Studio } from "./Studio";
 import styles from "./listening.module.css";
 
-/** 두 음성판 간에는 회차만 이어가고, 재생 위치는 선택한 판의 처음으로 돌린다. */
-export function Library({ admin, session, t }: { admin: boolean; session?: string; t: Copy }) {
-    const [review, setReview] = useState(false);
-    const [edition, setEdition] = useState<Edition>("standard");
-    const [requested, setRequested] = useState("");
-    const [attempt, setAttempt] = useState(0);
-    const [result, setResult] = useState<{ episodes?: Broadcast[]; failed?: boolean }>({});
-    const [play, setPlay] = useState(false);
-    const [format, setFormat] = useState<RadioFormat>("home");
+type Playing = Entry & { audio: HTMLAudioElement; queue: Entry[]; key: number; single: boolean };
+type Props = { admin: boolean; scope: string; session?: string; t: Copy };
 
-    // 현재 음성판에 실제로 있는 형식만 표시하고 연속 재생도 선택한 목록 안에서 유지한다.
-    const all = result.episodes ?? [];
-    const formats = (["home", "podcast", "listeningShorts"] as const).filter((key) =>
-        key === "home" || all.some((episode) => radioFormat(episode.id) === key));
-    const episodes = format === "home" ? all : all.filter((item) => radioFormat(item.id) === format);
-    const index = Math.max(0, episodes.findIndex((item) => item.id === requested));
-    const current = episodes[index];
+/** 권한별 회차를 합쳐 보여 주고 목록으로 돌아가도 한 플레이어를 유지한다. */
+export function Library({ admin, scope, session, t }: Props) {
+    const standard = useCatalog("standard", true);
+    const fish = useCatalog("fish", admin);
+    const records = useListeningRecords(scope, session, standard.episodes, fish.episodes);
+    const [section, setSection] = useState<Section>("discover");
+    const [playing, setPlaying] = useState<Playing>();
+    const [full, setFull] = useState(false);
 
-    // 이전 판의 느린 응답이 새 선택을 덮어쓰지 않도록 한다.
-    useEffect(() => {
-        const controller = new AbortController();
-        loadBroadcasts(edition, controller.signal).then((episodes) => {
-            if (!controller.signal.aborted) setResult({ episodes });
-        }).catch(() => {
-            if (!controller.signal.aborted) setResult({ failed: true });
+    // 관리자 판이 늦게 도착해도 현재 재생 중인 음원을 강제로 바꾸지 않는다.
+    const catalog = collection(standard.episodes, fish.episodes, admin);
+    const saved = records.saved("saved");
+    const rewind = records.saved("rewind");
+    const personal = section === "saved" || section === "rewind";
+    const entries = section === "history" ? records.history : section === "saved" ? saved : rewind;
+    const episode = playing?.episode;
+    const track = records.track;
+    const progress = useCallback((line: number) => {
+        if (episode) track(episode, line);
+    }, [episode, track]);
+    const alternate = admin && episode
+        ? (isPrivate(episode) ? standard : fish).episodes.find((item) => item.id === episode.id)
+        : undefined;
+    const local = !session || (episode && isPrivate(episode));
+    const marks = (["saved", "rewind"] as const).flatMap((kind) =>
+        (kind === "saved" ? saved : rewind).filter((entry) => entry.episode.audio === episode?.audio)
+            .map((entry) => ({ episode: entry.episode.id, kind, line: entry.line })));
+
+    // 목록과 플레이어 사이를 이동할 때 휴대폰의 이전 스크롤 위치에 갇히지 않게 한다.
+    function browse(key: Section) {
+        setSection(key);
+        setFull(false);
+        window.scrollTo(0, 0);
+    }
+
+    // 탐색 중 다른 탭을 열어도 연속 재생 순서는 처음 선택한 목록을 따른다.
+    function choose(entry: Entry) {
+        const group = (isPrivate(entry.episode) ? fish : standard).episodes;
+        const list = personal ? entries : group.filter((item) => category(item) === category(entry.episode))
+            .map((item) => ({ episode: item, line: 0 }));
+        const index = list.findIndex((item) => item.episode.audio === entry.episode.audio
+            && (!personal || item.line === entry.line));
+        const queue = index < 0 ? [] : list.slice(index + 1);
+        const audio = playing?.audio ?? new Audio();
+        setPlaying((prev) => ({ ...entry, audio, key: (prev?.key ?? 0) + 1, single: personal, queue }));
+        setFull(true);
+        window.scrollTo(0, 0);
+    }
+
+    // 회차와 음성이 같은 재생기를 재사용해 목록 복귀 시 재생 위치를 지킨다.
+    function advance() {
+        setPlaying((prev) => {
+            if (!prev?.queue.length) return prev;
+            const [entry, ...queue] = prev.queue;
+            return { ...entry, audio: prev.audio, key: prev.key + 1, single: prev.single, queue };
         });
-        return () => controller.abort();
-    }, [edition, attempt]);
-
-    // 음성 변경과 재시도 모두 기존 음원을 먼저 해제한다.
-    function reload(next: Edition) {
-        if (next === "fish" && !admin) return;
-        setResult({});
-        setPlay(false);
-        setFormat("home");
-        setEdition(next);
-        setAttempt((n) => n + 1);
-    }
-
-    // 형식 전환으로 새 회차를 선택할 때는 사용자가 누르기 전까지 재생하지 않는다.
-    function changeFormat(next: RadioFormat) {
-        setPlay(false);
-        setRequested("");
-        setFormat(next);
-    }
-
-    // 직접 고르거나 연속 재생으로 넘어간 회차를 처음부터 재생한다.
-    function choose(episode: Broadcast) {
-        setRequested(episode.id);
-        setPlay(true);
-    }
-
-    // 두 음성판은 대사 순서가 다를 수 있어 공개판만 복습 목록에 연결한다.
-    if (review && session && edition === "standard") {
-        return <Studio session={session} t={t} broadcasts={all} close={() => {
-            setPlay(false);
-            setReview(false);
-        }} />;
     }
 
     return (
         <main className={styles.page}>
-            <p className={styles.kicker}>TranslaCat　/　Listening</p>
-            <h1>{t("title")}</h1>
-            <div className={styles.byline}>
-                <Radio size={17} aria-hidden />
-                {t("synthetic")} · {edition === "fish" ? "Fish 1 & 2 · Qwen" : current && radioFormat(current.id) === "listeningShorts" ? "Kokoro · jf_alpha & jm_kumo" : "Marin & Cedar"}
-            </div>
-            {admin && <div className={styles.tabs} role="group" aria-label={t("voices")}>
-                <button aria-pressed={edition === "standard"} disabled={edition === "standard"}
-                    onClick={() => reload("standard")}>{t("standardEdition")}</button>
-                <button aria-pressed={edition === "fish"} disabled={edition === "fish"}
-                    onClick={() => reload("fish")}>Fish 1 · Fish 2</button>
+            <header className={styles.heading}>
+                {full ? <button onClick={() => browse(section)}><ArrowLeft size={18} />{t("back")}</button>
+                    : <h1>{t("title")}</h1>}
+                <button onClick={() => browse(full ? "saved" : "history")}>
+                    {full ? <Bookmark size={17} /> : <History size={17} />}
+                    {t(full ? "saved" : "history")}
+                </button>
+            </header>
+            {[standard, fish].map((source, i) => source.failed && (
+                <div role="alert" key={i}>
+                    {t(catalog.length ? "editionError" : "failure")}
+                    <button onClick={source.retry}>{t("retry")}</button>
+                </div>
+            ))}
+            {records.unavailable && <div role="alert">
+                {t("syncError")}<button onClick={records.retry}>{t("retry")}</button>
             </div>}
-            {session && edition === "standard" && current && <div className={styles.tabs}>
-                <button onClick={() => setReview(true)}>{t("study")}</button>
-            </div>}
-            {result.failed && <div role="alert">
-                <p>{t("failure")}</p>
-                <button onClick={() => reload(edition)}>{t("retry")}</button>
-            </div>}
-            {!current && !result.failed && <p role="status">{t("loading")}</p>}
-            {current && <div className={styles.layout}>
-                <Player key={format + current.id} episode={current} line={0} autoPlay={play} single={false}
-                    marks={[]} busy={false} t={t}
-                    next={episodes[index + 1] ? () => choose(episodes[index + 1]) : undefined} />
-                <section className={styles.list}>
-                    <h2>{t("list")} · {episodes.length}</h2>
-                    {formats.length > 1 && <div className={styles.tabs} role="group" aria-label={t("format")}>
-                        {formats.map((key) => (
-                            <button key={key} aria-pressed={key === format} disabled={key === format}
-                                onClick={() => changeFormat(key)}>{t(key)}</button>
-                        ))}
-                    </div>}
-                    {episodes.map((item, i) => (
-                        <button key={item.id} className={styles.row} aria-current={index === i}
-                            onClick={() => choose(item)}>
-                            <small>{index === i ? <Headphones size={18} aria-hidden />
-                                : String(i + 1).padStart(2, "0")}</small>
-                            <span>
-                                <small>{item.level}　·　{runningTime(item.durationMs)}</small>
-                                <strong>{item.title}</strong>
-                                <span className={styles.japanese} lang="ja">{item.jaTitle}</span>
-                            </span>
-                        </button>
-                    ))}
-                </section>
-            </div>}
+            {records.error && <p role="alert">{t("saveFailed")}</p>}
+            {!catalog.length && (standard.pending || fish.pending) && <p role="status">{t("loading")}</p>}
+            {!full && catalog.length > 0 && <>
+                <Browse catalog={catalog} t={t} section={section} browse={browse}
+                    entries={entries} history={records.history} choose={choose} />
+                {personal && (saved.length > 0 || rewind.length > 0) &&
+                    <button disabled={records.busy} onClick={() => {
+                        if (window.confirm(t("confirm"))) void records.clear();
+                    }}>{t("clear")}</button>}
+                {section === "history" && records.history.length > 0 &&
+                    <button onClick={records.clearHistory}>{t("clearHistory")}</button>}
+            </>}
+            {playing && episode && <Player key={playing.key} episode={episode} line={playing.line}
+                autoPlay audio={playing.audio} single={playing.single} t={t} marks={marks} busy={records.busy}
+                onMark={records.canMark(episode) ? (mark) => void records.toggle(episode, mark) : undefined}
+                next={playing.queue.length ? advance : undefined}
+                duration={episode.durationMs} onProgress={progress}
+                mini={!full} open={() => { setFull(true); window.scrollTo(0, 0); }}
+                footer={<div className={styles.voice}>
+                    {t("synthetic")}
+                    {alternate && !playing.single
+                        ? <select aria-label={t("voices")} value={voices(episode)}
+                            onChange={() => choose({ episode: alternate, line: 0 })}>
+                            {[episode, alternate].map((version: Broadcast) =>
+                                <option key={version.audio}>{voices(version)}</option>)}
+                        </select>
+                        : <span>{voices(episode)}</span>}
+                    {records.canMark(episode) && <small>{t(local ? "deviceOnly" : "account")}</small>}
+                </div>} />}
         </main>
     );
 }

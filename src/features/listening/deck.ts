@@ -1,6 +1,6 @@
 import { findLine, nextStep, type Episode, type Mode, type Step } from "./model";
 
-export type Frame = { index: number; step: Step; playing: boolean; failed: boolean; reply?: boolean };
+export type Frame = { index: number; step: Step; playing: boolean; failed: boolean; reply?: boolean; elapsedMs?: number };
 
 /** 하나의 음원과 브라우저 음성을 순차 재생한다. 화면을 닫을 때 dispose로 해제해야 한다. */
 export class Deck {
@@ -19,10 +19,14 @@ export class Deck {
         index: number,
         private readonly report: (frame: Frame) => void,
         private readonly ended: () => void,
+        sharedAudio?: HTMLAudioElement,
     ) {
         this.frame = { index, step: "original", playing: false, failed: false };
-        this.audio = episode.audio ? new Audio(episode.audio) : null;
-        if (this.audio) this.audio.preload = "metadata";
+        this.audio = episode.audio ? sharedAudio ?? new Audio() : null;
+        if (this.audio && episode.audio) {
+            this.audio.preload = "metadata";
+            this.audio.src = episode.audio;
+        }
     }
 
     /** 개인 목록에서는 지정한 대사의 보조 단계가 끝나면 다음 표시로 넘긴다. */
@@ -65,7 +69,7 @@ export class Deck {
     }
 
     /** 대사를 직접 선택하면 그 대사의 첫 소리부터 시작한다. */
-    play(index = this.frame.index, step: Step = "original", resume = false, preview = false) {
+    play(index = this.frame.index, step: Step = "original", resume = false, preview = false, seekMs?: number) {
         const line = this.episode.lines[index];
         if (!line) return;
         this.stop();
@@ -98,7 +102,7 @@ export class Deck {
             complete();
         };
         audio.onerror = fail;
-        if (!resume || audio.ended) audio.currentTime = line.startMs / 1000;
+        if (!resume || audio.ended) audio.currentTime = (seekMs ?? line.startMs) / 1000;
         audio.playbackRate = rate;
         const sync = () => {
             if (this.version !== version || audio.seeking) return;
@@ -113,8 +117,10 @@ export class Deck {
             const current = limited ? this.frame.index : findLine(this.episode.lines, ms);
             const aside = this.episode.lines[current].response;
             const reply = !!aside && ms >= aside.startMs && ms < aside.endMs;
-            if (current !== this.frame.index || reply !== !!this.frame.reply) {
-                this.frame = { ...this.frame, index: current, reply };
+            const second = Math.floor(ms / 1000);
+            if (current !== this.frame.index || reply !== !!this.frame.reply
+                || second !== Math.floor((this.frame.elapsedMs ?? -1) / 1000)) {
+                this.frame = { ...this.frame, index: current, reply, elapsedMs: ms };
                 this.report(this.frame);
             }
         };
@@ -156,10 +162,24 @@ export class Deck {
         }
         if (index + 1 < this.episode.lines.length) return this.play(index + 1);
 
-        this.frame = { ...this.frame, index: 0, step: "original" };
+        this.frame = { ...this.frame, index: 0, step: "original", elapsedMs: 0, reply: false };
         if (this.audio) this.audio.currentTime = 0;
         this.pause();
         this.ended();
+    }
+
+    /** 구간 이동 시 새 대사를 찾고 일시정지 여부를 보존한다. */
+    seek(ms: number) {
+        if (!this.audio || !Number.isFinite(ms)) return;
+        const lines = this.episode.lines;
+        const target = Math.max(0, Math.min(ms, lines[lines.length - 1].endMs - 1));
+        const index = findLine(lines, target);
+        if (this.frame.playing) return this.play(index, "original", false, false, target);
+
+        this.stop();
+        this.audio.currentTime = target / 1000;
+        this.frame = { index, playing: false, step: "original", failed: false, elapsedMs: target };
+        this.report(this.frame);
     }
 
     /** 현재 상태를 기준으로 재생과 일시정지를 전환한다. */

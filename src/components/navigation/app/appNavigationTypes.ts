@@ -15,6 +15,7 @@ export interface AppNavigationItem {
     | "accountBook"
     | "chat"
     | "languageLearning"
+    | "listening"
     | "support"
     | "boards";
     href: string;
@@ -30,6 +31,7 @@ export interface AppNavigationItem {
     | "accountBook"
     | "chat"
     | "languageLearning"
+    | "listening"
     | "support"
     | "boards";
     icon: LucideIcon;

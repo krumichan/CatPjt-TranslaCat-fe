@@ -8,6 +8,7 @@ import {
     ClipboardList,
     GraduationCap,
     Headset,
+    Headphones,
     Home,
     MessageCircle,
     Mic,
@@ -39,6 +40,14 @@ const wordbookItem: AppNavigationItem = {
     icon: Bookmark,
     matchPaths: [WORDBOOK_PATH],
 };
+
+const listeningItems: AppNavigationItem[] = process.env.NEXT_PUBLIC_LISTENING_ENABLED === "false" ? [] : [{
+    key: "listening",
+    labelKey: "listening",
+    href: "/listening",
+    matchPaths: ["/listening"],
+    icon: Headphones,
+}];
 
 const imageItems: AppNavigationItem[] = IMAGE_TRANSLATION_ENABLED ? [{
     key: "imageTranslation",
@@ -132,6 +141,7 @@ export const APP_NAVIGATION_SECTIONS: AppNavigationSection[] = [
                 icon: GraduationCap,
                 matchPaths: ["/language-learning"],
             },
+            ...listeningItems,
             {
                 key: "support",
                 href: ROUTES.SUPPORT,

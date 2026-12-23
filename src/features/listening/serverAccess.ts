@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { gzipSync } from "node:zlib";
 
 type Account = {
     user?: { role?: string; publicId?: string; accessTokenExpires?: number };
@@ -57,17 +58,28 @@ export async function privateTrack(request: Request, file: string, session: Acco
     });
     if (source.status !== 200) return unavailable();
     const size = Number(source.headers.get("content-length"));
-    if (size > 4_000_000) return unavailable(502);
+    // 자막은 회차가 늘어나면 커지지만 개별 음원의 기존 상한은 그대로 유지한다.
+    const limit = json ? 9_000_000 : 4_000_000;
+    if (size > limit) return unavailable(502);
     const bytes = new Uint8Array(await source.arrayBuffer());
-    if (!bytes.length || bytes.length > 4_000_000) return unavailable(502);
+    if (!bytes.length || bytes.length > limit) return unavailable(502);
 
     // 내부 서버의 오류 문서나 잘못된 회차를 그대로 중계하지 않는다.
     const head = request.method === "HEAD";
     if (json) {
         const data = JSON.parse(new TextDecoder().decode(bytes));
         if (data?.edition !== "fish" || !Array.isArray(data.episodes)) return unavailable(502);
-        return new Response(head ? null : bytes, {
-            headers: { ...privateHeaders, "Content-Type": "application/json", "Content-Length": String(bytes.length) },
+        // 브라우저가 명시한 경우에만 압축 파일로 제공해 중간 프록시의 자동 해제를 피한다.
+        const compressed = request.headers.get("accept") === "application/gzip";
+        const body = compressed ? new Uint8Array(gzipSync(bytes)) : bytes;
+        if (body.byteLength > 4_000_000) return unavailable(502);
+        return new Response(head ? null : body, {
+            headers: {
+                ...privateHeaders,
+                Vary: "Cookie, Accept",
+                "Content-Type": compressed ? "application/gzip" : "application/json",
+                "Content-Length": String(body.byteLength),
+            },
         });
     }
     if (createHash("sha256").update(bytes).digest("hex") !== track?.[1]) return unavailable(502);

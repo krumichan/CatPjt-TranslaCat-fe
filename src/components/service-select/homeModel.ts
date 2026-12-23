@@ -2,7 +2,7 @@ import type { ListeningActiveSession } from "@/types/language-learning/listening
 
 export const shortcuts = [
     "cameraTranslation", "voice", "documentTranslation", "imageTranslation",
-    "accountBook", "wordbook", "platform", "languageLearning",
+    "accountBook", "wordbook", "platform", "languageLearning", "listening",
 ] as const;
 
 export type Shortcut = typeof shortcuts[number];
@@ -23,6 +23,7 @@ export const artwork: Record<Shortcut, string> = {
     wordbook: "words",
     platform: "book",
     languageLearning: "lesson",
+    listening: "listening",
 };
 
 /** 기기 설정은 키만 복원한다. 저장된 값으로 URL이나 접근 권한을 만들지 않는다. */

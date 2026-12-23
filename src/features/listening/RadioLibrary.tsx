@@ -16,5 +16,7 @@ export function RadioLibrary() {
     const reviewId = process.env.NEXT_PUBLIC_LISTENING_REVIEW_ENABLED === "true" ? id : undefined;
 
     // 로그아웃이나 역할 변경 시 기존 복습 목록과 전용 음원을 폐기한다.
-    return <Library key={JSON.stringify([id, admin])} admin={admin} session={reviewId} t={t} />;
+    if (status === "loading") return <main role="status">{t("loading")}</main>;
+    const scope = "tc:listening:1:" + (id ? data?.user.publicId : "guest") + (admin ? ":admin" : ":public");
+    return <Library key={JSON.stringify([id, scope])} scope={scope} admin={admin} session={reviewId} t={t} />;
 }

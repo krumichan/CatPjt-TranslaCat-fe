@@ -3,11 +3,11 @@
     --ink: #1d243c;
     --quiet: #59647d;
     --line: #dfe4ec;
-    --soft: #f0f4fa;
-    --accent: #344fa8;
+    --soft: #f1efff;
+    --accent: #5843be;
     color: var(--ink);
     width: min(1120px, 100%);
-    padding: 108px 22px 60px;
+    padding: 98px 22px 100px;
     margin: 0 auto;
 }
 
@@ -52,21 +52,9 @@
     box-shadow: 0 12px 45px #15275509;
     align-self: start;
 }
-.cover { position: relative; overflow: hidden; background: linear-gradient(110deg,#172147,#334d88); padding: 26px; color: white; }
+.cover { position: relative; overflow: hidden; background: linear-gradient(90deg,#1b2047f7,#242349ab 55%,transparent),url("/images/listening-evening.svg") right center / cover; padding: 26px; color: white; }
 .cover h2 { font-size: clamp(19px, 3vw, 26px); width: 72%; margin: 8px 0; line-height: 1.35; }
 .cover small { color: #d4defd; letter-spacing: .08em; }
-.grooves {
-    position: absolute;
-    right: -30px;
-    top: -14%;
-    width: 31%;
-    aspect-ratio: 1;
-    border-radius: 50%;
-    background: repeating-radial-gradient(circle, #101936 0 3px, #243262 4px 5px);
-    display: grid;
-    place-items: center;
-}
-.grooves i { width: 42%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(#141d3d 0 9%,#ffb67d 10% 50%,#f89b60 51%); }
 .body { padding: 22px 26px; }
 .subtitle { min-height: 144px; text-align: center; padding: 12px 0; }
 .subtitle p[lang="ja"] { font-size: clamp(21px, 3vw, 27px); line-height: 1.55; font-weight: 700; margin-top: 8px; }
@@ -74,7 +62,7 @@
 .subtitle aside { background: var(--soft); border-radius: 14px; margin-top: 14px; padding: 12px; font-size: 14px; }
 .panel progress { display: block; width: 100%; height: 5px; border: 0; accent-color: var(--accent); }
 .transport { justify-content: center; gap: clamp(4px, 1.3vw, 16px); margin: 18px 0; }
-.transport .play, .transport .play:hover { background: #3656bd; color: white; width: 60px; height: 60px; display: grid; place-items: center; border-radius: 50%; }
+.transport .play, .transport .play:hover { background: #5642ce; color: white; width: 60px; height: 60px; display: grid; place-items: center; border-radius: 50%; }
 .actions { justify-content: center; margin: 16px 0; }
 .actions button, .settings select { border: 1px solid var(--line); }
 .actions .assist { color: #562600; background: #ffcfaa; border-color: transparent; }
@@ -97,4 +85,129 @@
     .tabs { flex-wrap: nowrap; overflow: auto; white-space: nowrap; }
     .transport button { padding: 8px; }
     .settings { gap: 10px; }
+}
+
+
+/* 탐색과 플레이어의 열 수는 사이드바를 뺀 실제 너비에 맞춘다. */
+.page { container-type: inline-size; overflow-wrap: anywhere; }
+.page button { min-height: 44px; }
+.page button:focus-visible, .page summary:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.page .heading, .voice, .mini { display: flex; gap: 8px; align-items: center; justify-content: space-between; }
+.page .heading button, .hero button, .hero > span, .scrub, .timeline {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+}
+.page .heading button { color: var(--accent); padding: 8px; }
+.switcher { display: flex; gap: 4px 18px; flex-wrap: wrap; margin: 10px 0 20px; border-bottom: 1px solid var(--line); }
+.switcher button, .switcher button[aria-current="true"] {
+    background: transparent;
+    border-bottom: 3px solid transparent;
+    padding: 9px 2px;
+    color: var(--quiet);
+    border-radius: 0;
+}
+.switcher button[aria-current="true"] { color: var(--accent); border-color: currentColor; }
+.hero {
+    padding: 30px;
+    color: #fff;
+    background: linear-gradient(90deg,#181c42f7,#242349cf 36%,transparent 74%),
+        url("/images/listening-evening.svg") right center / cover;
+    border-radius: 20px;
+}
+.hero > span { color: #ebe6ff; font-size: 14px; font-weight: 650; }
+.hero h2 { max-width: 63%; margin: 12px 0 4px; font-size: clamp(22px,3cqw,32px); line-height: 1.35; }
+.hero p { color: #ede9ff; max-width: 62%; }
+.hero button, .hero button:hover { background: #ffdea9; color: #2f2036; padding: 10px 20px; border-radius: 30px; }
+.hero button:hover { background: #ffedca; }
+.timeline, .scrub { width: 100%; display: flex; font-variant-numeric: tabular-nums; font-size: 12px; }
+.timeline { max-width: min(330px,60%); margin: 16px 0; }
+.timeline progress, .scrub input { flex: 1; min-width: 0; width: 100%; }
+.timeline progress { appearance: none; border: none; height: 5px; border-radius: 6px; overflow: hidden; background: #ffffff42; }
+.timeline progress::-webkit-progress-bar { background: #ffffff42; }
+.timeline progress::-webkit-progress-value { background: #ffdfb3; }
+.timeline progress::-moz-progress-bar { background: #ffdfb3; }
+.shelf { margin-top: 22px; }
+.shelf .heading { min-height: 46px; margin-bottom: 6px; }
+.shelf h2 small { font-variant-numeric: tabular-nums; margin-left: 4px; }
+.rows, .script, .mini { border: 1px solid var(--line); border-radius: 18px; background: var(--paper); }
+.rows button, .tiles button { display: flex; width: 100%; text-align: start; gap: 14px; min-width: 0; }
+.rows button { padding: 13px 16px; align-items: center; }
+.rows button + button { border-top: 1px solid var(--line); }
+.rows button > svg { color: var(--accent); flex: none; }
+.art { width: 88px; border-radius: 11px; overflow: hidden; position: relative; flex: none; }
+.art svg { width: 100%; display: block; aspect-ratio: 5/3; }
+.art > span { position: absolute; bottom: 7px; right: 7px; background: #13152adb; color: white; padding: 2px 6px; font-size: 12px; border-radius: 6px; }
+.info { display: grid; gap: 4px; flex: 1; min-width: 0; }
+.info strong { font-size: 15px; }
+.info > span { font-weight: 450; color: var(--quiet); }
+.tiles { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 14px; }
+.tiles button { padding: 0 0 8px; flex-direction: column; gap: 9px; }
+.tiles .art { width: 100%; border-radius: 15px; }
+.tiles .info { padding: 0 3px; }
+.mini {
+    position: sticky;
+    bottom: calc(12px + env(safe-area-inset-bottom));
+    z-index: 5;
+    padding: 5px 10px;
+    margin-top: 16px;
+    box-shadow: 0 8px 28px #16143b26;
+}
+.mini button:first-child { text-align: start; flex: 1; }
+.mini button:last-child { color: var(--accent); }
+
+/* 모바일에서 길이가 긴 대본과 설정이 재생 버튼을 밀어내지 않도록 한다. */
+.playerGrid { display: grid; grid-template-columns: minmax(0,1.15fr) minmax(0,1fr); gap: 18px; margin-top: 12px; }
+.panel, .script { min-width: 0; }
+.script { align-self: start; padding: 8px; }
+.script summary { font-weight: 700; padding: 12px; }
+.dialogue { max-height: min(70dvh,700px); overflow-y: auto; }
+.dialogue button { display: grid; width: 100%; gap: 5px; text-align: start; line-height: 1.6; }
+.dialogue [lang="ko"] { color: var(--quiet); font-weight: 400; }
+.dialogue [lang="ja"] { font-size: 16px; }
+.scrub input { height: 44px; accent-color: var(--accent); }
+.voice { font-size: 13px; color: var(--quiet); flex-wrap: wrap; }
+.voice select, .settings select {
+    max-width: 100%;
+    min-height: 44px;
+    background: var(--paper);
+    color: var(--ink);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    font-size: 16px;
+    padding: 6px;
+}
+.settings label { max-width: 100%; }
+.settings label:last-child { min-height: 44px; display: flex; align-items: center; gap: 6px; }
+.transport { margin: 3px 0 12px; gap: 3px; justify-content: space-evenly; }
+.transport button { width: 44px; display: grid; place-items: center; padding: 6px; }
+.transport button[aria-pressed="true"] svg { fill: currentColor; }
+@container (max-width: 790px) {
+    .playerGrid { grid-template-columns: minmax(0,1fr); }
+    .body { padding: 16px; }
+    .dialogue { max-height: 55dvh; }
+    .mini { bottom: calc(72px + env(safe-area-inset-bottom)); }
+}
+@container (max-width: 560px) {
+    .hero {
+        background: linear-gradient(0deg,#1d2046 26%,#242248bc 56%,transparent 88%),
+            url("/images/listening-evening.svg") right top / auto 182px no-repeat #202349;
+        padding: 105px 18px 18px;
+    }
+    .hero h2, .hero p, .timeline { max-width: 100%; }
+    .hero h2 { margin-top: 6px; }
+    .hero p { font-size: 14px; }
+    .switcher { gap: 0 10px; justify-content: space-between; }
+    .switcher button { font-size: 13px; padding-inline: 0; }
+    .tiles { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
+    .rows button { padding: 12px 9px; gap: 9px; }
+    .rows .art { width: 62px; }
+    .info strong { font-size: 14px; }
+    .body { padding: 12px; }
+    .cover { padding: 16px; }
+    .subtitle { min-height: 120px; }
+    .settings { gap: 8px; }
+    .settings label { flex: 1 0 auto; }
+    .transport .play { width: 50px; height: 50px; }
+    .transport { gap: 0; }
 }

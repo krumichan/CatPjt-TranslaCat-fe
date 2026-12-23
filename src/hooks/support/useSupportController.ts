@@ -39,7 +39,9 @@ export function useSupportController() {
     const owner = session?.user.publicId ?? session?.user.email ?? "";
     const enabled = authStatus === "authenticated";
     const requestedView = params.get("view");
-    const canCreate = tab === "inquiries" ? !isAdmin : isAdmin;
+
+    // 문의는 모든 로그인 계정이 작성할 수 있고, 공지와 개인 메시지만 관리자 전용이다.
+    const canCreate = enabled && (tab === "inquiries" || isAdmin);
     const isEditing = requestedView === "edit" && tab === "notices" && isAdmin && id !== null;
     const isComposing = (requestedView === "new" && canCreate) || isEditing;
     const relatedMessageId = tab === "inquiries" && isComposing

@@ -99,6 +99,50 @@ test("cancelled preview cannot advance and rewind stops at the selected line", (
     }
 });
 
+// 회차 반복 중에는 처음으로 돌아가고 해제하면 한 번만 다음 회차로 넘어간다.
+test("episode loop restarts at zero without changing the queue or replaying a preview", () => {
+    // 준비
+    const old = globalThis.window;
+    globalThis.window = { setInterval: () => 1, clearInterval() {} };
+    const audio = {
+        currentTime: 0, play: async () => {}, pause() {}, load() {}, removeAttribute() {},
+    };
+    const lines = [{ startMs: 120, endMs: 900 }, { startMs: 1000, endMs: 2300 }];
+    let finished = 0;
+    let frame;
+    const deck = new Deck({ audio: "/demo.m4a", lines }, 1, (value) => { frame = value; },
+        () => finished++, audio);
+    try {
+        // 실행: 마지막 문장에서 켜도 재생 위치가 변하지 않아야 한다.
+        deck.play(1);
+        deck.configure("normal", 1.15, true);
+        assert.equal(audio.currentTime, 1);
+        const staleEnd = audio.onended;
+        staleEnd();
+        staleEnd();
+
+        // 검증: 이전 종료 이벤트는 무시하고 새 반복은 같은 속도로 시작한다.
+        assert.equal(finished, 0);
+        assert.equal(frame.index, 0);
+        assert.equal(audio.currentTime, 0);
+        assert.equal(audio.playbackRate, 1.15);
+        deck.preview(1, false);
+        audio.onended();
+        assert.equal(frame.playing, false);
+        assert.equal(finished, 0);
+
+        // 해제 이후에는 기존 연속 재생 순서를 따른다.
+        deck.play(0);
+        deck.configure("normal", 1, false);
+        audio.onended();
+        assert.equal(finished, 1);
+    } finally {
+        deck.dispose();
+        if (old === undefined) delete globalThis.window;
+        else globalThis.window = old;
+    }
+});
+
 // 공개판과 보호판 모두 기존 다섯 회차와 날짜형 회차 일곱 개를 담을 수 있어야 한다.
 test("two editions accept twelve broadcasts including seven dated episodes", () => {
     const ids = ["radio-a", "radio-b", "radio-c", "radio-d", "radio-e",

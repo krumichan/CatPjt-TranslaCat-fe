@@ -5,7 +5,7 @@ import { ArrowLeft, Bookmark, History } from "lucide-react";
 
 import type { Broadcast } from "./broadcast";
 import type { Copy } from "./messages";
-import { category, collection, isPrivate, voices, type Entry, type Section } from "./shelf";
+import { availableLevels, byLevel, category, collection, isPrivate, voices, type Entry, type Section } from "./shelf";
 import { useCatalog } from "./useCatalog";
 import { useListeningRecords } from "./useListeningRecords";
 import { Browse } from "./Browse";
@@ -21,11 +21,16 @@ export function Library({ admin, scope, session, t }: Props) {
     const fish = useCatalog("fish", admin);
     const records = useListeningRecords(scope, session, standard.episodes, fish.episodes);
     const [section, setSection] = useState<Section>("discover");
+    const [filters, setFilters] = useState<Partial<Record<Section, string>>>({});
     const [playing, setPlaying] = useState<Playing>();
     const [full, setFull] = useState(false);
 
     // 관리자 판이 늦게 도착해도 현재 재생 중인 음원을 강제로 바꾸지 않는다.
     const catalog = collection(standard.episodes, fish.episodes, admin);
+    // 전체 플레이어가 목록을 대체해도 형식별 선택을 유지한다.
+    const levels = availableLevels(catalog, section);
+    const selected = filters[section] ?? "";
+    const level = levels.includes(selected) ? selected : "";
     const saved = records.saved("saved");
     const rewind = records.saved("rewind");
     const personal = section === "saved" || section === "rewind";
@@ -53,7 +58,7 @@ export function Library({ admin, scope, session, t }: Props) {
     // 탐색 중 다른 탭을 열어도 연속 재생 순서는 처음 선택한 목록을 따른다.
     function choose(entry: Entry) {
         const group = (isPrivate(entry.episode) ? fish : standard).episodes;
-        const list = personal ? entries : group.filter((item) => category(item) === category(entry.episode))
+        const list = personal ? entries : byLevel(group, category(entry.episode), level)
             .map((item) => ({ episode: item, line: 0 }));
         const index = list.findIndex((item) => item.episode.audio === entry.episode.audio
             && (!personal || item.line === entry.line));
@@ -96,6 +101,8 @@ export function Library({ admin, scope, session, t }: Props) {
             {!catalog.length && (standard.pending || fish.pending) && <p role="status">{t("loading")}</p>}
             {!full && catalog.length > 0 && <>
                 <Browse catalog={catalog} t={t} section={section} browse={browse}
+                    level={level} levels={levels}
+                    setLevel={(value) => setFilters((prev) => ({ ...prev, [section]: value }))}
                     entries={entries} history={records.history} choose={choose} />
                 {personal && (saved.length > 0 || rewind.length > 0) &&
                     <button disabled={records.busy} onClick={() => {

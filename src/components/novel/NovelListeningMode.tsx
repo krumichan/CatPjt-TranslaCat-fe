@@ -7,6 +7,7 @@ import { useNovelPreferences } from "@/hooks/novel/useNovelPreferences";
 import NovelLocalizedText from "@/components/novel/NovelLocalizedText";
 import NovelPlaybackControls from "@/components/novel/NovelPlaybackControls";
 import NovelSentence from "@/components/novel/NovelSentence";
+import NovelExpressionReader from "@/components/novel/NovelExpressionReader";
 import { readerLabels } from "@/features/novel/readerLabels";
 import type { NovelReaderController } from "@/hooks/novel/useNovelReaderController";
 import type { ReaderSnapshot } from "@/types/novel/reader";
@@ -71,23 +72,25 @@ export default function NovelListeningMode({ controller, snapshot, translated, o
         </header>
 
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-white dark:bg-slate-950">
-            <article className="mx-auto max-w-[43rem] space-y-2 px-3 py-6 leading-[1.85] [overflow-wrap:anywhere] sm:px-5"
-                style={{ fontSize: `${Math.max(18, controller.fontSize)}px` }}>
-                {snapshot.segments.map(segment => <NovelSentence
-                    key={segment.id}
-                    segment={segment}
-                    locale={locale}
-                    view="parallel"
-                    targetLanguage={targetLanguage}
-                    listening
-                    startHere={audio.status === "idle" && openingId === segment.id}
-                    active={audio.status === "playing" && audio.segmentId === segment.id}
-                    onJump={onChooseSource}
-                    repair={(id, clickedAt) => void controller.repair(id, clickedAt)}
-                    repairing={controller.repairTimings?.state === "RUNNING"}
-                    repairRequested={controller.repairTimings?.targetIds.includes(segment.id)}
-                />)}
-            </article>
+            <NovelExpressionReader controller={controller} snapshot={snapshot} listening>
+                <article className="mx-auto max-w-[43rem] space-y-2 px-3 py-6 leading-[1.85] [overflow-wrap:anywhere] sm:px-5"
+                    style={{ fontSize: `${Math.max(18, controller.fontSize)}px` }}>
+                    {snapshot.segments.map(segment => <NovelSentence
+                        key={segment.id}
+                        segment={segment}
+                        locale={locale}
+                        view="parallel"
+                        targetLanguage={targetLanguage}
+                        listening
+                        startHere={audio.status === "idle" && openingId === segment.id}
+                        active={audio.status === "playing" && audio.segmentId === segment.id}
+                        onJump={onChooseSource}
+                        repair={(id, clickedAt) => void controller.repair(id, clickedAt)}
+                        repairing={controller.repairTimings?.state === "RUNNING"}
+                        repairRequested={controller.repairTimings?.targetIds.includes(segment.id)}
+                    />)}
+                </article>
+            </NovelExpressionReader>
         </div>
 
         <footer className="max-h-[52dvh] shrink-0 overflow-y-auto bg-white px-2 pb-[max(.5rem,env(safe-area-inset-bottom))] dark:bg-slate-950">

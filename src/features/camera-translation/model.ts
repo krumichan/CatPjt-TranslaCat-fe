@@ -20,7 +20,7 @@ export type WordbookDraft = {
     sourceLabel: string | null;
 };
 
-export type WordbookEntry = WordbookDraft & { id: string; version: number };
+export type WordbookEntry = WordbookDraft & { id: string; version: number; sourceKind?: string };
 export type WordbookPage = { items: WordbookEntry[]; nextCursor: string | null };
 
 /** BE가 받는 표현 개수와 유니코드 글자 수의 합을 검사한다. */

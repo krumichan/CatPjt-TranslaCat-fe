@@ -158,7 +158,7 @@ export async function translateCameraSegments(
 /** 같은 저장을 다시 시도할 때도 호출자가 전달한 키를 사용한다. */
 export async function saveWordbookEntry(
     draft: WordbookDraft,
-    sourceKind: CameraImageSource,
+    sourceKind: CameraImageSource | "NOVEL",
     key: string,
     scope: CameraRequestScope,
 ): Promise<void> {

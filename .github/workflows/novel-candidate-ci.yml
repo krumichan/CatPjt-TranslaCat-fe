@@ -26,7 +26,8 @@ jobs:
           persist-credentials: false
       - name: Select the exact product candidate
         run: |
-          test "$(git rev-parse HEAD^)" = "c3681d3464cb391bda567c242bf55be3c4b54f30"
+          git merge-base --is-ancestor c3681d3464cb391bda567c242bf55be3c4b54f30 HEAD
+          test "$(git diff --name-only c3681d3464cb391bda567c242bf55be3c4b54f30 HEAD)" = ".github/workflows/novel-candidate-ci.yml"
           git checkout --detach c3681d3464cb391bda567c242bf55be3c4b54f30
           test "$(git rev-parse HEAD^{tree})" = "fce9879bef51ae84bb26154c5cc3c313d25b3d36"
           git merge-base --is-ancestor 5580ac29de92a6e3ec1e2a298369d4fd061d6ead HEAD

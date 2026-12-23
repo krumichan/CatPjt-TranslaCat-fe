@@ -63,6 +63,8 @@
             "composeDescription": "궁금한 점이나 겪으신 상황을 알려 주세요. 운영팀에서 확인할게요.",
             "submit": "문의 등록",
             "empty": "아직 문의가 없어요. 도움이 필요하면 문의를 남겨 주세요.",
+            "adminEmpty": "아직 접수된 문의가 없어요.",
+            "noResults": "조건에 맞는 문의가 없어요.",
             "statusFilter": "문의 상태",
             "search": "문의 검색",
             "replyCount": "답글 {count}",

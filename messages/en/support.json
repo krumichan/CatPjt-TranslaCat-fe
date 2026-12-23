@@ -63,6 +63,8 @@
       "composeDescription": "Tell us your question or what happened. The team will take a look.",
       "submit": "Submit inquiry",
       "empty": "No inquiries yet. Send us an inquiry if you need help.",
+      "adminEmpty": "No inquiries have been submitted yet.",
+      "noResults": "No inquiries match your filters.",
       "statusFilter": "Inquiry status",
       "search": "Search inquiries",
       "replyCount": "Replies: {count}",

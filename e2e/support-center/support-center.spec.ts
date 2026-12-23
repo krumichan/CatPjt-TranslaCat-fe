@@ -34,6 +34,31 @@ test.describe("고객센터", () => {
         await page.screenshot({ path: testInfo.outputPath("support-inquiry-desktop.png"), fullPage: true });
     });
 
+    test("SUPPORT-13 일본어 관리자 화면의 빈 목록에서 직접 문의를 등록한다", async ({ page, context }) => {
+        // 빈 목록을 준비하고 관리자 화면에서 작성 버튼을 확인한다.
+        await installMockAuthCookie(context, "ADMIN");
+        const state = await mockSupportCenter(page, { role: "ADMIN" });
+        state.inquiries.length = 0;
+
+        await page.goto("/ja/support?tab=inquiries");
+        await expect(page.getByRole("heading", { name: "問い合わせ管理", exact: true })).toBeVisible();
+        await expect(page.getByText("まだお問い合わせは届いていません。")).toBeVisible();
+
+        // 상태 필터에서 결과가 없어도 새 문의를 작성할 수 있다.
+        await page.getByRole("combobox").selectOption("CLOSED");
+        await expect(page.getByText("条件に一致するお問い合わせはありません。")).toBeVisible();
+        await page.getByRole("button", { name: "問い合わせる", exact: true }).click();
+        await page.getByLabel("件名", { exact: true }).fill("表示の確認");
+        await page.getByLabel("内容", { exact: true }).fill("登録画面を確認してください。");
+        await page.getByRole("button", { name: "問い合わせを送信", exact: true }).click();
+
+        // 관리자도 최초 등록은 답변 대기 상태로 시작한다.
+        await expect(page.getByRole("heading", { name: "表示の確認", exact: true })).toBeVisible();
+        expect(state.inquiries).toHaveLength(1);
+        expect(state.inquiries[0].status).toBe("WAITING");
+        expect(state.unexpectedRequests).toEqual([]);
+    });
+
     test("SUPPORT-02 사용자 추가 문의와 종료·재개가 같은 문의에 반영된다", async ({ page }) => {
         // 준비
         const state = await mockSupportCenter(page);

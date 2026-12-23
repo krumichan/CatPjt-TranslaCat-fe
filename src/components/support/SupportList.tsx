@@ -16,6 +16,13 @@ export function SupportList({ controller }: { controller: SupportController }) {
     // 공지는 공통 제목을 사용하고, 문의와 쪽지는 관리자 여부에 맞는 제목을 고른다.
     const titleKey = isAdmin && tab !== "notices" ? `${tab}.adminTitle` : `${tab}.title`;
 
+    // 검색 결과가 비어 있는 경우와 아직 접수된 문의가 없는 경우를 구분한다.
+    const emptyKey = tab === "inquiries" && (status || search)
+        ? "inquiries.noResults"
+        : tab === "inquiries" && isAdmin
+            ? "inquiries.adminEmpty"
+            : `${tab}.empty`;
+
     return (
         <div>
             <div className="mb-7 flex flex-wrap items-center justify-between gap-4">
@@ -83,7 +90,7 @@ export function SupportList({ controller }: { controller: SupportController }) {
 
             <div className="border-t border-slate-200 dark:border-white/10">
                 {items.length === 0 ? (
-                    <p className="py-20 text-center text-sm leading-6 text-slate-500 dark:text-slate-400">{t(`${tab}.empty`)}</p>
+                    <p className="py-20 text-center text-sm leading-6 text-slate-500 dark:text-slate-400">{t(emptyKey)}</p>
                 ) : items.map((item) => (
                     <SupportListRow
                         key={item.id}

@@ -41,11 +41,19 @@ export function decodeCatalog(raw: unknown, edition: Edition): Broadcast[] {
 
 /** 관리자 음원과 자막은 세션 검증을 거치고, 공개판에는 인증 정보를 보내지 않는다. */
 export async function loadBroadcasts(edition: Edition, signal: AbortSignal) {
+    const gzip = edition === "fish" && typeof DecompressionStream !== "undefined";
     const response = await fetch(mediaRoot(edition) + "catalog.json", {
+        headers: gzip ? { Accept: "application/gzip" } : undefined,
         credentials: edition === "fish" ? "same-origin" : "omit",
         cache: "no-store", redirect: "error",
         signal: AbortSignal.any([signal, AbortSignal.timeout(15000)]),
     });
     if (!response.ok) throw new Error("Broadcast unavailable");
+
+    // 압축을 지원하지 않는 브라우저와 기존 서버는 일반 JSON 경로를 유지한다.
+    if (gzip && response.headers.get("content-type") === "application/gzip" && response.body) {
+        const unpacked = response.body.pipeThrough(new DecompressionStream("gzip"));
+        return decodeCatalog(await new Response(unpacked).json(), edition);
+    }
     return decodeCatalog(await response.json(), edition);
 }

@@ -86,3 +86,27 @@ test("the two editions keep their own media and timings", () => {
     assert.throws(() => decodeCatalog({ ...fish, episodes: [{ ...item, file: "https://other.invalid" }] }, "fish"));
     assert.throws(() => decodeCatalog({ ...fish, episodes: [{ ...item, durationMs: 1000 }] }, "fish"));
 });
+
+// 90편 규모의 자막은 관리자 권한과 응답 상한을 함께 지켜야 한다.
+test("large protected catalog is delivered compressed only to an authorized client", async () => {
+    // 준비
+    const json = JSON.stringify({ edition: "fish", episodes: [{ title: "聴".repeat(1_600_000) }] });
+    const send = async () => new Response(json);
+    const url = "https://example.invalid/catalog.json";
+    const request = new Request(url, { headers: { Accept: "application/gzip" } });
+
+    // 실행
+    const accepted = await privateTrack(request, "catalog.json", session, api, send);
+    const blocked = await privateTrack(request, "catalog.json", {}, api, send);
+    const uncompressed = await privateTrack(new Request(url), "catalog.json", session, api, send);
+
+    // 검증
+    assert.equal(blocked.status, 404);
+    assert.equal(uncompressed.status, 502);
+    assert.equal(accepted.status, 200);
+    assert.equal(accepted.headers.get("content-type"), "application/gzip");
+    assert.match(accepted.headers.get("cache-control"), /no-store/);
+    assert.ok(Number(accepted.headers.get("content-length")) < 4_000_000);
+    const decoded = accepted.body.pipeThrough(new DecompressionStream("gzip"));
+    assert.equal(await new Response(decoded).text(), json);
+});

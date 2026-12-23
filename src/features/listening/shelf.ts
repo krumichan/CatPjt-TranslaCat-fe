@@ -31,6 +31,18 @@ export function category(item: Broadcast) {
     return key === "home" ? "radio" : key;
 }
 
+/** 실제 회차가 있는 레벨만 쉬운 순서대로 제공한다. */
+export function availableLevels(catalog: Broadcast[], section: Section) {
+    if (section !== "podcast" && section !== "listeningShorts") return [];
+    const levels = catalog.filter((item) => category(item) === section).map((item) => item.level);
+    return Array.from(new Set(levels)).sort().reverse();
+}
+
+/** 목록과 연속 재생에 같은 범위를 적용하고 원본 회차 순서를 유지한다. */
+export function byLevel(catalog: Broadcast[], section: Section, level: string) {
+    return catalog.filter((item) => category(item) === section && (!level || item.level === level));
+}
+
 /** 공개 URL이나 자막을 저장하지 않고 파일명 끝의 음원 지문으로 재녹음을 구분한다. */
 export function position(item: Broadcast, line: number, kind?: Mark["kind"]): Position {
     return { id: item.id, revision: item.audio.slice(-68, -4), line, kind };

@@ -64,6 +64,14 @@
 .transport { justify-content: center; gap: clamp(4px, 1.3vw, 16px); margin: 18px 0; }
 .transport .play, .transport .play:hover { background: #5642ce; color: white; width: 60px; height: 60px; display: grid; place-items: center; border-radius: 50%; }
 .actions { justify-content: center; margin: 16px 0; }
+.levels { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 18px; }
+.levels button { border: 1px solid var(--line); min-width: 48px; border-radius: 22px; }
+.actions .loop { display: inline-flex; gap: 6px; align-items: center; }
+.page .levels button[aria-pressed="true"], .page .loop[aria-pressed="true"] {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: var(--paper);
+}
 .actions button, .settings select { border: 1px solid var(--line); }
 .actions .assist { color: #562600; background: #ffcfaa; border-color: transparent; }
 .actions .assist:hover { background: #ffbf8e; }
@@ -161,7 +169,7 @@
 .panel, .script { min-width: 0; }
 .script { align-self: start; padding: 8px; }
 .script summary { font-weight: 700; padding: 12px; }
-.dialogue { max-height: min(70dvh,700px); overflow-y: auto; }
+.dialogue { max-height: min(70dvh,700px); overflow-y: auto; overscroll-behavior-y: contain; }
 .dialogue button { display: grid; width: 100%; gap: 5px; text-align: start; line-height: 1.6; }
 .dialogue [lang="ko"] { color: var(--quiet); font-weight: 400; }
 .dialogue [lang="ja"] { font-size: 16px; }

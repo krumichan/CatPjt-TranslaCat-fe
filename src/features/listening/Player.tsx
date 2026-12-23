@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
-import { Bookmark, Pause, Play, RotateCcw, SkipBack, SkipForward } from "lucide-react";
+import { Bookmark, Pause, Play, Repeat1, RotateCcw, SkipBack, SkipForward } from "lucide-react";
 
 import { radioFormat, runningTime } from "./radioFormat";
 import { Deck, type Frame } from "./deck";
@@ -23,6 +23,17 @@ type Props = Selection & {
     footer?: ReactNode;
 };
 
+// 바깥 페이지와 키보드 포커스는 유지하고 열린 대본 안에서만 현재 문장을 가운데 맞춘다.
+function centerLine(script: HTMLDetailsElement | null) {
+    if (!script?.open) return;
+    const list = script.querySelector<HTMLElement>("[data-transcript]");
+    const row = list?.querySelector<HTMLElement>('[aria-current="true"]');
+    if (!list || !row) return;
+
+    const offset = row.getBoundingClientRect().top - list.getBoundingClientRect().top;
+    list.scrollTop += offset - (list.clientHeight - row.offsetHeight) / 2;
+}
+
 /** 단일 회차의 재생과 자막, 최근 대사 비교를 제공한다. */
 export function Player({
     episode, line, t, autoPlay, single, marks, busy, onMark, next,
@@ -31,6 +42,8 @@ export function Player({
     const [frame, setFrame] = useState<Frame>({ index: line, step: "original", playing: false, failed: false });
     const [caption, setCaption] = useState<Caption>("dual");
     const [mode, setMode] = useState<Mode>("normal");
+    const [loopEpisode, setLoopEpisode] = useState(false);
+    const script = useRef<HTMLDetailsElement>(null);
     const [speed, setSpeed] = useState(1);
     const [reading, setReading] = useState(false);
     const [help, setHelp] = useState<number | null>(null);
@@ -53,7 +66,9 @@ export function Player({
             deck.current = null;
         };
     }, [episode, line, autoPlay, single, audio]);
-    useEffect(() => { deck.current?.configure(mode, speed); }, [mode, speed]);
+    useLayoutEffect(() => {
+        deck.current?.configure(mode, speed, loopEpisode);
+    }, [mode, speed, loopEpisode, episode, line, autoPlay, single, audio]);
 
     const started = frame.elapsedMs !== undefined;
 
@@ -70,6 +85,11 @@ export function Player({
     }, [frame.index, caption]);
 
     const index = help ?? frame.index;
+    // 같은 문장 안에서는 재생 시간 갱신이나 사용자의 스크롤에 반응하지 않는다.
+    useLayoutEffect(() => {
+        if (!mini) centerLine(script.current);
+    }, [index, mini]);
+
     const current = lines[index];
     const show = help !== null || revealed === index || caption === "dual" || caption === "ja"
         || (caption === "delay" && delayed === index);
@@ -145,7 +165,8 @@ export function Player({
                     <button disabled={!index} aria-label={t("previous")} onClick={() => deck.current?.play(index - 1)}>
                         <SkipBack size={19} />
                     </button>
-                    <button aria-label={t("replay")} onClick={() => deck.current?.play(index)}><RotateCcw size={20} /></button>
+                    <button aria-label={t("replayLine")} title={t("replayLine")}
+                        onClick={() => deck.current?.play(index)}><RotateCcw size={20} /></button>
                     <button className={styles.play} aria-label={t(frame.playing ? "pause" : "listen")}
                         onClick={() => deck.current?.toggle()}>{frame.playing ? <Pause /> : <Play />}</button>
                     <button disabled={index === lines.length - 1 && !next} aria-label={t("next")}
@@ -170,6 +191,14 @@ export function Player({
                 </section>}
                 <div className={styles.actions}>
                     <button className={styles.assist} onClick={assist}>{t(help === null ? "help" : "continue")}</button>
+                    {!single && duration && help === null && (
+                        <button className={styles.loop} aria-pressed={loopEpisode} onClick={() => {
+                            if (mode === "repeat") setMode("normal");
+                            setLoopEpisode(!loopEpisode);
+                        }}>
+                            <Repeat1 size={16} aria-hidden />{t("loopEpisode")}
+                        </button>
+                    )}
                     {onMark && <button aria-pressed={marked("rewind")} disabled={busy}
                         onClick={() => onMark({ episode: episode.id, line: index, kind: "rewind" })}>
                         {marked("rewind") ? "✓ " : "+ "}{t("rewind")}
@@ -193,7 +222,11 @@ export function Player({
                         </select>
                     </label>
                     <label>{t("mode")}
-                        <select value={mode} onChange={(e) => setMode(e.target.value as Mode)}>
+                        <select value={mode} onChange={(e) => {
+                            const value = e.target.value as Mode;
+                            if (value === "repeat") setLoopEpisode(false);
+                            setMode(value);
+                        }}>
                             {(["normal", "repeat", "sandwich", "slow"] as const).map((k) =>
                                 <option key={k} value={k}>{t(k)}</option>)}
                         </select>
@@ -204,9 +237,10 @@ export function Player({
                 {footer}
             </div>
         </section>
-        <details className={styles.script} open={caption === "dual" || caption === "ja"}>
+        <details ref={script} className={styles.script} open={caption === "dual" || caption === "ja"}
+            onToggle={(event) => centerLine(event.currentTarget)}>
             <summary>{t("transcript")} · {lines.length}</summary>
-            <div className={styles.dialogue}>
+            <div className={styles.dialogue} data-transcript="">
                 {lines.map((item, i) => <button key={i} aria-current={index === i} onClick={() => {
                     setHelp(null);
                     deck.current?.play(i);

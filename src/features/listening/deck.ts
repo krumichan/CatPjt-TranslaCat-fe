@@ -12,6 +12,7 @@ export class Deck {
     private timer?: number;
     private speed = 1;
     private mode: Mode = "normal";
+    private loopEpisode = false;
     private frame: Frame;
 
     constructor(
@@ -34,10 +35,11 @@ export class Deck {
         this.single = value;
     }
 
-    /** 현재 대사의 재생 방식과 속도를 변경한다. */
-    configure(mode: Mode, speed: number) {
+    /** 재생 위치를 바꾸지 않고 학습 방식과 속도, 회차 반복 여부를 갱신한다. */
+    configure(mode: Mode, speed: number, loopEpisode = false) {
         this.mode = mode;
         this.speed = speed;
+        this.loopEpisode = loopEpisode;
         if (this.audio && this.frame.step !== "slow") this.audio.playbackRate = speed;
     }
 
@@ -161,6 +163,9 @@ export class Deck {
             return;
         }
         if (index + 1 < this.episode.lines.length) return this.play(index + 1);
+
+        // 미리 듣기·복습 한 문장과 달리 회차 반복은 파일 맨 처음부터 다시 듣는다.
+        if (this.loopEpisode) return this.play(0, "original", false, false, 0);
 
         this.frame = { ...this.frame, index: 0, step: "original", elapsedMs: 0, reply: false };
         if (this.audio) this.audio.currentTime = 0;

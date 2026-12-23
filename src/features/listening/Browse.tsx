@@ -1,14 +1,16 @@
-import { useState } from "react";
 import { ArrowRight, CirclePlay, Headphones, Play } from "lucide-react";
 import type { Broadcast } from "./broadcast";
 import type { Copy } from "./messages";
 import { runningTime } from "./radioFormat";
-import { category, voices, type Entry, type Section } from "./shelf";
+import { byLevel, category, voices, type Entry, type Section } from "./shelf";
 import styles from "./listening.module.css";
 
 type Props = {
     catalog: Broadcast[];
     section: Section;
+    levels: string[];
+    level: string;
+    setLevel: (level: string) => void;
     history: Entry[];
     entries: Entry[];
     browse: (key: Section) => void;
@@ -27,15 +29,12 @@ function artwork(id: string) {
 }
 
 /** 최근 회차를 먼저 제안하고 실제로 재생할 수 있는 형식만 표시한다. */
-export function Browse({ catalog, section, entries, history, choose, browse, t }: Props) {
-    const [level, setLevel] = useState("");
-    const levels = Array.from(new Set(catalog.filter((item) => category(item) === "podcast")
-        .map((item) => item.level))).sort();
+export function Browse({ catalog, section, entries, history, choose, browse, t, levels, level, setLevel }: Props) {
     const groups = (["podcast", "listeningShorts", "radio"] as const).filter((kind) =>
         catalog.some((episode) => category(episode) === kind));
     const personal = section === "saved" || section === "rewind" || section === "history";
     const tabs: Section[] = personal ? ["discover", "saved", "rewind", "history"]
-        : ["discover", ...(groups.length > 1 ? groups : []), "saved"];
+        : ["discover", ...groups.filter((key) => groups.length > 1 || key !== "radio"), "saved"];
     const featured = history[0] ?? { episode: catalog[0], line: 0 };
     const { episode, line } = featured;
     const elapsed = line ? episode.lines[line].startMs : 0;
@@ -43,8 +42,7 @@ export function Browse({ catalog, section, entries, history, choose, browse, t }
         groups.includes(key) && (section === "discover" || section === key));
     const bins = personal ? [{ key: section, rows: entries }] : shelves.map((key) => ({
         key,
-        rows: catalog.filter((item) => category(item) === key
-            && (section !== "podcast" || !level || item.level === level)).map((item) =>
+        rows: byLevel(catalog, key, level).map((item) =>
             history.find((row) => row.episode.audio === item.audio) ?? { episode: item, line: 0 }),
     }));
 
@@ -68,7 +66,7 @@ export function Browse({ catalog, section, entries, history, choose, browse, t }
                     <Play size={16} fill="currentColor" />{t(elapsed ? "continue" : "start")}
                 </button>
             </section>}
-            {section === "podcast" && levels.length > 1 && <div className={styles.actions}>
+            {levels.length > 0 && <div className={styles.levels} role="group" aria-label={t("level")}>
                 {["", ...levels].map((id) => <button key={id} aria-pressed={level === id}
                     onClick={() => setLevel(id)}>{id || t("home")}</button>)}
             </div>}

@@ -35,3 +35,13 @@ test("만료·완료된 세션과 남은 문제가 없는 세션은 이어하지
     assert.equal(result({ status: "COMPLETED" }), null);
     assert.equal(result({ sessionId: -1 }), null);
 });
+
+test("home mascot selection is independent of shortcut order and ignores unknown styles", () => {
+    const prefs = decodeHome(JSON.stringify({ mascot: "ink", mode: "translate", order: ["platform"] }));
+
+    assert.equal(prefs.mascot, "ink");
+    assert.equal(prefs.mode, "translate");
+    assert.equal(prefs.order[0], "platform");
+    assert.equal(decodeHome('{"mascot":"other"}').mascot, "white");
+    assert.equal(decodeHome(null).mascot, "white");
+});

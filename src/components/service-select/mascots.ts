@@ -1,0 +1,18 @@
+// 단어장과 전용 그림이 없는 메뉴는 기존 아이콘을 유지한다.
+const scenes = {
+    station: "home", "tm-paper": "document", "tm-photo": "camera",
+    "tm-sound": "voice", "t-night": "novel", "t-market": "study",
+    "tc-money": "accountbook", "tm-speak": "chat", "tm-pals": "chat",
+    "tm-toon": "webtoon", "tm-user": "settings", "tm-guide": "guide",
+    "focus-photo": "camera", "focus-audio": "voice", "tc-camera": "camera",
+    "tc-voice": "voice", "tc-doc": "document", "tc-comic": "webtoon",
+    "tc-book": "novel", "tc-lesson": "study", "tc-chat": "chat",
+} as const;
+
+export type CatScene = typeof scenes[keyof typeof scenes];
+export type CatStyle = "white" | "ink";
+
+/** 등록된 삽화 이름만 로컬 리소스에 연결한다. */
+export function catScene(art: string): CatScene | undefined {
+    return Object.hasOwn(scenes, art) ? scenes[art as keyof typeof scenes] : undefined;
+}

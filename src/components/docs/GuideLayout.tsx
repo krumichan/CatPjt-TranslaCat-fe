@@ -1,4 +1,4 @@
-import { ServiceArt } from "@/components/service-select/ServiceArt";
+import { MascotPlayer } from "@/components/service-select/MascotPlayer";
 import type { ReactNode } from "react";
 import { notFound } from "next/navigation";
 import { BookOpen, LogIn } from "lucide-react";
@@ -31,6 +31,8 @@ export default async function GuideLayout({
             login: "로그인",
             title: "TranslaCat 사용 가이드",
             subtitle: "처음 만나는 TranslaCat, 차근차근 함께해요.",
+            playCat: "고양이 움직이기",
+            stopCat: "고양이 멈추기",
             appLocale: "ko",
         },
         ja: {
@@ -38,6 +40,8 @@ export default async function GuideLayout({
             login: "ログイン",
             title: "TranslaCat 使い方ガイド",
             subtitle: "初めてのTranslaCatを、一歩ずつ。",
+            playCat: "猫を動かす",
+            stopCat: "猫を止める",
             appLocale: "ja",
         },
         en: {
@@ -45,6 +49,8 @@ export default async function GuideLayout({
             login: "Sign in",
             title: "TranslaCat user guide",
             subtitle: "Get to know TranslaCat, one task at a time.",
+            playCat: "Animate cat",
+            stopCat: "Stop animation",
             appLocale: "en",
         },
     }[locale];
@@ -87,7 +93,8 @@ export default async function GuideLayout({
                 sidebar={{
                     banner: (
                         <div className="mx-2 mb-3 rounded-xl border border-fd-border bg-fd-card px-3 py-3">
-                            <ServiceArt name="tm-guide" className="mb-2 h-25 w-full" />
+                            <MascotPlayer scene="guide" interactive className="mb-2 h-25 w-full"
+                                playLabel={labels.playCat} stopLabel={labels.stopCat} />
                             <p className="flex items-center gap-2 text-sm font-semibold">
                                 <BookOpen className="size-4 text-fd-primary" />
                                 {labels.title}

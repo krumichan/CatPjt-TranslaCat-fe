@@ -1,0 +1,83 @@
+name: Mascot web candidate verification
+on:
+  push:
+    branches: [ci/mascot-assets-20261225]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+      AUTH_TRUST_HOST: 'true'
+      NEXTAUTH_SECRET: synthetic-ci-mascot-web
+      NEXTAUTH_URL: http://127.0.0.1:3000
+      NEXT_PUBLIC_SITE_URL: http://127.0.0.1:3000
+      NEXT_PUBLIC_API_URL: http://127.0.0.1:3000/api/v1
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+          persist-credentials: false
+      - name: Select the approved product tree
+        run: |
+          git merge-base --is-ancestor 00c2de95e405771ac1c0377b62f9952e47e5d03d HEAD
+          test "$(git diff --name-only 00c2de95e405771ac1c0377b62f9952e47e5d03d HEAD)" = ".github/workflows/mascot-candidate.yml"
+          git checkout --detach 00c2de95e405771ac1c0377b62f9952e47e5d03d
+          test "$(git rev-parse HEAD^{tree})" = "c263332aac3edf71b01782c3ed6203c94a458607"
+          git merge-base --is-ancestor 73ba34e7bb2b30dacd58f6c96f207b864d5f341b HEAD
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Restore locked dependencies
+        run: npm ci
+      - name: Verify structure, localization and types
+        run: |
+          npm run check:structure
+          npm run check:i18n
+          npm run typecheck
+      - name: Lint the project and run unit regressions
+        run: |
+          npm run lint -- --max-warnings=0
+          npm run test:unit
+          npm run test:auth
+      - name: Build production frontend
+        run: npm run build
+      - name: Verify anonymous assets against the production server
+        run: |
+          npm run start -- --hostname 127.0.0.1 > mascot-smoke.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 40); do
+            if curl --fail --silent http://127.0.0.1:3000/ko/guides > /dev/null; then break; fi
+            sleep 1
+          done
+          node --input-type=module <<'NODE'
+          import assert from "node:assert/strict";
+          import { readdir, readFile } from "node:fs/promises";
+          const base = "http://127.0.0.1:3000";
+          const palettes = ["white", "ink-light", "ink-dark"];
+          let count = 0;
+          for (const palette of palettes) {
+            for (const name of await readdir("public/mascots/" + palette)) {
+              const path = "/mascots/" + palette + "/" + name;
+              const response = await fetch(base + path, { redirect: "manual" });
+              assert.equal(response.status, 200, path);
+              assert.equal(response.headers.get("content-type"), "image/webp", path);
+              assert.deepEqual(Buffer.from(await response.arrayBuffer()), await readFile("public" + path), path);
+              count++;
+            }
+          }
+          assert.equal(count, 66);
+          const guide = await fetch(base + "/ko/guides");
+          assert.equal(guide.status, 200);
+          assert.match(await guide.text(), /\/mascots\/white\/guide-still\.webp/);
+          for (const path of ["/ko/settings/account", "/mascots/private/guide.webp", "/mascots/white/wordbook.webp"]) {
+            const response = await fetch(base + path, { redirect: "manual" });
+            assert.equal(response.status, 307, path);
+            assert.match(response.headers.get("location"), /\/login/, path);
+          }
+          console.log("Verified 66 public mascot WebP files and 3 protected routes.");
+          NODE

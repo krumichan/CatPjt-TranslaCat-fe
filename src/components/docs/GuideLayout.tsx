@@ -1,4 +1,4 @@
-import { MascotPlayer } from "@/components/service-select/Mascot";
+import { MascotPlayer } from "@/components/service-select/MascotPlayer";
 import type { ReactNode } from "react";
 import { notFound } from "next/navigation";
 import { BookOpen, LogIn } from "lucide-react";

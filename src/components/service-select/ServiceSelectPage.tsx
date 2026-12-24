@@ -1,6 +1,6 @@
 "use client";
 
-import { BookOpenText, ChevronRight, SlidersHorizontal } from "lucide-react";
+import { ChevronRight, SlidersHorizontal } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { Link } from "@/navigation";
@@ -80,11 +80,11 @@ export function ServiceSelectPage() {
                     .map(({ key, href, icon: Icon }) => (
                         <Link key={key} href={href} data-testid={`service-card-${key}`} data-service={key}
                             className="tc-service-accent tc-service-card">
-                            <Icon size={17} />{t(key)}
+                            {key === "chat" ? <ServiceArt name="tc-chat" className="size-10" /> : <Icon size={17} />}{t(key)}
                         </Link>
                     ))}
                 <Link href="/guides" locale={locale === "learning" ? "ja" : locale} data-testid="service-guide-link">
-                    <BookOpenText size={17} />{service("guideLink")}
+                    <ServiceArt name="tm-guide" className="size-10" />{service("guideLink")}
                 </Link>
             </div>
         </div>

@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 
 import { artwork, shortcuts, swapShortcuts, type HomePreferences } from "@/components/service-select/homeModel";
+import { Mascot } from "@/components/service-select/Mascot";
 import { ServiceArt } from "@/components/service-select/ServiceArt";
 import { useHome } from "@/components/service-select/useHome";
 import { Link } from "@/navigation";
@@ -33,6 +34,22 @@ export default function HomeSettingsPage() {
             <h1 className="my-3 text-2xl font-extrabold">{t("prefs")}</h1>
             <p className="mb-5 text-sm text-slate-600 dark:text-slate-300">{t("device")}</p>
             {failed && <p role="alert">{t("unavailable")}</p>}
+            <fieldset className="mb-6">
+                <legend className="mb-2 font-semibold">{t("catStyle")}</legend>
+                <div className="grid grid-cols-2 gap-3">
+                    {(["white", "ink"] as const).map((mascot) => (
+                        <button key={mascot} type="button" disabled={!key}
+                            aria-pressed={prefs.mascot === mascot} onClick={() => apply({ mascot })}
+                            className="rounded-2xl border-2 border-slate-300 px-2 py-3 aria-pressed:border-sky-600 aria-pressed:bg-sky-500/10">
+                            <Mascot scene="settings" variant={mascot} className="h-20 w-full" />
+                            <span className="flex items-center justify-center gap-1">
+                                {prefs.mascot === mascot && <Check size={16} />}
+                                {t(mascot === "white" ? "catWhite" : "catInk")}
+                            </span>
+                        </button>
+                    ))}
+                </div>
+            </fieldset>
             <div role="group" aria-label={t("chooseHome")} className="grid grid-cols-2 gap-3">
                 {(["resume", "translate"] as const).map((mode) => (
                     <button key={mode} aria-pressed={prefs.mode === mode} disabled={!key}
@@ -41,8 +58,8 @@ export default function HomeSettingsPage() {
                         <span className="flex justify-center gap-1">
                             {mode === "resume" ? <ServiceArt name="station" className="h-24 w-full" /> : (
                                 <>
-                                    <ServiceArt name="focus-photo" className="h-24 w-1/2 rounded-xl bg-indigo-600" />
-                                    <ServiceArt name="focus-audio" className="h-24 w-1/2 rounded-xl bg-teal-100" />
+                                    <ServiceArt name="focus-photo" className="h-24 w-1/2 rounded-xl bg-sky-100 dark:bg-sky-950" />
+                                    <ServiceArt name="focus-audio" className="h-24 w-1/2 rounded-xl bg-teal-100 dark:bg-teal-950" />
                                 </>
                             )}
                         </span>

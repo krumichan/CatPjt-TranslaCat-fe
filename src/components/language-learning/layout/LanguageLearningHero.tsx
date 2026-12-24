@@ -1,6 +1,7 @@
 "use client";
 
-import { ServiceArt } from "@/components/service-select/ServiceArt";
+import { Mascot } from "@/components/service-select/Mascot";
+import catStyles from "@/components/service-select/mascot.module.css";
 import { BookOpenCheck } from "lucide-react";
 import { useTranslations } from "next-intl";
 
@@ -28,12 +29,12 @@ export function LanguageLearningHero({
             data-testid="language-learning-hero"
             className={cn(
                 "relative isolate flex min-h-36 flex-col justify-center overflow-hidden rounded-3xl",
-                "border border-slate-200 bg-white/90 p-5 shadow-sm backdrop-blur",
-                "dark:border-white/10 dark:bg-slate-900/75",
-                "sm:min-h-40 sm:p-6 sm:pr-[29%]",
+                catStyles.paper, "border border-slate-200 p-5 pr-[31%] shadow-sm",
+                "dark:border-white/10",
+                "sm:min-h-40 sm:p-6 sm:pr-[31%]",
             )}
         >
-            <ServiceArt name="t-market" className="absolute inset-y-0 right-0 -z-10 hidden h-full w-[27%] sm:block" />
+            <Mascot scene="study" interactive className={catStyles.corner} />
             <div
                 className={cn(
                     "flex items-center gap-2 text-xs font-black uppercase",

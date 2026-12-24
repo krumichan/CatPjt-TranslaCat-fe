@@ -9,6 +9,7 @@ export type Shortcut = typeof shortcuts[number];
 export type HomeMode = "resume" | "translate";
 
 export interface HomePreferences {
+    mascot: "white" | "ink";
     mode: HomeMode;
     order: Shortcut[];
     recent: string[];
@@ -28,7 +29,7 @@ export const artwork: Record<Shortcut, string> = {
 
 /** 기기 설정은 키만 복원한다. 저장된 값으로 URL이나 접근 권한을 만들지 않는다. */
 export function decodeHome(raw: string | null): HomePreferences {
-    const defaults: HomePreferences = { mode: "resume", order: [...shortcuts], recent: [] };
+    const defaults: HomePreferences = { mascot: "white", mode: "resume", order: [...shortcuts], recent: [] };
     if (!raw) return defaults;
 
     try {
@@ -38,6 +39,7 @@ export function decodeHome(raw: string | null): HomePreferences {
 
         // 이전 버전에서 선택하지 못한 신규 서비스도 기본 순서대로 추가한다.
         return {
+            mascot: value?.mascot === "ink" ? "ink" : "white",
             mode: value?.mode === "translate" ? "translate" : "resume",
             order: [...new Set([...saved, ...shortcuts].filter(
                 (id): id is Shortcut => shortcuts.some((key) => key === id),

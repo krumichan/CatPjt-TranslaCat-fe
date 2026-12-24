@@ -1,5 +1,11 @@
+import { Mascot } from "./Mascot";
+import { catScene } from "./mascots";
+
 /** 장식용 그림은 로컬 스프라이트에서만 불러오고 읽을 이름은 인접 텍스트로 제공한다. */
 export function ServiceArt({ name, className }: { name: string; className?: string }) {
+    const scene = catScene(name);
+    if (scene) return <Mascot scene={scene} className={className} />;
+
     // 듣기 전용 헤드폰을 홈 타일과 순서 편집 화면에 같은 크기로 그린다.
     if (name === "tc-listening") {
         return (

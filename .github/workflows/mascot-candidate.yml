@@ -1,0 +1,48 @@
+name: Mascot web candidate verification
+on:
+  push:
+    branches: [ci/mascot-ui-split-20261224]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+      AUTH_TRUST_HOST: 'true'
+      NEXTAUTH_SECRET: synthetic-ci-mascot-web
+      NEXTAUTH_URL: http://127.0.0.1:3000
+      NEXT_PUBLIC_SITE_URL: http://127.0.0.1:3000
+      NEXT_PUBLIC_API_URL: http://127.0.0.1:3000/api/v1
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+          persist-credentials: false
+      - name: Select the approved product tree
+        run: |
+          git merge-base --is-ancestor 108b1ab00a49654e125ba15ac4dfdba37356a777 HEAD
+          test "$(git diff --name-only 108b1ab00a49654e125ba15ac4dfdba37356a777 HEAD)" = ".github/workflows/mascot-candidate.yml"
+          git checkout --detach 108b1ab00a49654e125ba15ac4dfdba37356a777
+          test "$(git rev-parse HEAD^{tree})" = "e460c62f4c90f77744982b1cffe7230b751e3b11"
+          git merge-base --is-ancestor 4693fefa751eb4eb859a319f7bc0194f0e69c9cf HEAD
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Restore locked dependencies
+        run: npm ci
+      - name: Verify structure, localization and types
+        run: |
+          npm run check:structure
+          npm run check:i18n
+          npm run typecheck
+      - name: Lint the project and run unit regressions
+        run: |
+          npm run lint -- --max-warnings=0
+          npm run test:unit
+          npm run test:auth
+      - name: Build production frontend
+        run: npm run build
+

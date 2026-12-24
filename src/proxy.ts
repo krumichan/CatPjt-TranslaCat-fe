@@ -34,6 +34,11 @@ const authMiddleware = (locale: string) => withAuth(
 export default function middleware(req: NextRequest) {
     const { pathname } = req.nextUrl;
 
+    // 가이드와 앱에서 사용하는 마스코트 WebP만 인증 및 언어 라우팅을 건너뛴다.
+    if (/^\/mascots\/(?:white|ink-dark|ink-light)\/(?:accountbook|camera|chat|document|guide|home|novel|settings|study|voice|webtoon)(?:-still)?\.webp$/.test(pathname)) {
+        return NextResponse.next();
+    }
+
     // 배포에 포함한 일반판만 언어 리다이렉트 없이 제공한다. 관리자는 API에서 따로 인증한다.
     if (/^\/listening-assets\/(?:catalog\.json|radio-[a-z0-9-]+-[0-9a-f]{64}\.m4a)$/.test(pathname)) {
         return NextResponse.next();

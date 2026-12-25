@@ -1,4 +1,4 @@
-// 단어장과 전용 그림이 없는 메뉴는 기존 아이콘을 유지한다.
+// 홈·메뉴의 축약 이름과 서비스 머리글 이름은 같은 그림으로 연결한다.
 const scenes = {
     station: "home", "tm-paper": "document", "tm-photo": "camera",
     "tm-sound": "voice", "t-night": "novel", "t-market": "study",
@@ -10,6 +10,7 @@ const scenes = {
     "focus-photo": "camera", "focus-audio": "voice", "tc-camera": "camera",
     "tc-voice": "voice", "tc-doc": "document", "tc-comic": "webtoon",
     "tc-book": "novel", "tc-lesson": "study", "tc-chat": "chat",
+    "tc-words": "wordbook", "tm-cards": "wordbook",
 } as const;
 
 export type CatScene = typeof scenes[keyof typeof scenes];

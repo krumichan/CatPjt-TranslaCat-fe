@@ -8,7 +8,9 @@
     background-position: center;
     background-repeat: no-repeat;
     background-size: contain;
+    background-image: var(--ink-light, none);
 }
+:global(.dark) .frame { background-image: var(--ink-dark, none); }
 .paper {
     --cream: #fbf8ef;
     --sea: #dbf4f8;

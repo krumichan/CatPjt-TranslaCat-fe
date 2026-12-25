@@ -3,7 +3,7 @@ import test from "node:test";
 import { artwork, decodeHome, resumableListening, shortcuts, swapShortcuts } from "../../src/components/service-select/homeModel.ts";
 import { catScene } from "../../src/components/service-select/mascots.ts";
 
-test("홈과 메뉴가 단어장 외 모든 서비스의 고양이를 공유한다", () => {
+test("홈과 메뉴가 모든 서비스의 고양이를 공유한다", () => {
     // 바로가기에 없는 메뉴도 순서 설정에 추가하지 않고 같은 그림을 찾는다.
     const menu = ["home", "chat", "friendsTab", "boards", "support"];
     const scenes = menu.map((id) => catScene(`tc-${artwork[id]}`));
@@ -11,8 +11,11 @@ test("홈과 메뉴가 단어장 외 모든 서비스의 고양이를 공유한�
     assert.deepEqual(scenes, ["home", "chat", "friends", "board", "support"]);
     assert.equal(menu.some((id) => shortcuts.includes(id)), false);
     for (const key of shortcuts) {
-        assert.equal(Boolean(catScene(`tc-${artwork[key]}`)), key !== "wordbook");
+        assert.ok(catScene(`tc-${artwork[key]}`), key);
     }
+    assert.equal(catScene(`tc-${artwork.wordbook}`), "wordbook");
+    assert.equal(catScene("tm-cards"), "wordbook");
+    assert.equal(catScene("tc-book"), "novel");
     assert.equal(catScene("tm-pals"), "friends");
     assert.equal(catScene("tm-post"), "board");
     assert.equal(catScene("tm-help"), "support");

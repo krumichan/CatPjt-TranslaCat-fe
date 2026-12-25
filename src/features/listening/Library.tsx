@@ -2,6 +2,7 @@
 
 import { useCallback, useState } from "react";
 import { ArrowLeft, Bookmark, History } from "lucide-react";
+import { Mascot } from "@/components/service-select/Mascot";
 
 import type { Broadcast } from "./broadcast";
 import type { Copy } from "./messages";
@@ -82,7 +83,10 @@ export function Library({ admin, scope, session, t }: Props) {
         <main className={styles.page}>
             <header className={styles.heading}>
                 {full ? <button onClick={() => browse(section)}><ArrowLeft size={18} />{t("back")}</button>
-                    : <h1>{t("title")}</h1>}
+                    : <div className={styles.libraryTitle}>
+                        <Mascot scene="listening" interactive className={styles.headphones} />
+                        <h1>{t("title")}</h1>
+                    </div>}
                 <button onClick={() => browse(full ? "saved" : "history")}>
                     {full ? <Bookmark size={17} /> : <History size={17} />}
                     {t(full ? "saved" : "history")}

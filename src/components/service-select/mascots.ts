@@ -2,7 +2,10 @@
 const scenes = {
     station: "home", "tm-paper": "document", "tm-photo": "camera",
     "tm-sound": "voice", "t-night": "novel", "t-market": "study",
-    "tc-money": "accountbook", "tm-speak": "chat", "tm-pals": "chat",
+    "tc-money": "accountbook", "tm-speak": "chat", "tm-pals": "friends",
+    "tc-home": "home", "tc-friends": "friends", "tc-listening": "listening",
+    "tc-board": "board", "tm-post": "board", "tc-support": "support",
+    "tm-help": "support", "tm-admin": "support", "tm-hello": "welcome",
     "tm-toon": "webtoon", "tm-user": "settings", "tm-guide": "guide",
     "focus-photo": "camera", "focus-audio": "voice", "tc-camera": "camera",
     "tc-voice": "voice", "tc-doc": "document", "tc-comic": "webtoon",

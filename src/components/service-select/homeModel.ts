@@ -1,3 +1,4 @@
+import type { AppNavigationItem } from "@/components/navigation/app/appNavigationTypes";
 import type { ListeningActiveSession } from "@/types/language-learning/listening";
 
 export const shortcuts = [
@@ -15,7 +16,13 @@ export interface HomePreferences {
     recent: string[];
 }
 
-export const artwork: Record<Shortcut, string> = {
+// 사이드바와 홈에서 그림을 공유한다. 바로가기 순서와 권한은 기존 목록이 결정한다.
+export const artwork: Record<AppNavigationItem["key"], string> = {
+    home: "home",
+    chat: "chat",
+    friendsTab: "friends",
+    boards: "board",
+    support: "support",
     cameraTranslation: "camera",
     voice: "voice",
     documentTranslation: "doc",

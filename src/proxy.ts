@@ -35,7 +35,7 @@ export default function middleware(req: NextRequest) {
     const { pathname } = req.nextUrl;
 
     // 가이드와 앱에서 사용하는 마스코트 WebP만 인증 및 언어 라우팅을 건너뛴다.
-    if (/^\/mascots\/(?:white|ink-dark|ink-light)\/(?:accountbook|camera|chat|document|guide|home|novel|settings|study|voice|webtoon)(?:-still)?\.webp$/.test(pathname)) {
+    if (/^\/mascots\/(?:white|ink-dark|ink-light)\/(?:accountbook|board|camera|chat|document|friends|guide|home|listening|novel|settings|study|support|voice|webtoon|welcome)(?:-still)?\.webp$/.test(pathname)) {
         return NextResponse.next();
     }
 

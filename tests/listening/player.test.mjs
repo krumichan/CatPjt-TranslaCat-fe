@@ -5,6 +5,25 @@ import { decodeCatalog } from "../../src/features/listening/broadcast.ts";
 
 import { findLine, nextStep, reviewable, selections } from "../../src/features/listening/model.ts";
 
+// 허용 출처를 바꿔도 같은 파일·대사만 연결하고 잘못된 출처로는 기록을 만들지 않는다.
+test("review matches the configured public asset origin without trusting catalog URLs", () => {
+    // 준비
+    const origin = "https://media.example.org";
+    const ep = { id: "radio-a", lines: [], audio: "/listening-assets/radio-a_12.m4a" };
+    const server = { ...ep, audio: origin + ep.audio };
+
+    // 실행
+    const matching = reviewable([ep], [server], origin + "/");
+    const other = reviewable([ep], [server], "https://other.example.org");
+
+    // 검증
+    assert.deepEqual(matching, [ep]);
+    assert.deepEqual(other, []);
+    for (const bad of ["", "http://media.example.org", origin + "/other", "https://user@media.example.org"]) {
+        assert.deepEqual(reviewable([ep], [{ ...server, audio: bad + ep.audio }], bad), []);
+    }
+});
+
 // 두 음성판과 이전 배포의 대사 인덱스가 섞이지 않아야 한다.
 test("study uses only the matching published edition and line numbers", () => {
     // 준비

@@ -1,7 +1,7 @@
 "use client";
 
 import { useTheme } from "next-themes";
-import { useEffect, useState } from "react";
+import { type CSSProperties, useEffect, useState } from "react";
 
 import type { CatScene, CatStyle } from "./mascots";
 import styles from "./mascot.module.css";
@@ -46,9 +46,16 @@ export function MascotPlayer({ scene, className, variant, interactive, playLabel
         };
     }, [path, playing]);
 
-    const poster = `url("${path}-still.webp")`;
-    const image = playing && ready === path ? `url("${path}.webp")` : poster;
-    const art = <span aria-hidden="true" className={styles.frame} style={{ backgroundImage: image }} />;
+    // 첫 렌더링에는 테마 조회보다 HTML의 dark 클래스 적용이 빠를 수 있다.
+    // 투명 그림은 실제 배경과 같은 CSS 조건으로 선 색을 선택한다.
+    const suffix = playing && ready === path ? ".webp" : "-still.webp";
+    const image: CSSProperties & { "--ink-light"?: string; "--ink-dark"?: string } = style === "ink"
+        ? {
+            "--ink-light": `url("/mascots/ink-light/${scene}${suffix}")`,
+            "--ink-dark": `url("/mascots/ink-dark/${scene}${suffix}")`,
+        }
+        : { backgroundImage: `url("${path}${suffix}")` };
+    const art = <span aria-hidden="true" className={styles.frame} style={image} />;
 
     if (!interactive) {
         return <span aria-hidden="true" className={`${styles.still} ${className ?? ""}`}>{art}</span>;

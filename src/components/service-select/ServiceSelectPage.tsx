@@ -66,9 +66,10 @@ export function ServiceSelectPage() {
                 {recent.length > 0 && (
                     <section className={styles.recent}>
                         <h2>{t("recentServices")}</h2>
-                        {recent.map(({ key: id, href, icon: Icon }) => (
+                        {recent.map(({ key: id, href }) => (
                             <Link key={id} href={href}>
-                                <Icon size={19} /> {t(id)} <ChevronRight className="ml-auto" size={16} />
+                                <ServiceArt name={`tc-${artwork[id]}`} className="size-8 shrink-0" />
+                                {t(id)} <ChevronRight className="ml-auto" size={16} />
                             </Link>
                         ))}
                     </section>
@@ -77,10 +78,10 @@ export function ServiceSelectPage() {
 
             <div className={styles.more}>
                 {items.filter(({ key }) => ["chat", "boards", "support"].includes(key))
-                    .map(({ key, href, icon: Icon }) => (
+                    .map(({ key, href }) => (
                         <Link key={key} href={href} data-testid={`service-card-${key}`} data-service={key}
                             className="tc-service-accent tc-service-card">
-                            {key === "chat" ? <ServiceArt name="tc-chat" className="size-10" /> : <Icon size={17} />}{t(key)}
+                            <ServiceArt name={`tc-${artwork[key]}`} className="size-10" />{t(key)}
                         </Link>
                     ))}
                 <Link href="/guides" locale={locale === "learning" ? "ja" : locale} data-testid="service-guide-link">

@@ -78,7 +78,9 @@ export function ParagraphWritingItemCard({
                             <strong>{row.requirementId} · {t(`requirementStates.${row.status}`)}</strong>
                             {row.evidenceKind === "MISSING_REQUIREMENT" && <p>{t("missingRequirementEvidence")}</p>}
                             <p lang={originLanguage}>{row.originText}</p><p lang={learningLanguage}>{row.learningText}</p>
-                            {["curated-writing-feedback-v6", "curated-writing-feedback-v7", "curated-writing-feedback-v8", "curated-writing-feedback-v9", "curated-writing-feedback-v10", "curated-writing-feedback-v11", "curated-writing-feedback-v12", "curated-writing-feedback-v13", "curated-writing-feedback-v14"].includes(attempt.feedback?.result?.policyVersion ?? "") ? row.requirementParts?.map((part, index) => <div
+                            {(attempt.feedback?.result?.responseVersion === "curated-writing-feedback-response-v1"
+                                ? Boolean(row.requirementParts?.length)
+                                : ["curated-writing-feedback-v6", "curated-writing-feedback-v7", "curated-writing-feedback-v8", "curated-writing-feedback-v9", "curated-writing-feedback-v10", "curated-writing-feedback-v11", "curated-writing-feedback-v12", "curated-writing-feedback-v13", "curated-writing-feedback-v14"].includes(attempt.feedback?.result?.policyVersion ?? "")) ? row.requirementParts?.map((part, index) => <div
                                 key={index} data-testid={`paragraph-part-${row.requirementId}-${index + 1}`}
                                 className="mt-2 rounded-lg border border-slate-200 p-2 dark:border-white/10">
                                 <p className="font-medium" data-testid="paragraph-part-status">{t(`requirementPartStates.${part.status}`)}</p>

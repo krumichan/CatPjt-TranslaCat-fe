@@ -86,6 +86,7 @@ test("오직 Qwen 원문 첫 시도의 첫 조각만 인접 문장 ID를 전송�
 // 브라우저와 React 생명주기만 대체하고 실제 화면 훅·재생기·요청 직렬화를 함께 검증한다.
 function mountReader(service, {
     hash = "", base = "/episode", voice = "fish-audio-01", authenticated = true, long = false,
+    catalog = translation.legacyVoiceCatalog,
 } = {}) {
     const plays = [];
     const exports = {};
@@ -102,6 +103,7 @@ function mountReader(service, {
         "@/features/novel/playback": playback,
         "@/features/novel/recovery": recovery,
         "@/features/novel/translationLanguage": translation,
+        "@/hooks/novel/useNovelVoiceCatalog": { useNovelVoiceCatalog: () => catalog },
         "@/features/novel/navigationIntent": {},
         "@/services/novel/novelReaderService": { novelReaderService: service },
         "@/lib/authEvents": { AUTH_SIGN_OUT_STARTED_EVENT: "logout" },
@@ -123,9 +125,31 @@ function mountReader(service, {
         id, plainJa: (long ? id.repeat(89) : id) + "。", status: "SUCCEEDED", ko: "번역 " + id,
     }));
     const reader = exports.useNovelReadAloud(base, { revision: "rev", segments }, "ko",
-        authenticated, undefined, "actor", "ko", novelVoice(voice));
+        authenticated, undefined, "actor", "ko", novelVoice(voice, catalog));
     return { reader, plays, browser };
 }
+
+// 호환 목록과 서버 목록을 구분하면서 기존 묶음 재생의 첫 요청 계약을 확인한다.
+test("서버가 바꾼 별칭으로 복원한 원문 음성이 실제 묶음 요청에 전달된다", () => {
+    // 준비
+    const catalog = translation.parseVoiceCatalog({
+        ...translation.legacyVoiceCatalog,
+        aliases: { "fish-audio-01": "qwen-prepared-02" },
+    });
+    const { service, calls } = client({ code: "NOVEL_SHARED_TTS_JOB_TERMINAL" }, 503);
+    const { reader } = mountReader(service, { voice: "fish-audio-01", catalog });
+    assert.equal(calls.length, 0);
+
+    // 실행
+    reader.read("all");
+
+    // 검증
+    assert.equal(calls.length, 1);
+    assert.equal(calls[0].language, "ja");
+    assert.equal(calls[0].voice, "qwen-prepared-02");
+    assert.deepEqual(calls[0].batchNextSegmentIds, ["b", "c", "d"]);
+    reader.stop();
+});
 
 test("Qwen 1·2 일본어 원문은 두 사이트에서 별도 설정 없이 첫 재생부터 후속 문장을 제안한다", () => {
     // 준비: 기존 Fish 설정과 직접 선택한 Qwen 설정 모두 같은 요청으로 이어진다.

@@ -62,8 +62,11 @@ export interface ParagraphFeedbackPatch {
     replacement: string;
 }
 
+export const PARAGRAPH_FEEDBACK_RESPONSE_V1 = "curated-writing-feedback-response-v1";
+
 export interface ParagraphFeedbackResult {
-    policyVersion: "curated-writing-feedback-v1" | "curated-writing-feedback-v2" | "curated-writing-feedback-v3" | "curated-writing-feedback-v4" | "curated-writing-feedback-v5" | "curated-writing-feedback-v6" | "curated-writing-feedback-v7" | "curated-writing-feedback-v8" | "curated-writing-feedback-v9" | "curated-writing-feedback-v10" | "curated-writing-feedback-v11" | "curated-writing-feedback-v12" | "curated-writing-feedback-v13" | "curated-writing-feedback-v14";
+    responseVersion?: typeof PARAGRAPH_FEEDBACK_RESPONSE_V1;
+    policyVersion: string;
     meaningContractId?: string;
     meaningContractVersion?: string;
     meaningContractHash?: string;

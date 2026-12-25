@@ -2,17 +2,73 @@ export type NovelTargetLanguage = "ko" | "en";
 export const NOVEL_VOICES = ["marin", "cedar", "fish-audio-01", "fish-audio-02", "qwen-prepared-01", "qwen-prepared-02"] as const;
 export type NovelVoice = typeof NOVEL_VOICES[number];
 
-/** 브라우저 설정과 재생 요청에서 허용하는 소설 보이스를 판별한다. */
-export function novelVoice(value: string | null | undefined): NovelVoice {
-    if (value === "fish-audio-01") return "qwen-prepared-01";
-    if (value === "fish-audio-02") return "qwen-prepared-02";
-    return value === "qwen-prepared-01" || value === "qwen-prepared-02" ? value : "marin";
+export type NovelVoiceCatalog = {
+    defaultVoice: NovelVoice;
+    voices: { id: NovelVoice; languages: string[] }[];
+    aliases: Partial<Record<NovelVoice, NovelVoice>>;
+};
+
+// 내장 리더와 이전 서버의 저장값에만 적용할 호환 목록이다.
+export const legacyVoiceCatalog: NovelVoiceCatalog = {
+    defaultVoice: "marin",
+    voices: [
+        { id: "marin", languages: ["ja", "ko", "en"] },
+        { id: "qwen-prepared-01", languages: ["ja"] },
+        { id: "qwen-prepared-02", languages: ["ja"] },
+    ],
+    aliases: { "fish-audio-01": "qwen-prepared-01", "fish-audio-02": "qwen-prepared-02" },
+};
+
+// 현재 플레이어가 음원 응답과 캐시 정책을 검증할 수 있는 ID만 요청한다.
+function knownVoice(value: unknown): value is NovelVoice {
+    return NOVEL_VOICES.some(id => id === value);
 }
 
-/** 일본어 전용 보이스를 고른 경우 번역문에는 기존 Marin을 적용한다. */
-export function narrationVoice(voice: NovelVoice, language: string): NovelVoice {
-    return language !== "ja" && (voice.startsWith("fish-audio-") || voice.startsWith("qwen-prepared-"))
-        ? "marin" : voice;
+/** 서버의 음성 목록과 단일 단계 별칭을 검사한다. 손상된 설정으로 저장된 취향을 덮어쓰지 않는다. */
+export function parseVoiceCatalog(raw: unknown): NovelVoiceCatalog {
+    const data = raw as Partial<NovelVoiceCatalog> | null;
+    if (!data || !knownVoice(data.defaultVoice) || !Array.isArray(data.voices)
+        || !data.aliases || typeof data.aliases !== "object" || Array.isArray(data.aliases)) {
+        throw new Error("INVALID_NOVEL_VOICE_CATALOG");
+    }
+
+    // 알 수 없는 신규 음성은 기존 플레이어에서 숨기고, 같은 ID가 중복되는 정책은 거절한다.
+    const voices: NovelVoiceCatalog["voices"] = [];
+    for (const item of data.voices) {
+        if (!knownVoice(item?.id)) continue;
+        if (voices.some(voice => voice.id === item.id) || !Array.isArray(item.languages)
+            || !item.languages.length || !item.languages.every(lang => typeof lang === "string")) {
+            throw new Error("INVALID_NOVEL_VOICE_CATALOG");
+        }
+        voices.push({ id: item.id, languages: [...item.languages] });
+    }
+
+    // 기본 음성은 모든 번역 언어를 지원해야 하며, 별칭은 목록에 있는 최종 ID만 가리킨다.
+    const fallback = voices.find(item => item.id === data.defaultVoice);
+    if (!fallback || !["ja", "ko", "en"].every(lang => fallback.languages.includes(lang))) {
+        throw new Error("INVALID_NOVEL_VOICE_CATALOG");
+    }
+    const aliases: NovelVoiceCatalog["aliases"] = {};
+    for (const [source, target] of Object.entries(data.aliases)) {
+        if (!knownVoice(source)) continue;
+        if (source === data.defaultVoice || !knownVoice(target) || !voices.some(item => item.id === target)
+            || Object.hasOwn(data.aliases, target)) throw new Error("INVALID_NOVEL_VOICE_ALIAS");
+        aliases[source] = target;
+    }
+    return { defaultVoice: data.defaultVoice, voices, aliases };
+}
+
+/** 저장값을 현재 제공 중인 음성으로 복원한다. 원래 설정은 사용자가 바꿀 때만 저장한다. */
+export function novelVoice(value: string | null | undefined, catalog = legacyVoiceCatalog): NovelVoice {
+    if (!knownVoice(value)) return catalog.defaultVoice;
+    const selected = catalog.aliases[value] ?? value;
+    return catalog.voices.some(item => item.id === selected) ? selected : catalog.defaultVoice;
+}
+
+/** 선택한 음성이 현재 언어를 지원하지 않으면 해당 서비스의 기본 음성을 사용한다. */
+export function narrationVoice(voice: NovelVoice, language: string, catalog = legacyVoiceCatalog): NovelVoice {
+    return catalog.voices.some(item => item.id === voice && item.languages.includes(language))
+        ? voice : catalog.defaultVoice;
 }
 
 export interface NovelTranslationValue {

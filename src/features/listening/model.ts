@@ -31,13 +31,28 @@ export type Caption = "ja" | "dual" | "delay" | "tap" | "off";
 
 export const tabs: Tab[] = ["home", "radio", "shorts", "world", "drama", "rewind", "saved", "insights"];
 
-/** 공개 음원과 대사 번호가 모두 일치해야 해당 회차의 계정 기록을 사용할 수 있다. */
-export function reviewable(publicEpisodes: Episode[], catalog: Episode[]) {
+/** 허용된 HTTPS 출처의 같은 공개 파일과 대사 번호에만 계정 기록을 연결한다. */
+export function reviewable(
+    publicEpisodes: Episode[],
+    catalog: Episode[],
+    assetOrigin = process.env.NEXT_PUBLIC_LISTENING_ASSET_ORIGIN ?? "https://translacat.vercel.app",
+) {
+    // 잘못된 설정은 기록 연결만 중단한다. 재생 소스에는 서버에서 받은 URL을 사용하지 않는다.
+    let origin: string;
+    try {
+        const url = new URL(assetOrigin);
+        if (url.protocol !== "https:" || (assetOrigin !== url.origin && assetOrigin !== url.origin + "/")) return [];
+        origin = url.origin;
+    } catch {
+        return [];
+    }
+
+    // 회차 ID와 공개판의 파일 버전을 확인하고, 비공개 음원과 다른 경로는 제외한다.
     const byId = new Map(catalog.map((ep) => [ep.id, ep]));
     return publicEpisodes.filter((episode) => {
         const server = byId.get(episode.id);
-        if (!episode.audio?.startsWith("/listening-assets/") || !server?.audio) return false;
-        if (server.audio !== "https://translacat.vercel.app" + episode.audio) return false;
+        if (!episode.audio || !/^\/listening-assets\/[a-zA-Z0-9_-]+\.m4a$/.test(episode.audio)) return false;
+        if (server?.audio !== origin + episode.audio) return false;
 
         // 배포 순서에 따른 일시적인 목록 차이는 해당 회차에만 영향을 준다.
         return episode.lines.length === server.lines.length && episode.lines.every((row, i) => {

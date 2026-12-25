@@ -49,8 +49,8 @@ export function LanguageLearningHero({
             </div>
 
             {/* 제목과 도움말을 나란히 두고 링크는 제목 밖에서 독립적으로 연다. */}
-            <div className="mt-3 flex items-start justify-between gap-3">
-                <h1 className="min-w-0 text-2xl font-extrabold text-slate-950 dark:text-white sm:text-3xl">
+            <div className="mt-3 flex items-center justify-between gap-1 sm:gap-3">
+                <h1 className="min-w-0 text-balance text-xl font-extrabold tracking-tight text-slate-950 [overflow-wrap:anywhere] [&:lang(ko)]:break-keep dark:text-white sm:text-3xl">
                     {title}
                 </h1>
                 {guideTopic && <GuideHelpLink topic={guideTopic} className="shrink-0" />}
@@ -58,7 +58,7 @@ export function LanguageLearningHero({
 
             <p
                 className={cn(
-                    "mt-3 max-w-3xl text-sm leading-6 text-slate-500",
+                    "mt-3 max-w-3xl text-pretty text-sm leading-6 text-slate-500 [&:lang(ko)]:break-keep",
                     "dark:text-slate-400 sm:text-base",
                 )}
             >

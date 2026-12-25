@@ -2,6 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import { useSession } from "next-auth/react";
+import { useNovelVoiceCatalog } from "@/hooks/novel/useNovelVoiceCatalog";
 import type { NovelCatalogOrder } from "@/types/novel/catalog";
 import { novelTargetLanguage, novelVoice, type NovelTargetLanguage, type NovelVoice } from "@/features/novel/translationLanguage";
 
@@ -40,8 +41,9 @@ function write(key: string, value: string) {
 /** 현재 계정의 번역 언어·목록 순서·목소리와 변경 함수를 반환한다.
  * 저장값이 없는 번역 언어·정렬은 공유 링크를 사용하고, 브라우저 저장소의 초기 조회가 끝날 때까지 ready는 false다.
  */
-export function useNovelPreferences(linkTarget?: string | null, linkOrder?: string | null) {
+export function useNovelPreferences(linkTarget?: string | null, linkOrder?: string | null, withVoices = false) {
     const { data, status } = useSession();
+    const voiceCatalog = useNovelVoiceCatalog(withVoices);
     const scope = data?.user.publicId || "local";
     const languageKey = `translacat.novel.${scope}.language`;
     const orderKey = `translacat.novel.${scope}.catalogOrder`;
@@ -61,7 +63,8 @@ export function useNovelPreferences(linkTarget?: string | null, linkOrder?: stri
             savedOrder !== undefined &&
             savedVoice !== undefined,
         targetLanguage: novelTargetLanguage(savedLanguage ?? linkTarget),
-        voice: novelVoice(savedVoice),
+        voice: novelVoice(savedVoice, voiceCatalog),
+        voiceCatalog,
         catalogOrder,
         setTargetLanguage: (value: NovelTargetLanguage) => write(languageKey, value),
         setVoice: (value: NovelVoice) => write(voiceKey, value),

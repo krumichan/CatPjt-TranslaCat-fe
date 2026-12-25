@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { NovelPlayback, initialPlayback } from "@/features/novel/playback";
 import { continuousReadingPlan } from "@/features/novel/recovery";
 import { novelReaderService } from "@/services/novel/novelReaderService";
+import { useNovelVoiceCatalog } from "@/hooks/novel/useNovelVoiceCatalog";
 import { AUTH_SIGN_OUT_STARTED_EVENT } from "@/lib/authEvents";
 import { NAVIGATION_STARTED_EVENT } from "@/lib/navigationEvents";
 import { leavesReaderInCurrentTab } from "@/features/novel/navigationIntent";
@@ -16,7 +17,11 @@ export function useNovelReadAloud(base: string, snapshot: ReaderSnapshot | null,
     const [state, setState] = useState(initialPlayback);
     const languageScope = `${locale}:${targetLanguage}`;
     const [languageChoice, setLanguageChoice] = useState<{ locale: string; value: NovelLanguage } | null>(null);
-    const originalVoice = voice === "qwen-prepared-01" || voice === "qwen-prepared-02";
+    const voiceCatalog = useNovelVoiceCatalog(authenticated);
+    const original = narrationVoice(voice, "ja", voiceCatalog);
+    const translated = narrationVoice(voice, targetLanguage, voiceCatalog);
+    // 묶음 합성과 선행 읽기는 서버가 지원하는 Qwen 원문에서만 허용한다.
+    const originalVoice = original === "qwen-prepared-01" || original === "qwen-prepared-02";
     const defaultLanguage = originalVoice || (locale === "ja" && targetLanguage === "ko") ? "ja" : targetLanguage;
     const language: NovelLanguage = languageChoice?.locale === languageScope ? languageChoice.value : defaultLanguage;
     const [rate, setRateState] = useState(1);
@@ -85,7 +90,7 @@ export function useNovelReadAloud(base: string, snapshot: ReaderSnapshot | null,
             // 재생기가 일본어 원문을 연속으로 읽을 때만 묶음을 제안한다. 저장 음성은 그대로 재사용한다.
             synthesisMode: originalVoice ? "batch" : "single",
             fetchAudio: (id, lang, part, signal, bufferMs, afterSegmentId, retryAttempt, batchNextSegmentIds, onWait) => novelReaderService.audio(
-                base, revision, id, lang, part, signal, traceId, targetLanguage, narrationVoice(voice, lang),
+                base, revision, id, lang, part, signal, traceId, targetLanguage, lang === "ja" ? original : translated,
                 bufferMs, afterSegmentId, retryAttempt, batchNextSegmentIds, onWait,
             ),
             createAudio: url => new Audio(url),
@@ -103,9 +108,9 @@ export function useNovelReadAloud(base: string, snapshot: ReaderSnapshot | null,
                 readingIntent.current = null;
             }
         };
-    }, [authenticated, ownerScope, base, revision, locale, policyVersion, translationPolicy, traceId, targetLanguage, voice, originalVoice]);
+    }, [authenticated, ownerScope, base, revision, locale, policyVersion, translationPolicy, traceId, targetLanguage, original, translated, originalVoice]);
 
-    useEffect(() => { player.current?.setRate(rate); }, [rate, ownerScope, base, revision, locale, policyVersion, translationPolicy, traceId, targetLanguage, voice]);
+    useEffect(() => { player.current?.setRate(rate); }, [rate, ownerScope, base, revision, locale, policyVersion, translationPolicy, traceId, targetLanguage, original, translated]);
 
     useEffect(() => {
         const intent = readingIntent.current;

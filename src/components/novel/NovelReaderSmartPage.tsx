@@ -13,7 +13,7 @@ import { ScopedNovelReader } from "./ScopedNovelReader";
 export default function NovelReaderSmartPage({ platformCode, novelIdentifier, episodeIdentifier }: { platformCode: string; novelIdentifier: string; episodeIdentifier: string }) {
     const query = useSearchParams();
     const { data: session } = useSession();
-    const preferences = useNovelPreferences(query.get("novelTarget"));
+    const preferences = useNovelPreferences(query.get("novelTarget"), undefined, true);
     const locale = useLocale();
     if (!preferences.ready) {
         return <main className="mx-auto w-full max-w-4xl px-4 pt-24 pb-40">

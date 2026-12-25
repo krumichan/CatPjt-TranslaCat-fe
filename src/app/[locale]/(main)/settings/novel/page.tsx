@@ -12,7 +12,12 @@ import { useNovelPreferences } from "@/hooks/novel/useNovelPreferences";
 export default function NovelSettingsPage() {
     const locale = useLocale();
     const t = useTranslations("Settings");
-    const preferences = useNovelPreferences();
+    const preferences = useNovelPreferences(undefined, undefined, true);
+    const { voiceCatalog } = preferences;
+    const voiceLabels = {
+        marin: "Marin", cedar: "Cedar", "fish-audio-01": "Fish 1", "fish-audio-02": "Fish 2",
+        "qwen-prepared-01": "Qwen 1 (Fish 1)", "qwen-prepared-02": "Qwen 2 (Fish 2)",
+    };
     const labels = novelUiText(locale);
     const japanese = locale === "ja" || locale === "learning";
 
@@ -43,17 +48,17 @@ export default function NovelSettingsPage() {
             <div>
                 <label className="block">
                     <span className="text-sm font-bold text-slate-700 dark:text-slate-200">{japanese ? "読み上げの声" : locale === "en" ? "Narration voice" : "낭독 보이스"}</span>
-                    <AppSelect accent="orange" aria-describedby="novel-voice-note" value={preferences.voice} onChange={event => preferences.setVoice(novelVoice(event.target.value))}
+                    <AppSelect accent="orange" aria-describedby="novel-voice-note" value={preferences.voice}
+                        onChange={event => preferences.setVoice(novelVoice(event.target.value, voiceCatalog))}
                         className="mt-2 min-h-11">
-                        <option value="marin">Marin</option>
-                        <option value="qwen-prepared-01">Qwen 1 (Fish 1)</option>
-                        <option value="qwen-prepared-02">Qwen 2 (Fish 2)</option>
+                        {voiceCatalog.voices.filter(({ id }) => !voiceCatalog.aliases[id]).map(({ id }) =>
+                            <option key={id} value={id}>{voiceLabels[id]}</option>)}
                     </AppSelect>
                 </label>
                 <p id="novel-voice-note" className="mt-2 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
-                    {japanese ? "Qwenは日本語原文の音声を準備した話で再生できます。"
-                        : locale === "en" ? "Qwen reads the Japanese original in episodes with prepared audio."
-                        : "Qwen은 일본어 원문 음성이 준비된 회차에서 재생됩니다."}
+                    {japanese ? "対応していない言語では既定の音声を使います。"
+                        : locale === "en" ? "The default voice reads languages your selection doesn’t support."
+                        : "선택한 목소리가 지원하지 않는 언어는 기본 목소리로 읽습니다."}
                 </p>
             </div>
         </section>}

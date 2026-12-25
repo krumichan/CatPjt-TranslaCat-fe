@@ -635,6 +635,22 @@ function serverRepairFeedbackPlan() {
   return value;
 }
 
+test("versioned feedback accepts a future policy and still verifies display fields", () => {
+  // 준비: 이미 표시 가능한 응답에서 평가 정책명만 새 표식으로 바꾼다.
+  const value = serverRepairFeedbackPlan();
+  const result = value.items[0].attempts[0].feedback.result;
+  result.responseVersion = "curated-writing-feedback-response-v1";
+  result.policyVersion = "curated-writing-feedback-v99";
+
+  // 실행 / 검증: 같은 형식은 통과하며 미지원 형식과 표시할 수 없는 인용은 거부한다.
+  assert.equal(validateParagraphPlan(value), value);
+  result.responseVersion = "curated-writing-feedback-response-v2";
+  assert.throws(() => validateParagraphPlan(value), /WRITING_PARAGRAPH_CONTRACT_INVALID/);
+  result.responseVersion = "curated-writing-feedback-response-v1";
+  result.observations[0].answerQuotes = [null];
+  assert.throws(() => validateParagraphPlan(value), /WRITING_PARAGRAPH_CONTRACT_INVALID/);
+});
+
 test("v14 keeps validated core unchanged across independently reported optional states", () => {
   for (const status of ["SUCCEEDED", "FAILED", "NOT_RUN_LIMIT", "NOT_APPLICABLE"]) {
     // 준비: 선택 제안 실패는 필수 코칭의 검증 조건을 낮추지 않는다.

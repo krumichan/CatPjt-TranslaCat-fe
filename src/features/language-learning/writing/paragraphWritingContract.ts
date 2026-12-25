@@ -1,5 +1,6 @@
 import {
     PARAGRAPH_WRITING_POLICY,
+    PARAGRAPH_FEEDBACK_RESPONSE_V1,
     type ParagraphWritingConfig,
     type ParagraphWritingPlan,
     type ParagraphWritingPreview,
@@ -14,6 +15,49 @@ export const PARAGRAPH_CONTRACT_ERROR = "WRITING_PARAGRAPH_CONTRACT_INVALID";
 
 function requireContract(value: unknown): asserts value {
     if (!value) throw new Error(PARAGRAPH_CONTRACT_ERROR);
+}
+
+/** 문단 작문 화면이 읽는 공개 필드의 형태를 확인하며 평가 정책의 의미는 해석하지 않는다. */
+function validateVersionedFeedback(result: ParagraphFeedbackResult): void {
+    requireContract(result.responseVersion === PARAGRAPH_FEEDBACK_RESPONSE_V1
+        && typeof result.policyVersion === "string" && result.policyVersion.trim().length > 0
+        && result.resultPolicy === "REFERENCE_ONLY");
+    requireContract(Array.isArray(result.observations) && Array.isArray(result.necessaryCorrections)
+        && Array.isArray(result.optionalAlternatives) && Array.isArray(result.uncertainties));
+
+    // 문구·상태와 화면에 그리는 인용의 타입만 확인한다. 근거가 답안과 의미상 일치하는지는 LL의 계약이다.
+    for (const row of [...result.observations, ...result.necessaryCorrections,
+        ...result.optionalAlternatives, ...result.uncertainties]) {
+        requireContract(row && typeof row.originText === "string" && typeof row.learningText === "string");
+    }
+    for (const row of result.observations) {
+        requireContract(typeof row.requirementId === "string" && ["MET", "UNMET", "UNCERTAIN"].includes(row.status)
+            && Array.isArray(row.answerQuotes) && row.answerQuotes.every((quote) => typeof quote === "string"));
+        if (row.requirementParts !== undefined) {
+            requireContract(Array.isArray(row.requirementParts));
+            for (const part of row.requirementParts) {
+                requireContract(part && typeof part.requirementQuote === "string"
+                    && ["PRESENT", "ABSENT", "CONFLICT", "UNCERTAIN"].includes(part.status)
+                    && Array.isArray(part.evidence)
+                    && part.evidence.every((entry) => entry && typeof entry.quote === "string"));
+            }
+        }
+    }
+    for (const row of result.necessaryCorrections) {
+        requireContract(typeof row.requirementId === "string"
+            && (row.issueType === undefined || ["LANGUAGE_FORM", "TASK_FACT_CONFLICT",
+                "TASK_CONDITION_CONFLICT"].includes(row.issueType)));
+    }
+    for (const row of [...result.necessaryCorrections, ...result.optionalAlternatives]) {
+        requireContract(typeof row.original === "string" && typeof row.replacement === "string");
+    }
+    requireContract(result.uncertainties.every((row) => typeof row.requirementId === "string"));
+
+    // 선택 작업이 실패·생략된 응답에서 이전 제안을 표시하지 않는다.
+    const optionalStatus = result.optionalSuggestionsStatus;
+    requireContract(typeof optionalStatus === "string"
+        && ["SUCCEEDED", "FAILED", "NOT_RUN_LIMIT", "NOT_APPLICABLE"].includes(optionalStatus)
+        && (optionalStatus === "SUCCEEDED" || result.optionalAlternatives.length === 0));
 }
 
 function integer(value: unknown, minimum = 0): value is number {
@@ -277,6 +321,12 @@ export function validateParagraphPlan(plan: ParagraphWritingPlan): ParagraphWrit
                 requireContract(!feedback.canRetry || ["FAILED", "PROCESSING"].includes(feedback.status));
                 if (feedback.result) {
                     const result = feedback.result;
+                    if (Object.prototype.hasOwnProperty.call(result, "responseVersion")) {
+                        validateVersionedFeedback(result);
+                        continue;
+                    }
+
+                    // 표식이 없는 과거 결과에는 당시 공개되던 필드 계약을 적용한다.
                     if (result.policyVersion === "curated-writing-feedback-v14") {
                         // 필수 결과와 선택 제안 상태를 별도로 확인하며 실패한 부가 문구는 표시하지 않는다.
                         requireContract(result.repairPlanVersion === "server-repair-plan-v1"

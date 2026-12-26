@@ -1,0 +1,90 @@
+name: FE MSA candidate verification
+on:
+  push:
+    branches: [ci/fe-service-detach-20261226]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      NEXT_PUBLIC_LISTENING_ENABLED: 'true'
+      NEXT_TELEMETRY_DISABLED: '1'
+      NEXT_PUBLIC_NOVEL_VOICE_CATALOG_ENABLED: 'false'
+      AUTH_TRUST_HOST: 'true'
+      NEXTAUTH_SECRET: synthetic-ci-mascot-web
+      NEXTAUTH_URL: http://127.0.0.1:3000
+      NEXT_PUBLIC_SITE_URL: http://127.0.0.1:3000
+      NEXT_PUBLIC_API_URL: http://127.0.0.1:3000/api/v1
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+          persist-credentials: false
+      - name: Select the approved product tree
+        run: |
+          git merge-base --is-ancestor 08f979d170eccd0ac8154fc6dfd2a5c121b3fe78 HEAD
+          test "$(git diff --name-only 08f979d170eccd0ac8154fc6dfd2a5c121b3fe78 HEAD)" = ".github/workflows/msa-fe-candidate.yml"
+          git checkout --detach 08f979d170eccd0ac8154fc6dfd2a5c121b3fe78
+          test "$(git rev-parse HEAD^{tree})" = "b72bda8b16178703ece3dddee58d8c0692e3ba26"
+          git merge-base --is-ancestor 2a30a11560ed84bfabd58a288e3fd016e8edf406 HEAD
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Restore locked dependencies
+        run: npm ci
+      - name: Verify structure, localization and types
+        run: |
+          npm run check:structure
+          npm run check:i18n
+          npm run typecheck
+      - name: Lint the project and run unit regressions
+        run: |
+          npm run lint -- --max-warnings=0
+          npm run test:unit
+          npm run test:auth
+          node --test tests/account-book/analysis-api-transport.test.mjs tests/support/auth-session-boundary.test.mjs
+      - name: Build production frontend
+        run: npm run build
+      - name: Verify anonymous assets against the production server
+        run: |
+          npm run start -- --hostname 127.0.0.1 > mascot-smoke.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 40); do
+            if curl --fail --silent http://127.0.0.1:3000/ko/guides > /dev/null; then break; fi
+            sleep 1
+          done
+          node --input-type=module <<'NODE'
+          import assert from "node:assert/strict";
+          import { readdir, readFile } from "node:fs/promises";
+          const base = "http://127.0.0.1:3000";
+          const palettes = ["white", "ink-light", "ink-dark"];
+          let count = 0;
+          for (const palette of palettes) {
+            for (const name of await readdir("public/mascots/" + palette)) {
+              const path = "/mascots/" + palette + "/" + name;
+              const response = await fetch(base + path, { redirect: "manual" });
+              assert.equal(response.status, 200, path);
+              assert.equal(response.headers.get("content-type"), "image/webp", path);
+              assert.deepEqual(Buffer.from(await response.arrayBuffer()), await readFile("public" + path), path);
+              count++;
+            }
+          }
+          assert.equal(count, 102);
+          const guide = await fetch(base + "/ko/guides");
+          assert.equal(guide.status, 200);
+          assert.match(await guide.text(), /\/mascots\/white\/guide-still\.webp/);
+          const login = await fetch(base + "/ko/login", { redirect: "manual" });
+          assert.equal(login.status, 200);
+          const listening = await fetch(base + "/ko/listening", { redirect: "manual" });
+          assert.equal(listening.status, 200);
+          for (const path of ["/ko/settings/account", "/mascots/private/guide.webp", "/mascots/white/wordbook-private.webp", "/ko/wordbook"]) {
+            const response = await fetch(base + path, { redirect: "manual" });
+            assert.equal(response.status, 307, path);
+            assert.match(response.headers.get("location"), /\/login/, path);
+          }
+          console.log("Verified 102 public mascot WebP files and 4 protected routes.");
+          NODE

@@ -137,6 +137,7 @@ function createApiHarness(getSession, { fetchResponse } = {}) {
       notifyAuthUnauthorized: () => { unauthorizedCount += 1; },
     },
   }, {
+    AbortSignal,
     DOMException,
     FormData,
     Response,
@@ -439,7 +440,7 @@ test("이전 계정의 늦은 401 응답은 새 계정을 로그아웃시키지 
   assert.equal(harness.unauthorizedCount, 0);
 });
 
-test("동일 로그인 세션의 401 응답은 기존 인증 만료 알림을 유지한다", async () => {
+test("Core가 같은 토큰의 401을 확인하면 기존 인증 만료 알림을 유지한다", async () => {
   // 준비
   let sessionQueries = 0;
   const harness = createApiHarness(async () => {
@@ -454,8 +455,9 @@ test("동일 로그인 세션의 401 응답은 기존 인증 만료 알림을 �
 
   // 검증: 다른 계정 응답을 무시하는 정책이 정상적인 만료 처리를 막지 않는다.
   assert.equal(response.status, 401);
-  assert.equal(sessionQueries, 2);
-  assert.equal(harness.requests.length, 1);
+  assert.equal(sessionQueries, 3);
+  assert.equal(harness.requests.length, 2);
+  assert.equal(harness.requests[1].url, "https://api.example.test/api/v1/users/me/profile");
   assert.equal(harness.unauthorizedCount, 1);
 });
 

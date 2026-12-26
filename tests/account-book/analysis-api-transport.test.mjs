@@ -49,7 +49,7 @@ function harness(settings = {}) {
   vm.runInNewContext(compiled, {
     exports,
     process: { env: { NEXT_PUBLIC_API_URL: standardBase, NEXT_PUBLIC_ACCOUNT_BOOK_ANALYSIS_API_URL: configured } },
-    URL, DOMException, FormData, Response, Date,
+    URL, AbortSignal, DOMException, FormData, Response, Date,
     require(name) {
       assert.ok(name in modules, `Unexpected dependency: ${name}`);
       return modules[name];
@@ -182,7 +182,7 @@ test("login changes and canceled session lookup still reject before sending cred
   assert.equal(client.requests.length, 0);
 });
 
-test("analysis 401 keeps the existing unauthorized notification and login recheck", async () => {
+test("analysis 401 ends the session when Core confirms the same token was rejected", async () => {
   // 준비
   const client = harness({ status: 401 });
 
@@ -191,7 +191,7 @@ test("analysis 401 keeps the existing unauthorized notification and login rechec
 
   // 검증
   assert.equal(response.status, 401);
-  assert.equal(client.requests[0].url, analysisBase + root);
+  assert.deepEqual(client.requests.map(({ url }) => url), [analysisBase + root, standardBase + "/users/me/profile"]);
   assert.equal(client.unauthorized, 1);
 });
 

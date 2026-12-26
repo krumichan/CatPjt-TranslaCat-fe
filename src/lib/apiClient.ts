@@ -1,3 +1,4 @@
+import type { Session } from "next-auth";
 import { getSession } from "next-auth/react";
 
 import {
@@ -14,6 +15,8 @@ import { notifyAuthUnauthorized } from "@/lib/authEvents";
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL;
 const ANALYSIS_API_BASE_URL = process.env.NEXT_PUBLIC_ACCOUNT_BOOK_ANALYSIS_API_URL;
 const DOCUMENT_API_BASE_URL = process.env.NEXT_PUBLIC_DOCUMENT_TRANSLATION_API_URL;
+const CORE_PROFILE_PATH = "/users/me/profile";
+const CORE_AUTH_CHECK_TIMEOUT_MS = 3000;
 
 /** 문서 전용 HTTPS 입구를 반환한다. 미설정이면 undefined이고 주소가 공개 API 계약에서 벗어나면 설정 오류다. */
 export function documentTranslationApiBaseUrl(): string | undefined {
@@ -63,7 +66,7 @@ function requestApiBaseUrl(endpoint: string, method = "GET") {
     return base.href.replace(/\/+$/, "");
 }
 
-/** 현재 로그인 세션의 Bearer로 계약된 공개 API에 요청하고 401을 세션 관리자에 전달한다. */
+/** 현재 로그인 세션의 Bearer로 요청한다. 응답은 호출자에게 반환하고 Core가 확인한 인증 실패만 세션 관리자에 전달한다. */
 export const apiClient = async (
     endpoint: string,
     options: RequestInit = {},
@@ -124,11 +127,62 @@ export const apiClient = async (
     const response = await fetch(apiUrl, init);
 
     if (response.status === 401) {
-        await notifyRequestUnauthorized(expectedLoginSessionId, options.signal);
+        await notifyCoreUnauthorized(apiUrl, options, session, expectedLoginSessionId);
     }
 
     return response;
 };
+
+// 기능 응답만으로 로그인 전체를 종료할 수 없으므로 기존 Core 프로필에서 같은 Bearer를 확인한다.
+async function notifyCoreUnauthorized(
+    requestUrl: string,
+    options: RequestInit,
+    originalSession: Session,
+    expectedLoginSessionId?: string,
+) {
+    const coreProfileUrl = API_BASE_URL && `${API_BASE_URL.replace(/\/+$/, "")}${CORE_PROFILE_PATH}`;
+    const signal = options.signal;
+
+    // 계정이 바뀌거나 토큰이 갱신된 뒤 도착한 실패는 현재 로그인에 적용하지 않는다.
+    const matchesOriginalSession = async () => {
+        signal?.throwIfAborted();
+        const session = await requestSession(signal);
+        if (expectedLoginSessionId && session?.loginSessionId !== expectedLoginSessionId) {
+            throw new DOMException("로그인 세션이 변경되었습니다.", "AbortError");
+        }
+        return session?.loginSessionId === originalSession.loginSessionId
+            && session?.accessToken === originalSession.accessToken;
+    };
+    // Core 주소가 없어도 401을 호출자에게 돌려주기 전에 로그인 경계를 확인한다.
+    if (!await matchesOriginalSession() || !coreProfileUrl) {
+        return;
+    }
+
+    // 이미 Core 프로필이 같은 토큰을 거부한 요청은 다시 확인할 필요가 없다.
+    const isCoreProfile = requestUrl === coreProfileUrl && (options.method ?? "GET").toUpperCase() === "GET";
+    if (!isCoreProfile) {
+        let confirmation: Response | undefined;
+        try {
+            const timeout = AbortSignal.timeout(CORE_AUTH_CHECK_TIMEOUT_MS);
+            confirmation = await fetch(coreProfileUrl, {
+                method: "GET",
+                headers: { Authorization: `Bearer ${originalSession.accessToken}` },
+                cache: "no-store",
+                redirect: "error",
+                signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
+            });
+        } catch {
+            // 확인 요청의 전송 실패나 시간 초과만으로는 인증 거부를 판정할 수 없다.
+        }
+
+        // Core 결과와 관계없이 로그인 변경과 호출자 취소를 확인한 뒤 원래 401을 처리한다.
+        if (!await matchesOriginalSession() || confirmation?.status !== 401) {
+            return;
+        }
+    }
+
+    notifyAuthUnauthorized();
+}
 
 /** 인증 실패를 세션 관리자에 전달한다. 요청 도중 지정된 로그인 세션이 바뀌면 종료 이벤트를 보내기 전에 취소 오류를 낸다. */
 async function notifyRequestUnauthorized(expectedLoginSessionId?: string, signal?: AbortSignal | null) {

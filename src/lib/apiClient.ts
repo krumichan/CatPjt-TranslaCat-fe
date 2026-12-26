@@ -153,12 +153,15 @@ async function notifyCoreUnauthorized(
         return session?.loginSessionId === originalSession.loginSessionId
             && session?.accessToken === originalSession.accessToken;
     };
-    if (!coreProfileUrl || !await matchesOriginalSession()) return;
+    // Core 주소가 없어도 401을 호출자에게 돌려주기 전에 로그인 경계를 확인한다.
+    if (!await matchesOriginalSession() || !coreProfileUrl) {
+        return;
+    }
 
     // 이미 Core 프로필이 같은 토큰을 거부한 요청은 다시 확인할 필요가 없다.
     const isCoreProfile = requestUrl === coreProfileUrl && (options.method ?? "GET").toUpperCase() === "GET";
     if (!isCoreProfile) {
-        let confirmation: Response;
+        let confirmation: Response | undefined;
         try {
             const timeout = AbortSignal.timeout(CORE_AUTH_CHECK_TIMEOUT_MS);
             confirmation = await fetch(coreProfileUrl, {
@@ -169,12 +172,13 @@ async function notifyCoreUnauthorized(
                 signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
             });
         } catch {
-            signal?.throwIfAborted();
-            return;
+            // 확인 요청의 전송 실패나 시간 초과만으로는 인증 거부를 판정할 수 없다.
         }
 
-        // 실패를 확인하는 동안 새로 로그인했거나 원래 토큰이 갱신될 수 있다.
-        if (confirmation.status !== 401 || !await matchesOriginalSession()) return;
+        // Core 결과와 관계없이 로그인 변경과 호출자 취소를 확인한 뒤 원래 401을 처리한다.
+        if (!await matchesOriginalSession() || confirmation?.status !== 401) {
+            return;
+        }
     }
 
     notifyAuthUnauthorized();

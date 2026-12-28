@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { verticalBlocks, possibleSymbols } from "@/features/image-translation/verticalBlocks";
+import { verticalBlocks, possibleSymbols } from "@/features/image-composition/verticalBlocks";
 
 import { prepareInputSelection } from "@/features/image-translation/model";
 import { renderWebtoonPage, webtoonRegions } from "@/features/image-translation/webtoonPage";

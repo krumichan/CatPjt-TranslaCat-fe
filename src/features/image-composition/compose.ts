@@ -1,3 +1,6 @@
+import { measureImageStep } from "./imageTiming";
+import { paintVerticalBlock, possibleSymbols, verticalBlocks } from "./verticalBlocks";
+
 /** 원본 픽셀 좌표를 쓰는 Capture와 웹툰 공통 식자 입력. 좌표를 모르는 번역은 목록에만 남긴다. */
 export type ImageRegion = {
     segmentId: string;
@@ -8,6 +11,7 @@ export type ImageRegion = {
     readingOrder?: number;
     confidence?: number | null;
     needsReview?: boolean;
+    edited?: boolean;
 };
 
 type Input = {
@@ -41,8 +45,18 @@ function bounds(region: ImageRegion, width: number, height: number): Box | null 
         const [c, d] = points[(i + 1) % 4];
         return sum + a * d - c * b;
     }, 0);
-    if (w < 8 || h < 8 || w * h > 4_000_000 || Math.abs(twice) < 1.25 * w * h) return null;
-    return { x, y, w, h };
+    if (w < 5 || h < 5 || w * h > 4_000_000 || Math.abs(twice) < 1.25 * w * h) return null;
+    if (w >= 8 && h >= 8) return { x, y, w, h };
+
+    // 작은 원문은 실제 영역을 검증한 뒤에만 최소 식자 여백을 붙인다. 인접 영역과 충돌하면 아래에서 원본을 유지한다.
+    if (width < 8 || height < 8) return null;
+    const paddedW = Math.min(width, Math.max(8, w + 2));
+    const paddedH = Math.min(height, Math.max(8, h + 2));
+    return {
+        x: Math.max(0, Math.min(width - paddedW, x - Math.floor((paddedW - w) / 2))),
+        y: Math.max(0, Math.min(height - paddedH, y - Math.floor((paddedH - h) / 2))),
+        w: paddedW, h: paddedH,
+    };
 }
 
 /** 서로 닿기만 하는 영역은 독립적으로 식자한다. */
@@ -52,7 +66,7 @@ function overlaps(a: Box, b: Box) {
 
 /** 채널별 최대 차이로 무채색 말풍선과 주변 선을 구분한다. */
 function distance(a: Pixel, b: Pixel) {
-    return Math.max(...a.map((v, i) => Math.abs(v - b[i])));
+    return Math.max(Math.abs(a[0] - b[0]), Math.abs(a[1] - b[1]), Math.abs(a[2] - b[2]));
 }
 
 /** 원문 밖의 경계색을 읽어 단색 배경을 감지하고, 닫힌 말풍선의 여백까지만 식자 폭을 넓힌다. */
@@ -108,6 +122,61 @@ function background(ctx: Context, box: Box, others: Box[]) {
     return { area, color, pixel, flat };
 }
 
+/** 상자 밖까지 이어지는 얇은 선은 글자와 함께 지워지기 쉽다. 양끝과 내부 진행 방향이 모두 맞을 때만 잇는다. */
+function crossingLine(box: Box, bg: ReturnType<typeof background>) {
+    const { x, y, w, h } = box;
+    if (Math.min(w, h) < 16) return;
+    type End = { x: number; y: number; span: number; horizontal: boolean; color: Pixel };
+    const ends: End[] = [];
+
+    // 글자 바깥 한 줄에서 주변과 명확히 다른 좁은 띠만 후보로 만든다.
+    for (const side of [0, 1, 2, 3]) {
+        const horizontal = side < 2;
+        const length = horizontal ? w : h;
+        const row = side === 0 ? y - 1 : y + h;
+        const column = side === 2 ? x - 1 : x + w;
+        const at = (i: number) => horizontal ? bg.pixel(x + i, row) : bg.pixel(column, y + i);
+        let start = -1;
+        for (let i = 0; i < length; i++) {
+            if (distance(at(i), bg.color) > 88) {
+                if (start < 0) start = i;
+                continue;
+            }
+            if (start > 0 && i - start <= 28) {
+                const color = at(Math.floor((start + i) / 2));
+                const middle = (start + i) / 2;
+                ends.push({
+                    x: horizontal ? x + middle : column + 0.5,
+                    y: horizontal ? row + 0.5 : y + middle,
+                    span: i - start, horizontal, color,
+                });
+                if (ends.length > 8) return;
+            }
+            start = -1;
+        }
+    }
+
+    // 선의 투영 두께가 일치하고 두 끝을 넘어선 픽셀도 같은 색인지 확인한다.
+    if (ends.length !== 2) return;
+    const [a, b] = ends;
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    const length = Math.hypot(dx, dy);
+    if (length < 20 || distance(a.color, b.color) > 25) return;
+    const thickness = (end: End) => end.span * Math.abs(end.horizontal ? dy : dx) / length;
+    const width = (thickness(a) + thickness(b)) / 2;
+    if (width < 1 || width > 6 || Math.abs(thickness(a) - thickness(b)) > 1) return;
+    const sample = (t: number) => bg.pixel(Math.floor(a.x + dx * t), Math.floor(a.y + dy * t));
+    if (distance(sample(-3 / length), a.color) > 45 || distance(sample(1 + 3 / length), b.color) > 45) return;
+
+    // 두 윤곽선이 우연히 마주 보더라도 실제 중간에 선이 없으면 그리지 않는다.
+    let matching = 0;
+    for (let i = 1; i <= 32; i++) {
+        if (distance(sample(i / 33), a.color) < 40) matching++;
+    }
+    if (matching >= 23) return { a, b, width };
+}
+
 /** 칠할 수 있는 영역은 OCR 상자 내부로 제한한다. 가장자리가 균일해도 내부에 그림이 있는지 검사한다. */
 function restore(ctx: Context, box: Box, bg: ReturnType<typeof background>) {
     const { x, y, w, h } = box;
@@ -116,6 +185,7 @@ function restore(ctx: Context, box: Box, bg: ReturnType<typeof background>) {
     const ink = new Uint8Array(w * h);
     let marked = 0;
     let variation = 0;
+    let tinted = 0;
 
     // 네 방향의 경계로 배경을 추정한다. 추정과 명도 차이가 큰 획만 복원 후보로 잡는다.
     const upper = Array.from({ length: w }, (_, i) => bg.pixel(x + i, y - 1));
@@ -128,6 +198,11 @@ function restore(ctx: Context, box: Box, bg: ReturnType<typeof background>) {
         for (let i = 0; i < w; i++) {
             const u = (i + 1) / (w + 1);
             const p = j * w + i;
+            const offset = 4 * p;
+            const red = pixels[offset];
+            const green = pixels[offset + 1];
+            const blue = pixels[offset + 2];
+            if (Math.max(red, green, blue) - Math.min(red, green, blue) > 12 || pixels[offset + 3] < 250) tinted++;
             let delta = 0;
             let difference = 0;
             for (let k = 0; k < 3; k++) {
@@ -146,7 +221,10 @@ function restore(ctx: Context, box: Box, bg: ReturnType<typeof background>) {
     }
 
     // 말풍선 안쪽도 평탄한 경우만 일괄 처리한다. 색이나 투명도가 섞이면 원래 배경을 보존한다.
-    if (bg.flat && variation < w * h * 0.03 && marked < w * h * 0.65) {
+    const crossing = crossingLine(box, bg);
+    // 작고 흰 말풍선의 회색 획 가장자리는 압축 잔상이므로 함께 지운다.
+    const monochrome = w * h <= 8000 && Math.min(...bg.color) >= 240 && tinted === 0 && variation < w * h * 0.22;
+    if (!crossing && bg.flat && (variation < w * h * 0.03 || monochrome) && marked < w * h * 0.65) {
         ctx.fillStyle = "rgb(" + bg.color.join(",") + ")";
         ctx.fillRect(x, y, w, h);
         return;
@@ -198,6 +276,22 @@ function restore(ctx: Context, box: Box, bg: ReturnType<typeof background>) {
     interpolate(true);
     interpolate(false);
     ctx.putImageData(patch, x, y);
+
+    // 보간이 끊어 놓은 동일한 선분만 상자 안에서 복원한다. 식자는 이 처리 뒤에 이뤄진다.
+    if (crossing) {
+        const { a, b, width } = crossing;
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(x, y, w, h);
+        ctx.clip();
+        ctx.beginPath();
+        ctx.moveTo(a.x, a.y);
+        ctx.lineTo(b.x, b.y);
+        ctx.lineWidth = width;
+        ctx.strokeStyle = "rgb(" + a.color.join(",") + ")";
+        ctx.stroke();
+        ctx.restore();
+    }
 }
 
 /** 실제 글꼴 폭으로 줄을 나누고 이분 탐색으로 들어가는 가장 큰 글꼴을 구한다. */
@@ -245,7 +339,7 @@ function layout(ctx: Context, text: string, area: Box, language: string, mode?: 
 /** 원본은 그대로 두고 메모리 캔버스에 식자한다. 읽을 수 없는 영역은 원문을 보존해 편집·목록으로 돌린다. */
 export async function composeImage(input: Input) {
     try {
-        return await paint(input);
+        return await measureImageStep("compose", () => paint(input));
     } catch (error) {
         // 대형 캔버스를 지원하지 않는 기기에서만 한 번 축소한다. 보안·취소 오류는 그대로 전달한다.
         const { width, height, signal } = input;
@@ -259,7 +353,7 @@ export async function composeImage(input: Input) {
         const regions = input.regions.map(region => ({
             ...region, polygon: region.polygon.map(([x, y]) => [x * w / width, y * h / height]),
         }));
-        return paint({ ...input, width: w, height: h, regions });
+        return measureImageStep("compose", () => paint({ ...input, width: w, height: h, regions }));
     }
 }
 
@@ -288,16 +382,42 @@ async function paint({ image, width, height, targetLanguage, regions, signal }: 
         const boxes = entries.flatMap(({ box }) => box ? [box] : []);
         const occupied: Box[] = [];
 
-        // 긴 페이지는 브라우저에 주기적으로 제어권을 돌려주고 변경된 요청은 내보내지 않는다.
+        // 한국어 세로 묶음과 일반 글자를 같은 캔버스에 처리한다. 별도 전체 페이지 복사나 재인코딩을 하지 않는다.
         let tick = performance.now();
+        const groups = targetLanguage === "ko" && regions.some(r => r.writingMode === "vertical-rtl")
+            ? verticalBlocks(regions, width, height) : [];
+        const reserved = new Set<string>();
+        const review = groups.length ? possibleSymbols(regions, groups, ctx) : new Set<string>();
+
+        // 이미 처리한 열은 일반 식자에서 제외한다. 주변 글자가 새로 그린 문구 위로 확장되지 않게 한다.
+        for (const group of groups) {
+            if (performance.now() - tick > 12) {
+                await new Promise(resolve => setTimeout(resolve, 0));
+                tick = performance.now();
+            }
+            signal?.throwIfAborted();
+            const ok = paintVerticalBlock(ctx, group);
+            for (const { segment } of group.columns) {
+                if (ok) reserved.add(segment.segmentId);
+            }
+            if (ok) {
+                occupied.push({ x: group.x, y: group.y, w: group.r - group.x, h: group.b - group.y });
+            }
+        }
+
+        // 기호로 보류한 항목과 성공한 묶음도 원래 읽기 순서에 따라 결과에 한 번씩만 기록한다.
         for (const { region, box } of entries) {
             if (performance.now() - tick > 12) {
                 await new Promise(resolve => setTimeout(resolve, 0));
                 tick = performance.now();
             }
             signal?.throwIfAborted();
+            if (reserved.has(region.segmentId)) {
+                painted.push(region.segmentId);
+                continue;
+            }
             const text = region.translatedText?.trim();
-            if (!box || region.needsReview || !text || occupied.some(b => overlaps(b, box))) {
+            if (!box || region.needsReview || review.has(region.segmentId) || !text || occupied.some(b => overlaps(b, box))) {
                 skipped.push(region.segmentId);
                 continue;
             }

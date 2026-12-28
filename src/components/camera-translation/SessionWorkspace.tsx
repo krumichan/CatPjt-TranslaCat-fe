@@ -9,7 +9,7 @@ import { useEffect, useState } from "react";
 
 import { getCameraCopy } from "@/features/camera-translation/messages";
 import { CAMERA_LANGUAGE_PAIRS, WORDBOOK_PATH } from "@/features/camera-translation/model";
-import { captureCameraPhoto, prepareCameraFile } from "@/features/camera-translation/photo";
+import { captureCameraPhoto, planFocus, prepareCameraFile } from "@/features/camera-translation/photo";
 import { useCameraTranslation } from "@/features/camera-translation/useCameraTranslation";
 import { useStillCamera } from "@/features/camera-translation/useStillCamera";
 import { Link } from "@/navigation";
@@ -236,6 +236,8 @@ export function SessionWorkspace({ sessionId }: { sessionId: string }) {
                             <ul className="max-h-[32rem] space-y-3 overflow-y-auto">
                                 {flow.segments.map((segment) => {
                                     const result = flow.photo.translations.get(segment.id);
+                                    const suggestion = flow.photo.suggestion;
+                                    const canFocus = planFocus(flow.photo, segment.polygon) !== null;
                                     return (
                                         <li key={segment.id} className="space-y-2 rounded-xl border border-slate-200 p-3 dark:border-slate-700">
                                             <label className="flex items-start gap-2 text-sm">
@@ -247,6 +249,24 @@ export function SessionWorkspace({ sessionId }: { sessionId: string }) {
                                             </label>
                                             {editing && (
                                                 <div className="grid gap-2 sm:grid-cols-2">
+                                                    {canFocus && (
+                                                        <div className="flex flex-wrap items-center gap-2 sm:col-span-2">
+                                                            <button type="button" className={button}
+                                                                disabled={busy || suggestion?.id === segment.id}
+                                                                onClick={() => void flow.reread(segment)}>
+                                                                {copy.focus}
+                                                            </button>
+                                                            {suggestion?.id === segment.id && (
+                                                                <>
+                                                                    <span className="break-all">{suggestion.text}</span>
+                                                                    <button type="button" className={button} disabled={busy}
+                                                                        onClick={() => flow.edit(segment.id, true, suggestion.text)}>
+                                                                        {copy.apply}
+                                                                    </button>
+                                                                </>
+                                                            )}
+                                                        </div>
+                                                    )}
                                                     <textarea className="rounded-lg border bg-transparent p-2"
                                                         aria-label={copy.original} disabled={busy} value={segment.text}
                                                         onChange={event => flow.edit(segment.id, true, event.target.value)} />

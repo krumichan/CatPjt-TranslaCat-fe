@@ -1,20 +1,22 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import { measureImageStep } from "@/features/image-composition/imageTiming";
 import { useEffect, useRef, useState } from "react";
 
 import type { CameraCopy } from "./messages";
 import { CAMERA_LANGUAGE_PAIRS, type CameraImageSource, type CameraLanguagePair, type CameraSegment } from "./model";
-import type { CameraPhoto } from "./photo";
+import { focusPhoto, type CameraPhoto } from "./photo";
 import { readPhoto, translateLines } from "./pipeline";
-import { CameraRequestError, newCameraRequestId, saveWordbookEntry } from "@/services/camera-translation/cameraTranslationService";
+import { CameraRequestError, newCameraRequestId, recognizeCameraImage, saveWordbookEntry } from "@/services/camera-translation/cameraTranslationService";
 
-type Translation = { text: string | null; saved: boolean; key: string };
+type Translation = { text: string | null; saved: boolean; edited?: boolean; key: string };
 type Page = CameraPhoto & {
     url: string;
     sourceKind: CameraImageSource;
     lines: CameraSegment[] | null;
     selected: string[];
+    suggestion?: { id: string; text: string };
     translations: Map<string, Translation>;
 };
 type Action = "photo" | "ocr" | "translation" | "save";
@@ -87,14 +89,15 @@ export function useCameraTranslation(sessionId: string, copy: CameraCopy) {
     function choosePair(next: CameraLanguagePair) {
         if (active.current || next === pair) return;
         setPair(next);
-        setPages(current => current.map(page => ({ ...page, lines: null, selected: [], translations: new Map() })));
+        setPages(current => current.map(page => ({ ...page, suggestion: undefined, lines: null, selected: [], translations: new Map() })));
         setMessage(null);
     }
 
     /** 완성된 줄만 바꾸고 재시도 실패 시 기존 번역·저장 상태를 보존한다. */
     async function translatePage(page: Page, lines: CameraSegment[], previous: string, signal: AbortSignal) {
         setBusy("translation");
-        const results = await translateLines(lines, previous, pair, { sessionId, signal });
+        const results = await measureImageStep("translate", () =>
+            translateLines(lines, previous, pair, { sessionId, signal }));
         signal.throwIfAborted();
         const revised = results.map(({ id, text }) => ({ id, text, saved: false, key: newCameraRequestId() }));
         update(page, current => {
@@ -120,7 +123,8 @@ export function useCameraTranslation(sessionId: string, copy: CameraCopy) {
                 setBusy("ocr");
 
                 // 재시도는 이미 인식한 원문과 사용자가 고친 번역을 보존해 미완료 항목만 처리한다.
-                const lines = page.lines ?? await readPhoto(page, pair, { sessionId, signal });
+                const lines = page.lines ?? await measureImageStep("ocr", () =>
+                    readPhoto(page, pair, { sessionId, signal }));
                 signal.throwIfAborted();
                 if (!page.lines) update(page, value => ({ ...value, lines, selected: lines.map(item => item.id) }));
                 if (!all) continue;
@@ -132,6 +136,28 @@ export function useCameraTranslation(sessionId: string, copy: CameraCopy) {
         }, copy.requestError);
     }
 
+    /** 사용자가 요청한 곳만 다시 읽는다. 다른 문장이나 기존 번역은 확인 전까지 변경하지 않는다. */
+    function reread(line: CameraSegment) {
+        const points = line.polygon;
+        if (!points?.length || !photo || photo.suggestion?.id === line.id) return;
+        return run("ocr", async signal => {
+            update(photo, value => ({ ...value, suggestion: undefined }));
+            const image = await focusPhoto(photo, points);
+            signal.throwIfAborted();
+            const candidates = await measureImageStep("reread", () =>
+                recognizeCameraImage(image, pair, { sessionId, signal }));
+            signal.throwIfAborted();
+
+            // 서로 다른 말풍선이 한꺼번에 검출되면 원문 대체 후보로 쓰지 않는다.
+            const text = candidates.length === 1 ? candidates[0].text : "";
+            if (!text || text === line.text) {
+                setMessage(copy.noAlternative);
+                return;
+            }
+            update(photo, value => ({ ...value, suggestion: { id: line.id, text } }));
+        }, copy.requestError);
+    }
+
     /** 원문 변경 시 낡은 번역을 버리고, 번역문 수정 시 새 저장 키를 발급한다. */
     function edit(id: string, source: boolean, text: string) {
         if (active.current) return;
@@ -139,9 +165,9 @@ export function useCameraTranslation(sessionId: string, copy: CameraCopy) {
         update(photo, current => {
             const translations = new Map(current.translations);
             if (source) translations.delete(id);
-            else translations.set(id, { text, key, saved: false });
+            else translations.set(id, { text, key, saved: false, edited: true });
             const lines = source ? current.lines?.map(line => line.id === id ? { ...line, text } : line) : current.lines;
-            return { ...current, translations, lines: lines ?? null };
+            return { ...current, suggestion: undefined, translations, lines: lines ?? null };
         });
     }
 
@@ -162,7 +188,7 @@ export function useCameraTranslation(sessionId: string, copy: CameraCopy) {
     }
 
     return {
-        photo, pair, segments, busy, message, index, count: pages.length, setIndex, edit,
+        photo, pair, segments, busy, message, index, count: pages.length, setIndex, edit, reread,
         canTranslate: selected.length > 0, selectPhoto, choosePair, recognize, save,
         cancel: () => active.current?.abort(),
         translate: () => run("translation", signal => translatePage(photo, selected, "", signal), copy.requestError),

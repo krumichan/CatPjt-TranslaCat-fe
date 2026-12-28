@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { verticalBlocks, possibleSymbols } from "@/features/image-composition/verticalBlocks";
+import { verticalBlocks, possibleSymbols, joinKoreanColumns } from "@/features/image-composition/verticalBlocks";
 
 import { prepareInputSelection } from "@/features/image-translation/model";
 import { renderWebtoonPage, webtoonRegions } from "@/features/image-translation/webtoonPage";
@@ -93,4 +93,18 @@ test("webtoon keeps a short reply and explicit corrections", () => {
     assert.equal(possibleSymbols([reply, second], groups, ctx).size, 0);
     const corrected = webtoonRegions([reply, second], new Map([["6", "아"]]));
     assert.equal(possibleSymbols(corrected, groups, ctx).size, 0);
+});
+
+// 자동 번역의 경계 오류만 정리하고 직접 고친 문장과 정상 인용은 그대로 보존한다.
+test("join Korean column punctuation without changing edits or numbers", () => {
+    const fragments = ["“기준은", ",“새 기사가", "있는가”"];
+    assert.equal(joinKoreanColumns(fragments, false), "기준은, “새 기사가 있는가”");
+    assert.equal(joinKoreanColumns(["“쟁점은", ",“갈 수", "있느냐입니다”"], false),
+        "쟁점은, “갈 수 있느냐”입니다");
+    assert.equal(joinKoreanColumns(["“갈 수", "있는가”"], false), "“갈 수 있는가”");
+    assert.equal(joinKoreanColumns(fragments, true), fragments.join(" "));
+    assert.equal(joinKoreanColumns(["“예, “정답”", "맞습니다”"], false), "“예, “정답” 맞습니다”");
+    assert.equal(joinKoreanColumns(["그것은 자", "만입니다", "."], false), "그것은 자만입니다.");
+    assert.equal(joinKoreanColumns(["1", ",234원", "입니다."], false), "1,234원입니다.");
+    assert.equal(joinKoreanColumns(["  한 줄\n", " 다음 "], true), "  한 줄\n  다음 ");
 });

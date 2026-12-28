@@ -1,0 +1,359 @@
+/** 원본 픽셀 좌표를 쓰는 Capture와 웹툰 공통 식자 입력. 좌표를 모르는 번역은 목록에만 남긴다. */
+export type ImageRegion = {
+    segmentId: string;
+    polygon: ReadonlyArray<readonly number[]>;
+    translatedText: string | null;
+    sourceText?: string;
+    writingMode?: string;
+    readingOrder?: number;
+    confidence?: number | null;
+    needsReview?: boolean;
+};
+
+type Input = {
+    image: HTMLImageElement | ImageBitmap;
+    width: number;
+    height: number;
+    targetLanguage: string;
+    regions: readonly ImageRegion[];
+    signal?: AbortSignal;
+};
+
+type Box = { x: number; y: number; w: number; h: number };
+type Context = CanvasRenderingContext2D;
+type Pixel = [number, number, number];
+
+/** 네 꼭짓점 모두가 원본 안에 있어야 한다. 잘못된 좌표로 다른 그림을 지우지 않는다. */
+function bounds(region: ImageRegion, width: number, height: number): Box | null {
+    const points = region.polygon;
+    if (points.length !== 4 || points.some(([x, y]) => !Number.isFinite(x) || !Number.isFinite(y)
+        || x < 0 || x > width || y < 0 || y > height)) return null;
+
+    const xs = points.map(([x]) => x);
+    const ys = points.map(([, y]) => y);
+    const x = Math.floor(Math.min(...xs));
+    const y = Math.floor(Math.min(...ys));
+    const w = Math.ceil(Math.max(...xs)) - x;
+    const h = Math.ceil(Math.max(...ys)) - y;
+
+    // 가늘게 기울어진 사각형의 바깥 그림을 덮지 않도록 면적과 상한을 확인한다.
+    const twice = points.reduce((sum, [a, b], i) => {
+        const [c, d] = points[(i + 1) % 4];
+        return sum + a * d - c * b;
+    }, 0);
+    if (w < 8 || h < 8 || w * h > 4_000_000 || Math.abs(twice) < 1.25 * w * h) return null;
+    return { x, y, w, h };
+}
+
+/** 서로 닿기만 하는 영역은 독립적으로 식자한다. */
+function overlaps(a: Box, b: Box) {
+    return a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+}
+
+/** 채널별 최대 차이로 무채색 말풍선과 주변 선을 구분한다. */
+function distance(a: Pixel, b: Pixel) {
+    return Math.max(...a.map((v, i) => Math.abs(v - b[i])));
+}
+
+/** 원문 밖의 경계색을 읽어 단색 배경을 감지하고, 닫힌 말풍선의 여백까지만 식자 폭을 넓힌다. */
+function background(ctx: Context, box: Box, others: Box[]) {
+    const { x, y, w, h } = box;
+    const pad = Math.min(96, Math.round(Math.max(w, h) * 0.42));
+    const left = Math.max(0, x - pad);
+    const top = Math.max(0, y - pad);
+    const right = Math.min(ctx.canvas.width, x + w + pad);
+    const bottom = Math.min(ctx.canvas.height, y + h + pad);
+    const pixels = ctx.getImageData(left, top, right - left, bottom - top);
+
+    // 가장자리에 닿는 글자는 같은 행의 마지막 픽셀까지만 참조한다.
+    function pixel(u: number, v: number): Pixel {
+        const i = (Math.min(bottom - 1, Math.max(top, v)) - top) * pixels.width
+            + Math.min(right - 1, Math.max(left, u)) - left;
+        return [pixels.data[4 * i], pixels.data[4 * i + 1], pixels.data[4 * i + 2]];
+    }
+
+    // 원문 잉크가 일부 섞여도 대표색을 유지하도록 경계의 중앙값을 쓴다.
+    const samples: Pixel[] = [];
+    for (let i = 0; i < 20; i++) {
+        const u = x + Math.floor(w * (i + 0.5) / 20);
+        const v = y + Math.floor(h * (i + 0.5) / 20);
+        samples.push(pixel(u, y - 1), pixel(u, y + h), pixel(x - 1, v), pixel(x + w, v));
+    }
+    const color = [0, 1, 2].map(k => samples.map(p => p[k]).sort((a, b) => a - b)[40]) as Pixel;
+    const flat = samples.filter(p => distance(p, color) <= 28).length >= 68;
+    const area = { ...box };
+    if (flat) {
+        // 좌우·상하의 새 테두리가 계속 같은 색일 때만 확장한다. 다른 번역과 겹치면 원래 크기를 쓴다.
+        for (const horizontal of [true, false]) {
+            const max = horizontal ? Math.min(x - left, right - x - w) : Math.min(y - top, bottom - y - h);
+            for (let step = 1; step <= max; step++) {
+                const next = horizontal
+                    ? { ...area, x: x - step, w: w + step * 2 }
+                    : { ...area, y: y - step, h: h + step * 2 };
+                if (others.some(other => other !== box && overlaps(next, other))) break;
+                let clean = true;
+                for (let i = 0; i < (horizontal ? next.h : next.w); i += 2) {
+                    const a = horizontal ? pixel(next.x, next.y + i) : pixel(next.x + i, next.y);
+                    const b = horizontal ? pixel(next.x + next.w - 1, next.y + i) : pixel(next.x + i, next.y + next.h - 1);
+                    if (distance(a, color) > 30 || distance(b, color) > 30) {
+                        clean = false;
+                        break;
+                    }
+                }
+                if (!clean) break;
+                Object.assign(area, next);
+            }
+        }
+    }
+    return { area, color, pixel, flat };
+}
+
+/** 칠할 수 있는 영역은 OCR 상자 내부로 제한한다. 가장자리가 균일해도 내부에 그림이 있는지 검사한다. */
+function restore(ctx: Context, box: Box, bg: ReturnType<typeof background>) {
+    const { x, y, w, h } = box;
+    const patch = ctx.getImageData(x, y, w, h);
+    const pixels = patch.data;
+    const ink = new Uint8Array(w * h);
+    let marked = 0;
+    let variation = 0;
+
+    // 네 방향의 경계로 배경을 추정한다. 추정과 명도 차이가 큰 획만 복원 후보로 잡는다.
+    const upper = Array.from({ length: w }, (_, i) => bg.pixel(x + i, y - 1));
+    const lower = upper.map((_, i) => bg.pixel(x + i, y + h));
+    const weight = h / (w + h);
+    for (let j = 0; j < h; j++) {
+        const a = bg.pixel(x - 1, y + j);
+        const b = bg.pixel(x + w, y + j);
+        const v = (j + 1) / (h + 1);
+        for (let i = 0; i < w; i++) {
+            const u = (i + 1) / (w + 1);
+            const p = j * w + i;
+            let delta = 0;
+            let difference = 0;
+            for (let k = 0; k < 3; k++) {
+                const row = a[k] * (1 - u) + b[k] * u;
+                const column = upper[i][k] * (1 - v) + lower[i][k] * v;
+                const estimate = bg.flat ? bg.color[k] : row * weight + column * (1 - weight);
+                const error = pixels[4 * p + k] - estimate;
+                delta += error * (k === 1 ? 0.6 : k === 0 ? 0.3 : 0.1);
+                difference = Math.max(difference, Math.abs(error));
+            }
+            if (Math.abs(delta) > 52 && pixels[4 * p + 3] > 180) {
+                ink[p] = 1;
+                marked++;
+            } else if (difference > 12 || pixels[4 * p + 3] < 250) variation++;
+        }
+    }
+
+    // 말풍선 안쪽도 평탄한 경우만 일괄 처리한다. 색이나 투명도가 섞이면 원래 배경을 보존한다.
+    if (bg.flat && variation < w * h * 0.03 && marked < w * h * 0.65) {
+        ctx.fillStyle = "rgb(" + bg.color.join(",") + ")";
+        ctx.fillRect(x, y, w, h);
+        return;
+    }
+    if (!marked || marked > w * h * 0.65) return;
+
+    // 안티앨리어싱 가장자리를 한 픽셀 확장하고, 이미 칠한 화소가 이웃의 근거가 되지 않게 한다.
+    const mask = ink.slice();
+    for (let p = 0; p < ink.length; p++) {
+        if (!ink[p]) continue;
+        if (p % w) mask[p - 1] = 1;
+        if (p % w < w - 1) mask[p + 1] = 1;
+        if (p >= w) mask[p - w] = 1;
+        if (p + w < mask.length) mask[p + w] = 1;
+    }
+
+    // 행과 열을 한 번씩 훑는다. 양끝 색이 비슷하고 짧은 방향을 우선해 선과 무늬의 단절을 줄인다.
+    const scores = new Float32Array(w * h);
+    function interpolate(rows: boolean) {
+        const count = rows ? h : w;
+        const length = rows ? w : h;
+        const stride = rows ? 1 : w;
+        for (let n = 0; n < count; n++) {
+            const base = rows ? n * w : n;
+            let end = 0;
+            while (end < length) {
+                if (!mask[base + end * stride]) {
+                    end++;
+                    continue;
+                }
+                const start = end;
+                while (end < length && mask[base + end * stride]) end++;
+                const a = rows ? bg.pixel(x + start - 1, y + n) : bg.pixel(x + n, y + start - 1);
+                const b = rows ? bg.pixel(x + end, y + n) : bg.pixel(x + n, y + end);
+                const score = 1 / ((end - start) * (8 + distance(a, b)));
+                for (let i = start; i < end; i++) {
+                    const p = base + i * stride;
+                    const t = (i - start + 1) / (end - start + 1);
+                    for (let k = 0; k < 3; k++) {
+                        const value = a[k] * (1 - t) + b[k] * t;
+                        const j = 4 * p + k;
+                        pixels[j] = (pixels[j] * scores[p] + value * score) / (scores[p] + score);
+                    }
+                    scores[p] = score;
+                }
+            }
+        }
+    }
+    interpolate(true);
+    interpolate(false);
+    ctx.putImageData(patch, x, y);
+}
+
+/** 실제 글꼴 폭으로 줄을 나누고 이분 탐색으로 들어가는 가장 큰 글꼴을 구한다. */
+function layout(ctx: Context, text: string, area: Box, language: string, mode?: string) {
+    const vertical = language !== "en" && area.h > 1.6 * area.w && mode?.startsWith("vertical");
+    const maxLine = vertical ? area.h : area.w;
+    const limit = vertical ? area.w : area.h;
+    const chunks = text.trim().split(/(\n|[ \t]+|[a-zA-Z0-9'’-]+)/u).flatMap(part =>
+        /^[a-zA-Z0-9'’-]+$/.test(part) && !vertical ? [part] : Array.from(part));
+    const family = language === "ja" ? '"Noto Sans JP", "Hiragino Sans"' : '"Noto Sans KR", "Malgun Gothic"';
+    let minimum = 5;
+    let maximum = Math.min(160, Math.floor(limit / 1.15));
+    let fit: { lines: string[]; size: number; font: string } | undefined;
+    while (minimum <= maximum) {
+        const size = Math.floor((minimum + maximum) / 2);
+        ctx.font = "600 " + size + "px " + family + ", sans-serif";
+        const lines = [""];
+        let used = 0;
+        let valid = true;
+        // 긴 영문·URL도 한 줄을 초과할 때만 문자 단위로 나눈다.
+        const words = chunks.flatMap(chunk => chunk.length > 1 && ctx.measureText(chunk).width > maxLine - 2
+            ? Array.from(chunk) : [chunk]);
+        for (const chunk of words) {
+            const width = vertical ? size * 1.08 : ctx.measureText(chunk).width;
+            if (chunk === "\n" || used + width > maxLine - 2) {
+                lines.push("");
+                used = 0;
+            }
+            if (!used && !chunk.trim()) continue;
+            if (width > maxLine - 2 || lines.length * size * 1.15 > limit) {
+                valid = false;
+                break;
+            }
+            lines[lines.length - 1] += chunk;
+            used += width;
+        }
+        if (valid) {
+            fit = { lines, size, font: ctx.font };
+            minimum = size + 1;
+        } else maximum = size - 1;
+    }
+    return fit && { ...fit, vertical };
+}
+
+/** 원본은 그대로 두고 메모리 캔버스에 식자한다. 읽을 수 없는 영역은 원문을 보존해 편집·목록으로 돌린다. */
+export async function composeImage(input: Input) {
+    try {
+        return await paint(input);
+    } catch (error) {
+        // 대형 캔버스를 지원하지 않는 기기에서만 한 번 축소한다. 보안·취소 오류는 그대로 전달한다.
+        const { width, height, signal } = input;
+        signal?.throwIfAborted();
+        if (!(error instanceof Error) || (!["CANVAS", "IMAGE_EXPORT"].includes(error.message)
+            && error.name !== "InvalidStateError")) throw error;
+        const scale = Math.min(8192 / Math.max(width, height), Math.sqrt(12_000_000 / (width * height)));
+        if (scale >= 1) throw error;
+        const w = Math.floor(width * scale);
+        const h = Math.floor(height * scale);
+        const regions = input.regions.map(region => ({
+            ...region, polygon: region.polygon.map(([x, y]) => [x * w / width, y * h / height]),
+        }));
+        return paint({ ...input, width: w, height: h, regions });
+    }
+}
+
+/** 한 해상도에서 합성하고 성공 여부와 관계없이 캔버스 메모리를 반납한다. */
+async function paint({ image, width, height, targetLanguage, regions, signal }: Input) {
+    signal?.throwIfAborted();
+    if (!Number.isInteger(width) || !Number.isInteger(height) || width < 1 || height < 1
+        || width * height > 20_000_000 || Math.max(width, height) > 24_000) throw new Error("IMAGE_SIZE");
+
+    // 글꼴 준비와 원본 디코딩은 호출마다 한 번만 처리한다.
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    if (!ctx) throw new Error("CANVAS");
+    const painted: string[] = [];
+    const skipped: string[] = [];
+    try {
+        await document.fonts.ready;
+        signal?.throwIfAborted();
+        ctx.drawImage(image, 0, 0, width, height);
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        const entries = [...regions].sort((a, b) => (a.readingOrder ?? 0) - (b.readingOrder ?? 0))
+            .map(region => ({ region, box: bounds(region, width, height) }));
+        const boxes = entries.flatMap(({ box }) => box ? [box] : []);
+        const occupied: Box[] = [];
+
+        // 긴 페이지는 브라우저에 주기적으로 제어권을 돌려주고 변경된 요청은 내보내지 않는다.
+        let tick = performance.now();
+        for (const { region, box } of entries) {
+            if (performance.now() - tick > 12) {
+                await new Promise(resolve => setTimeout(resolve, 0));
+                tick = performance.now();
+            }
+            signal?.throwIfAborted();
+            const text = region.translatedText?.trim();
+            if (!box || region.needsReview || !text || occupied.some(b => overlaps(b, box))) {
+                skipped.push(region.segmentId);
+                continue;
+            }
+            const bg = background(ctx, box, boxes);
+            const area = occupied.some(b => overlaps(b, bg.area)) ? box : bg.area;
+            const fit = layout(ctx, text, area, targetLanguage, region.writingMode);
+            if (!fit) {
+                skipped.push(region.segmentId);
+                continue;
+            }
+
+            // 배치가 가능한 경우에만 원문을 복원하고 어두운 배경에서는 글자색을 반전한다.
+            restore(ctx, box, bg);
+            const [r, g, b] = bg.color;
+            const dark = r * 0.299 + g * 0.587 + b * 0.114 < 140;
+            ctx.save();
+            ctx.beginPath();
+            ctx.rect(area.x, area.y, area.w, area.h);
+            ctx.clip();
+            ctx.fillStyle = dark ? "#fff" : "#111";
+            ctx.strokeStyle = dark ? "#111" : "#fff";
+            ctx.lineWidth = Math.max(1, fit.size / 9);
+            ctx.lineJoin = "round";
+            ctx.font = fit.font;
+            const cx = area.x + area.w / 2;
+            const cy = area.y + area.h / 2;
+            fit.lines.forEach((line, i) => {
+                const offset = (i - (fit.lines.length - 1) / 2) * fit.size * 1.15;
+                const parts = fit.vertical ? Array.from(line) : [line.trim()];
+                parts.forEach((part, j) => {
+                    const x = fit.vertical ? cx + (region.writingMode === "vertical-ltr" ? offset : -offset) : cx;
+                    const y = cy + (fit.vertical ? (j - (parts.length - 1) / 2) * fit.size * 1.08 : offset);
+                    if (!bg.flat) ctx.strokeText(part, x, y);
+                    ctx.fillText(part, x, y);
+                });
+            });
+            ctx.restore();
+            occupied.push(area);
+            painted.push(region.segmentId);
+        }
+
+        // CORS와 브라우저 캔버스 한도 오류는 원본 표시를 유지할 수 있도록 호출자에게 돌려준다.
+        const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, "image/png"));
+        signal?.throwIfAborted();
+        if (!blob) throw new Error("IMAGE_EXPORT");
+        return { blob, width, height, painted, skipped };
+    } finally {
+        canvas.width = canvas.height = 0;
+    }
+}
+
+/** 사용자가 선택한 번역 PNG를 저장하고 다운로드 시작 후 임시 주소를 폐기한다. */
+export function downloadImage(blob: Blob, name: string) {
+    const anchor = document.createElement("a");
+    anchor.href = URL.createObjectURL(blob);
+    anchor.download = name;
+    anchor.click();
+    setTimeout(() => URL.revokeObjectURL(anchor.href), 30_000);
+}

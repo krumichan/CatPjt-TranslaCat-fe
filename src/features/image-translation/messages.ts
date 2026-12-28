@@ -37,7 +37,15 @@ type Messages = {
     uploadIncomplete: string;
     quota: string;
     reopen: string;
-    showTranslation: string;
+    originalView: string;
+    translatedView: string;
+    viewLabel: string;
+    rendering: string;
+    partialRender: string;
+    renderFailed: string;
+    saveImage: string;
+    editTranslation: string;
+    applyTranslation: string;
     sourceText: string;
     translatedText: string;
     transcript: string;
@@ -63,13 +71,13 @@ type Messages = {
 
 const ko: Messages = {
     title: "웹툰·이미지 번역",
-    description: "이미지나 ZIP의 페이지 순서를 정하고 그림 위에 번역을 띄워 읽어 보세요.",
+    description: "이미지나 ZIP의 페이지 순서를 정하고 원본과 번역본을 번갈아 읽어 보세요.",
     sources: { FILES: "이미지", ZIP: "ZIP", LINK: "회차 링크" },
     languages: { ja: "일본어", ko: "한국어", en: "영어" },
     sourceLanguage: "원문 언어",
     targetLanguage: "번역 언어",
     filesHint: "JPEG, PNG, WebP 최대 100장. 장당 15 MiB, 합계 100 MiB.",
-    zipHint: "ZIP 1개, 최대 100 MiB. 지원되는 이미지를 찾아 페이지로 정리합니다.",
+    zipHint: "ZIP 1개, 최대 100 MiB. 이미지는 최대 100장까지 준비할 수 있습니다.",
     linkHint: "지원되는 공개 회차의 HTTPS 링크를 입력하세요.",
     linkLabel: "회차 URL",
     filesLabel: "파일 선택 또는 끌어놓기",
@@ -98,7 +106,15 @@ const ko: Messages = {
     uploadIncomplete: "아직 도착하지 않은 파일이 있어요. 업로드하던 탭에서 계속하거나 이 작업을 취소하고 다시 시작하세요.",
     quota: "진행 중인 작업이 5개예요. 아래에서 작업을 열어 완료하거나 취소해 주세요.",
     reopen: "작업 열기",
-    showTranslation: "이미지 위 번역 표시",
+    originalView: "원본",
+    translatedView: "번역본",
+    viewLabel: "이미지 보기",
+    rendering: "번역 이미지를 만드는 중입니다.",
+    partialRender: "일부 영역은 원문으로 남았습니다.",
+    renderFailed: "번역 이미지를 만들지 못해 원본을 표시합니다.",
+    saveImage: "번역본 저장",
+    editTranslation: "번역문 수정",
+    applyTranslation: "이미지에 적용",
     sourceText: "원문",
     translatedText: "번역",
     transcript: "원문과 번역",
@@ -158,13 +174,13 @@ const ko: Messages = {
 
 const ja: Messages = {
     title: "漫画・画像翻訳",
-    description: "画像やZIPのページ順を選んで、絵に重ねた翻訳を読めます。",
+    description: "画像やZIPのページ順を決め、原本と翻訳版を切り替えて読めます。",
     sources: { FILES: "画像", ZIP: "ZIP", LINK: "エピソードのリンク" },
     languages: { ja: "日本語", ko: "韓国語", en: "英語" },
     sourceLanguage: "原文の言語",
     targetLanguage: "翻訳先の言語",
     filesHint: "JPEG・PNG・WebPを100枚まで。1枚15 MiB、合計100 MiBまで。",
-    zipHint: "100 MiBまでのZIPを1個。対応画像をページとして読み込みます。",
+    zipHint: "100 MiBまでのZIPを1個。画像は100枚までです。",
     linkHint: "対応する公開エピソードのHTTPSリンクを入力してください。",
     linkLabel: "エピソードURL",
     filesLabel: "ファイルを選択またはドロップ",
@@ -193,7 +209,15 @@ const ja: Messages = {
     uploadIncomplete: "届いていないファイルがあります。元のタブで続けるか、作業を取り消してやり直してください。",
     quota: "進行中の作業が5件あります。作業を開いて完了するか、取り消してください。",
     reopen: "作業を開く",
-    showTranslation: "画像に翻訳を表示",
+    originalView: "原本",
+    translatedView: "翻訳版",
+    viewLabel: "画像表示",
+    rendering: "翻訳画像を作成中です。",
+    partialRender: "一部の領域は原文のままです。",
+    renderFailed: "翻訳画像を作成できなかったため、原本を表示しています。",
+    saveImage: "翻訳版を保存",
+    editTranslation: "訳文を編集",
+    applyTranslation: "画像に反映",
     sourceText: "原文",
     translatedText: "翻訳",
     transcript: "原文と翻訳",
@@ -253,13 +277,13 @@ const ja: Messages = {
 
 const en: Messages = {
     title: "Comics and image translation",
-    description: "Arrange pages from images or a ZIP and read translations over the artwork.",
+    description: "Arrange pages from images or a ZIP and switch between the original and translated images.",
     sources: { FILES: "Images", ZIP: "ZIP", LINK: "Episode link" },
     languages: { ja: "Japanese", ko: "Korean", en: "English" },
     sourceLanguage: "Original language",
     targetLanguage: "Translation language",
     filesHint: "Up to 100 JPEG, PNG, or WebP images. 15 MiB each, 100 MiB total.",
-    zipHint: "One ZIP up to 100 MiB. Supported images become pages.",
+    zipHint: "One ZIP up to 100 MiB. Up to 100 images.",
     linkHint: "Enter the HTTPS link to a supported public episode.",
     linkLabel: "Episode URL",
     filesLabel: "Choose or drop files",
@@ -288,7 +312,15 @@ const en: Messages = {
     uploadIncomplete: "Some files are missing. Continue in the original tab or cancel this job and start over.",
     quota: "You have 5 open jobs. Open one to finish or cancel it.",
     reopen: "Open job",
-    showTranslation: "Show translations over images",
+    originalView: "Original",
+    translatedView: "Translated",
+    viewLabel: "Image view",
+    rendering: "Rendering the translated image…",
+    partialRender: "Some areas still show the original text.",
+    renderFailed: "Unable to render the translation. Showing the original.",
+    saveImage: "Save translated image",
+    editTranslation: "Edit translation",
+    applyTranslation: "Apply to image",
     sourceText: "Original",
     translatedText: "Translation",
     transcript: "Original and translation",

@@ -3,6 +3,36 @@ import { fulfillJson, mockCommonPageDependencies, mockIdleWebSocket } from "../s
 import { responseDto } from "../support/mock-data";
 import { TEST_USERS } from "../support/test-users";
 
+for (const [locale, photo, boards] of [
+    ["ko", "사진 번역", "게시판"],
+    ["ja", "写真翻訳", "掲示板"],
+    ["learning", "写真翻訳", "掲示板"],
+    ["en", "Photo", "Boards"],
+] as const) {
+    test(`${locale} 사이드바와 홈의 사진 번역·게시판 이름과 경로가 일치한다`, async ({ page }) => {
+        // 준비. 사이드바와 바로가기 카드를 함께 표시한다.
+        await mockCommonPageDependencies(page);
+        await mockIdleWebSocket(page);
+        await page.setViewportSize({ width: 1440, height: 960 });
+
+        // 실행
+        await page.goto(`/${locale}`);
+        const sidebar = page.getByTestId("app-sidebar");
+
+        // 검증. 화면에 보이는 이름과 보조 기기가 읽는 이름을 모두 확인한다.
+        for (const [key, label] of [["cameraTranslation", photo], ["boards", boards]] as const) {
+            const menu = sidebar.locator(`a[data-service="${key}"]`);
+            const card = page.getByTestId(`service-card-${key}`);
+            await expect(menu).toHaveText(label);
+            await expect(menu).toHaveAccessibleName(label);
+            await expect(card).toHaveText(label);
+            await expect(card).toHaveAccessibleName(label);
+            await expect(card).toHaveAttribute("href", /.+/);
+            expect(await menu.getAttribute("href")).toBe(await card.getAttribute("href"));
+        }
+    });
+}
+
 test("남은 듣기 문제로 돌아가고 다른 계정의 바로가기 설정은 숨긴다", async ({ context, page }) => {
     // 준비. 세션 생성 없이 이미 등록된 듣기 항목만 조회한다.
     await mockCommonPageDependencies(page, TEST_USERS.A);

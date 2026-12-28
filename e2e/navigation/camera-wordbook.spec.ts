@@ -69,7 +69,7 @@ test("홈과 왼쪽 메뉴에서 사진 번역과 개인 단어장을 사용한�
     // 실행: 운영용 라우트로 이동해 파일을 올리고 선택한 표현을 저장한다.
     await page.goto("/ko");
     const sidebar = page.getByTestId("app-sidebar");
-    await expect(sidebar.getByRole("link", { name: "카메라·스크린샷 번역" })).toHaveAttribute("href", /camera-translation$/);
+    await expect(sidebar.getByRole("link", { name: "사진 번역", exact: true })).toHaveAttribute("href", /camera-translation$/);
     await expect(sidebar.getByRole("link", { name: "단어장", exact: true })).toHaveAttribute("href", /wordbook$/);
     await expect(page.getByTestId("service-card-wordbook")).toHaveAttribute("href", /wordbook$/);
     await page.getByTestId("service-card-cameraTranslation").click();

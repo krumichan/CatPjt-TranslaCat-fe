@@ -2,7 +2,6 @@
   "Navigation": {
     "documentTranslation": "文書翻訳",
     "imageTranslation": "漫画翻訳",
-    "photo": "写真翻訳",
     "me": "マイページ",
     "friendsTab": "友だち",
     "translations": "翻訳",
@@ -37,7 +36,7 @@
     "home": "ホーム",
     "platform": "Web小説",
     "voice": "音声翻訳",
-    "cameraTranslation": "カメラ・スクリーンショット翻訳",
+    "cameraTranslation": "写真翻訳",
     "wordbook": "単語帳",
     "accountBook": "家計簿",
     "settings": "設定",

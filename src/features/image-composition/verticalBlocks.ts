@@ -1,15 +1,21 @@
-import type { ImageSegment } from "./model";
+import type { ImageRegion } from "./compose";
 
 type Rect = { x: number; y: number; r: number; b: number };
-type Column = Rect & { segment: ImageSegment };
+type Column = Rect & { segment: ImageRegion };
 type Block = Rect & { columns: Column[] };
 
 // 손상된 좌표는 그룹 후보에서 제외하고 기존 식자기의 안전 검사를 유지한다.
-function column(segment: ImageSegment, width: number, height: number): Column | null {
+function column(segment: ImageRegion, width: number, height: number): Column | null {
     const p = segment.polygon;
     if (p.length !== 4 || p.some(([x, y]) =>
         !Number.isFinite(x) || !Number.isFinite(y) || x < 0 || y < 0 || x > width || y > height
     )) return null;
+    // 퇴화하거나 뒤집힌 일부 변으로 자기 교차하는 사각형은 영역을 추정하지 않는다.
+    const turns = p.map(([a, b], i) => {
+        const [c, d] = p[(i + 1) % 4], [e, f] = p[(i + 2) % 4];
+        return (c - a) * (f - d) - (d - b) * (e - c);
+    });
+    if (!turns.every(t => t > 0) && !turns.every(t => t < 0)) return null;
     const xs = p.map(([x]) => x);
     const ys = p.map(([, y]) => y);
     const x = Math.floor(Math.min(...xs)), y = Math.floor(Math.min(...ys));
@@ -25,12 +31,12 @@ function adjacent(a: Column, b: Column) {
         && Math.min(a.b, b.b) - Math.max(a.y, b.y) >= Math.min(a.b - a.y, b.b - b.y) * 0.55;
 }
 
-/** 좌표와 읽기 순서만 사용한다. 검토 중인 열은 이웃과 함께 덮어쓰지 않는다. */
-export function verticalBlocks(regions: ImageSegment[], width: number, height: number) {
+/** 좌표와 읽기 순서만 사용한다. 번역이 비었거나 검토 중인 열은 이웃과 함께 덮어쓰지 않는다. */
+export function verticalBlocks(regions: readonly ImageRegion[], width: number, height: number) {
     const entries = regions.map(r => column(r, width, height)).filter((c): c is Column => !!c);
     const blocks: Block[] = [];
     let active: Block | undefined;
-    for (const item of entries.slice().sort((a, b) => a.segment.readingOrder - b.segment.readingOrder)) {
+    for (const item of entries.slice().sort((a, b) => (a.segment.readingOrder ?? 0) - (b.segment.readingOrder ?? 0))) {
         const { segment, x, y, r, b } = item;
         if (segment.writingMode !== "vertical-rtl" || b - y < (r - x) * 1.6
             || !segment.translatedText?.trim() || segment.needsReview) {
@@ -40,6 +46,7 @@ export function verticalBlocks(regions: ImageSegment[], width: number, height: n
         if (active && adjacent(active.columns[active.columns.length - 1], item)) {
             active.columns.push(item);
             active.x = Math.min(active.x, x);
+            active.r = Math.max(active.r, r);
             active.y = Math.min(active.y, y);
             active.b = Math.max(active.b, b);
         } else {
@@ -72,13 +79,26 @@ function cleanPanel(ctx: CanvasRenderingContext2D, group: Block) {
     if (white < w * h * 0.62) return null;
 
     // 색이 다른 연결 성분 중 바깥으로 이어지거나 OCR 다각형에서 벗어난 것은 지우지 않는다.
-    const ink = new Path2D();
+    const ink = new Uint8Array(mask.length);
     for (const { segment } of group.columns) {
+        // 볼록 사각형의 각 행과 두 변이 만나는 구간을 합친다. 픽셀마다 벡터 경로를 검사하지 않는다.
         const points = segment.polygon;
-        ink.moveTo(points[0][0] - x, points[0][1] - y);
-        points.slice(1).forEach(([u, v]) => ink.lineTo(u - x, v - y));
-        ink.closePath();
+        for (let row = 0; row < h; row++) {
+            const cy = y + row + 0.5;
+            let left = w, right = 0;
+            for (let k = 0; k < 4; k++) {
+                const [a, b] = points[k], [c, d] = points[(k + 1) % 4];
+                if ((b > cy) === (d > cy)) continue;
+                const u = a + (c - a) * (cy - b) / (d - b) - x;
+                left = Math.min(left, u);
+                right = Math.max(right, u);
+            }
+            if (left < right) ink.fill(1, row * w + Math.ceil(left - 0.5), row * w + Math.floor(right + 0.5));
+        }
     }
+
+    // 세로 열 아래쪽의 끊긴 구두점만 수 픽셀까지 허용한다. 좌우로 빠지는 그림 선은 보호한다.
+    const tail = Math.min(6, Math.floor((w - 2 * pad) / group.columns.length * 0.075));
     const queue = new Int32Array(mask.length);
     const steps = [-w - 1, -w, -w + 1, -1, 1, w - 1, w, w + 1];
     let erased = 0;
@@ -87,14 +107,22 @@ function cleanPanel(ctx: CanvasRenderingContext2D, group: Block) {
         let end = 1;
         let edge = false;
         let inside = false;
-        let outside = false;
+        let outside = 0;
+        let below = true;
+        let minU = w, maxU = 0, minV = h, maxV = 0;
         queue[0] = seed;
         mask[seed] = 2;
         for (let i = 0; i < end; i++) {
             const k = queue[i], u = k % w, v = Math.floor(k / w);
-            if (!edge && !outside) {
-                if (!ctx.isPointInPath(ink, u + 0.5, v + 0.5)) outside = true;
-                else if (data[k * 4] < 160) inside = true;
+            if (!edge && below) {
+                minU = Math.min(u, minU);
+                maxU = Math.max(u, maxU);
+                minV = Math.min(v, minV);
+                maxV = Math.max(v, maxV);
+                if (!ink[k]) {
+                    outside++;
+                    if (!tail || v < tail || !ink[k - w * tail]) below = false;
+                } else if (data[k * 4] < 160) inside = true;
             }
             if (!u || u === w - 1 || !v || v === h - 1) edge = true;
             for (const d of steps) {
@@ -104,7 +132,10 @@ function cleanPanel(ctx: CanvasRenderingContext2D, group: Block) {
                 mask[j] = 2;
             }
         }
-        if (!edge && !outside && inside) {
+        // 대다수가 안에 있고 짧고 둥근 획만 포함한다. 경계에 닿거나 길게 이어지면 그대로 둔다.
+        const shortTail = below && outside * 2 < end && maxU - minU <= tail * 3 && maxV - minV <= tail * 3
+            && Math.min(maxU - minU, maxV - minV) >= tail;
+        if (!edge && (!outside || shortTail) && inside) {
             erased += end;
             for (let i = 0; i < end; i++) {
                 const p = queue[i] * 4;
@@ -115,34 +146,36 @@ function cleanPanel(ctx: CanvasRenderingContext2D, group: Block) {
     }
     if (!erased || erased > w * h * 0.34) return null;
 
-    // 남은 그림과 닿지 않는 사각형을 행별로 구한다. 중앙에 작은 획이 남아도 옆 공간을 쓸 수 있다.
+    // 각 행까지 이어진 빈 높이를 스택으로 훑어 테두리와 그림을 침범하지 않는 내부 사각형을 찾는다.
     const heights = new Int32Array(w + 1);
     const stack = new Int32Array(w + 1);
-    let best = 0;
-    let panel = null;
-    for (let v = 0; v < h; v++) {
-        let depth = 0;
+    let score = 0;
+    let chosen: { cx: number; cy: number; width: number; height: number } | undefined;
+    const margin = Math.max(4, Math.round(Math.min(w, h) * 0.04));
+    for (let row = 0; row < h; row++) {
+        let top = 0;
         for (let u = 0; u <= w; u++) {
-            heights[u] = u === w || mask[v * w + u] ? 0 : heights[u] + 1;
-            while (depth && heights[stack[depth - 1]] > heights[u]) {
-                const span = heights[stack[--depth]];
-                const start = depth ? stack[depth - 1] + 1 : 0;
-                const width = u - start - 12;
-                const height = span - 12;
-                if (width < Math.max(30, w * 0.4) || height < Math.max(30, h * 0.24)) continue;
+            // 압축 잡음 한 점이 문장 전체를 가리지 않게 하되 실제 획과 회색 배경은 경계로 유지한다.
+            const k = row * w + u;
+            heights[u] = u === w || (mask[k] && data[k * 4] < 218) ? 0 : heights[u] + 1;
+            while (top && heights[stack[top - 1]] >= heights[u]) {
+                const rows = heights[stack[--top]];
+                const start = top ? stack[top - 1] + 1 : 0;
+                const cols = u - start;
+                if (cols < w * 0.45 || rows < h * 0.35 || Math.min(cols, rows) <= 2 * margin) continue;
 
-                // 중앙에서 너무 벗어나지 않으면서 읽기 편한 넓은 곳을 우선한다.
-                const cx = (start + u) / 2, cy = v + 1 - span / 2;
-                const offset = Math.abs(cx / w - 0.5) + Math.abs(cy / h - 0.5);
-                const score = width * height * (1 - offset);
-                if (score <= best) continue;
-                best = score;
-                panel = { image, x, y, cx: x + cx, cy: y + cy, width, height };
+                const midX = (u + start) / 2, midY = row + 1 - rows / 2;
+                const offset = Math.abs(midX / w - 0.5) + Math.abs(midY / h - 0.5);
+                const size = cols * rows * (1 - offset);
+                if (offset < 0.3 && size > score) {
+                    score = size;
+                    chosen = { cx: x + midX, cy: y + midY, width: cols - margin * 2, height: rows - margin * 2 };
+                }
             }
-            stack[depth++] = u;
+            stack[top++] = u;
         }
     }
-    return panel;
+    return chosen && { image, x, y, ...chosen };
 }
 
 // 수신한 문구를 생략하지 않고 어절 단위로 줄을 나눈다. 한 줄보다 긴 단어만 글자 단위로 나눈다.
@@ -160,9 +193,9 @@ function wrap(ctx: CanvasRenderingContext2D, text: string, width: number) {
             line = next;
             continue;
         }
-        if (line && word === " ") {
-            lines.push(line + word);
-            line = "";
+        // 공백 자체가 줄을 넘으면 이전 행 끝에 보존한다. 공백만 별도 행으로 밀리지 않게 한다.
+        if (line && /^\s+$/u.test(word)) {
+            line += word;
             continue;
         }
         if (line) lines.push(line);
@@ -183,29 +216,66 @@ function wrap(ctx: CanvasRenderingContext2D, text: string, width: number) {
 export function paintVerticalBlock(ctx: CanvasRenderingContext2D, group: Block) {
     const panel = cleanPanel(ctx, group);
     if (!panel) return false;
-    const text = group.columns.map(c => c.segment.translatedText ?? "").join(" ");
+    // 번역 경계의 조사 앞에는 별도 공백을 만들지 않는다. 수동 수정한 글은 그대로 이어 붙인다.
+    const edited = group.columns.some(c => c.segment.edited);
+    const parts = group.columns.map(c => c.segment.translatedText ?? "");
+    const text = edited ? parts.join(" ") : parts.map((part, i) => {
+        if (!i || /^(?:은|는|이|가|에|에서|에게|을|를|와|과|의|으로|도|만(?:입니다|이에요)?|로|까지|부터|입니다|이에요|예요)(?=\s|$|[.!?])/u.test(part)) return part;
+        return " " + part;
+    }).join("");
     if (text.length > panel.width * panel.height / 10) return false;
 
     ctx.save();
     try {
         const start = Math.min(64, Math.floor(panel.width / 4), Math.floor(panel.height / 3));
-        for (let size = start; size >= 6; size--) {
+        // 매 글꼴 크기를 순서대로 재는 대신, 전체 문구가 들어가는 최대 크기를 이분 탐색한다.
+        let low = 6, high = start;
+        let fit: { lines: string[]; size: number; font: string } | undefined;
+        while (low <= high) {
+            const size = Math.floor((low + high) / 2);
             ctx.font = '700 ' + size + 'px "Noto Sans KR", "Apple SD Gothic Neo", sans-serif';
             const lines = wrap(ctx, text, panel.width);
             if (lines.length * size * 1.3 > panel.height
-                || lines.some(line => ctx.measureText(line.trimEnd()).width > panel.width)) continue;
-
-            // 원문 제거는 전체 문구가 들어간 뒤에만 확정한다.
-            ctx.putImageData(panel.image, panel.x, panel.y);
-            ctx.textBaseline = "middle";
-            ctx.textAlign = "center";
-            ctx.fillStyle = "#141414";
-            lines.forEach((line, i) => ctx.fillText(
-                line, panel.cx, panel.cy + (i - (lines.length - 1) / 2) * size * 1.3,
-            ));
-            return true;
+                || lines.some(line => ctx.measureText(line.trimEnd()).width > panel.width)) {
+                high = size - 1;
+            } else {
+                fit = { lines, size, font: ctx.font };
+                low = size + 1;
+            }
         }
-        return false;
+        if (!fit) return false;
+        // 긴 어절을 쪼개 한두 글자만 남기기보다 글꼴을 조금 줄여 단어 단위로 재배치한다.
+        // 공백이 없는 장문과 직접 지정한 줄바꿈은 기존 크기와 순서를 우선한다.
+        ctx.font = fit.font;
+        if (/\s/u.test(text) && !/[\r\n]/u.test(text) && text.length <= 512) {
+            const longest = text.split(/\s+/u).reduce(
+                (max, word) => Math.max(max, ctx.measureText(word).width), 0,
+            );
+            const preferred = Math.floor(fit.size * panel.width / longest);
+            if (preferred < fit.size && preferred >= Math.max(6, fit.size * 0.65)) {
+                ctx.font = '700 ' + preferred + 'px "Noto Sans KR", "Apple SD Gothic Neo", sans-serif';
+                const rows = wrap(ctx, text, panel.width);
+                if (rows.length * preferred * 1.3 <= panel.height
+                    && rows.every(row => ctx.measureText(row.trimEnd()).width <= panel.width)) {
+                    fit = { lines: rows, size: preferred, font: ctx.font };
+                }
+            }
+        }
+        const { lines, size, font } = fit;
+        ctx.font = font;
+
+        // 원문 제거는 전체 문구가 들어간 뒤에만 확정한다.
+        ctx.putImageData(panel.image, panel.x, panel.y);
+        ctx.textBaseline = "middle";
+        ctx.textAlign = "center";
+        ctx.fillStyle = "#141414";
+        ctx.beginPath();
+        ctx.rect(panel.cx - panel.width / 2, panel.cy - panel.height / 2, panel.width, panel.height);
+        ctx.clip();
+        lines.forEach((line, i) => ctx.fillText(
+            line, panel.cx + (ctx.measureText(line).width - ctx.measureText(line.trimEnd()).width) / 2, panel.cy + (i - (lines.length - 1) / 2) * size * 1.3,
+        ));
+        return true;
     } finally {
         ctx.restore();
     }
@@ -248,7 +318,7 @@ function crossesDrawing(ctx: CanvasRenderingContext2D, a: Column, b: Column) {
 }
 
 /** 세로 본문 사이에 별도로 밀집한 작은 기호는 검토 대상으로 남긴다. 단독 대사와 직접 수정한 글은 유지한다. */
-export function possibleSymbols(regions: ImageSegment[], blocks: Block[], ctx: CanvasRenderingContext2D) {
+export function possibleSymbols(regions: readonly ImageRegion[], blocks: Block[], ctx: CanvasRenderingContext2D) {
     const suspect = new Set<string>();
     const heights = blocks.flatMap(block => block.columns.map(c => c.b - c.y)).sort((a, b) => a - b);
     if (blocks.length < 2 || heights.length < 5) return suspect;
@@ -256,8 +326,8 @@ export function possibleSymbols(regions: ImageSegment[], blocks: Block[], ctx: C
     // 세로 본문 대비 현저히 작고, 가로로 판정된 한 글자들이 위아래에 겹치는 경우만 보류한다.
     const limit = heights[Math.floor(heights.length / 2)] / 8;
     const tiny = regions.filter(s => s.writingMode === "horizontal-ltr"
-        && !s.needsReview && !("edited" in s)
-        && Array.from(s.sourceText.trim()).length === 1
+        && !s.needsReview && !s.edited
+        && Array.from(s.sourceText?.trim() ?? "").length === 1
         && Array.from(s.translatedText?.trim() ?? "").length === 1)
         .map(s => column(s, ctx.canvas.width, ctx.canvas.height))
         .filter((c): c is Column => !!c && c.b - c.y < limit && c.r - c.x <= limit * 2);

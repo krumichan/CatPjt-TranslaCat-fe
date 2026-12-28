@@ -10,6 +10,7 @@ test("붙여넣은 이미지 전체를 분할 번역하고 편집한 PNG를 저�
     await mockCommonPageDependencies(page);
     await mockIdleWebSocket(page);
     let requests = 0;
+    let reads = 0;
     const jobId = "b17b6b94-5027-4dfa-9713-5ec3f3c212f1";
     const regions = Array.from({ length: 13 }, (_, i) => {
         const y = 24 + 94 * i;
@@ -20,9 +21,11 @@ test("붙여넣은 이미지 전체를 분할 번역하고 편집한 PNG를 저�
     });
     await page.route("**/api/v1/image-translation/ocr-jobs", async route => {
         const imageId = /name="imageId"\r\n\r\n([0-9a-f-]+)/.exec(route.request().postData() ?? "")?.[1];
+        // 두 번째 요청은 확대된 한 구역만 인식한다. 원본과 다른 후보를 돌려준다.
+        const recognized = ++reads === 1 ? regions : [{ ...regions[0], sourceText: "新しい候補" }];
         await route.fulfill({ json: responseDto({
             jobId, status: "SUCCEEDED", result: {
-                schemaVersion: 1, imageId, image: { inputToImage: [1, 0, 0, 0, 1, 0] }, regions,
+                schemaVersion: 1, imageId, image: { inputToImage: [1, 0, 0, 0, 1, 0] }, regions: recognized,
             },
         }) });
     });
@@ -78,5 +81,21 @@ test("붙여넣은 이미지 전체를 분할 번역하고 편집한 PNG를 저�
     const event = page.waitForEvent("download");
     await download.click();
     expect((await event).suggestedFilename()).toBe("translation.png");
+    expect(requests).toBe(before);
+
+    // 확대 후보를 보기만 하면 교정문이 남아야 하며, 채택하면 해당 줄의 옛 번역만 폐기한다.
+    const source = page.getByRole("textbox", { name: "원본", exact: true }).first();
+    const translations = page.getByRole("textbox", { name: "번역 결과", exact: true });
+    await page.getByRole("button", { name: "확대해서 다시 읽기", exact: true }).first().click();
+    const apply = page.getByRole("button", { name: "원문에 적용", exact: true });
+    await expect(apply).toBeVisible();
+    await expect(page.getByRole("button", { name: "확대해서 다시 읽기", exact: true }).first()).toBeDisabled();
+    await expect(source).toHaveValue("文".repeat(4001));
+    await expect(translations.first()).toHaveValue("직접 교정");
+    await apply.click();
+    await expect(source).toHaveValue("新しい候補");
+    await expect(translations.first()).toHaveValue("");
+    await expect(translations.nth(1)).toHaveValue("번역 s1");
+    expect(reads).toBe(2);
     expect(requests).toBe(before);
 });

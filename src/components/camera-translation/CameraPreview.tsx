@@ -34,8 +34,9 @@ export function CameraPreview({ photo, copy, targetLanguage }: {
         async function render() {
             const image = await createImageBitmap(page.blob);
             try {
-                const regions = (page.lines ?? []).map(line => ({
-                    ...line, segmentId: line.id, polygon: line.polygon ?? [],
+                const regions = (page.lines ?? []).map((line, readingOrder) => ({
+                    ...line, segmentId: line.id, readingOrder, sourceText: line.text,
+                    edited: page.translations.get(line.id)?.edited, polygon: line.polygon ?? [],
                     translatedText: page.translations.get(line.id)?.text ?? null,
                 }));
                 const composed = await composeImage({ image, width: page.width, height: page.height,

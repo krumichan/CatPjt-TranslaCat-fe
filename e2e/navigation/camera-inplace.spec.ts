@@ -3,6 +3,9 @@ import { mockCommonPageDependencies, mockIdleWebSocket } from "../support/api-mo
 import { responseDto } from "../support/mock-data";
 
 test("붙여넣은 이미지 전체를 분할 번역하고 편집한 PNG를 저장한다", async ({ page }) => {
+    // 새 브라우저의 최초 Next.js 컴파일을 포함한다. 각 기대값의 대기 시간은 유지한다.
+    test.setTimeout(90_000);
+
     // 실제 계정과 클립보드 없이 요청 순서와 다른 응답 순서도 검사한다.
     await mockCommonPageDependencies(page);
     await mockIdleWebSocket(page);

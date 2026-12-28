@@ -38,7 +38,7 @@ export function ServiceSelectPage() {
                         {featured.map((id, i) => (
                             <Link key={id} href={items.find((item) => item.key === id)!.href}
                                 data-testid={`service-card-${id}`}>
-                                <strong>{t(i ? "voice" : "photo")}</strong>
+                                <strong>{t(id)}</strong>
                                 <ServiceArt name={i ? "focus-audio" : "focus-photo"} />
                                 <span>{t(i ? "conversation" : "photos")} <ChevronRight size={16} /></span>
                             </Link>
@@ -57,7 +57,7 @@ export function ServiceSelectPage() {
                                 data-testid={`service-card-${id === "platform" ? "novel" : id}`}
                                 aria-label={id === "platform" ? service("novelTitle") : t(id)}>
                                 <ServiceArt name={`tc-${artwork[id]}`} />
-                                <span>{id === "platform" ? service("novelTitle") : t(id === "cameraTranslation" ? "photo" : id)}</span>
+                                <span>{id === "platform" ? service("novelTitle") : t(id)}</span>
                             </Link>
                         ))}
                     </div>

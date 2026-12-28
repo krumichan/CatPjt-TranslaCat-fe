@@ -2,7 +2,6 @@
   "Navigation": {
     "documentTranslation": "Documents",
     "imageTranslation": "Comics",
-    "photo": "Photo",
     "me": "Me",
     "friendsTab": "Friends",
     "translations": "Translate",
@@ -37,7 +36,7 @@
     "home": "Home",
     "platform": "Web novels",
     "voice": "Voice translation",
-    "cameraTranslation": "Camera & screenshot translation",
+    "cameraTranslation": "Photo",
     "wordbook": "Wordbook",
     "accountBook": "Account books",
     "settings": "Settings",

@@ -97,7 +97,7 @@ export type ImagePage = ImagePageSummary & {
 export type InputSelection = { source: JobSource; files: Map<string, File> };
 export type InputError = "fileCount" | "fileType" | "fileSize" | "archiveCount" | "linkInvalid" | "languagePair";
 
-const MAX_IMAGE_COUNT = 100;
+export const MAX_IMAGE_COUNT = 100;
 const MAX_IMAGE_BYTES = 15 * 1024 * 1024;
 const MAX_SOURCE_BYTES = 100 * 1024 * 1024;
 const IMAGE_TYPES: Record<string, string> = { jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp" };

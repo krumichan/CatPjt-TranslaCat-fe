@@ -17,7 +17,7 @@ type JobProps = {
 
 /** 페이지를 고정 순서로 읽고 선택한 실패 항목의 재시도만 요청한다. */
 export function ImageTranslationJobReader({ job, messages, sessionId, busy, onRetry }: JobProps & { onRetry: (ids: string[]) => void }) {
-    const [overlay, setOverlay] = useState(true);
+    const [translated, setTranslated] = useState(true);
     const [previews, setPreviews] = useState<Record<string, string>>({});
 
     // 현재 작업 화면을 벗어나면 서명 주소도 함께 사라지도록 메모리에서만 관리한다.
@@ -34,11 +34,21 @@ export function ImageTranslationJobReader({ job, messages, sessionId, busy, onRe
                 busy={busy}
                 onRetry={onRetry}
             />
-            <div className="flex flex-wrap items-center gap-3">
-                <label className="flex min-h-10 items-center gap-2 font-semibold">
-                    <input type="checkbox" checked={overlay} onChange={(event) => setOverlay(event.target.checked)} />
-                    {messages.showTranslation}
-                </label>
+            <div className="sticky top-16 z-10 flex justify-center py-1">
+                <div role="group" aria-label={messages.viewLabel}
+                    className="inline-flex rounded-full border border-slate-200 bg-white p-1 shadow-sm dark:border-slate-700 dark:bg-slate-900">
+                    {[false, true].map((mode) => (
+                        <button
+                            key={String(mode)}
+                            type="button"
+                            aria-pressed={translated === mode}
+                            onClick={() => setTranslated(mode)}
+                            className="min-h-11 min-w-24 rounded-full px-5 text-sm font-semibold aria-pressed:bg-blue-700 aria-pressed:text-white"
+                        >
+                            {mode ? messages.translatedView : messages.originalView}
+                        </button>
+                    ))}
+                </div>
             </div>
 
             {job.pages.map((page) => (
@@ -48,7 +58,8 @@ export function ImageTranslationJobReader({ job, messages, sessionId, busy, onRe
                     page={page}
                     messages={messages}
                     sessionId={sessionId}
-                    overlay={overlay}
+                    translated={translated}
+                    targetLanguage={job.targetLanguage}
                     onPreview={rememberPreview}
                 />
             ))}

@@ -13,7 +13,7 @@ export type PageMediaProps = {
     messages: ImageTranslationMessages;
 };
 
-type PageResult = { state: ImagePageSummary["state"]; page?: ImagePage; failed?: boolean };
+type PageResult = { attempt: number; state: ImagePageSummary["state"]; page?: ImagePage; failed?: boolean };
 
 /** 화면에 가까운 페이지와 회차 초반 페이지만 먼저 불러온다. */
 export function usePageProximity(eager: boolean) {
@@ -50,13 +50,13 @@ export function usePageResult({ jobId, page, sessionId }: PageMediaProps, enable
         const request = { sessionId, signal: controller.signal };
         void getImagePage(jobId, page.pageId, request)
             .then((detail) => {
-                if (!controller.signal.aborted) setResult({ state: page.state, page: detail });
+                if (!controller.signal.aborted) setResult({ attempt, state: page.state, page: detail });
             })
             .catch(() => {
-                if (!controller.signal.aborted) setResult({ state: page.state, failed: true });
+                if (!controller.signal.aborted) setResult({ attempt, state: page.state, failed: true });
             });
         return () => controller.abort();
     }, [attempt, enabled, jobId, page.pageId, page.state, sessionId]);
 
-    return enabled && result?.state === page.state ? result : undefined;
+    return enabled && result?.state === page.state && result.attempt === attempt ? result : undefined;
 }

@@ -6,6 +6,7 @@ import { useId, useState, type FormEvent } from "react";
 import { cn } from "@/lib/utils";
 import {
     IMAGE_LANGUAGES,
+    MAX_IMAGE_COUNT,
     IMAGE_TRANSLATION_LINKS_ENABLED,
     prepareInputSelection,
     type ImageLanguage,
@@ -124,7 +125,12 @@ export function ImageTranslationInputs({ messages, busy, onSubmit }: InputProps)
                     <span className="font-semibold">{messages.filesLabel}</span>
                     {files.length > 0 && (
                         <span className="max-w-full break-all text-sm text-slate-600 dark:text-slate-300">
-                            {files.length === 1 ? files[0].name : messages.included + " " + files.length}
+                            {files.length === 1 && files[0].name}
+                            {kind === "FILES" && (
+                                <span className="block font-semibold tabular-nums" role="status">
+                                    {messages.included} {files.length} / {MAX_IMAGE_COUNT}
+                                </span>
+                            )}
                         </span>
                     )}
                     <input

@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import { verticalBlocks, possibleSymbols } from "@/features/image-translation/verticalBlocks";
+
 import { prepareInputSelection } from "@/features/image-translation/model";
 import { renderWebtoonPage, webtoonRegions } from "@/features/image-translation/webtoonPage";
 
@@ -42,4 +44,53 @@ test("webtoon cancels before decoding and checks the next page independently", a
     await assert.rejects(cancelled, { name: "AbortError" });
     await assert.rejects(mismatched, /IMAGE_DIMENSION_MISMATCH/);
     assert.equal(decodes, 1);
+});
+
+// 정상적인 짧은 열과 긴 이웃 열의 좌표를 만화와 다른 크기로 만든다.
+function verticalSegment(id, x, top = 20, bottom = 170) {
+    return {
+        segmentId: String(id), readingOrder: id, sourceText: "文字", translatedText: "번역문",
+        needsReview: false, writingMode: "vertical-rtl",
+        polygon: [[x, top], [x + 40, top], [x + 40, bottom], [x, bottom]],
+    };
+}
+
+// 미세하게 겹친 세로 열과 마지막 짧은 열을 입력 순서에 상관없이 한 번씩 배치한다.
+test("webtoon groups neighbouring vertical columns in reading order", () => {
+    const regions = [verticalSegment(2, 30, 85, 160), verticalSegment(1, 66), verticalSegment(0, 101)];
+
+    const groups = verticalBlocks(regions, 200, 200);
+
+    assert.deepEqual(groups.map(g => g.columns.map(c => c.segment.segmentId)), [["0", "1", "2"]]);
+    assert.deepEqual(regions.map(r => r.segmentId), ["2", "1", "0"]);
+});
+
+// 검토가 필요한 열과 먼 열은 같은 영역으로 지우지 않는다.
+test("webtoon protects reviewed, separate and invalid columns", () => {
+    const a = verticalSegment(0, 140);
+    const b = verticalSegment(1, 105);
+    const c = verticalSegment(2, 20);
+
+    assert.equal(verticalBlocks([a, c], 200, 200).length, 0);
+    assert.equal(verticalBlocks([a, { ...b, needsReview: true }], 200, 200).length, 0);
+    assert.equal(verticalBlocks([a, { ...b, translatedText: null }], 200, 200).length, 0);
+    assert.equal(verticalBlocks([a, b], 170, 200).length, 0);
+    assert.equal(verticalBlocks([a, b, { ...b, needsReview: true }], 200, 200).length, 0);
+});
+
+// 작은 단일 대사와 사용자가 수정한 기호는 검토용 묶음으로 보내지 않는다.
+test("webtoon keeps a short reply and explicit corrections", () => {
+    const regions = [130, 96, 62, 330, 296, 262].map((x, i) => verticalSegment(i, x));
+    const groups = verticalBlocks(regions, 400, 220);
+    const reply = { ...verticalSegment(6, 10), sourceText: "あ", translatedText: "아",
+        writingMode: "horizontal-ltr", polygon: [[1,1],[14,1],[14,12],[1,12]] };
+    const second = { ...reply, segmentId: "7", polygon: [[2,13],[15,13],[15,24],[2,24]] };
+
+    const ctx = { canvas: { width: 400, height: 220 },
+        getImageData: (_x, _y, w, h) => ({ data: new Uint8ClampedArray(w * h * 4).fill(255) }) };
+    assert.equal(groups.length, 2);
+    assert.equal(possibleSymbols([reply], groups, ctx).size, 0);
+    assert.equal(possibleSymbols([reply, second], groups, ctx).size, 0);
+    const corrected = webtoonRegions([reply, second], new Map([["6", "아"]]));
+    assert.equal(possibleSymbols(corrected, groups, ctx).size, 0);
 });

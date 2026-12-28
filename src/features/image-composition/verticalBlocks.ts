@@ -61,7 +61,24 @@ export function verticalBlocks(regions: readonly ImageRegion[], width: number, h
             && g.x < c.r && c.x < g.r && g.y < c.b && c.y < g.b));
 }
 
-// 흰 바탕에서만 외부와 이어진 테두리와 삽화를 보존하고 열 안의 잉크를 분리한다.
+// 밝은 단색 원고에만 적용한다. 둘레에 선이나 농담 변화가 있는 경우에는 기존 흰 바탕 검사를 유지한다.
+function solidPanel(data: Uint8ClampedArray, w: number, h: number) {
+    const [r, g, b] = data;
+    if (Math.min(r, g, b) < 180 || Math.max(r, g, b) < 220) return null;
+
+    // 모서리만 같고 중간에 경계가 있는 영역을 배제하기 위해 바깥 네 변 전체를 확인한다.
+    const same = (p: number) => data[p] === r && data[p + 1] === g
+        && data[p + 2] === b && data[p + 3] === 255;
+    for (let col = 0; col < w; col++) {
+        if (!same(4 * col) || !same(4 * ((h - 1) * w + col))) return null;
+    }
+    for (let row = 1; row < h - 1; row++) {
+        if (!same(4 * row * w) || !same(4 * ((row + 1) * w - 1))) return null;
+    }
+    return [r, g, b];
+}
+
+// 바깥으로 이어진 선과 그림은 보존하고 열 안의 글자만 원래 바탕색으로 복원한다.
 function cleanPanel(ctx: CanvasRenderingContext2D, group: Block) {
     const pad = 10;
     const x = Math.max(0, group.x - pad), y = Math.max(0, group.y - pad);
@@ -70,13 +87,16 @@ function cleanPanel(ctx: CanvasRenderingContext2D, group: Block) {
     const image = ctx.getImageData(x, y, w, h);
     const data = image.data;
     const mask = new Uint8Array(w * h);
-    let white = 0;
+    const solid = solidPanel(data, w, h);
+    const [red, green, blue] = solid ?? [255, 255, 255];
+    let background = 0;
     for (let i = 0; i < mask.length; i++) {
         const p = i * 4;
-        if (Math.min(data[p], data[p + 1], data[p + 2], data[p + 3]) >= 235) white++;
+        if (solid ? data[p] === red && data[p + 1] === green && data[p + 2] === blue && data[p + 3] === 255
+            : Math.min(data[p], data[p + 1], data[p + 2], data[p + 3]) >= 235) background++;
         else mask[i] = 1;
     }
-    if (white < w * h * 0.62) return null;
+    if (background < w * h * (solid ? 0.75 : 0.62)) return null;
 
     // 색이 다른 연결 성분 중 바깥으로 이어지거나 OCR 다각형에서 벗어난 것은 지우지 않는다.
     const ink = new Uint8Array(mask.length);
@@ -139,7 +159,9 @@ function cleanPanel(ctx: CanvasRenderingContext2D, group: Block) {
             erased += end;
             for (let i = 0; i < end; i++) {
                 const p = queue[i] * 4;
-                data[p] = data[p + 1] = data[p + 2] = 255;
+                data[p] = red;
+                data[p + 1] = green;
+                data[p + 2] = blue;
                 mask[queue[i]] = 0;
             }
         }
@@ -157,7 +179,7 @@ function cleanPanel(ctx: CanvasRenderingContext2D, group: Block) {
         for (let u = 0; u <= w; u++) {
             // 압축 잡음 한 점이 문장 전체를 가리지 않게 하되 실제 획과 회색 배경은 경계로 유지한다.
             const k = row * w + u;
-            heights[u] = u === w || (mask[k] && data[k * 4] < 218) ? 0 : heights[u] + 1;
+            heights[u] = u === w || (mask[k] && (solid || data[k * 4] < 218)) ? 0 : heights[u] + 1;
             while (top && heights[stack[top - 1]] >= heights[u]) {
                 const rows = heights[stack[--top]];
                 const start = top ? stack[top - 1] + 1 : 0;
@@ -212,6 +234,31 @@ function wrap(ctx: CanvasRenderingContext2D, text: string, width: number) {
     return lines;
 }
 
+/** 자동 번역한 세로 열의 경계만 다듬는다. 편집한 묶음은 입력 공백과 부호까지 보존한다. */
+export function joinKoreanColumns(parts: readonly string[], edited: boolean) {
+    if (edited) return parts.join(" ");
+
+    // 조사와 닫는 부호 앞에는 공백을 삽입하지 않는다. 숫자의 자릿점과 본문 내부는 유지한다.
+    const clauses = parts.map((raw, i) => {
+        const part = raw.trim();
+        if (!i || /^[,，.!?…。！？：:;”’」』)]/u.test(part)
+            || /^(?:은|는|이|가|에|에서|에게|을|를|와|과|의|으로|도|만(?:입니다|이에요)?|로|까지|부터|입니다|이에요|예요)(?=\s|$|[,.!?])/u.test(part)) {
+            return part;
+        }
+        return " " + part;
+    });
+
+    // 열 경계에서 쉼표 뒤에 인용이 시작될 때만 띄운다. 짝이 있는 중첩 인용은 삭제하지 않는다.
+    const joined = clauses.map((part, i) => i && /^[,，][“‘「『]/u.test(part)
+        ? part.slice(0, 1) + " " + part.slice(1) : part).join("");
+    if (joined.startsWith("“") && joined.endsWith("”") && /[,，] “/u.test(joined)
+        && joined.split("“").length === 3 && joined.split("”").length === 2) {
+        // 열 시작의 중복 인용 오류가 확실한 경우에만 간접 의문의 서술격을 인용 바깥으로 옮긴다.
+        return joined.slice(1).replace(/(느냐|인가|는가)입니다”$/u, "$1”입니다");
+    }
+    return joined;
+}
+
 /** 배경과 글자가 모두 안전하게 들어가는 경우에만 묶음 전체를 한 번에 반영한다. */
 export function paintVerticalBlock(ctx: CanvasRenderingContext2D, group: Block) {
     const panel = cleanPanel(ctx, group);
@@ -219,10 +266,7 @@ export function paintVerticalBlock(ctx: CanvasRenderingContext2D, group: Block) 
     // 번역 경계의 조사 앞에는 별도 공백을 만들지 않는다. 수동 수정한 글은 그대로 이어 붙인다.
     const edited = group.columns.some(c => c.segment.edited);
     const parts = group.columns.map(c => c.segment.translatedText ?? "");
-    const text = edited ? parts.join(" ") : parts.map((part, i) => {
-        if (!i || /^(?:은|는|이|가|에|에서|에게|을|를|와|과|의|으로|도|만(?:입니다|이에요)?|로|까지|부터|입니다|이에요|예요)(?=\s|$|[.!?])/u.test(part)) return part;
-        return " " + part;
-    }).join("");
+    const text = joinKoreanColumns(parts, edited);
     if (text.length > panel.width * panel.height / 10) return false;
 
     ctx.save();

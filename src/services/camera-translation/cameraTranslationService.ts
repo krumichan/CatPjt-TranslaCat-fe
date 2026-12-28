@@ -20,7 +20,11 @@ type OcrJob = {
     result?: {
         schemaVersion: number;
         imageId: string;
-        regions: { segmentId: string; sourceText: string; readingOrder: number }[];
+        image?: { inputToImage?: number[] };
+        regions: {
+            segmentId: string; sourceText: string; readingOrder: number;
+            polygon?: number[][]; writingMode?: string; confidence?: number | null;
+        }[];
     } | null;
 };
 type Translation = {
@@ -31,7 +35,7 @@ type Translation = {
 /** HTTP 상태와 단어장 오류 코드를 노출하고 응답 원문을 담지 않는다. */
 export class CameraRequestError extends Error {
     /** 상태는 동시 수정 충돌을, 선택 코드는 목록 커서 재설정을 판정한다. */
-    constructor(readonly status: number, readonly code?: string) {
+    constructor(readonly status: number, readonly code?: string, readonly retryAfter?: number) {
         super(String(status));
     }
 }
@@ -59,7 +63,8 @@ async function send(path: string, init: RequestInit, scope: CameraRequestScope):
             ? await response.json().catch(() => null) as { body?: { errorCode?: unknown } } | null
             : null;
         const code = typeof error?.body?.errorCode === "string" ? error.body.errorCode : undefined;
-        throw new CameraRequestError(response.status, code);
+        const delay = Number(response.headers.get("Retry-After"));
+        throw new CameraRequestError(response.status, code, delay > 0 ? Math.ceil(delay) : undefined);
     }
     return response;
 }
@@ -123,8 +128,17 @@ export async function recognizeCameraImage(
         if (job.status !== "SUCCEEDED" || result?.schemaVersion !== 1 || result.imageId !== imageId) {
             throw new CameraRequestError(502);
         }
+        // OCR의 행 우선 2×3 변환을 역으로 적용한다. 구 응답에 좌표가 없으면 텍스트만 남긴다.
+        const [a, b, c, d, e, f] = result.image?.inputToImage ?? [1, 0, 0, 0, 1, 0];
+        const det = a * e - b * d;
         return [...result.regions].sort((a, b) => a.readingOrder - b.readingOrder)
-            .map(({ segmentId, sourceText }) => ({ id: segmentId, text: sourceText.trim() }))
+            .map(({ segmentId, sourceText, polygon, writingMode, confidence }) => ({
+                id: segmentId, text: sourceText.trim(), writingMode, confidence,
+                polygon: Math.abs(det) > 1e-12 ? polygon?.map(([x, y]) => [
+                    (e * (x - c) - b * (y - f)) / det,
+                    (a * (y - f) - d * (x - c)) / det,
+                ]) : undefined,
+            }))
             .filter(({ text }) => text.length > 0);
     } finally {
         // 이미지가 바뀌거나 읽기가 실패해도 다른 세션으로 삭제를 보내지 않는다.
@@ -144,7 +158,7 @@ export async function translateCameraSegments(
     const requestId = newCameraRequestId();
     const result = await read<Translation>("/image-translation/translations", {
         method: "POST",
-        body: JSON.stringify({ ...pair, requestId, mode: "STILL", segments }),
+        body: JSON.stringify({ ...pair, requestId, mode: "STILL", segments: segments.map(({ id, text, context }) => ({ id, text, context })) }),
     }, scope);
 
     // 응답이 같은 요청인지 판정한 뒤 원래 선택 순서로 조립해 처리 순서가 UI에 번지지 않게 한다.

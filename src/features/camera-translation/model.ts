@@ -8,8 +8,16 @@ export const CAMERA_LANGUAGE_PAIRS = [
 ] as const;
 
 export type CameraLanguagePair = (typeof CAMERA_LANGUAGE_PAIRS)[number];
-export type CameraImageSource = "CAMERA_CAPTURE" | "SCREENSHOT_PICKER";
-export type CameraSegment = { id: string; text: string };
+export type CameraImageSource = "CAMERA_CAPTURE" | "SCREENSHOT_PICKER" | "SCREENSHOT_SHARE";
+/** 픽셀 좌표는 잘라낸 조각에서 원본으로 복원한 후에만 화면에 넘긴다. */
+export type CameraSegment = {
+    id: string;
+    text: string;
+    polygon?: number[][];
+    writingMode?: string;
+    confidence?: number | null;
+    context?: string;
+};
 
 export type WordbookDraft = {
     sourceLanguage: string;

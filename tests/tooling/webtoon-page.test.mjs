@@ -3,6 +3,7 @@ import test from "node:test";
 
 import { verticalBlocks, possibleSymbols, joinKoreanColumns } from "@/features/image-composition/verticalBlocks";
 
+import { artRegions } from "@/features/image-translation/artwork";
 import { prepareInputSelection } from "@/features/image-translation/model";
 import { quotedWebtoonRegions, renderWebtoonPage, webtoonRegions } from "@/features/image-translation/webtoonPage";
 
@@ -186,5 +187,38 @@ test("match each outer and inner quote independently without normalizing the tex
         columns("“작가의 조건은,", "’작품이", "있는가’입니다"),
     ]) {
         assert.equal(restore(items, () => assert.fail("ambiguous quote")), items);
+    }
+});
+
+// 혼합 페이지에서 밝은 한 글자 대사와 원화 위의 효과음을 구별한다.
+test("illustrated captions preserve their source without changing ordinary dialogue", () => {
+    const prior = globalThis.document;
+    const ctx = {
+        clearRect() {},
+        drawImage(image, x) { this.shade = x === 20 ? 250 : 36; },
+        getImageData() { return { data: new Uint8Array(4096).fill(this.shade).map((v, i) => i % 4 === 3 ? 255 : v) }; },
+    };
+    globalThis.document = { createElement: () => ({ getContext: () => ctx }) };
+    try {
+        const lines = ["え？", "ガッ", "STOP!", "잠깐", "0"].map((sourceText, index) => {
+            const x = 20 + index * 80;
+            return { sourceText, segmentId: String(index), translatedText: "글", needsReview: index === 3,
+                polygon: [[x, 30], [x + 30, 30], [x + 30, 60], [x, 60]] };
+        });
+
+        const image = { naturalWidth: 1024, naturalHeight: 1536 };
+        const result = artRegions(image, lines);
+
+        assert.equal(result[0].preserveArtwork, false);
+        assert.equal(result[1].preserveArtwork, true);
+        assert.equal(result[2].preserveArtwork, true);
+        assert.equal(result[3], lines[3]);
+        assert.ok(result[4].needsReview);
+        const edits = webtoonRegions(lines, new Map([["4", "영"]]));
+        assert.equal(artRegions(image, edits)[4].needsReview, false);
+        assert.equal(lines[4].needsReview, false);
+    } finally {
+        if (prior === undefined) delete globalThis.document;
+        else globalThis.document = prior;
     }
 });

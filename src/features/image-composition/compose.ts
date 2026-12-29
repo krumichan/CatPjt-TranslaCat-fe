@@ -12,6 +12,8 @@ export type ImageRegion = {
     confidence?: number | null;
     needsReview?: boolean;
     edited?: boolean;
+    /** 웹툰 전용 분석이 원화 보존을 명시했을 때만 인접 자막으로 전환한다. */
+    preserveArtwork?: boolean;
 };
 
 type Input = {
@@ -294,16 +296,99 @@ function restore(ctx: Context, box: Box, bg: ReturnType<typeof background>) {
     }
 }
 
+/** 대각선 효과음도 주변 자막의 기준점으로는 쓸 수 있다. 이 상자 안의 원화는 지우지 않는다. */
+function artworkBounds(region: ImageRegion, width: number, height: number): Box | null {
+    const points = region.polygon;
+    if (points.length !== 4 || points.some(([x, y]) => !Number.isFinite(x) || !Number.isFinite(y)
+        || x < 0 || x > width || y < 0 || y > height)) return null;
+    const x = Math.floor(Math.min(...points.map(p => p[0])));
+    const y = Math.floor(Math.min(...points.map(p => p[1])));
+    const w = Math.ceil(Math.max(...points.map(p => p[0]))) - x;
+    const h = Math.ceil(Math.max(...points.map(p => p[1]))) - y;
+    return w > 0 && h > 0 ? { x, y, w, h } : null;
+}
+
+/** 색이 서서히 변하는 여백만 허용한다. 투명 픽셀이나 망점·선화가 있으면 원색을 보존한다. */
+function captionColor(ctx: Context, box: Box): string | null {
+    const { x, y, w, h } = box;
+    const pixels = ctx.getImageData(x, y, w, h).data;
+    for (let i = 0; i < pixels.length; i += 4) {
+        if (pixels[i + 3] !== 255) return null;
+        for (let channel = 0; channel < 3; channel++) {
+            const j = i + channel;
+            if (Math.abs(pixels[j] - pixels[channel]) > 32
+                || (i % (4 * w) && Math.abs(pixels[j] - pixels[j - 4]) > 8)
+                || (i >= 4 * w && Math.abs(pixels[j] - pixels[j - 4 * w]) > 8)) return null;
+        }
+    }
+    return pixels[0] * 0.299 + pixels[1] * 0.587 + pixels[2] * 0.114 < 140 ? "#fff" : "#111";
+}
+
+/** 원본 근처의 빈 곳에만 외곽선 자막을 놓는다. 안전한 위치가 없으면 목록을 위해 보류한다. */
+function caption(ctx: Context, box: Box, text: string, language: string, blocked: Box[]) {
+    if (text.length > 120) return null;
+    const maxWidth = Math.min(300, Math.floor(ctx.canvas.width * 0.46));
+    const start = Math.min(28, Math.max(14, Math.round(Math.min(box.w, box.h) * 0.45)));
+    ctx.save();
+    try {
+        // 한 글자 효과음도 유지한다. 한 번에 들어가지 않는 문장은 최대 세 줄까지 허용한다.
+        for (const size of [start, Math.floor((start + 10) / 2), 10]) {
+            const limits = { x: 0, y: 0, w: maxWidth, h: Math.ceil(size * 3.5) };
+            const fit = layout(ctx, text, limits, language, undefined, size, true);
+            if (!fit || fit.size < 10 || fit.lines.length > 3) continue;
+            ctx.font = fit.font;
+            const w = Math.ceil(Math.max(...fit.lines.map(line => ctx.measureText(line).width))) + 10;
+            const h = Math.ceil(fit.lines.length * fit.size * 1.3) + 8;
+            const cx = Math.round(box.x + (box.w - w) / 2);
+            const cy = Math.round(box.y + (box.h - h) / 2);
+            const left = box.x - w - 5, right = box.x + box.w + 5;
+            const top = box.y - h - 5, bottom = box.y + box.h + 5;
+            const anchors = [[cx, bottom], [cx, top], [right, cy], [left, cy],
+                [right, bottom], [left, bottom], [right, top], [left, top]];
+
+            // 첫 안전 위치만 쓴다. 바탕을 채우지 않고 다른 문장과 겹치지 않도록 예약한다.
+            for (const [x, y] of anchors) {
+                const area = { x, y, w, h };
+                if (x < 0 || y < 0 || x + w > ctx.canvas.width || y + h > ctx.canvas.height
+                    || blocked.some(b => overlaps(b, area))) continue;
+                const color = captionColor(ctx, area);
+                if (!color) continue;
+                ctx.beginPath();
+                ctx.rect(x, y, w, h);
+                ctx.clip();
+                ctx.fillStyle = color;
+                ctx.strokeStyle = color === "#111" ? "#fff" : "#111";
+                ctx.lineJoin = "round";
+                ctx.lineWidth = Math.max(2, fit.size / 6);
+                fit.lines.forEach((line, i) => {
+                    const dy = (i - (fit.lines.length - 1) / 2) * fit.size * 1.3;
+                    ctx.strokeText(line, x + w / 2, y + h / 2 + dy);
+                    ctx.fillText(line, x + w / 2, y + h / 2 + dy);
+                });
+                return area;
+            }
+        }
+        return null;
+    } finally {
+        ctx.restore();
+    }
+}
+
 /** 실제 글꼴 폭으로 줄을 나누고 이분 탐색으로 들어가는 가장 큰 글꼴을 구한다. */
-function layout(ctx: Context, text: string, area: Box, language: string, mode?: string) {
+function layout(
+    ctx: Context, text: string, area: Box, language: string, mode?: string, maxSize = 160, keepWords = false,
+) {
     const vertical = language !== "en" && area.h > 1.6 * area.w && mode?.startsWith("vertical");
     const maxLine = vertical ? area.h : area.w;
     const limit = vertical ? area.w : area.h;
-    const chunks = text.trim().split(/(\n|[ \t]+|[a-zA-Z0-9'’-]+)/u).flatMap(part =>
+    // 가로 한국어는 조사와 닫는 부호를 앞말과 붙이고 긴 어절만 아래에서 글자 단위로 푼다.
+    const chunks = keepWords && language === "ko" && !vertical
+        ? text.trim().split(/(\r?\n|[ \t]+)/u).filter(Boolean).map(word => word === "\r\n" ? "\n" : word)
+        : text.trim().split(/(\n|[ \t]+|[a-zA-Z0-9'’-]+)/u).flatMap(part =>
         /^[a-zA-Z0-9'’-]+$/.test(part) && !vertical ? [part] : Array.from(part));
     const family = language === "ja" ? '"Noto Sans JP", "Hiragino Sans"' : '"Noto Sans KR", "Malgun Gothic"';
     let minimum = 5;
-    let maximum = Math.min(160, Math.floor(limit / 1.15));
+    let maximum = Math.min(maxSize, Math.floor(limit / 1.15));
     let fit: { lines: string[]; size: number; font: string } | undefined;
     while (minimum <= maximum) {
         const size = Math.floor((minimum + maximum) / 2);
@@ -316,6 +401,7 @@ function layout(ctx: Context, text: string, area: Box, language: string, mode?: 
             ? Array.from(chunk) : [chunk]);
         for (const chunk of words) {
             const width = vertical ? size * 1.08 : ctx.measureText(chunk).width;
+            if (keepWords && chunk !== "\n" && !chunk.trim() && used + width > maxLine - 2) continue;
             if (chunk === "\n" || used + width > maxLine - 2) {
                 lines.push("");
                 used = 0;
@@ -378,16 +464,21 @@ async function paint({ image, width, height, targetLanguage, regions, signal }: 
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
         const entries = [...regions].sort((a, b) => (a.readingOrder ?? 0) - (b.readingOrder ?? 0))
-            .map(region => ({ region, box: bounds(region, width, height) }));
+            .map(region => ({
+                region,
+                box: region.preserveArtwork ? artworkBounds(region, width, height) : bounds(region, width, height),
+            }));
         const boxes = entries.flatMap(({ box }) => box ? [box] : []);
+        const artwork = entries.flatMap(({ region, box }) => region.preserveArtwork && box ? [box] : []);
         const occupied: Box[] = [];
+        const ordinary = regions.filter(r => !r.preserveArtwork);
 
         // 한국어 세로 묶음과 일반 글자를 같은 캔버스에 처리한다. 별도 전체 페이지 복사나 재인코딩을 하지 않는다.
         let tick = performance.now();
-        const groups = targetLanguage === "ko" && regions.some(r => r.writingMode === "vertical-rtl")
-            ? verticalBlocks(regions, width, height) : [];
+        const groups = targetLanguage === "ko" && ordinary.some(r => r.writingMode === "vertical-rtl")
+            ? verticalBlocks(ordinary, width, height) : [];
         const reserved = new Set<string>();
-        const review = groups.length ? possibleSymbols(regions, groups, ctx) : new Set<string>();
+        const review = groups.length ? possibleSymbols(ordinary, groups, ctx) : new Set<string>();
 
         // 이미 처리한 열은 일반 식자에서 제외한다. 주변 글자가 새로 그린 문구 위로 확장되지 않게 한다.
         for (const group of groups) {
@@ -396,7 +487,11 @@ async function paint({ image, width, height, targetLanguage, regions, signal }: 
                 tick = performance.now();
             }
             signal?.throwIfAborted();
-            const ok = paintVerticalBlock(ctx, group);
+            // 세로 묶음의 복원 여백까지 보호한다. 겹치면 개별 영역 검사로 넘긴다.
+            const panel = {
+                x: group.x - 10, y: group.y - 10, w: group.r - group.x + 20, h: group.b - group.y + 20,
+            };
+            const ok = !artwork.some(b => overlaps(b, panel)) && paintVerticalBlock(ctx, group);
             for (const { segment } of group.columns) {
                 if (ok) reserved.add(segment.segmentId);
             }
@@ -421,9 +516,23 @@ async function paint({ image, width, height, targetLanguage, regions, signal }: 
                 skipped.push(region.segmentId);
                 continue;
             }
+            // 효과음과 말풍선 밖 문장은 원문 색·배경 복원을 시도하지 않는다.
+            if (region.preserveArtwork) {
+                const area = caption(ctx, box, text, targetLanguage, [...boxes, ...occupied]);
+                if (area) {
+                    occupied.push(area);
+                    painted.push(region.segmentId);
+                } else skipped.push(region.segmentId);
+                continue;
+            }
+            if (artwork.some(b => overlaps(b, box))) {
+                skipped.push(region.segmentId);
+                continue;
+            }
             const bg = background(ctx, box, boxes);
-            const area = occupied.some(b => overlaps(b, bg.area)) ? box : bg.area;
-            const fit = layout(ctx, text, area, targetLanguage, region.writingMode);
+            const area = occupied.some(b => overlaps(b, bg.area)) || artwork.some(b => overlaps(b, bg.area))
+                ? box : bg.area;
+            const fit = layout(ctx, text, area, targetLanguage, region.writingMode, 160, artwork.length > 0);
             if (!fit) {
                 skipped.push(region.segmentId);
                 continue;

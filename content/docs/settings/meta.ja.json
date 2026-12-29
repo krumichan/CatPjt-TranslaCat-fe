@@ -3,6 +3,7 @@
   "pages": [
     "index",
     "open",
+    "home",
     "profile",
     "images",
     "account-login",

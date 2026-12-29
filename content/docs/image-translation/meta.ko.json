@@ -1,8 +1,9 @@
 {
-  "title": "웹툰·이미지 번역",
+  "title": "웹툰 번역",
   "pages": [
     "index",
     "upload",
-    "read"
+    "read",
+    "results"
   ]
 }

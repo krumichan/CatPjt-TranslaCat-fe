@@ -5,6 +5,63 @@ description: Translate an episode, then play the original Japanese text or the a
 
 ## Open and translate an episode
 
+The example uses the Korean interface. Match each number with its control in the table.
+
+<Tabs items={["PC", "Mobile"]} groupId="guide-device-en">
+  <Tab value="PC">
+    <a href="/images/guides/20261229/pc-novel.png" target="_blank" rel="noopener noreferrer" className="not-prose block mx-auto " aria-label="PC · 1 Original, 2 Read along, 3 OPEN, 4 NEXT">
+      <svg viewBox="462 115 745 842" role="img" aria-label="PC · 1 Original, 2 Read along, 3 OPEN, 4 NEXT" className="w-full rounded-xl">
+        <image href="/images/guides/20261229/pc-novel.png" width="1440" height="960" />
+        <rect x="524" y="216" width="118" height="53" rx="7" fill="none" stroke="#ff3b45" strokeWidth="3" strokeDasharray="7 4" />
+        <circle cx="510" cy="217" r="17" fill="#cc102a" stroke="white" strokeWidth="2" />
+        <text x="510" y="224" textAnchor="middle" fill="white" fontSize="21" fontWeight="bold">1</text>
+        <rect x="645" y="216" width="130" height="53" rx="7" fill="none" stroke="#ff3b45" strokeWidth="3" strokeDasharray="7 4" />
+        <circle cx="777" cy="210" r="17" fill="#cc102a" stroke="white" strokeWidth="2" />
+        <text x="777" y="217" textAnchor="middle" fill="white" fontSize="21" fontWeight="bold">2</text>
+        <rect x="763" y="902" width="173" height="43" rx="7" fill="none" stroke="#ff3b45" strokeWidth="3" strokeDasharray="7 4" />
+        <circle cx="763" cy="902" r="17" fill="#cc102a" stroke="white" strokeWidth="2" />
+        <text x="763" y="909" textAnchor="middle" fill="white" fontSize="21" fontWeight="bold">3</text>
+        <rect x="978" y="899" width="114" height="51" rx="7" fill="none" stroke="#ff3b45" strokeWidth="3" strokeDasharray="7 4" />
+        <circle cx="978" cy="899" r="17" fill="#cc102a" stroke="white" strokeWidth="2" />
+        <text x="978" y="906" textAnchor="middle" fill="white" fontSize="21" fontWeight="bold">4</text>
+      </svg>
+    </a>
+
+    | No. | Control | When to use it |
+    | :--: | --- | --- |
+    | 1 | **Original** | Return to the Japanese text. |
+    | 2 | **Read along** | Listen while viewing the text. |
+    | 3 | **OPEN** | Expand the bottom menu for chapters and narration. |
+    | 4 | **NEXT** | Move to the next episode. Use PREV to go back. |
+  </Tab>
+  <Tab value="Mobile">
+    <a href="/images/guides/20261229/mobile-novel.png" target="_blank" rel="noopener noreferrer" className="not-prose block mx-auto max-w-sm" aria-label="Mobile · 1 Original, 2 Read along, 3 OPEN, 4 NEXT">
+      <svg viewBox="2 95 386 746" role="img" aria-label="Mobile · 1 Original, 2 Read along, 3 OPEN, 4 NEXT" className="w-full rounded-xl">
+        <image href="/images/guides/20261229/mobile-novel.png" width="390" height="844" />
+        <rect x="17" y="192" width="116" height="49" rx="7" fill="none" stroke="#ff3b45" strokeWidth="2.5" strokeDasharray="7 4" />
+        <circle cx="17" cy="192" r="11" fill="#cc102a" stroke="white" strokeWidth="2" />
+        <text x="17" y="197" textAnchor="middle" fill="white" fontSize="14" fontWeight="bold">1</text>
+        <rect x="135" y="192" width="129" height="49" rx="7" fill="none" stroke="#ff3b45" strokeWidth="2.5" strokeDasharray="7 4" />
+        <circle cx="265" cy="189" r="11" fill="#cc102a" stroke="white" strokeWidth="2" />
+        <text x="265" y="194" textAnchor="middle" fill="white" fontSize="14" fontWeight="bold">2</text>
+        <rect x="145" y="787" width="100" height="43" rx="7" fill="none" stroke="#ff3b45" strokeWidth="2.5" strokeDasharray="7 4" />
+        <circle cx="145" cy="787" r="11" fill="#cc102a" stroke="white" strokeWidth="2" />
+        <text x="145" y="792" textAnchor="middle" fill="white" fontSize="14" fontWeight="bold">3</text>
+        <rect x="294" y="784" width="80" height="46" rx="7" fill="none" stroke="#ff3b45" strokeWidth="2.5" strokeDasharray="7 4" />
+        <circle cx="294" cy="784" r="11" fill="#cc102a" stroke="white" strokeWidth="2" />
+        <text x="294" y="789" textAnchor="middle" fill="white" fontSize="14" fontWeight="bold">4</text>
+      </svg>
+    </a>
+
+    | No. | Control | When to use it |
+    | :--: | --- | --- |
+    | 1 | **Original** | Return to the Japanese text. |
+    | 2 | **Read along** | Listen while viewing the text. |
+    | 3 | **OPEN** | Expand the bottom menu for chapters and narration. |
+    | 4 | **NEXT** | Move to the next episode. Use PREV to go back. |
+  </Tab>
+</Tabs>
+
 1. Choose an episode in the work’s contents.
 2. If the translation is not ready, select **Translate the episode** in the reader.
 3. Read the sentences as they become available. If some sections fail, you can retry individual sentences or continue the unfinished sections without losing the completed sentences.
@@ -13,7 +70,7 @@ A progress screen may appear while the episode body loads. Once the text appears
 
 ## Listen and move between episodes
 
-1. Choose **OPEN** from the controls below the text and open **Listening mode**.
+1. Select the read-along button below the episode title. From the bottom toolbar, open **OPEN** and choose narration.
 2. Select the original or translation track when available. Use the playback controls to play, pause, resume, stop, seek, skip ten seconds backward or forward, or repeat the episode. If audio is preparing, wait for the status to update.
 3. Close Listening mode to return to the episode. Use **PREV / NEXT** to change episodes or **OPEN → LIST** to return to the chapter list.
 
@@ -21,6 +78,12 @@ A progress screen may appear while the episode body loads. Once the text appears
   **Marin** is available, and **Qwen 1/2** can read the Japanese original when the episode has prepared audio. Check your voice selection if the app reports that it is unavailable. Narration reads the body of the current episode.
 </Callout>
 
+<Callout title="Try this">
+  Check the episode title before comparing the narration and original. [Save an expression from the original](/en/guides/novel/expressions) to review it later.
+</Callout>
+
 ## Screen examples
 
 <GuideScreenshot src="/images/guides/ko/novel-listening-mobile-20261130.png" alt="Listening mode on mobile" title="Listening mode on mobile" caption="Korean interface example" width={390} height={844} step={1} locale="en" />
+
+[Look up and save an expression in a novel](/en/guides/novel/expressions)

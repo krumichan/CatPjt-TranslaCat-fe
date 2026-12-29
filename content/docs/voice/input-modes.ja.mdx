@@ -9,6 +9,10 @@ description: 音声の取り込み方に合うモードと権限を確認しま�
 
 ## 入力モードを選ぶ
 
+1. 下の表で翻訳する音声を決めます。
+2. 入力を選び、すぐ下の翻訳処理モードから使える方式を選びます。
+3. 翻訳開始を押してから、下の端末別の手順で音声の利用を許可します。
+
 | モード | 使用する場面 | 必要な権限・設定 |
 | --- | --- | --- |
 | **マイク** | 自分が話す内容を翻訳する | ブラウザでマイクを許可します。結果には**自分の音声**と表示されます。 |
@@ -19,11 +23,70 @@ description: 音声の取り込み方に合うモードと権限を確認しま�
 
 会議モードでは、ヘッドホンを使うと相手の音声が自分のマイクに再入力されるのを抑えられます。
 
-<GuideScreenshot src="/images/guides/ja/voice-input-modes.jpg" alt="1. 入力モードと言語を選ぶ" title="1. 入力モードと言語を選ぶ" caption="会議モードと言語指定を選んだ例です。実際の権限リクエストは翻訳開始後、ブラウザに表示されます。" width={1280} height={900} step={1} locale="ja" />
+<Callout title="こんなときは">
+  マイク・システム音声・会議は入力元です。下の処理モードではリアルタイム字幕や発話後の確定翻訳を選びます。無効な項目は利用条件を確認します。
+</Callout>
+
+## 入力と処理方法の選択
+
+<Tabs items={["PC", "モバイル"]} groupId="guide-device-ja">
+  <Tab value="PC">
+    <a href="/images/guides/20261229/voice-ja-pc.jpg" target="_blank" rel="noopener noreferrer" className="not-prose block mx-auto " aria-label="PC · 1 マイク, 2 システム音声, 3 会議, 4 処理モード">
+      <svg viewBox="261 65 1017 532" role="img" aria-label="PC · 1 マイク, 2 システム音声, 3 会議, 4 処理モード" className="w-full rounded-xl">
+        <image href="/images/guides/20261229/voice-ja-pc.jpg" width="1280" height="597" />
+        <rect x="293" y="377" width="314" height="78" rx="7" fill="none" stroke="#ff3b45" strokeWidth="3" strokeDasharray="7 4" />
+        <circle cx="296" cy="377" r="17" fill="#cc102a" stroke="white" strokeWidth="2" />
+        <text x="296" y="384" textAnchor="middle" fill="white" fontSize="21" fontWeight="bold">1</text>
+        <rect x="611" y="377" width="314" height="78" rx="7" fill="none" stroke="#ff3b45" strokeWidth="3" strokeDasharray="7 4" />
+        <circle cx="614" cy="377" r="17" fill="#cc102a" stroke="white" strokeWidth="2" />
+        <text x="614" y="384" textAnchor="middle" fill="white" fontSize="21" fontWeight="bold">2</text>
+        <rect x="929" y="377" width="314" height="78" rx="7" fill="none" stroke="#ff3b45" strokeWidth="3" strokeDasharray="7 4" />
+        <circle cx="932" cy="377" r="17" fill="#cc102a" stroke="white" strokeWidth="2" />
+        <text x="932" y="384" textAnchor="middle" fill="white" fontSize="21" fontWeight="bold">3</text>
+        <rect x="293" y="499" width="950" height="48" rx="7" fill="none" stroke="#ff3b45" strokeWidth="3" strokeDasharray="7 4" />
+        <circle cx="1210" cy="499" r="17" fill="#cc102a" stroke="white" strokeWidth="2" />
+        <text x="1210" y="506" textAnchor="middle" fill="white" fontSize="21" fontWeight="bold">4</text>
+      </svg>
+    </a>
+
+    | 番号 | ボタン・項目 | 使い方 |
+    | :--: | --- | --- |
+    | 1 | **マイク** | 自分の声を翻訳します。 |
+    | 2 | **システム音声** | 共有したタブや画面の音を取り込みます。 |
+    | 3 | **会議** | 自分の声と共有音声を分けます。 |
+    | 4 | **処理モード** | アカウントで使える方式を選びます。 |
+  </Tab>
+  <Tab value="モバイル">
+    <a href="/images/guides/20261229/voice-ja-mobile.jpg" target="_blank" rel="noopener noreferrer" className="not-prose block mx-auto max-w-sm" aria-label="モバイル · 1 マイク, 2 システム音声, 3 会議, 4 処理モード">
+      <svg viewBox="0 0 390 795" role="img" aria-label="モバイル · 1 マイク, 2 システム音声, 3 会議, 4 処理モード" className="w-full rounded-xl">
+        <image href="/images/guides/20261229/voice-ja-mobile.jpg" width="390" height="795" />
+        <rect x="38" y="412" width="314" height="76" rx="7" fill="none" stroke="#ff3b45" strokeWidth="2.5" strokeDasharray="7 4" />
+        <circle cx="41" cy="412" r="11" fill="#cc102a" stroke="white" strokeWidth="2" />
+        <text x="41" y="417" textAnchor="middle" fill="white" fontSize="14" fontWeight="bold">1</text>
+        <rect x="38" y="494" width="314" height="76" rx="7" fill="none" stroke="#ff3b45" strokeWidth="2.5" strokeDasharray="7 4" />
+        <circle cx="41" cy="494" r="11" fill="#cc102a" stroke="white" strokeWidth="2" />
+        <text x="41" y="499" textAnchor="middle" fill="white" fontSize="14" fontWeight="bold">2</text>
+        <rect x="38" y="576" width="314" height="76" rx="7" fill="none" stroke="#ff3b45" strokeWidth="2.5" strokeDasharray="7 4" />
+        <circle cx="41" cy="576" r="11" fill="#cc102a" stroke="white" strokeWidth="2" />
+        <text x="41" y="581" textAnchor="middle" fill="white" fontSize="14" fontWeight="bold">3</text>
+        <rect x="38" y="698" width="314" height="46" rx="7" fill="none" stroke="#ff3b45" strokeWidth="2.5" strokeDasharray="7 4" />
+        <circle cx="336" cy="698" r="11" fill="#cc102a" stroke="white" strokeWidth="2" />
+        <text x="336" y="703" textAnchor="middle" fill="white" fontSize="14" fontWeight="bold">4</text>
+      </svg>
+    </a>
+
+    | 番号 | ボタン・項目 | 使い方 |
+    | :--: | --- | --- |
+    | 1 | **マイク** | 自分の声を翻訳します。 |
+    | 2 | **システム音声** | 共有したタブや画面の音を取り込みます。 |
+    | 3 | **会議** | 自分の声と共有音声を分けます。 |
+    | 4 | **処理モード** | アカウントで使える方式を選びます。 |
+  </Tab>
+</Tabs>
 
 ## PC・モバイルで権限を準備する
 
-<Tabs items={["PC", "モバイル"]} groupId="voice-mode-device-ja">
+<Tabs items={["PC", "モバイル"]} groupId="guide-device-ja">
   <Tab value="PC">
     タブ・画面共有では実際に音声が再生されるタブを選び、**タブの音声を共有**を有効にします。会議モードではマイクも許可します。
   </Tab>
@@ -39,3 +102,5 @@ description: 音声の取り込み方に合うモードと権限を確認しま�
 ## 次の操作
 
 [言語と会話の保存を設定する](/ja/guides/voice/languages-storage) · [機能ガイドに戻る](/ja/guides/voice)
+
+[双方向の会議通訳と議事録](/ja/guides/voice/meeting)

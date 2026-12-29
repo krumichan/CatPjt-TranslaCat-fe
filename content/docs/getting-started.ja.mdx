@@ -51,7 +51,7 @@ description: アカウントを作成してログインし、使いやすい言�
 
 1. [ログインページ](/ja/login)を開きます。
 2. 登録したメールアドレスとパスワードを入力します。
-3. **ログイン**を押すと、すべてのサービスを選べる画面に移動します。
+3. **ログイン**を押し、ホームまたは元のページが開くことを確認します。
 
 <GuideScreenshot
   src="/images/guides/ja/login.jpg"
@@ -74,7 +74,7 @@ description: アカウントを作成してログインし、使いやすい言�
 
 TranslaCatの画面は**韓国語・日本語・英語と学習モード**から選べます。言語メニューの**🇰🇷**は韓国語、**🇯🇵**は日本語、**EN**は英語、**🇯🇵🇰🇷**は学習モードです。
 
-<Tabs items={["PC", "スマートフォン"]} groupId="getting-started-device-ja">
+<Tabs items={["PC", "モバイル"]} groupId="guide-device-ja">
   <Tab value="PC">
     1. ログイン後、画面**右上の言語ボタン（国旗またはEN）**をクリックします。
     2. 開いたメニューで使いたい言語を選びます。英語の画面は**EN**を選んでください。表示中の機能の画面言語が切り替わります。
@@ -90,7 +90,7 @@ TranslaCatの画面は**韓国語・日本語・英語と学習モード**から
       locale="ja"
     />
   </Tab>
-  <Tab value="スマートフォン">
+  <Tab value="モバイル">
     1. ログイン後、画面**左上の ☰ メニューボタン**を押します。
     2. 開いたメニューの**一番下にある言語ボタン（国旗またはEN）**を押します。
     3. 上に開いた一覧で使いたい言語を選びます。英語の画面は**EN**を選んでください。
@@ -116,63 +116,62 @@ TranslaCatの画面は**韓国語・日本語・英語と学習モード**から
 
 ## 最初の機能を選ぶ
 
-ログイン後、[すべてのサービス](/ja)から使いたい機能を選んでみましょう。
+1. [ホーム](/ja/)を開き、PCは左メニューを展開し、スマホは左上の ☰ を押します。ホームにショートカットがあれば直接開けます。
+2. メニューを読むなら**写真翻訳**、スライドを訳すなら**文書翻訳**を選びます。他の操作は[ガイド一覧](/ja/guides)から探せます。
+3. [ホーム設定](/ja/guides/settings/home)でよく使う機能を前に移し、ホームに戻って確認します。
 
-<Tabs items={["PC", "スマートフォン"]} groupId="getting-started-device-ja">
+## ホームの操作
+
+<Tabs items={["PC", "モバイル"]} groupId="guide-device-ja">
   <Tab value="PC">
-    1. すべてのサービスの画面で、使いたいカードの**始める**をクリックします。
-    2. 別の機能に移動する場合は、**左側のサイドバー**で機能名をクリックします。
-    3. カードの一覧に戻る場合は、サイドバーの**ホーム**をクリックします。
+    <a href="/images/guides/20261229/home-ja-pc.jpg" target="_blank" rel="noopener noreferrer" className="not-prose block mx-auto " aria-label="PC · 1 サイドバー, 2 ホーム設定, 3 並べ替え, 4 写真翻訳">
+      <svg viewBox="175 47 1091 505" role="img" aria-label="PC · 1 サイドバー, 2 ホーム設定, 3 並べ替え, 4 写真翻訳" className="w-full rounded-xl">
+        <image href="/images/guides/20261229/home-ja-pc.jpg" width="1280" height="599" />
+        <rect x="199" y="68" width="48" height="48" rx="7" fill="none" stroke="#ff3b45" strokeWidth="3" strokeDasharray="7 4" />
+        <circle cx="202" cy="68" r="17" fill="#cc102a" stroke="white" strokeWidth="2" />
+        <text x="202" y="75" textAnchor="middle" fill="white" fontSize="21" fontWeight="bold">1</text>
+        <rect x="1142" y="74" width="104" height="48" rx="7" fill="none" stroke="#ff3b45" strokeWidth="3" strokeDasharray="7 4" />
+        <circle cx="1145" cy="74" r="17" fill="#cc102a" stroke="white" strokeWidth="2" />
+        <text x="1145" y="81" textAnchor="middle" fill="white" fontSize="21" fontWeight="bold">2</text>
+        <rect x="1179" y="386" width="66" height="48" rx="7" fill="none" stroke="#ff3b45" strokeWidth="3" strokeDasharray="7 4" />
+        <circle cx="1182" cy="386" r="17" fill="#cc102a" stroke="white" strokeWidth="2" />
+        <text x="1182" y="393" textAnchor="middle" fill="white" fontSize="21" fontWeight="bold">3</text>
+        <rect x="290" y="437" width="237" height="112" rx="7" fill="none" stroke="#ff3b45" strokeWidth="3" strokeDasharray="7 4" />
+        <circle cx="516" cy="437" r="17" fill="#cc102a" stroke="white" strokeWidth="2" />
+        <text x="516" y="444" textAnchor="middle" fill="white" fontSize="21" fontWeight="bold">4</text>
+      </svg>
+    </a>
 
-    サイドバーにアイコンだけが表示されている場合は、一番上の矢印ボタンで展開できます。
-
-    <GuideScreenshot
-      src="/images/guides/ja/services-new-ja-pc.png"
-      alt="サービスのカードと左側のサイドバーが表示されたPCのすべてのサービス画面"
-      title="PC：カードや左側のメニューから移動"
-      caption="最初はカードの「始める」を選びます。利用中は、左側のメニューから別の機能やホームに移動できます。"
-      width={1280}
-      height={900}
-      step={4}
-      locale="ja"
-    />
+    | 番号 | ボタン・項目 | 使い方 |
+    | :--: | --- | --- |
+    | 1 | **サイドバー** | 左メニューを折りたたむか、再表示します。 |
+    | 2 | **ホーム設定** | 最初の画面と猫のスタイルを選びます。 |
+    | 3 | **並べ替え** | ショートカットの位置を変えます。 |
+    | 4 | **写真翻訳** | 写真を選ぶかカメラで撮影します。 |
   </Tab>
-  <Tab value="スマートフォン">
-    1. すべてのサービスの画面を**上下にスクロール**し、使いたいカードの**始める**を押します。
-    2. 別の機能に移動する場合は、**左上の ☰ メニューボタン**を開いて機能名を押します。選ぶとメニューが閉じ、その機能に移動します。
-    3. カードの一覧に戻る場合は、メニューの**ホーム**を押します。メニューだけを閉じる場合は、右上の **× ボタン**を押します。
+  <Tab value="モバイル">
+    <a href="/images/guides/20261229/home-ja-mobile.jpg" target="_blank" rel="noopener noreferrer" className="not-prose block mx-auto max-w-sm" aria-label="モバイル · 1 全体メニュー, 2 並べ替え, 3 写真翻訳">
+      <svg viewBox="0 0 390 438" role="img" aria-label="モバイル · 1 全体メニュー, 2 並べ替え, 3 写真翻訳" className="w-full rounded-xl">
+        <image href="/images/guides/20261229/home-ja-mobile.jpg" width="390" height="487" />
+        <rect x="7" y="7" width="46" height="46" rx="7" fill="none" stroke="#ff3b45" strokeWidth="2.5" strokeDasharray="7 4" />
+        <circle cx="54" cy="48" r="11" fill="#cc102a" stroke="white" strokeWidth="2" />
+        <text x="54" y="53" textAnchor="middle" fill="white" fontSize="14" fontWeight="bold">1</text>
+        <rect x="313" y="285" width="64" height="46" rx="7" fill="none" stroke="#ff3b45" strokeWidth="2.5" strokeDasharray="7 4" />
+        <circle cx="316" cy="285" r="11" fill="#cc102a" stroke="white" strokeWidth="2" />
+        <text x="316" y="290" textAnchor="middle" fill="white" fontSize="14" fontWeight="bold">2</text>
+        <rect x="13" y="335" width="90" height="101" rx="7" fill="none" stroke="#ff3b45" strokeWidth="2.5" strokeDasharray="7 4" />
+        <circle cx="16" cy="335" r="11" fill="#cc102a" stroke="white" strokeWidth="2" />
+        <text x="16" y="340" textAnchor="middle" fill="white" fontSize="14" fontWeight="bold">3</text>
+      </svg>
+    </a>
 
-    <GuideScreenshot
-      src="/images/guides/ja/services-new-ja-mobile.png"
-      alt="左上のメニューボタンと縦に並んだサービスのカードがあるスマートフォンのすべてのサービス画面"
-      title="スマートフォン：スクロールしてカードを選ぶ"
-      caption="幅の狭い画面では、カードが縦に並びます。別の機能に移動する場合は、左上の ☰ メニューを開いてください。"
-      width={390}
-      height={844}
-      step={4}
-      locale="ja"
-    />
+    | 番号 | ボタン・項目 | 使い方 |
+    | :--: | --- | --- |
+    | 1 | **全体メニュー** | ☰ でホームにない項目も探せます。 |
+    | 2 | **並べ替え** | ショートカットの位置を変えます。 |
+    | 3 | **写真翻訳** | 写真を選ぶかカメラで撮影します。 |
   </Tab>
 </Tabs>
-
-<Cards>
-  <Card title="言語学習" href="/ja/language-learning">
-    学習画面を開き、作文やさまざまな学習活動を確認しましょう。
-  </Card>
-  <Card title="チャット" href="/ja/chat">
-    会話の画面を開き、異なる言語のメッセージを翻訳して確認しましょう。
-  </Card>
-  <Card title="音声翻訳" href="/ja/voice">
-    音声の認識と翻訳を始められる画面に移動します。
-  </Card>
-  <Card title="家計簿" href="/ja/account-books">
-    家計簿の画面から、収入と支出の管理を始めましょう。
-  </Card>
-  <Card title="掲示板" href="/ja/guides/boards">掲示板を探し、投稿を読んだり、投稿やコメントを追加したりする方法を説明します。</Card>
-  <Card title="ウェブトゥーン・画像翻訳" href="/ja/guides/image-translation">画像やZIPからページを選び、順番を整えて翻訳します。</Card>
-  <Card title="カメラ・スクリーンショット翻訳" href="/ja/guides/camera-translation">写真の文字を読み取り、選んだ表現を翻訳します。</Card>
-  <Card title="個人単語帳" href="/ja/guides/wordbook">カメラ翻訳で保存した表現を見返して管理します。</Card>
-</Cards>
 
 ## うまくいかないときは
 

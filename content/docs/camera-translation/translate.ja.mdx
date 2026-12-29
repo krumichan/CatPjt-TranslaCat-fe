@@ -1,26 +1,72 @@
 ---
 title: 写真やスクリーンショットの文字を翻訳する
-description: 写真を選ぶか撮影し、必要な表現だけを翻訳します。
+description: 画像に訳を重ねたり、必要な行だけを翻訳したりできます。
 ---
 
-## 写真を選ぶか撮影する
+## 写真を開く
 
-- **PC**では**写真またはスクリーンショットを選択**でJPEG・PNG・WebPを指定します。カメラが使える場合は**カメラを起動 → 撮影する**を選べます。
-- **モバイルウェブ**では保存済みの写真を選ぶか、**カメラを起動**を押します。ブラウザーでカメラへのアクセスを許可してください。許可できない場合は保存済みの画像を使えます。
+1. [写真翻訳](/ja/camera-translation)を開きます。PC はドロップか貼り付け、スマホは写真の選択かカメラの使用を許可して撮影します。
+2. JPEG・PNG・WebP を最大 20 枚、合計 64 MiB まで選べます。1 枚の上限は 20 MP です。複数ある場合は画像番号を選びます。
+3. 日本語 → 韓国語、韓国語 → 日本語、英語 → 韓国語から翻訳方向を選びます。画像全体を確認するには画像翻訳を実行します。
 
-## 文字を読み取って翻訳する
+## 写真を翻訳する二つの方法
 
-1. **翻訳方向**を選び、**文字を読み取る**を押します。
-2. **読み取った表現**から必要な項目を選び、**選んだ項目を翻訳**を押します。一度に12件、合計4,000文字まで翻訳できます。
-3. 結果を確認し、見返したい表現は**単語帳に保存**を押します。[保存した表現の復習方法](/ja/guides/wordbook/save-review)も参照できます。
-
-## 画面例
-
-<Tabs items={["PC","モバイル"]} groupId="guide-device-ja">
+<Tabs items={["PC", "モバイル"]} groupId="guide-device-ja">
   <Tab value="PC">
-    <GuideScreenshot src="/images/guides/ko/camera-result-pc.png" alt="読み取った表現と翻訳結果" title="読み取った表現と翻訳結果" caption="サンプルデータを使った韓国語表示の例です。" width={1280} height={900} step={1} locale="ja" />
+    <a href="/images/guides/20261229/photo-ja-pc.jpg" target="_blank" rel="noopener noreferrer" className="not-prose block mx-auto " aria-label="PC · 1 写真またはスクリーンショットを選択, 2 翻訳方向, 3 文字の読み取り, 4 画像翻訳">
+      <svg viewBox="278 65 1000 550" role="img" aria-label="PC · 1 写真またはスクリーンショットを選択, 2 翻訳方向, 3 文字の読み取り, 4 画像翻訳" className="w-full rounded-xl">
+        <image href="/images/guides/20261229/photo-ja-pc.jpg" width="1280" height="615" />
+        <rect x="337" y="281" width="301" height="52" rx="7" fill="none" stroke="#ff3b45" strokeWidth="3" strokeDasharray="7 4" />
+        <circle cx="340" cy="281" r="17" fill="#cc102a" stroke="white" strokeWidth="2" />
+        <text x="340" y="288" textAnchor="middle" fill="white" fontSize="21" fontWeight="bold">1</text>
+        <rect x="337" y="513" width="612" height="52" rx="7" fill="none" stroke="#ff3b45" strokeWidth="3" strokeDasharray="7 4" />
+        <circle cx="916" cy="513" r="17" fill="#cc102a" stroke="white" strokeWidth="2" />
+        <text x="916" y="520" textAnchor="middle" fill="white" fontSize="21" fontWeight="bold">2</text>
+        <rect x="953" y="513" width="132" height="52" rx="7" fill="none" stroke="#ff3b45" strokeWidth="3" strokeDasharray="7 4" />
+        <circle cx="956" cy="513" r="17" fill="#cc102a" stroke="white" strokeWidth="2" />
+        <text x="956" y="520" textAnchor="middle" fill="white" fontSize="21" fontWeight="bold">3</text>
+        <rect x="1089" y="513" width="110" height="52" rx="7" fill="none" stroke="#ff3b45" strokeWidth="3" strokeDasharray="7 4" />
+        <circle cx="1092" cy="513" r="17" fill="#cc102a" stroke="white" strokeWidth="2" />
+        <text x="1092" y="520" textAnchor="middle" fill="white" fontSize="21" fontWeight="bold">4</text>
+      </svg>
+    </a>
+
+    | 番号 | ボタン・項目 | 使い方 |
+    | :--: | --- | --- |
+    | 1 | **写真またはスクリーンショットを選択** | 端末のファイルを開きます。 |
+    | 2 | **翻訳方向** | 左が原文、右が翻訳先です。 |
+    | 3 | **文字の読み取り** | 認識結果から翻訳する行を選びます。 |
+    | 4 | **画像翻訳** | 読み取りから翻訳まで続けて行います。 |
   </Tab>
   <Tab value="モバイル">
-    <GuideScreenshot src="/images/guides/ko/camera-result-mobile.png" alt="読み取った表現と翻訳結果" title="読み取った表現と翻訳結果" caption="サンプルデータを使った韓国語表示の例です。" width={390} height={844} step={1} locale="ja" />
+    <a href="/images/guides/20261229/photo-ja-mobile.jpg" target="_blank" rel="noopener noreferrer" className="not-prose block mx-auto max-w-sm" aria-label="モバイル · 1 写真またはスクリーンショットを選択, 2 翻訳方向, 3 文字の読み取り, 4 画像翻訳">
+      <svg viewBox="0 0 390 809" role="img" aria-label="モバイル · 1 写真またはスクリーンショットを選択, 2 翻訳方向, 3 文字の読み取り, 4 画像翻訳" className="w-full rounded-xl">
+        <image href="/images/guides/20261229/photo-ja-mobile.jpg" width="390" height="809" />
+        <rect x="38" y="324" width="299" height="50" rx="7" fill="none" stroke="#ff3b45" strokeWidth="2.5" strokeDasharray="7 4" />
+        <circle cx="41" cy="324" r="11" fill="#cc102a" stroke="white" strokeWidth="2" />
+        <text x="41" y="329" textAnchor="middle" fill="white" fontSize="14" fontWeight="bold">1</text>
+        <rect x="38" y="652" width="178" height="50" rx="7" fill="none" stroke="#ff3b45" strokeWidth="2.5" strokeDasharray="7 4" />
+        <circle cx="200" cy="652" r="11" fill="#cc102a" stroke="white" strokeWidth="2" />
+        <text x="200" y="657" textAnchor="middle" fill="white" fontSize="14" fontWeight="bold">2</text>
+        <rect x="222" y="652" width="130" height="50" rx="7" fill="none" stroke="#ff3b45" strokeWidth="2.5" strokeDasharray="7 4" />
+        <circle cx="225" cy="652" r="11" fill="#cc102a" stroke="white" strokeWidth="2" />
+        <text x="225" y="657" textAnchor="middle" fill="white" fontSize="14" fontWeight="bold">3</text>
+        <rect x="38" y="708" width="108" height="50" rx="7" fill="none" stroke="#ff3b45" strokeWidth="2.5" strokeDasharray="7 4" />
+        <circle cx="147" cy="729" r="11" fill="#cc102a" stroke="white" strokeWidth="2" />
+        <text x="147" y="734" textAnchor="middle" fill="white" fontSize="14" fontWeight="bold">4</text>
+      </svg>
+    </a>
+
+    | 番号 | ボタン・項目 | 使い方 |
+    | :--: | --- | --- |
+    | 1 | **写真またはスクリーンショットを選択** | 端末のファイルを開きます。 |
+    | 2 | **翻訳方向** | 左が原文、右が翻訳先です。 |
+    | 3 | **文字の読み取り** | 認識結果から翻訳する行を選びます。 |
+    | 4 | **画像翻訳** | 読み取りから翻訳まで続けて行います。 |
   </Tab>
 </Tabs>
+
+## 必要な行だけ翻訳する
+
+1. 文字を読み取り、認識された表現から必要な行だけを選択します。1 回 12 件、各 500 文字、合計 4,000 文字までです。
+2. 選択した行を翻訳して結果を確認します。誤認識は[原文の修正と PNG 保存](/ja/guides/camera-translation/edit)、復習したい表現は[単語帳に保存](/ja/guides/wordbook/save-review)を参照してください。

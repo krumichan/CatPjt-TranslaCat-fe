@@ -1,26 +1,72 @@
 ---
 title: 사진이나 스크린샷의 글자 번역하기
-description: 사진을 선택하거나 카메라로 찍고 필요한 표현만 번역해요.
+description: 이미지에 번역을 표시하거나 필요한 줄만 골라 번역해요.
 ---
 
-## 사진 선택하거나 찍기
+## 사진 불러오기
 
-- **PC**에서는 **사진 또는 스크린샷 선택**으로 JPEG·PNG·WebP 파일을 골라요. 카메라를 사용할 수 있다면 **카메라 켜기 → 사진 찍기**로 촬영해요.
-- **모바일 웹**에서는 같은 파일 선택 버튼으로 휴대폰의 사진이나 캡처를 고르거나 **카메라 켜기**로 찍어요. 브라우저가 물으면 카메라 접근을 허용해요. 권한을 허용하기 어렵다면 저장된 사진으로 진행할 수 있어요.
+1. [사진 번역](/ko/camera-translation)을 열어요. PC는 파일을 끌어놓거나 **붙여넣기**를 사용해요. 모바일은 **사진 또는 스크린샷 선택**을 누르거나 카메라를 켜고 촬영을 허용해요.
+2. JPEG·PNG·WebP 파일을 최대 20장, 합계 64 MiB까지 선택해요. 사진 한 장은 최대 20 MP예요. 여러 장이면 작업할 이미지 번호를 먼저 골라요.
+3. **번역 방향**에서 일본어 → 한국어, 한국어 → 일본어, 영어 → 한국어 중 하나를 골라요. 사진 전체를 빠르게 보려면 **이미지 번역**을 눌러요.
 
-## 글자를 읽고 번역하기
+## 사진을 번역하는 두 가지 방법
 
-1. **번역 방향**을 선택하고 **글자 읽기**를 눌러요.
-2. **인식한 표현**에서 필요한 항목을 선택한 뒤 **선택 항목 번역**을 눌러요. 한 번에 최대 12개, 합계 4,000자까지 번역할 수 있어요.
-3. 번역 결과를 확인하고 다시 볼 표현은 **단어장에 저장**을 눌러요. [단어장에서 복습하기](/ko/guides/wordbook/save-review)를 따라 저장을 확인할 수 있어요.
-
-## 화면 예시
-
-<Tabs items={["PC","모바일"]} groupId="guide-device-ko">
+<Tabs items={["PC", "모바일"]} groupId="guide-device-ko">
   <Tab value="PC">
-    <GuideScreenshot src="/images/guides/ko/camera-result-pc.png" alt="인식한 표현과 번역 결과" title="인식한 표현과 번역 결과" caption="예시 데이터로 촬영했어요." width={1280} height={900} step={1} locale="ko" />
+    <a href="/images/guides/20261229/photo-ko-pc.jpg" target="_blank" rel="noopener noreferrer" className="not-prose block mx-auto " aria-label="PC · 1 사진 또는 스크린샷 선택, 2 번역 방향, 3 글자 읽기, 4 이미지 번역">
+      <svg viewBox="278 65 1000 550" role="img" aria-label="PC · 1 사진 또는 스크린샷 선택, 2 번역 방향, 3 글자 읽기, 4 이미지 번역" className="w-full rounded-xl">
+        <image href="/images/guides/20261229/photo-ko-pc.jpg" width="1280" height="615" />
+        <rect x="337" y="281" width="214" height="52" rx="7" fill="none" stroke="#ff3b45" strokeWidth="3" strokeDasharray="7 4" />
+        <circle cx="340" cy="281" r="17" fill="#cc102a" stroke="white" strokeWidth="2" />
+        <text x="340" y="288" textAnchor="middle" fill="white" fontSize="21" fontWeight="bold">1</text>
+        <rect x="337" y="513" width="648" height="52" rx="7" fill="none" stroke="#ff3b45" strokeWidth="3" strokeDasharray="7 4" />
+        <circle cx="952" cy="513" r="17" fill="#cc102a" stroke="white" strokeWidth="2" />
+        <text x="952" y="520" textAnchor="middle" fill="white" fontSize="21" fontWeight="bold">2</text>
+        <rect x="989" y="513" width="93" height="52" rx="7" fill="none" stroke="#ff3b45" strokeWidth="3" strokeDasharray="7 4" />
+        <circle cx="992" cy="513" r="17" fill="#cc102a" stroke="white" strokeWidth="2" />
+        <text x="992" y="520" textAnchor="middle" fill="white" fontSize="21" fontWeight="bold">3</text>
+        <rect x="1086" y="513" width="113" height="52" rx="7" fill="none" stroke="#ff3b45" strokeWidth="3" strokeDasharray="7 4" />
+        <circle cx="1089" cy="513" r="17" fill="#cc102a" stroke="white" strokeWidth="2" />
+        <text x="1089" y="520" textAnchor="middle" fill="white" fontSize="21" fontWeight="bold">4</text>
+      </svg>
+    </a>
+
+    | 번호 | 버튼·항목 | 언제 쓰나요? |
+    | :--: | --- | --- |
+    | 1 | **사진 또는 스크린샷 선택** | 기기에서 파일을 불러와요. |
+    | 2 | **번역 방향** | 화살표 왼쪽이 원문, 오른쪽이 결과예요. |
+    | 3 | **글자 읽기** | 인식 결과를 보고 번역할 줄을 골라요. |
+    | 4 | **이미지 번역** | 인식과 번역을 이어서 진행해요. |
   </Tab>
   <Tab value="모바일">
-    <GuideScreenshot src="/images/guides/ko/camera-result-mobile.png" alt="인식한 표현과 번역 결과" title="인식한 표현과 번역 결과" caption="예시 데이터로 촬영했어요." width={390} height={844} step={1} locale="ko" />
+    <a href="/images/guides/20261229/photo-ko-mobile.jpg" target="_blank" rel="noopener noreferrer" className="not-prose block mx-auto max-w-sm" aria-label="모바일 · 1 사진 또는 스크린샷 선택, 2 번역 방향, 3 글자 읽기, 4 이미지 번역">
+      <svg viewBox="0 0 390 781" role="img" aria-label="모바일 · 1 사진 또는 스크린샷 선택, 2 번역 방향, 3 글자 읽기, 4 이미지 번역" className="w-full rounded-xl">
+        <image href="/images/guides/20261229/photo-ko-mobile.jpg" width="390" height="781" />
+        <rect x="38" y="296" width="212" height="50" rx="7" fill="none" stroke="#ff3b45" strokeWidth="2.5" strokeDasharray="7 4" />
+        <circle cx="41" cy="296" r="11" fill="#cc102a" stroke="white" strokeWidth="2" />
+        <text x="41" y="301" textAnchor="middle" fill="white" fontSize="14" fontWeight="bold">1</text>
+        <rect x="38" y="624" width="217" height="50" rx="7" fill="none" stroke="#ff3b45" strokeWidth="2.5" strokeDasharray="7 4" />
+        <circle cx="239" cy="624" r="11" fill="#cc102a" stroke="white" strokeWidth="2" />
+        <text x="239" y="629" textAnchor="middle" fill="white" fontSize="14" fontWeight="bold">2</text>
+        <rect x="261" y="624" width="91" height="50" rx="7" fill="none" stroke="#ff3b45" strokeWidth="2.5" strokeDasharray="7 4" />
+        <circle cx="264" cy="624" r="11" fill="#cc102a" stroke="white" strokeWidth="2" />
+        <text x="264" y="629" textAnchor="middle" fill="white" fontSize="14" fontWeight="bold">3</text>
+        <rect x="38" y="680" width="111" height="50" rx="7" fill="none" stroke="#ff3b45" strokeWidth="2.5" strokeDasharray="7 4" />
+        <circle cx="150" cy="701" r="11" fill="#cc102a" stroke="white" strokeWidth="2" />
+        <text x="150" y="706" textAnchor="middle" fill="white" fontSize="14" fontWeight="bold">4</text>
+      </svg>
+    </a>
+
+    | 번호 | 버튼·항목 | 언제 쓰나요? |
+    | :--: | --- | --- |
+    | 1 | **사진 또는 스크린샷 선택** | 기기에서 파일을 불러와요. |
+    | 2 | **번역 방향** | 화살표 왼쪽이 원문, 오른쪽이 결과예요. |
+    | 3 | **글자 읽기** | 인식 결과를 보고 번역할 줄을 골라요. |
+    | 4 | **이미지 번역** | 인식과 번역을 이어서 진행해요. |
   </Tab>
 </Tabs>
+
+## 한두 줄만 번역하기
+
+1. **글자 읽기**를 누르고 **인식한 표현**에서 필요한 줄만 선택해요. 한 번에 최대 12개, 한 줄 500자, 합계 4,000자예요.
+2. **선택 항목 번역**을 누르고 결과를 확인해요. 인식이 잘못됐으면 [원문 수정과 PNG 저장](/ko/guides/camera-translation/edit)을, 다시 볼 표현은 [단어장에 저장](/ko/guides/wordbook/save-review)을 따라 해요.

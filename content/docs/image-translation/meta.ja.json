@@ -1,8 +1,9 @@
 {
-  "title": "ウェブトゥーン・画像翻訳",
+  "title": "漫画翻訳",
   "pages": [
     "index",
     "upload",
-    "read"
+    "read",
+    "results"
   ]
 }

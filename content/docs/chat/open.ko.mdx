@@ -7,38 +7,50 @@ description: PC·모바일의 채팅·친구 탭과 방 안 메뉴 위치를 확
 
 ## 채팅 열기
 
-<Tabs items={["PC", "모바일"]} groupId="chat-device-ko">
+<Tabs items={["PC", "모바일"]} groupId="guide-device-ko">
   <Tab value="PC">
     1. 왼쪽 메뉴의 **채팅**을 클릭하거나 [채팅 화면](/ko/chat)을 열어요.
     2. **채팅** 탭에서 참여 중인 방을, **친구** 탭에서 친구 목록을 확인해요.
     3. 방 안에서는 상단의 **내 언어 설정**으로 번역 언어를, **⋮ 버튼**으로 채팅방 메뉴를 열어요.
 
-    <GuideScreenshot
-      src="/images/guides/ko/chat-pc.jpg"
-      alt="채팅과 친구 탭, OPEN 채팅 진입 버튼이 있는 PC 채팅 화면"
-      title="PC: 방 목록과 친구에서 시작"
-      caption="예시 데이터로 구성한 채팅 화면이에요. 참여 중인 방을 선택하거나 친구·OPEN 채팅으로 새 대화를 시작해요."
-      width={1280}
-      height={900}
-      step={1}
-      locale="ko"
-    />
+    <a href="/images/guides/ko/chat-pc.jpg" target="_blank" rel="noopener noreferrer" className="not-prose block mx-auto " aria-label="PC · 1 채팅, 2 친구">
+      <svg viewBox="266 277 1008 258" role="img" aria-label="PC · 1 채팅, 2 친구" className="w-full rounded-xl">
+        <image href="/images/guides/ko/chat-pc.jpg" width="1280" height="900" />
+        <rect x="276" y="317" width="490" height="53" rx="7" fill="none" stroke="#ff3b45" strokeWidth="3" strokeDasharray="7 4" />
+        <circle cx="302" cy="303" r="17" fill="#cc102a" stroke="white" strokeWidth="2" />
+        <text x="302" y="310" textAnchor="middle" fill="white" fontSize="21" fontWeight="bold">1</text>
+        <rect x="772" y="317" width="488" height="53" rx="7" fill="none" stroke="#ff3b45" strokeWidth="3" strokeDasharray="7 4" />
+        <circle cx="800" cy="303" r="17" fill="#cc102a" stroke="white" strokeWidth="2" />
+        <text x="800" y="310" textAnchor="middle" fill="white" fontSize="21" fontWeight="bold">2</text>
+      </svg>
+    </a>
+
+    | 번호 | 버튼·항목 | 언제 쓰나요? |
+    | :--: | --- | --- |
+    | 1 | **채팅** | 참여한 방을 열어 최근 메시지를 확인해요. |
+    | 2 | **친구** | 친구를 찾거나 대화를 시작해요. |
   </Tab>
   <Tab value="모바일">
     1. 왼쪽 위 **☰ 메뉴 → 채팅**을 누르거나 [채팅 화면](/ko/chat)을 열어요.
     2. **채팅 / 친구** 탭을 눌러 전환하고, 목록을 아래로 스크롤해 원하는 방이나 친구를 찾아요.
     3. 방 안의 좁은 화면에서는 **내 언어 설정** 글자가 숨겨지고 **언어 아이콘**만 보여요. 상단 오른쪽의 언어 아이콘을 누르면 같은 설정이 열려요. 바로 옆 **⋮ 버튼**은 채팅방 메뉴예요.
 
-    <GuideScreenshot
-      src="/images/guides/ko/chat-mobile.jpg"
-      alt="채팅과 친구 탭, OPEN 채팅 버튼이 세로 배치된 모바일 채팅 화면"
-      title="모바일: 탭으로 목록 전환"
-      caption="예시 데이터로 구성한 모바일 화면이에요. 새 대화를 시작하는 버튼과 방 목록은 화면을 아래로 스크롤해 확인할 수 있어요."
-      width={390}
-      height={844}
-      step={1}
-      locale="ko"
-    />
+    <a href="/images/guides/ko/chat-mobile.jpg" target="_blank" rel="noopener noreferrer" className="not-prose block mx-auto max-w-sm" aria-label="모바일 · 1 채팅, 2 친구">
+      <svg viewBox="7 456 376 253" role="img" aria-label="모바일 · 1 채팅, 2 친구" className="w-full rounded-xl">
+        <image href="/images/guides/ko/chat-mobile.jpg" width="390" height="844" />
+        <rect x="20" y="482" width="172" height="50" rx="7" fill="none" stroke="#ff3b45" strokeWidth="2.5" strokeDasharray="7 4" />
+        <circle cx="20" cy="482" r="11" fill="#cc102a" stroke="white" strokeWidth="2" />
+        <text x="20" y="487" textAnchor="middle" fill="white" fontSize="14" fontWeight="bold">1</text>
+        <rect x="198" y="482" width="170" height="50" rx="7" fill="none" stroke="#ff3b45" strokeWidth="2.5" strokeDasharray="7 4" />
+        <circle cx="198" cy="482" r="11" fill="#cc102a" stroke="white" strokeWidth="2" />
+        <text x="198" y="487" textAnchor="middle" fill="white" fontSize="14" fontWeight="bold">2</text>
+      </svg>
+    </a>
+
+    | 번호 | 버튼·항목 | 언제 쓰나요? |
+    | :--: | --- | --- |
+    | 1 | **채팅** | 참여한 방을 열어 최근 메시지를 확인해요. |
+    | 2 | **친구** | 친구를 찾거나 대화를 시작해요. |
   </Tab>
 </Tabs>
 
@@ -47,6 +59,10 @@ description: PC·모바일의 채팅·친구 탭과 방 안 메뉴 위치를 확
 채팅 제목 옆의 **사용 가이드**를 누르면 전체 채팅 가이드가 새 탭에서 열려요. 방의 **내 언어 설정**이나 **⋮ 메뉴**에서 **?**를 누르면 그 기능을 설명하는 문서로 바로 이동해요.
 
 채팅 화면 위쪽의 [**OPEN 채팅 초대**](/ko/chat/open/invitations)에서 받은 초대를 확인해요. **방 미리보기**를 눌러 방을 살펴본 뒤 직접 참여 여부를 정해요.
+
+<Callout title="이럴 때는 이렇게 해 보세요">
+  방이 보이지 않으면 **친구** 대신 **채팅** 목록을 보고 있는지 확인해요. 처음 연락하려는 상대라면 [친구 찾기](/ko/guides/chat/friends)부터 진행해요.
+</Callout>
 
 ## 완료 확인
 

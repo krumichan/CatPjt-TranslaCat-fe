@@ -1,8 +1,9 @@
 {
-  "title": "Webtoon & image translation",
+  "title": "Comics translation",
   "pages": [
     "index",
     "upload",
-    "read"
+    "read",
+    "results"
   ]
 }

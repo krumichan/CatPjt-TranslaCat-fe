@@ -1,26 +1,70 @@
 ---
 title: Upload images or a ZIP and arrange the pages
-description: Choose the source format, two languages, and the pages you want to translate.
+description: Prepare your files and check the first and last pages before translating.
 ---
 
-## Add the source
+## Prepare and translate
 
-1. Open [Image translation](/en/guides/image-translation) and select images or ZIP. On desktop you can drop files onto the upload area. On mobile, tap the file picker.
-2. Choose different source and target languages, then prepare the pages. You can choose Japanese, Korean, or English.
-3. Select only the pages you want to translate and use the up and down controls to set the reading order. Check the preparation result for any excluded files.
-4. Choose the start control to translate the selected pages.
+1. Open [Comics](/en/image-translation) and choose images or ZIP. Drop files on desktop or tap the file area on mobile. If episode links are enabled, you can also enter a supported public episode’s HTTPS address.
+2. For JPEG, PNG or WebP, use up to 100 images at 15 MiB each and 100 MiB total. For ZIP, use a single archive of up to 100 MiB containing up to 100 images.
+3. Choose the source and target languages, then prepare the pages. Check why any files were excluded.
+4. Check the pages you want. If 03 comes before 02, move 02 up one place. Check the thumbnails and selected count, then start translation.
 
-You can add up to 100 JPEG, PNG, or WebP images, up to 15 MiB each and 100 MiB total. You can add one ZIP up to 100 MiB.
+Resume incomplete uploads in the original tab. If the active job limit appears, open an existing job and finish it or cancel one you no longer need. [Check results](/en/guides/image-translation/read)
 
-[Read results and retry pages](/en/guides/image-translation/read)
+## Translate comic pages from files
 
-## Screen examples
+<Tabs items={["PC", "Mobile"]} groupId="guide-device-en">
+  <Tab value="PC">
+    <a href="/images/guides/20261229/image-en-pc.jpg" target="_blank" rel="noopener noreferrer" className="not-prose block mx-auto " aria-label="PC · 1 ZIP, 2 Choose files, 3 Target, 4 Prepare pages">
+      <svg viewBox="325 65 953 670" role="img" aria-label="PC · 1 ZIP, 2 Choose files, 3 Target, 4 Prepare pages" className="w-full rounded-xl">
+        <image href="/images/guides/20261229/image-en-pc.jpg" width="1280" height="735" />
+        <rect x="452" y="285" width="57" height="48" rx="7" fill="none" stroke="#ff3b45" strokeWidth="3" strokeDasharray="7 4" />
+        <circle cx="505" cy="282" r="17" fill="#cc102a" stroke="white" strokeWidth="2" />
+        <text x="505" y="289" textAnchor="middle" fill="white" fontSize="21" fontWeight="bold">1</text>
+        <rect x="369" y="349" width="798" height="124" rx="7" fill="none" stroke="#ff3b45" strokeWidth="3" strokeDasharray="7 4" />
+        <circle cx="372" cy="355" r="17" fill="#cc102a" stroke="white" strokeWidth="2" />
+        <text x="372" y="362" textAnchor="middle" fill="white" fontSize="21" fontWeight="bold">2</text>
+        <rect x="772" y="565" width="395" height="52" rx="7" fill="none" stroke="#ff3b45" strokeWidth="3" strokeDasharray="7 4" />
+        <circle cx="1134" cy="565" r="17" fill="#cc102a" stroke="white" strokeWidth="2" />
+        <text x="1134" y="572" textAnchor="middle" fill="white" fontSize="21" fontWeight="bold">3</text>
+        <rect x="369" y="633" width="152" height="52" rx="7" fill="none" stroke="#ff3b45" strokeWidth="3" strokeDasharray="7 4" />
+        <circle cx="372" cy="633" r="17" fill="#cc102a" stroke="white" strokeWidth="2" />
+        <text x="372" y="640" textAnchor="middle" fill="white" fontSize="21" fontWeight="bold">4</text>
+      </svg>
+    </a>
 
-<Tabs items={["Desktop","Mobile"]} groupId="guide-device-en">
-  <Tab value="Desktop">
-    <GuideScreenshot src="/images/guides/en/image-input-en-pc.png" alt="Image or ZIP upload and language selection" title="Image or ZIP upload and language selection" caption="Captured with sample data." width={1280} height={900} step={1} locale="en" />
+    | No. | Control | When to use it |
+    | :--: | --- | --- |
+    | 1 | **ZIP** | Choose this for a single archive. |
+    | 2 | **Choose files** | Match the files to the selected input type. |
+    | 3 | **Target** | Choose the language for the speech bubbles. |
+    | 4 | **Prepare pages** | Review the order and excluded files. |
   </Tab>
   <Tab value="Mobile">
-    <GuideScreenshot src="/images/guides/en/image-input-en-mobile.png" alt="Image or ZIP upload and language selection" title="Image or ZIP upload and language selection" caption="Captured with sample data." width={390} height={844} step={1} locale="en" />
+    <a href="/images/guides/20261229/image-en-mobile.jpg" target="_blank" rel="noopener noreferrer" className="not-prose block mx-auto max-w-sm" aria-label="Mobile · 1 ZIP, 2 Choose files, 3 Target, 4 Prepare pages">
+      <svg viewBox="0 0 390 851" role="img" aria-label="Mobile · 1 ZIP, 2 Choose files, 3 Target, 4 Prepare pages" className="w-full rounded-xl">
+        <image href="/images/guides/20261229/image-en-mobile.jpg" width="390" height="851" />
+        <rect x="117" y="290" width="55" height="46" rx="7" fill="none" stroke="#ff3b45" strokeWidth="2.5" strokeDasharray="7 4" />
+        <circle cx="168" cy="287" r="11" fill="#cc102a" stroke="white" strokeWidth="2" />
+        <text x="168" y="292" textAnchor="middle" fill="white" fontSize="14" fontWeight="bold">1</text>
+        <rect x="34" y="354" width="322" height="122" rx="7" fill="none" stroke="#ff3b45" strokeWidth="2.5" strokeDasharray="7 4" />
+        <circle cx="37" cy="360" r="11" fill="#cc102a" stroke="white" strokeWidth="2" />
+        <text x="37" y="365" textAnchor="middle" fill="white" fontSize="14" fontWeight="bold">2</text>
+        <rect x="34" y="682" width="322" height="50" rx="7" fill="none" stroke="#ff3b45" strokeWidth="2.5" strokeDasharray="7 4" />
+        <circle cx="340" cy="682" r="11" fill="#cc102a" stroke="white" strokeWidth="2" />
+        <text x="340" y="687" textAnchor="middle" fill="white" fontSize="14" fontWeight="bold">3</text>
+        <rect x="34" y="750" width="150" height="50" rx="7" fill="none" stroke="#ff3b45" strokeWidth="2.5" strokeDasharray="7 4" />
+        <circle cx="37" cy="750" r="11" fill="#cc102a" stroke="white" strokeWidth="2" />
+        <text x="37" y="755" textAnchor="middle" fill="white" fontSize="14" fontWeight="bold">4</text>
+      </svg>
+    </a>
+
+    | No. | Control | When to use it |
+    | :--: | --- | --- |
+    | 1 | **ZIP** | Choose this for a single archive. |
+    | 2 | **Choose files** | Match the files to the selected input type. |
+    | 3 | **Target** | Choose the language for the speech bubbles. |
+    | 4 | **Prepare pages** | Review the order and excluded files. |
   </Tab>
 </Tabs>

@@ -1,26 +1,70 @@
 ---
 title: 画像・ZIPを追加してページを並べ替える
-description: ファイル形式、言語、ページ順を選んで翻訳を準備します。
+description: 原本を準備し、先頭と最後のページを確認して翻訳を始めます。
 ---
 
-## 原本を追加する
+## ページの準備から翻訳まで
 
-1. [画像翻訳](/ja/guides/image-translation)で画像かZIPを選びます。PCではファイルを追加欄にドラッグできます。モバイルではファイル選択を押します。
-2. 原文の言語と翻訳先の言語を別々に選び、ページを準備します。日本語・韓国語・英語に対応しています。
-3. ページの選択と並べ替えで必要なページだけを選び、上下のボタンで読む順にそろえます。除外されたファイルがあれば準備結果で確認します。
-4. 準備ができたら翻訳を開始します。
+1. [漫画翻訳](/ja/image-translation)で画像か ZIP を選びます。PC ではドロップし、スマホではファイル欄をタップします。リンク入力が使える場合は、対応する公開エピソードの HTTPS アドレスも指定できます。
+2. JPEG・PNG・WebP は各 15 MiB、最大 100 枚、合計 100 MiB までです。ZIP は 100 MiB 以内の 1 ファイルに画像 100 枚まで入れられます。
+3. 原文と翻訳先の言語を選び、ページを準備します。除外ファイルがあれば理由を確認します。
+4. 翻訳するページだけを選びます。03 が 02 より先なら 02 を一つ上へ移動します。プレビューと選択枚数を確認して翻訳を開始します。
 
-JPEG・PNG・WebPは最大100枚、1枚15 MiB、合計100 MiBまでです。ZIPは1個、最大100 MiBです。
+アップロードが未完了なら元のタブで続けます。上限に達したら進行中の処理を開き、完了するか不要なものをキャンセルします。[結果を見る](/ja/guides/image-translation/read)
 
-[結果の表示と再試行](/ja/guides/image-translation/read)
+## 画像ファイルから漫画を翻訳する
 
-## 画面例
-
-<Tabs items={["PC","モバイル"]} groupId="guide-device-ja">
+<Tabs items={["PC", "モバイル"]} groupId="guide-device-ja">
   <Tab value="PC">
-    <GuideScreenshot src="/images/guides/ja/image-input-ja-pc.png" alt="画像・ZIPの追加と言語選択" title="画像・ZIPの追加と言語選択" caption="サンプルデータで撮影しました。" width={1280} height={900} step={1} locale="ja" />
+    <a href="/images/guides/20261229/image-ja-pc.jpg" target="_blank" rel="noopener noreferrer" className="not-prose block mx-auto " aria-label="PC · 1 ZIP, 2 ファイル選択, 3 翻訳先, 4 ページ準備">
+      <svg viewBox="325 65 953 670" role="img" aria-label="PC · 1 ZIP, 2 ファイル選択, 3 翻訳先, 4 ページ準備" className="w-full rounded-xl">
+        <image href="/images/guides/20261229/image-ja-pc.jpg" width="1280" height="735" />
+        <rect x="431" y="285" width="57" height="48" rx="7" fill="none" stroke="#ff3b45" strokeWidth="3" strokeDasharray="7 4" />
+        <circle cx="484" cy="282" r="17" fill="#cc102a" stroke="white" strokeWidth="2" />
+        <text x="484" y="289" textAnchor="middle" fill="white" fontSize="21" fontWeight="bold">1</text>
+        <rect x="369" y="349" width="798" height="124" rx="7" fill="none" stroke="#ff3b45" strokeWidth="3" strokeDasharray="7 4" />
+        <circle cx="372" cy="355" r="17" fill="#cc102a" stroke="white" strokeWidth="2" />
+        <text x="372" y="362" textAnchor="middle" fill="white" fontSize="21" fontWeight="bold">2</text>
+        <rect x="772" y="565" width="395" height="52" rx="7" fill="none" stroke="#ff3b45" strokeWidth="3" strokeDasharray="7 4" />
+        <circle cx="1134" cy="565" r="17" fill="#cc102a" stroke="white" strokeWidth="2" />
+        <text x="1134" y="572" textAnchor="middle" fill="white" fontSize="21" fontWeight="bold">3</text>
+        <rect x="369" y="633" width="136" height="52" rx="7" fill="none" stroke="#ff3b45" strokeWidth="3" strokeDasharray="7 4" />
+        <circle cx="372" cy="633" r="17" fill="#cc102a" stroke="white" strokeWidth="2" />
+        <text x="372" y="640" textAnchor="middle" fill="white" fontSize="21" fontWeight="bold">4</text>
+      </svg>
+    </a>
+
+    | 番号 | ボタン・項目 | 使い方 |
+    | :--: | --- | --- |
+    | 1 | **ZIP** | 圧縮ファイルを一つ選ぶ場合に使います。 |
+    | 2 | **ファイル選択** | 選択中の種類に合うファイルを追加します。 |
+    | 3 | **翻訳先** | 吹き出しを読みたい言語を選びます。 |
+    | 4 | **ページ準備** | 翻訳前に順番と除外ファイルを確認します。 |
   </Tab>
   <Tab value="モバイル">
-    <GuideScreenshot src="/images/guides/ja/image-input-ja-mobile.png" alt="画像・ZIPの追加と言語選択" title="画像・ZIPの追加と言語選択" caption="サンプルデータで撮影しました。" width={390} height={844} step={1} locale="ja" />
+    <a href="/images/guides/20261229/image-ja-mobile.jpg" target="_blank" rel="noopener noreferrer" className="not-prose block mx-auto max-w-sm" aria-label="モバイル · 1 ZIP, 2 ファイル選択, 3 翻訳先, 4 ページ準備">
+      <svg viewBox="0 0 390 807" role="img" aria-label="モバイル · 1 ZIP, 2 ファイル選択, 3 翻訳先, 4 ページ準備" className="w-full rounded-xl">
+        <image href="/images/guides/20261229/image-ja-mobile.jpg" width="390" height="807" />
+        <rect x="96" y="246" width="55" height="46" rx="7" fill="none" stroke="#ff3b45" strokeWidth="2.5" strokeDasharray="7 4" />
+        <circle cx="147" cy="243" r="11" fill="#cc102a" stroke="white" strokeWidth="2" />
+        <text x="147" y="248" textAnchor="middle" fill="white" fontSize="14" fontWeight="bold">1</text>
+        <rect x="34" y="310" width="322" height="122" rx="7" fill="none" stroke="#ff3b45" strokeWidth="2.5" strokeDasharray="7 4" />
+        <circle cx="37" cy="316" r="11" fill="#cc102a" stroke="white" strokeWidth="2" />
+        <text x="37" y="321" textAnchor="middle" fill="white" fontSize="14" fontWeight="bold">2</text>
+        <rect x="34" y="638" width="322" height="50" rx="7" fill="none" stroke="#ff3b45" strokeWidth="2.5" strokeDasharray="7 4" />
+        <circle cx="340" cy="638" r="11" fill="#cc102a" stroke="white" strokeWidth="2" />
+        <text x="340" y="643" textAnchor="middle" fill="white" fontSize="14" fontWeight="bold">3</text>
+        <rect x="34" y="706" width="134" height="50" rx="7" fill="none" stroke="#ff3b45" strokeWidth="2.5" strokeDasharray="7 4" />
+        <circle cx="37" cy="706" r="11" fill="#cc102a" stroke="white" strokeWidth="2" />
+        <text x="37" y="711" textAnchor="middle" fill="white" fontSize="14" fontWeight="bold">4</text>
+      </svg>
+    </a>
+
+    | 番号 | ボタン・項目 | 使い方 |
+    | :--: | --- | --- |
+    | 1 | **ZIP** | 圧縮ファイルを一つ選ぶ場合に使います。 |
+    | 2 | **ファイル選択** | 選択中の種類に合うファイルを追加します。 |
+    | 3 | **翻訳先** | 吹き出しを読みたい言語を選びます。 |
+    | 4 | **ページ準備** | 翻訳前に順番と除外ファイルを確認します。 |
   </Tab>
 </Tabs>

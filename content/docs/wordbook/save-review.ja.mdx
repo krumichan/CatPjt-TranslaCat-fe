@@ -1,24 +1,64 @@
 ---
 title: 表現を保存して復習する
-description: 翻訳結果から保存し、単語帳で見返したり削除したりします。
+description: 訳を隠して一つずつ思い出し、必要な表現を検索します。
 ---
 
-## 翻訳結果から保存する
+## 表現を保存する
 
-[カメラ・スクリーンショット翻訳](/ja/guides/camera-translation/translate)の結果で、覚えたい表現の**単語帳に保存**を押します。**保存済み**に変わったら単語帳から確認できます。
+1. [写真翻訳](/ja/guides/camera-translation/translate)で翻訳した行の横から単語帳に保存します。原文は 200 文字、訳文は 500 文字以内です。
+2. 保存済みの表示が出たら[単語帳](/ja/wordbook)を開きます。PC は横並びのカード、スマホは縦に並んだカードで原文と訳を確認します。
 
-## 保存した表現を見返す・削除する
+## 単語帳の復習操作
 
-1. [単語帳](/ja/guides/wordbook)を開いて原文と訳文を確認します。続きがある場合は**もっと見る**を押します。
-2. 不要な項目は**削除**を押して確認します。別の画面で項目が変更されたと表示されたら、単語帳を再読み込みして確認します。
-
-## 画面例
-
-<Tabs items={["PC","モバイル"]} groupId="guide-device-ja">
+<Tabs items={["PC", "モバイル"]} groupId="guide-device-ja">
   <Tab value="PC">
-    <GuideScreenshot src="/images/guides/ko/wordbook-pc.png" alt="単語帳に保存した原文と訳文" title="単語帳に保存した原文と訳文" caption="サンプルデータを使った韓国語表示の例です。" width={1280} height={900} step={1} locale="ja" />
+    <a href="/images/guides/20261229/words-ja-pc.jpg" target="_blank" rel="noopener noreferrer" className="not-prose block mx-auto " aria-label="PC · 1 検索, 2 意味を隠す, 3 削除">
+      <svg viewBox="320 65 958 395" role="img" aria-label="PC · 1 検索, 2 意味を隠す, 3 削除" className="w-full rounded-xl">
+        <image href="/images/guides/20261229/words-ja-pc.jpg" width="1280" height="460" />
+        <rect x="348" y="260" width="736" height="52" rx="7" fill="none" stroke="#ff3b45" strokeWidth="3" strokeDasharray="7 4" />
+        <circle cx="351" cy="260" r="17" fill="#cc102a" stroke="white" strokeWidth="2" />
+        <text x="351" y="267" textAnchor="middle" fill="white" fontSize="21" fontWeight="bold">1</text>
+        <rect x="1084" y="260" width="104" height="52" rx="7" fill="none" stroke="#ff3b45" strokeWidth="3" strokeDasharray="7 4" />
+        <circle cx="1087" cy="260" r="17" fill="#cc102a" stroke="white" strokeWidth="2" />
+        <text x="1087" y="267" textAnchor="middle" fill="white" fontSize="21" fontWeight="bold">2</text>
+        <rect x="687" y="345" width="62" height="52" rx="7" fill="none" stroke="#ff3b45" strokeWidth="3" strokeDasharray="7 4" />
+        <circle cx="690" cy="345" r="17" fill="#cc102a" stroke="white" strokeWidth="2" />
+        <text x="690" y="352" textAnchor="middle" fill="white" fontSize="21" fontWeight="bold">3</text>
+      </svg>
+    </a>
+
+    | 番号 | ボタン・項目 | 使い方 |
+    | :--: | --- | --- |
+    | 1 | **検索** | 読み込み済みの原文や訳で絞ります。 |
+    | 2 | **意味を隠す** | 思い出してから一つずつ確認します。 |
+    | 3 | **削除** | 対象の表現を確認して削除します。 |
   </Tab>
   <Tab value="モバイル">
-    <GuideScreenshot src="/images/guides/ko/wordbook-mobile.png" alt="単語帳に保存した原文と訳文" title="単語帳に保存した原文と訳文" caption="サンプルデータを使った韓国語表示の例です。" width={390} height={844} step={1} locale="ja" />
+    <a href="/images/guides/20261229/words-ja-mobile.jpg" target="_blank" rel="noopener noreferrer" className="not-prose block mx-auto max-w-sm" aria-label="モバイル · 1 検索, 2 意味を隠す, 3 削除">
+      <svg viewBox="0 0 390 475" role="img" aria-label="モバイル · 1 検索, 2 意味を隠す, 3 削除" className="w-full rounded-xl">
+        <image href="/images/guides/20261229/words-ja-mobile.jpg" width="390" height="475" />
+        <rect x="17" y="289" width="252" height="50" rx="7" fill="none" stroke="#ff3b45" strokeWidth="2.5" strokeDasharray="7 4" />
+        <circle cx="20" cy="289" r="11" fill="#cc102a" stroke="white" strokeWidth="2" />
+        <text x="20" y="294" textAnchor="middle" fill="white" fontSize="14" fontWeight="bold">1</text>
+        <rect x="271" y="289" width="102" height="50" rx="7" fill="none" stroke="#ff3b45" strokeWidth="2.5" strokeDasharray="7 4" />
+        <circle cx="274" cy="289" r="11" fill="#cc102a" stroke="white" strokeWidth="2" />
+        <text x="274" y="294" textAnchor="middle" fill="white" fontSize="14" fontWeight="bold">2</text>
+        <rect x="296" y="374" width="60" height="50" rx="7" fill="none" stroke="#ff3b45" strokeWidth="2.5" strokeDasharray="7 4" />
+        <circle cx="299" cy="374" r="11" fill="#cc102a" stroke="white" strokeWidth="2" />
+        <text x="299" y="379" textAnchor="middle" fill="white" fontSize="14" fontWeight="bold">3</text>
+      </svg>
+    </a>
+
+    | 番号 | ボタン・項目 | 使い方 |
+    | :--: | --- | --- |
+    | 1 | **検索** | 読み込み済みの原文や訳で絞ります。 |
+    | 2 | **意味を隠す** | 思い出してから一つずつ確認します。 |
+    | 3 | **削除** | 対象の表現を確認して削除します。 |
   </Tab>
 </Tabs>
+
+## 意味を隠して思い出す
+
+1. 意味を隠します。例えば「出口」を読んで韓国語を思い出し、そのカードだけ表示して「출구」と照合します。全体を表示するには意味を表示するボタンを押します。
+2. 検索対象は読み込み済みの項目です。見つからなければ検索欄を空にし、続きを読み込んでから再検索します。
+3. 削除するときは原文を確認し、そのカードの削除ボタンを押して確定します。他の画面で変更された場合は一覧を更新して確認します。

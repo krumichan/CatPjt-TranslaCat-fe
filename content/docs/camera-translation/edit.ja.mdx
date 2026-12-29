@@ -1,0 +1,72 @@
+---
+title: 画像上の訳文を直して PNG で保存する
+description: 読み取り間違いと翻訳の修正を分けて操作します。
+---
+
+## 看板の文字が違うとき
+
+1. [写真翻訳](/ja/camera-translation)で画像を選びます。PC はドロップや Ctrl＋V、⌘＋V、スマホは写真の選択かカメラでの撮影が使えます。
+2. 翻訳方向を確認します。元の位置に訳を置く場合は画像翻訳を、必要な部分だけ選ぶ場合は先に文字の読み取りを実行します。
+3. 認識した表現の編集で写真と原文を比べます。拡大して再認識できる場合は結果を確認し、正しければ原文に反映します。直接修正して選択項目を再翻訳することもできます。
+4. 訳文だけを直す場合は結果を編集します。原本との比較で位置と抜けを確認し、PNG で保存します。原文のままの箇所は下の一覧で確認します。
+
+## 画面例
+
+<Tabs items={["PC","モバイル"]} groupId="guide-device-ja">
+  <Tab value="PC">
+    画像は韓国語の表示例です。番号に対応する操作を表で確認してください。
+
+    <a href="/images/guides/ko/camera-result-pc.png" target="_blank" rel="noopener noreferrer" className="not-prose block mx-auto " aria-label="PC · 1 翻訳方向, 2 文字の読み取り, 3 選択項目を翻訳, 4 保存済み">
+      <svg viewBox="273 176 989 421" role="img" aria-label="PC · 1 翻訳方向, 2 文字の読み取り, 3 選択項目を翻訳, 4 保存済み" className="w-full rounded-xl">
+        <image href="/images/guides/ko/camera-result-pc.png" width="1280" height="900" />
+        <rect x="303" y="509" width="334" height="50" rx="7" fill="none" stroke="#ff3b45" strokeWidth="3" strokeDasharray="7 4" />
+        <circle cx="303" cy="509" r="17" fill="#cc102a" stroke="white" strokeWidth="2" />
+        <text x="303" y="516" textAnchor="middle" fill="white" fontSize="21" fontWeight="bold">1</text>
+        <rect x="642" y="510" width="99" height="49" rx="7" fill="none" stroke="#ff3b45" strokeWidth="3" strokeDasharray="7 4" />
+        <circle cx="741" cy="498" r="17" fill="#cc102a" stroke="white" strokeWidth="2" />
+        <text x="741" y="505" textAnchor="middle" fill="white" fontSize="21" fontWeight="bold">2</text>
+        <rect x="795" y="273" width="130" height="48" rx="7" fill="none" stroke="#ff3b45" strokeWidth="3" strokeDasharray="7 4" />
+        <circle cx="937" cy="299" r="17" fill="#cc102a" stroke="white" strokeWidth="2" />
+        <text x="937" y="306" textAnchor="middle" fill="white" fontSize="21" fontWeight="bold">3</text>
+        <rect x="831" y="398" width="77" height="49" rx="7" fill="none" stroke="#ff3b45" strokeWidth="3" strokeDasharray="7 4" />
+        <circle cx="928" cy="424" r="17" fill="#cc102a" stroke="white" strokeWidth="2" />
+        <text x="928" y="431" textAnchor="middle" fill="white" fontSize="21" fontWeight="bold">4</text>
+      </svg>
+    </a>
+
+    | 番号 | ボタン・項目 | 使い方 |
+    | :--: | --- | --- |
+    | 1 | **翻訳方向** | 写真の言語を左側に合わせます。 |
+    | 2 | **文字の読み取り** | 写真の文字を行ごとに確認します。 |
+    | 3 | **選択項目を翻訳** | 必要な行を選択し翻訳します。 |
+    | 4 | **保存済み** | 単語帳に保存された表現です。 |
+  </Tab>
+  <Tab value="モバイル">
+    画像は韓国語の表示例です。番号に対応する操作を表で確認してください。
+
+    <a href="/images/guides/ko/camera-result-mobile.png" target="_blank" rel="noopener noreferrer" className="not-prose block mx-auto max-w-sm" aria-label="モバイル · 1 翻訳方向, 2 文字の読み取り, 3 選択項目を翻訳, 4 保存済み">
+      <svg viewBox="5 183 380 630" role="img" aria-label="モバイル · 1 翻訳方向, 2 文字の読み取り, 3 選択項目を翻訳, 4 保存済み" className="w-full rounded-xl">
+        <image href="/images/guides/ko/camera-result-mobile.png" width="390" height="844" />
+        <rect x="38" y="400" width="211" height="48" rx="7" fill="none" stroke="#ff3b45" strokeWidth="2.5" strokeDasharray="7 4" />
+        <circle cx="26" cy="413" r="11" fill="#cc102a" stroke="white" strokeWidth="2" />
+        <text x="26" y="418" textAnchor="middle" fill="white" fontSize="14" fontWeight="bold">1</text>
+        <rect x="255" y="400" width="97" height="47" rx="7" fill="none" stroke="#ff3b45" strokeWidth="2.5" strokeDasharray="7 4" />
+        <circle cx="353" cy="393" r="11" fill="#cc102a" stroke="white" strokeWidth="2" />
+        <text x="353" y="398" textAnchor="middle" fill="white" fontSize="14" fontWeight="bold">2</text>
+        <rect x="37" y="593" width="131" height="48" rx="7" fill="none" stroke="#ff3b45" strokeWidth="2.5" strokeDasharray="7 4" />
+        <circle cx="180" cy="617" r="11" fill="#cc102a" stroke="white" strokeWidth="2" />
+        <text x="180" y="622" textAnchor="middle" fill="white" fontSize="14" fontWeight="bold">3</text>
+        <rect x="76" y="718" width="74" height="48" rx="7" fill="none" stroke="#ff3b45" strokeWidth="2.5" strokeDasharray="7 4" />
+        <circle cx="62" cy="740" r="11" fill="#cc102a" stroke="white" strokeWidth="2" />
+        <text x="62" y="745" textAnchor="middle" fill="white" fontSize="14" fontWeight="bold">4</text>
+      </svg>
+    </a>
+
+    | 番号 | ボタン・項目 | 使い方 |
+    | :--: | --- | --- |
+    | 1 | **翻訳方向** | 写真の言語を左側に合わせます。 |
+    | 2 | **文字の読み取り** | 写真の文字を行ごとに確認します。 |
+    | 3 | **選択項目を翻訳** | 必要な行を選択し翻訳します。 |
+    | 4 | **保存済み** | 単語帳に保存された表現です。 |
+  </Tab>
+</Tabs>

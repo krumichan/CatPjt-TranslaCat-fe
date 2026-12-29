@@ -1,26 +1,70 @@
 ---
 title: 이미지·ZIP 올리고 페이지 순서 정하기
-description: 파일 종류·언어·페이지 순서를 선택해 번역 준비를 마쳐요.
+description: 원본을 준비한 뒤 첫 페이지와 마지막 페이지를 확인하고 번역을 시작해요.
 ---
 
-## 원본 추가하기
+## 페이지 준비부터 번역까지
 
-1. [웹툰·이미지 번역](/ko/guides/image-translation)을 열고 **이미지** 또는 **ZIP**을 골라요. PC에서는 파일을 올리는 영역으로 끌어놓을 수도 있어요. 모바일에서는 파일 선택을 눌러 사진이나 ZIP을 골라요.
-2. **원문 언어**와 **번역 언어**를 다르게 고르고 **페이지 준비**를 눌러요. 일본어·한국어·영어를 선택할 수 있어요.
-3. **페이지 선택과 순서**에서 번역할 페이지만 체크하고 위·아래 이동 버튼으로 읽을 순서를 맞춰요. 제외된 파일이 있다면 준비 결과에서 확인해요.
-4. 준비가 끝나면 **번역 시작**을 눌러요.
+1. [웹툰 번역](/ko/image-translation)에서 **이미지** 또는 **ZIP**을 선택해요. PC는 파일을 끌어놓고, 스마트폰은 파일 선택 영역을 눌러요. 회차 링크 입력이 제공되는 경우 지원하는 공개 회차의 HTTPS 주소를 넣을 수도 있어요.
+2. JPEG·PNG·WebP는 한 장 15 MiB 이내로 최대 100장, 합계 100 MiB까지 올려요. ZIP은 100 MiB 이내 한 개, 안에 이미지 최대 100장이에요.
+3. 원문 언어와 번역 언어를 고른 뒤 **페이지 준비**를 눌러요. 제외된 파일이 있으면 목록에서 이유를 확인해요.
+4. 번역할 페이지만 체크해요. 예를 들어 03이 02보다 앞에 있다면 02 옆 **위로 이동**을 눌러요. 미리보기와 선택 장수를 확인한 다음 **번역 시작**을 눌러요.
 
-이미지는 JPEG·PNG·WebP를 최대 100장까지 올릴 수 있어요. 장당 15 MiB, 전체 100 MiB 이하예요. ZIP은 한 개, 최대 100 MiB예요.
+업로드 미완료 안내가 나오면 처음 올리던 탭에서 계속해요. 작업 한도 안내가 뜨면 진행 중인 작업을 열어 완료하거나 필요 없는 작업을 취소해요. [결과 확인하기](/ko/guides/image-translation/read)
 
-[결과 읽기와 재시도](/ko/guides/image-translation/read)
+## 파일로 웹툰 번역하기
 
-## 화면 예시
-
-<Tabs items={["PC","모바일"]} groupId="guide-device-ko">
+<Tabs items={["PC", "모바일"]} groupId="guide-device-ko">
   <Tab value="PC">
-    <GuideScreenshot src="/images/guides/ko/image-input-ko-pc.png" alt="이미지·ZIP 업로드와 언어 선택" title="이미지·ZIP 업로드와 언어 선택" caption="예시 데이터로 촬영했어요." width={1280} height={900} step={1} locale="ko" />
+    <a href="/images/guides/20261229/image-ko-pc.jpg" target="_blank" rel="noopener noreferrer" className="not-prose block mx-auto " aria-label="PC · 1 ZIP, 2 파일 선택, 3 번역 언어, 4 페이지 준비">
+      <svg viewBox="325 65 953 670" role="img" aria-label="PC · 1 ZIP, 2 파일 선택, 3 번역 언어, 4 페이지 준비" className="w-full rounded-xl">
+        <image href="/images/guides/20261229/image-ko-pc.jpg" width="1280" height="735" />
+        <rect x="445" y="285" width="57" height="48" rx="7" fill="none" stroke="#ff3b45" strokeWidth="3" strokeDasharray="7 4" />
+        <circle cx="498" cy="282" r="17" fill="#cc102a" stroke="white" strokeWidth="2" />
+        <text x="498" y="289" textAnchor="middle" fill="white" fontSize="21" fontWeight="bold">1</text>
+        <rect x="369" y="349" width="798" height="124" rx="7" fill="none" stroke="#ff3b45" strokeWidth="3" strokeDasharray="7 4" />
+        <circle cx="372" cy="355" r="17" fill="#cc102a" stroke="white" strokeWidth="2" />
+        <text x="372" y="362" textAnchor="middle" fill="white" fontSize="21" fontWeight="bold">2</text>
+        <rect x="772" y="565" width="395" height="52" rx="7" fill="none" stroke="#ff3b45" strokeWidth="3" strokeDasharray="7 4" />
+        <circle cx="1134" cy="565" r="17" fill="#cc102a" stroke="white" strokeWidth="2" />
+        <text x="1134" y="572" textAnchor="middle" fill="white" fontSize="21" fontWeight="bold">3</text>
+        <rect x="369" y="633" width="124" height="52" rx="7" fill="none" stroke="#ff3b45" strokeWidth="3" strokeDasharray="7 4" />
+        <circle cx="372" cy="633" r="17" fill="#cc102a" stroke="white" strokeWidth="2" />
+        <text x="372" y="640" textAnchor="middle" fill="white" fontSize="21" fontWeight="bold">4</text>
+      </svg>
+    </a>
+
+    | 번호 | 버튼·항목 | 언제 쓰나요? |
+    | :--: | --- | --- |
+    | 1 | **ZIP** | 압축 파일 한 개로 올릴 때 선택해요. |
+    | 2 | **파일 선택** | 현재 선택한 유형과 맞는 파일을 올려요. |
+    | 3 | **번역 언어** | 말풍선을 읽고 싶은 언어를 정해요. |
+    | 4 | **페이지 준비** | 번역 전에 순서와 제외된 파일을 확인해요. |
   </Tab>
   <Tab value="모바일">
-    <GuideScreenshot src="/images/guides/ko/image-input-ko-mobile.png" alt="이미지·ZIP 업로드와 언어 선택" title="이미지·ZIP 업로드와 언어 선택" caption="예시 데이터로 촬영했어요." width={390} height={844} step={1} locale="ko" />
+    <a href="/images/guides/20261229/image-ko-mobile.jpg" target="_blank" rel="noopener noreferrer" className="not-prose block mx-auto max-w-sm" aria-label="모바일 · 1 ZIP, 2 파일 선택, 3 번역 언어, 4 페이지 준비">
+      <svg viewBox="0 0 390 823" role="img" aria-label="모바일 · 1 ZIP, 2 파일 선택, 3 번역 언어, 4 페이지 준비" className="w-full rounded-xl">
+        <image href="/images/guides/20261229/image-ko-mobile.jpg" width="390" height="823" />
+        <rect x="110" y="262" width="55" height="46" rx="7" fill="none" stroke="#ff3b45" strokeWidth="2.5" strokeDasharray="7 4" />
+        <circle cx="161" cy="259" r="11" fill="#cc102a" stroke="white" strokeWidth="2" />
+        <text x="161" y="264" textAnchor="middle" fill="white" fontSize="14" fontWeight="bold">1</text>
+        <rect x="34" y="326" width="322" height="122" rx="7" fill="none" stroke="#ff3b45" strokeWidth="2.5" strokeDasharray="7 4" />
+        <circle cx="37" cy="332" r="11" fill="#cc102a" stroke="white" strokeWidth="2" />
+        <text x="37" y="337" textAnchor="middle" fill="white" fontSize="14" fontWeight="bold">2</text>
+        <rect x="34" y="654" width="322" height="50" rx="7" fill="none" stroke="#ff3b45" strokeWidth="2.5" strokeDasharray="7 4" />
+        <circle cx="340" cy="654" r="11" fill="#cc102a" stroke="white" strokeWidth="2" />
+        <text x="340" y="659" textAnchor="middle" fill="white" fontSize="14" fontWeight="bold">3</text>
+        <rect x="34" y="722" width="122" height="50" rx="7" fill="none" stroke="#ff3b45" strokeWidth="2.5" strokeDasharray="7 4" />
+        <circle cx="37" cy="722" r="11" fill="#cc102a" stroke="white" strokeWidth="2" />
+        <text x="37" y="727" textAnchor="middle" fill="white" fontSize="14" fontWeight="bold">4</text>
+      </svg>
+    </a>
+
+    | 번호 | 버튼·항목 | 언제 쓰나요? |
+    | :--: | --- | --- |
+    | 1 | **ZIP** | 압축 파일 한 개로 올릴 때 선택해요. |
+    | 2 | **파일 선택** | 현재 선택한 유형과 맞는 파일을 올려요. |
+    | 3 | **번역 언어** | 말풍선을 읽고 싶은 언어를 정해요. |
+    | 4 | **페이지 준비** | 번역 전에 순서와 제외된 파일을 확인해요. |
   </Tab>
 </Tabs>

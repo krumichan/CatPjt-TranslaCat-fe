@@ -4,16 +4,18 @@
     "index",
     "getting-started",
     "english-support",
+    "camera-translation",
+    "image-translation",
+    "document-translation",
     "voice",
+    "listening",
+    "language-learning",
+    "wordbook",
+    "novel",
     "account-books",
     "chat",
     "boards",
-    "image-translation",
-    "camera-translation",
-    "wordbook",
-    "language-learning",
-    "novel",
-    "support",
-    "settings"
+    "settings",
+    "support"
   ]
 }

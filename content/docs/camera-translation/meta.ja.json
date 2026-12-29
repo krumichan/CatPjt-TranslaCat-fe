@@ -1,7 +1,8 @@
 {
-  "title": "カメラ・スクリーンショット翻訳",
+  "title": "写真翻訳",
   "pages": [
     "index",
-    "translate"
+    "translate",
+    "edit"
   ]
 }

@@ -1,7 +1,8 @@
 {
-  "title": "Camera & screenshot translation",
+  "title": "Photo translation",
   "pages": [
     "index",
-    "translate"
+    "translate",
+    "edit"
   ]
 }

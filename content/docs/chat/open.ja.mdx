@@ -7,38 +7,50 @@ description: PC・モバイルのチャット・友達タブとルーム内の�
 
 ## チャットを開く
 
-<Tabs items={["PC", "モバイル"]} groupId="chat-device-ja">
+<Tabs items={["PC", "モバイル"]} groupId="guide-device-ja">
   <Tab value="PC">
     1. 左メニューの**チャット**をクリックするか、[チャット画面](/ja/chat)を開きます。
     2. **チャット**タブで参加中のルーム、**友達**タブで友達一覧を確認します。
     3. ルーム内では、上部の**自分の言語設定**で翻訳言語を、**⋮ ボタン**でチャットルームメニューを開きます。
 
-    <GuideScreenshot
-      src="/images/guides/ja/chat-pc.jpg"
-      alt="チャットと友達のタブ、OPENチャットへのボタンがあるPCチャット画面"
-      title="PC：ルーム一覧と友達から開始"
-      caption="サンプルデータを使用したチャット画面です。参加中のルームを選ぶか、友達・OPENチャットから新しい会話を始めます。"
-      width={1280}
-      height={900}
-      step={1}
-      locale="ja"
-    />
+    <a href="/images/guides/ja/chat-pc.jpg" target="_blank" rel="noopener noreferrer" className="not-prose block mx-auto " aria-label="PC · 1 チャット, 2 友だち">
+      <svg viewBox="266 277 1008 258" role="img" aria-label="PC · 1 チャット, 2 友だち" className="w-full rounded-xl">
+        <image href="/images/guides/ja/chat-pc.jpg" width="1280" height="900" />
+        <rect x="276" y="317" width="490" height="53" rx="7" fill="none" stroke="#ff3b45" strokeWidth="3" strokeDasharray="7 4" />
+        <circle cx="302" cy="303" r="17" fill="#cc102a" stroke="white" strokeWidth="2" />
+        <text x="302" y="310" textAnchor="middle" fill="white" fontSize="21" fontWeight="bold">1</text>
+        <rect x="772" y="317" width="488" height="53" rx="7" fill="none" stroke="#ff3b45" strokeWidth="3" strokeDasharray="7 4" />
+        <circle cx="800" cy="303" r="17" fill="#cc102a" stroke="white" strokeWidth="2" />
+        <text x="800" y="310" textAnchor="middle" fill="white" fontSize="21" fontWeight="bold">2</text>
+      </svg>
+    </a>
+
+    | 番号 | ボタン・項目 | 使い方 |
+    | :--: | --- | --- |
+    | 1 | **チャット** | 参加中の部屋で新着を確認します。 |
+    | 2 | **友だち** | 相手を探して会話を始めます。 |
   </Tab>
   <Tab value="モバイル">
     1. 左上の**☰ メニュー → チャット**をタップするか、[チャット画面](/ja/chat)を開きます。
     2. **チャット / 友達**タブで切り替え、一覧を下にスクロールしてルームや友達を探します。
     3. 幅の狭いルーム画面では、**自分の言語設定**の文字が隠れ、**言語アイコン**だけになります。右上の言語アイコンで同じ設定を開けます。隣の**⋮ ボタン**はチャットルームメニューです。
 
-    <GuideScreenshot
-      src="/images/guides/ja/chat-mobile.jpg"
-      alt="チャットと友達のタブ、OPENチャットへのボタンが縦に並ぶモバイル画面"
-      title="モバイル：タブで一覧を切り替え"
-      caption="サンプルデータを使用したモバイル画面です。会話を始めるボタンやルーム一覧は下にスクロールして確認できます。"
-      width={390}
-      height={844}
-      step={1}
-      locale="ja"
-    />
+    <a href="/images/guides/ja/chat-mobile.jpg" target="_blank" rel="noopener noreferrer" className="not-prose block mx-auto max-w-sm" aria-label="モバイル · 1 チャット, 2 友だち">
+      <svg viewBox="7 456 376 253" role="img" aria-label="モバイル · 1 チャット, 2 友だち" className="w-full rounded-xl">
+        <image href="/images/guides/ja/chat-mobile.jpg" width="390" height="844" />
+        <rect x="20" y="482" width="172" height="50" rx="7" fill="none" stroke="#ff3b45" strokeWidth="2.5" strokeDasharray="7 4" />
+        <circle cx="20" cy="482" r="11" fill="#cc102a" stroke="white" strokeWidth="2" />
+        <text x="20" y="487" textAnchor="middle" fill="white" fontSize="14" fontWeight="bold">1</text>
+        <rect x="198" y="482" width="170" height="50" rx="7" fill="none" stroke="#ff3b45" strokeWidth="2.5" strokeDasharray="7 4" />
+        <circle cx="198" cy="482" r="11" fill="#cc102a" stroke="white" strokeWidth="2" />
+        <text x="198" y="487" textAnchor="middle" fill="white" fontSize="14" fontWeight="bold">2</text>
+      </svg>
+    </a>
+
+    | 番号 | ボタン・項目 | 使い方 |
+    | :--: | --- | --- |
+    | 1 | **チャット** | 参加中の部屋で新着を確認します。 |
+    | 2 | **友だち** | 相手を探して会話を始めます。 |
   </Tab>
 </Tabs>
 
@@ -47,6 +59,10 @@ description: PC・モバイルのチャット・友達タブとルーム内の�
 チャットのタイトル横にある**使い方ガイド**を押すと、チャット全体のガイドが新しいタブで開きます。ルームの言語設定や**⋮メニュー**の**？**からは、その操作のガイドを直接開けます。
 
 チャット画面上部の[**OPENチャットの招待**](/ja/chat/open/invitations)で届いた招待を確認できます。**ルームをプレビュー**で詳細を確認し、参加するかどうかを選びます。
+
+<Callout title="こんなときは">
+  部屋が見当たらなければチャット一覧を開いているか確認します。初めて連絡する相手は[友だち検索](/ja/guides/chat/friends)から探します。
+</Callout>
 
 ## 完了を確認する
 

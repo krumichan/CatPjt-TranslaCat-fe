@@ -2,6 +2,8 @@ import { composeImage } from "@/features/image-composition/compose";
 import { verticalBlocks } from "@/features/image-composition/verticalBlocks";
 import type { ImageLanguage, ImageSegment } from "./model";
 
+import { artRegions } from "./artwork";
+
 // 긴 원본의 캔버스와 PNG 인코더가 여러 장 동시에 메모리를 점유하지 않게 한다.
 let queued = Promise.resolve();
 
@@ -143,7 +145,18 @@ export function renderWebtoonPage(
         const display = targetLanguage === "ko"
             ? quotedWebtoonRegions(regions, width, height, (box, pos, count) => closingCorner(image, box, pos, count))
             : regions;
-        return composeImage({ image, width, height, targetLanguage, regions: display, signal });
+        const marked = artRegions(image, display);
+        const result = await composeImage({
+            image, width, height, targetLanguage, regions: marked, signal,
+        });
+
+        // 검토·잡음은 제외하고 여백 부족으로 보류된 번역만 화면에서 확인할 수 있게 한다.
+        const skipped = new Set(result.skipped);
+        const captions = marked.filter(line =>
+            "preserveArtwork" in line && line.preserveArtwork && !line.needsReview && line.translatedText?.trim()
+            && skipped.has(line.segmentId),
+        ).map(line => line.segmentId);
+        return { ...result, captions };
     });
 
     // 한 장의 실패로 다음 이미지 처리가 막히지 않도록 대기열만 복구한다.

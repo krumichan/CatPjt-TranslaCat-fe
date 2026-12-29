@@ -1,8 +1,103 @@
 import { composeImage } from "@/features/image-composition/compose";
+import { verticalBlocks } from "@/features/image-composition/verticalBlocks";
 import type { ImageLanguage, ImageSegment } from "./model";
 
 // 긴 원본의 캔버스와 PNG 인코더가 여러 장 동시에 메모리를 점유하지 않게 한다.
 let queued = Promise.resolve();
+
+// 원본 세로 열의 예상 위치에서 분리된 왼쪽 아래 모서리 획만 인정한다.
+function closingCorner(image: HTMLImageElement, box: QuoteColumn, position: number, count: number) {
+    const pitch = (box.b - box.y) / count;
+    const width = box.r - box.x;
+    if (pitch < 14 || pitch > 160 || width > 3 * pitch) return false;
+
+    // 인용어 바로 아래의 좁은 띠만 읽는다. 주변 글자와 붙은 획은 판정하지 않는다.
+    const canvas = document.createElement("canvas");
+    const w = canvas.width = Math.ceil(width * 0.68);
+    const h = canvas.height = Math.ceil(pitch * 0.86);
+    const top = Math.floor(box.y + position * pitch - h / 2);
+    const ctx = canvas.getContext("2d");
+    if (!ctx || top < box.y || top + h > box.b) return false;
+    ctx.drawImage(image, box.x, top, w, h, 0, 0, w, h);
+    const { data } = ctx.getImageData(0, 0, w, h);
+
+    // 검은 연결 성분을 한 번씩만 훑고 떨어진 작은 점과 얇은 가로선은 제외한다.
+    const ink = new Uint8Array(w * h);
+    for (let i = 0; i < ink.length; i++) {
+        const p = i * 4;
+        if (data[p + 3] > 240 && Math.max(data[p], data[p + 1], data[p + 2]) < 160) ink[i] = 1;
+    }
+    const steps = [-w - 1, -w, -w + 1, -1, 1, w - 1, w, w + 1];
+    for (let seed = 0; seed < ink.length; seed++) {
+        if (!ink[seed]) continue;
+        const pixels = [seed];
+        ink[seed] = 0;
+        let left = w, right = 0, upper = h, lower = 0;
+        for (const k of pixels) {
+            const x = k % w, y = Math.floor(k / w);
+            left = Math.min(left, x);
+            right = Math.max(right, x);
+            upper = Math.min(upper, y);
+            lower = Math.max(lower, y);
+            for (const step of steps) {
+                const j = k + step;
+                if (ink[j] && Math.abs(j % w - x) <= 1) {
+                    pixels.push(j);
+                    ink[j] = 0;
+                }
+            }
+        }
+
+        // 두 팔이 왼쪽과 아래에 모이고 반대쪽은 비어 있는 ㄴ 모양이어야 한다.
+        const dx = right - left, dy = lower - upper;
+        if (!left || !upper || right >= w - 1 || lower >= h - 1 || left > width * 0.42
+            || dx < pitch * 0.2 || dx > pitch * 0.76 || dy < pitch * 0.16 || dy > pitch * 0.65
+            || dx < dy * 0.6 || dx > dy * 2.6) continue;
+        let horizontal = 0, vertical = 0, stray = 0;
+        for (const k of pixels) {
+            const x = (k % w - left) / dx, y = (Math.floor(k / w) - upper) / dy;
+            if (x > 0.5 && y >= 0.6) horizontal++;
+            if (x <= 0.4 && y < 0.5) vertical++;
+            if (x > 0.4 && y < 0.6) stray++;
+        }
+        if (horizontal >= dx * 0.45 && vertical >= dy * 0.45 && stray <= pixels.length * 0.05) return true;
+    }
+    return false;
+}
+
+type QuoteColumn = ReturnType<typeof verticalBlocks>[number]["columns"][number];
+
+/** 같은 세로 묶음 안에서 한·일 소유격 경계가 일치하는 자동 식자만 보정한다. */
+export function quotedWebtoonRegions(
+    regions: ImageSegment[], width: number, height: number,
+    confirm: (box: QuoteColumn, position: number, count: number) => boolean,
+) {
+    if (!regions.some(r => r.translatedText?.startsWith("「"))) return regions;
+    const corrected = new Map<string, string>();
+    for (const { columns } of verticalBlocks(regions, width, height)) {
+        if (columns.some(c => c.segment.edited || c.segment.needsReview)) continue;
+        const first = columns[0];
+        const { sourceText = "", translatedText, segmentId } = first.segment;
+        const source = /^「([一-龯ァ-ヺー]{1,12})(」?)の([一-龯ァ-ヺー]{1,12})[はがを]$/u.exec(sourceText);
+        const target = /^「([가-힣]+)의 ([가-힣]+[,，]?)$/u.exec(translatedText ?? "");
+        if (!source || !target || target[1].includes("의")) continue;
+
+        // 같은 설명 안의 두 번째 인용이 양쪽에서 모두 완결된 경우만 허용한다.
+        const rest = columns.slice(1);
+        const japanese = rest.map(c => c.segment.sourceText ?? "").join("");
+        const korean = rest.map(c => c.segment.translatedText).join(" ");
+        if (!/^、「[^「」『』]+」[^「」『』]*$/u.test(japanese)
+            || !/^(?:“[^“”"]+”|"[^"“”]+")[^“”"「」『』]*$/u.test(korean)
+            || /[「」『』]/u.test(korean)) continue;
+
+        // 인식문에서도 닫는 부호가 빠졌으면 원본의 획으로 독립 확인한다.
+        if (!source[2] && !confirm(first, source[1].length + 0.5, sourceText.length)) continue;
+        corrected.set(segmentId, "「" + target[1] + "」의 " + target[2]);
+    }
+    if (!corrected.size) return regions;
+    return regions.map(r => corrected.has(r.segmentId)
+        ? { ...r, translatedText: corrected.get(r.segmentId)! } : r);
+}
 
 /** 수정한 구간만 검토 완료로 바꾸고 빈 입력은 원본을 그대로 남긴다. */
 export function webtoonRegions(segments: ImageSegment[], changes: ReadonlyMap<string, string>) {
@@ -31,7 +126,10 @@ export function renderWebtoonPage(
         if (image.naturalWidth !== width || image.naturalHeight !== height) {
             throw new Error("IMAGE_DIMENSION_MISMATCH");
         }
-        return composeImage({ image, width, height, targetLanguage, regions, signal });
+        const display = targetLanguage === "ko"
+            ? quotedWebtoonRegions(regions, width, height, (box, pos, count) => closingCorner(image, box, pos, count))
+            : regions;
+        return composeImage({ image, width, height, targetLanguage, regions: display, signal });
     });
 
     // 한 장의 실패로 다음 이미지 처리가 막히지 않도록 대기열만 복구한다.

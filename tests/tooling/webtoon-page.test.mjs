@@ -4,7 +4,7 @@ import test from "node:test";
 import { verticalBlocks, possibleSymbols, joinKoreanColumns } from "@/features/image-composition/verticalBlocks";
 
 import { prepareInputSelection } from "@/features/image-translation/model";
-import { renderWebtoonPage, webtoonRegions } from "@/features/image-translation/webtoonPage";
+import { quotedWebtoonRegions, renderWebtoonPage, webtoonRegions } from "@/features/image-translation/webtoonPage";
 
 // 장수 경계는 개별 파일의 글자 수나 이미지에 포함된 표현 개수와 독립적이다.
 test("webtoon accepts 100 pages and rejects the 101st", () => {
@@ -107,4 +107,43 @@ test("join Korean column punctuation without changing edits or numbers", () => {
     assert.equal(joinKoreanColumns(["그것은 자", "만입니다", "."], false), "그것은 자만입니다.");
     assert.equal(joinKoreanColumns(["1", ",234원", "입니다."], false), "1,234원입니다.");
     assert.equal(joinKoreanColumns(["  한 줄\n", " 다음 "], true), "  한 줄\n  다음 ");
+});
+
+// 원문·번역·그림의 근거가 모두 일치할 때만 해당 열의 닫는 부호 하나를 보충한다.
+test("restore one verified corner before a Korean possessive in the same vertical group", () => {
+    const group = [
+        { ...verticalSegment(0, 101), sourceText: "「選手の条件は", translatedText: "「선수의 조건은," },
+        { ...verticalSegment(1, 66), sourceText: "、「記録が", translatedText: "“기록이" },
+        { ...verticalSegment(2, 30), sourceText: "あるか」です", translatedText: "있는가”입니다" },
+    ];
+    const restore = (items, confirm = () => true) => quotedWebtoonRegions(items, 200, 200, confirm);
+
+    const next = restore(group, (column, pos, count) => column.segment === group[0] && pos === 2.5 && count === 7);
+    assert.equal(next[0].translatedText, "「선수」의 조건은,");
+    assert.equal(next[1], group[1]);
+    assert.equal(next[2], group[2]);
+    assert.equal(restore(next), next);
+    assert.equal(group[0].translatedText, "「선수의 조건은,");
+    assert.equal(restore(group, () => false), group);
+
+    // 원문에 이미 닫는 부호가 있는 경우와 ASCII 인용도 같은 의미로 처리한다.
+    const complete = [
+        { ...group[0], sourceText: "「選手」の条件は" },
+        { ...group[1], translatedText: '"기록이' },
+        { ...group[2], translatedText: '있는가"입니다' },
+    ];
+    assert.equal(restore(complete, () => assert.fail())[0].translatedText, "「선수」의 조건은,");
+
+    // 소유격이 모호하거나 다른 열까지 인용이 이어지는 경우, 수동 수정, 다른 말풍선은 보존한다.
+    for (const [index, change] of [
+        [0, { translatedText: "「선수의 기록의 조건은," }], [0, { translatedText: "선수의 조건은," }],
+        [0, { sourceText: "「選手の技の条件は" }], [0, { sourceText: "「選手がいる" }],
+        [0, { edited: true }], [1, { edited: true }], [2, { needsReview: true }],
+        [1, { writingMode: "horizontal-ltr" }], [2, { sourceText: "あるか」です」" }],
+        [2, { translatedText: "있는가”입니다」" }], [2, { translatedText: "있는가입니다" }],
+        [2, { polygon: verticalSegment(2, 1).polygon }],
+    ]) {
+        const items = group.map((s, j) => index === j ? { ...s, ...change } : s);
+        assert.equal(restore(items, () => assert.fail("unrelated quote")), items);
+    }
 });

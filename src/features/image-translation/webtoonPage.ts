@@ -67,32 +67,46 @@ function closingCorner(image: HTMLImageElement, box: QuoteColumn, position: numb
 
 type QuoteColumn = ReturnType<typeof verticalBlocks>[number]["columns"][number];
 
+// ASCII 인용은 좌우가 같은 부호다. 서로 다른 종류를 임의로 짝짓지 않는다.
+const closingQuotes = new Map([
+    ["「", "」"], ["『", "』"], ["“", "”"], ["‘", "’"], ['"', '"'], ["'", "'"],
+]);
+
+// 내부 인용 하나의 시작과 끝만 허용한다. 바깥 인용이 뒤에서 닫히거나 중첩되면 손대지 않는다.
+function completeQuote(text: string) {
+    const close = closingQuotes.get(text[0]);
+    if (!close) return false;
+    const end = text.indexOf(close, 1);
+    return end > 1 && !!text.slice(1, end).trim()
+        && !/[「」『』“”‘’"']/u.test(text.slice(1, end) + text.slice(end + 1));
+}
+
 /** 같은 세로 묶음 안에서 한·일 소유격 경계가 일치하는 자동 식자만 보정한다. */
 export function quotedWebtoonRegions(
     regions: ImageSegment[], width: number, height: number,
     confirm: (box: QuoteColumn, position: number, count: number) => boolean,
 ) {
-    if (!regions.some(r => r.translatedText?.startsWith("「"))) return regions;
+    if (!regions.some(r => closingQuotes.has(r.translatedText?.[0] ?? ""))) return regions;
     const corrected = new Map<string, string>();
     for (const { columns } of verticalBlocks(regions, width, height)) {
         if (columns.some(c => c.segment.edited || c.segment.needsReview)) continue;
         const first = columns[0];
         const { sourceText = "", translatedText, segmentId } = first.segment;
         const source = /^「([一-龯ァ-ヺー]{1,12})(」?)の([一-龯ァ-ヺー]{1,12})[はがを]$/u.exec(sourceText);
-        const target = /^「([가-힣]+)의 ([가-힣]+[,，]?)$/u.exec(translatedText ?? "");
-        if (!source || !target || target[1].includes("의")) continue;
+        const opening = translatedText?.[0] ?? "";
+        const close = closingQuotes.get(opening);
+        const target = /^([가-힣]+)의 ([가-힣]+[,，]?)$/u.exec(translatedText?.slice(1) ?? "");
+        if (!source || !close || !target || target[1].includes("의")) continue;
 
         // 같은 설명 안의 두 번째 인용이 양쪽에서 모두 완결된 경우만 허용한다.
         const rest = columns.slice(1);
         const japanese = rest.map(c => c.segment.sourceText ?? "").join("");
         const korean = rest.map(c => c.segment.translatedText).join(" ");
-        if (!/^、「[^「」『』]+」[^「」『』]*$/u.test(japanese)
-            || !/^(?:“[^“”"]+”|"[^"“”]+")[^“”"「」『』]*$/u.test(korean)
-            || /[「」『』]/u.test(korean)) continue;
+        if (!japanese.startsWith("、「") || !completeQuote(japanese.slice(1)) || !completeQuote(korean)) continue;
 
         // 인식문에서도 닫는 부호가 빠졌으면 원본의 획으로 독립 확인한다.
         if (!source[2] && !confirm(first, source[1].length + 0.5, sourceText.length)) continue;
-        corrected.set(segmentId, "「" + target[1] + "」의 " + target[2]);
+        corrected.set(segmentId, opening + target[1] + close + "의 " + target[2]);
     }
     if (!corrected.size) return regions;
     return regions.map(r => corrected.has(r.segmentId)

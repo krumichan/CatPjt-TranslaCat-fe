@@ -147,3 +147,44 @@ test("restore one verified corner before a Korean possessive in the same vertica
         assert.equal(restore(items, () => assert.fail("unrelated quote")), items);
     }
 });
+
+// 부호 모양이 달라도 원문 경계와 그림 증거를 모두 요구한다.
+test("match each outer and inner quote independently without normalizing the text", () => {
+    const columns = (prefix, second, last) => [
+        { ...verticalSegment(0, 101), sourceText: "「作家の条件は", translatedText: prefix },
+        { ...verticalSegment(1, 66), sourceText: "、「作品が", translatedText: second },
+        { ...verticalSegment(2, 30), sourceText: "あるか」です", translatedText: last },
+    ];
+    const restore = (items, confirm = () => true) => quotedWebtoonRegions(items, 200, 200, confirm);
+
+    // 겉과 안의 표시는 각각 원래 양식을 유지한다. 검증이 실패하면 배열도 원본을 반환한다.
+    for (const [left, right, inner, end] of [
+        ["“", "”", "‘", "’"], ['"', '"', "'", "'"], ["‘", "’", "“", "”"],
+        ["「", "」", '"', '"'], ["『", "』", "「", "」"], ["'", "'", '"', '"'],
+    ]) {
+        const items = columns(left + "작가의 조건은,", inner + "작품이", "있는가" + end + "입니다");
+        assert.equal(restore(items, () => false), items);
+        const fixed = restore(items);
+        assert.equal(fixed[0].translatedText, left + "작가" + right + "의 조건은,");
+        assert.equal(fixed[1], items[1]);
+        assert.equal(fixed[2], items[2]);
+        assert.equal(restore(fixed), fixed);
+        for (const pos of [0, 1, 2]) {
+            const edited = items.map((item, i) => i === pos ? { ...item, edited: true } : item);
+            assert.equal(restore(edited), edited);
+        }
+    }
+
+    // 다른 쌍으로 닫은 인용, 이미 닫힌 바깥 인용, 빈 인용과 모호한 아포스트로피는 보존한다.
+    for (const items of [
+        columns("“작가의 조건은,", "‘작품이", "있는가”입니다"),
+        columns("“작가의 조건은,", "‘작품이", "있는가’입니다”"),
+        columns("“작가”의 조건은,", "‘작품이", "있는가’입니다"),
+        columns("“작가의 조건은,", "‘ ’", "입니다"),
+        columns('"작가의 조건은,', "'작품이", '있는가"입니다'),
+        columns("'작가의 조건은,", "‘it's", "a book’입니다"),
+        columns("“작가의 조건은,", "’작품이", "있는가’입니다"),
+    ]) {
+        assert.equal(restore(items, () => assert.fail("ambiguous quote")), items);
+    }
+});

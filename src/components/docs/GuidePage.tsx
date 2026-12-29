@@ -6,7 +6,14 @@ import { Lightbox } from "fumadocs-ui/components/image-zoom";
 
 import { getGuideMDXComponents } from "@/components/docs/mdx";
 import { isGuideLocale } from "@/lib/docs/i18n";
+import { GuideWalkthrough, type GuideTour } from "@/components/docs/GuideWalkthrough";
+import koTours from "@/components/docs/tours/ko.json";
+import jaTours from "@/components/docs/tours/ja.json";
+import enTours from "@/components/docs/tours/en.json";
 import { guideSource } from "@/lib/docs/source";
+
+// 요청한 언어와 페이지의 절차만 클라이언트에 전달한다.
+const toursByLanguage: Record<string, Record<string, GuideTour[]>> = { ko: koTours, ja: jaTours, en: enTours };
 
 type GuidePageProps = {
     params: Promise<{ locale: string; slug?: string[] }>;
@@ -64,6 +71,8 @@ export default async function GuidePage({ params }: GuidePageProps) {
 
     // 찾은 본문에 가이드 전용 MDX 렌더러를 연결하고 이미지는 확대해서 볼 수 있게 한다.
     const Content = page.data.body;
+    const path = slug?.join("/") ?? "";
+    const tours = toursByLanguage[locale]?.[path];
 
     return (
         <DocsPage toc={page.data.toc}>
@@ -72,6 +81,9 @@ export default async function GuidePage({ params }: GuidePageProps) {
             </p>
             <DocsTitle>{page.data.title}</DocsTitle>
             <DocsDescription>{page.data.description}</DocsDescription>
+            {tours?.length ? (
+                <GuideWalkthrough key={locale + "/" + path} locale={locale} tours={tours} />
+            ) : null}
             <DocsBody>
                 <Lightbox>
                     <Content components={getGuideMDXComponents()} />

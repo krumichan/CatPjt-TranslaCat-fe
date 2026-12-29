@@ -1,0 +1,111 @@
+.tour {
+    --accent: #145ed4;
+    --surface: var(--color-fd-card, #fff);
+    --stroke: var(--color-fd-border, #dce4f0);
+    container-type: inline-size;
+    scroll-margin-top: 6rem;
+    margin: 1.6rem 0 2rem;
+    padding: clamp(12px, 3vw, 22px);
+    border: 1px solid var(--stroke);
+    border-radius: 18px;
+    background: var(--surface);
+    color: var(--color-fd-foreground, #152b49);
+    font-size: 15px;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+}
+
+.tour :is(button, select) {
+    cursor: pointer;
+    color: inherit;
+    background: var(--surface);
+    border-radius: 9px;
+    border: 1px solid var(--stroke);
+    min-height: 40px;
+    padding: 5px 10px;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 600;
+}
+.tour button { display: inline-flex; gap: 5px; align-items: center; justify-content: center; }
+.tour button:disabled { cursor: default; opacity: .45; }
+.tour button:hover:enabled { filter: brightness(.94); }
+.tour :focus-visible { outline: 3px solid #4595ff; outline-offset: 3px; }
+.tour select { width: 100%; text-overflow: ellipsis; }
+.header, .controls, .toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+.header { margin-bottom: 12px; }
+.header strong { font-size: 14px; }
+.title { font-size: 19px; line-height: 1.38; font-weight: 750; }
+.switch { display: flex; gap: 4px; padding: 3px; background: #879db623; border-radius: 12px; }
+.switch button { border: none; background: transparent; min-height: 34px; }
+.switch [aria-pressed="true"] { color: #154ca9; background: #fff; box-shadow: 0 1px 4px #10204022; }
+.tour .hint { margin: 8px 0 0; font-size: 13px; color: var(--color-fd-muted-foreground, #556580); }
+.tour .note, .tour .result { padding: 10px 14px; background: #579eff1b; border-radius: 10px; margin: 10px 0; font-size: 14px; }
+.result strong { display: block; }
+.progress { display: flex; align-items: center; gap: 12px; margin-top: 12px; font-size: 13px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.line { flex: 1; height: 4px; background: #87a4d136; border-radius: 4px; }
+.line span { display: block; height: 100%; background: #347ef1; border-radius: inherit; }
+.step { display: flex; gap: 10px; margin: 10px 0 13px; font-size: 16px; font-weight: 600; align-items: flex-start; }
+.step span, .marker span {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 26px;
+    height: 26px;
+    font: bold 15px Arial, sans-serif;
+    color: white;
+    border-radius: 50%;
+    background: #d30a36;
+}
+.stage { background: #96abc71c; border: 1px solid var(--stroke); border-radius: 12px; padding: 7px; }
+.frame { position: relative; margin: auto; width: 100%; }
+.frame img { display: block; max-width: 100%; margin: 0; width: 100%; border-radius: 5px; }
+.tour[data-walkthrough="mobile"] .stage .frame { width: min(100%, 340px); }
+.tour .marker {
+    position: absolute;
+    outline: 2px dashed #e30034;
+    background: #ff16450b;
+    border: 0;
+    border-radius: 6px;
+    min-height: 0;
+    box-shadow: 0 0 0 3px #fffd, inset 0 0 0 1px #fffc;
+    padding: 0;
+}
+.marker::before { content: ""; position: absolute; inset: -7px; }
+.tour .marker:focus-visible, .tour .marker:hover { outline: 3px solid #e30034; background: #ff164528; }
+.marker span { position: absolute; transform: translate(-50%,-50%); box-shadow: 0 0 0 2px #fff; }
+.controls { margin-top: 14px; justify-content: flex-start; }
+.controls select { flex: 0 1 93px; width: 93px; min-width: 76px; }
+.controls .next { background: var(--accent); color: #fff; border-color: transparent; margin-left: auto; }
+.dialog {
+    position: fixed;
+    inset: 0;
+    margin: auto;
+    padding: 0;
+    max-width: 96vw;
+    max-height: 94dvh;
+    border: 0;
+    border-radius: 14px;
+    color: inherit;
+    background: var(--surface);
+}
+.dialog::backdrop { background: #020a20d6; }
+.toolbar { padding: 12px 16px; flex-wrap: nowrap; font-weight: 600; }
+.scroll { overflow: auto; max-height: 68dvh; padding: 14px; max-width: 96vw; }
+@container (max-width: 470px) {
+    .controls { gap: 5px; }
+    .header strong { font-size: 13px; }
+    .switch button { padding-inline: 8px; }
+    .toolbar span { font-size: 13px; max-height: 16dvh; overflow-y: auto; }
+    .controls button { padding: 4px 6px; min-width: 36px; }
+    .controls button span { display: none; }
+    .controls select { flex-basis: 77px; width: 77px; padding-inline: 3px; }
+    .step { font-size: 15px; }
+    .marker span { width: 21px; height: 21px; font-size: 13px; }
+}

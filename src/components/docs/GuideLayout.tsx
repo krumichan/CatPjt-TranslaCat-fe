@@ -92,7 +92,7 @@ export default async function GuideLayout({
                 ]}
                 sidebar={{
                     banner: (
-                        <div className="mx-2 mb-3 rounded-xl border border-fd-border bg-fd-card px-3 py-3">
+                        <div key="guide-banner" className="mx-2 mb-3 rounded-xl border border-fd-border bg-fd-card px-3 py-3">
                             <MascotPlayer scene="guide" interactive className="mb-2 h-25 w-full"
                                 playLabel={labels.playCat} stopLabel={labels.stopCat} />
                             <p className="flex items-center gap-2 text-sm font-semibold">

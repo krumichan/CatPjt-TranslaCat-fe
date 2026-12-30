@@ -2,9 +2,9 @@ import type { Broadcast } from "./broadcast";
 import type { Mark } from "./model";
 import { radioFormat } from "./radioFormat";
 
-export type Entry = { episode: Broadcast; line: number };
+export type Entry = { episode: Broadcast; line: number; whole?: boolean };
 export type Section = "discover" | "podcast" | "listeningShorts" | "radio" | "history" | Mark["kind"];
-export type Position = { id: string; revision: string; line: number; kind?: Mark["kind"] };
+export type Position = { id: string; revision: string; line: number; kind?: Mark["kind"] | "episode" };
 
 /** 표준판과 같은 ID인 회차는 관리자에게 Fish판 하나만 먼저 노출한다. */
 export function collection(standard: Broadcast[], fish: Broadcast[], admin: boolean) {
@@ -44,17 +44,19 @@ export function byLevel(catalog: Broadcast[], section: Section, level: string) {
 }
 
 /** 공개 URL이나 자막을 저장하지 않고 파일명 끝의 음원 지문으로 재녹음을 구분한다. */
-export function position(item: Broadcast, line: number, kind?: Mark["kind"]): Position {
+export function position(item: Broadcast, line: number, kind?: Position["kind"]): Position {
     return { id: item.id, revision: item.audio.slice(-68, -4), line, kind };
 }
 
 /** 기기 기록은 이번 요청에서 실제로 받은 음원과 대사 범위 안에서만 복원한다. */
-export function restore(entries: Position[], catalog: Broadcast[], kind?: Mark["kind"]): Entry[] {
+export function restore(entries: Position[], catalog: Broadcast[], kind?: Position["kind"]): Entry[] {
     return entries.flatMap((row) => {
         if (!row || row.kind !== kind || !Number.isInteger(row.line)) return [];
         const episode = catalog.find((item) =>
             item.id === row.id && position(item, 0).revision === row.revision);
-        return episode?.lines[row.line] ? [{ episode, line: row.line }] : [];
+        if (!episode?.lines[row.line]) return [];
+        if (kind === "episode") return [{ episode, line: 0, whole: true }];
+        return [{ episode, line: row.line }];
     });
 }
 

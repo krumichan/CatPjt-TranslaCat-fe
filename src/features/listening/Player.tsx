@@ -1,19 +1,24 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Bookmark, Pause, Play, Repeat1, RotateCcw, SkipBack, SkipForward } from "lucide-react";
 
 import { radioFormat, runningTime } from "./radioFormat";
 import { Deck, type Frame } from "./deck";
+import type { CaptionPart } from "./furigana";
+import { useListeningReadings } from "./useListeningReadings";
 import type { Copy } from "./messages";
 import type { Caption, Mark, Mode, Selection } from "./model";
 import styles from "./listening.module.css";
 
 type Props = Selection & {
     t: Copy;
+    readingSession?: string;
     marks: Mark[];
     busy: boolean;
     autoPlay: boolean;
     single: boolean;
     onMark?: (mark: Mark) => void;
+    episodeSaved?: boolean;
+    onBookmark?: () => void;
     next?: () => void;
     onProgress?: (line: number) => void;
     duration?: number;
@@ -34,10 +39,15 @@ function centerLine(script: HTMLDetailsElement | null) {
     list.scrollTop += offset - (list.clientHeight - row.offsetHeight) / 2;
 }
 
+// 원문과 읽기는 HTML로 해석하지 않고 텍스트 노드로 표시한다.
+function renderCaption(parts: CaptionPart[]) {
+    return parts.map(({ text, kana }, i) => kana ? <ruby key={i}>{text}<rt>{kana}</rt></ruby> : text);
+}
+
 /** 단일 회차의 재생과 자막, 최근 대사 비교를 제공한다. */
 export function Player({
-    episode, line, t, autoPlay, single, marks, busy, onMark, next,
-    duration, onProgress, mini, open, footer, audio,
+    episode, line, t, readingSession, autoPlay, single, marks, busy, onMark, next,
+    duration, onProgress, mini, open, footer, audio, episodeSaved, onBookmark,
 }: Props) {
     const [frame, setFrame] = useState<Frame>({ index: line, step: "original", playing: false, failed: false });
     const [caption, setCaption] = useState<Caption>("dual");
@@ -45,7 +55,6 @@ export function Player({
     const [loopEpisode, setLoopEpisode] = useState(false);
     const script = useRef<HTMLDetailsElement>(null);
     const [speed, setSpeed] = useState(1);
-    const [reading, setReading] = useState(false);
     const [help, setHelp] = useState<number | null>(null);
     const [revealed, setRevealed] = useState<number | null>(null);
     const [delayed, setDelayed] = useState<number | null>(null);
@@ -53,6 +62,10 @@ export function Player({
     const [anchor, setAnchor] = useState(line);
     const advance = useRef(next);
     const { lines } = episode;
+
+    // 재생 시간이 갱신될 때마다 긴 대본을 다시 분석하지 않고 동일한 자막을 세 화면에 쓴다.
+    const parts = useListeningReadings(lines, readingSession);
+    const subtitles = useMemo(() => parts.map((item) => renderCaption(item.main)), [parts]);
 
     // 목록이 바뀌어도 이전 음원을 다시 생성하지 않는다.
     useEffect(() => { advance.current = next; }, [next]);
@@ -135,20 +148,23 @@ export function Player({
                 <small>{t(format === "home" ? episode.kind : format)} · {episode.level}</small>
                 <h2>{episode.title}</h2>
                 {!episode.audio && <small>{t("device")}</small>}
-
+                {onBookmark && <button type="button" className={styles.bookmark} disabled={busy}
+                    aria-label={t("saveEpisode")} aria-pressed={episodeSaved} onClick={onBookmark}
+                    title={t(episodeSaved ? "removeEpisode" : "saveEpisode")}>
+                    <Bookmark size={21} aria-hidden fill={episodeSaved ? "currentColor" : "none"} />
+                </button>}
             </div>
             <div className={styles.body}>
                 <div className={styles.subtitle}>
                     <small>{current.speaker}　·　{index + 1} / {lines.length}</small>
-                    {show && <p lang="ja">{current.ja}</p>}
-                    {show && reading && <span lang="ja">{current.reading}</span>}
+                    {show && <p lang="ja">{subtitles[index]}</p>}
                     {translated && <p lang="ko">{current.ko}</p>}
                     {(caption === "tap" || caption === "off" || caption === "delay") && help === null &&
                         <button onClick={() => setRevealed(revealed === index ? null : index)}>
                             {t(revealed === index ? "hide" : "reveal")}
                         </button>}
                     {frame.reply && help === null && show && current.response && <div className={styles.reply}>
-                        <span lang="ja">{current.response.speaker}　{current.response.ja}</span>
+                        <span lang="ja">{current.response.speaker}　{renderCaption(parts[index].reply ?? [{ text: current.response.ja }])}</span>
                         {translated && <span>　{current.response.ko}</span>}
                     </div>}
                     {current.term && translated && <aside><b>{current.term}</b>　{current.note}</aside>}
@@ -173,17 +189,17 @@ export function Player({
                         onClick={() => index < lines.length - 1 ? deck.current?.play(index + 1) : next?.()}>
                         <SkipForward size={19} />
                     </button>
-                    {onMark && <button disabled={busy} aria-label={t("saveLine")} aria-pressed={marked("saved")}
+                    {onMark && <button disabled={busy} aria-label={t("saveLine")} title={t("saveLine")} aria-pressed={marked("saved")}
                         onClick={() => onMark({ episode: episode.id, line: index, kind: "saved" })}><Bookmark size={19} /></button>}
                 </div>}
                 {frame.failed && <p role="alert">{t("unavailable")}</p>}
                 {help !== null && <section className={styles.help}>
                     <h3>{t("recent")}</h3>
                     {lines.map((item, i) => i <= anchor && i > anchor - 5 &&
-                        <button key={i} aria-pressed={help === i} onClick={() => {
+                        <button key={i} lang="ja" aria-pressed={help === i} onClick={() => {
                             deck.current?.pause();
                             setHelp(i);
-                        }}>{item.ja}</button>)}
+                        }}>{subtitles[i]}</button>)}
                     <div className={styles.actions}>
                         <button onClick={() => preview(false)}>{t("replay")}</button>
                         <button onClick={() => preview(true)}>{t("slower")}</button>
@@ -231,8 +247,6 @@ export function Player({
                                 <option key={k} value={k}>{t(k)}</option>)}
                         </select>
                     </label>
-                    <label><input type="checkbox" checked={reading}
-                        onChange={(e) => setReading(e.target.checked)} /> {t("reading")}</label>
                 </div>
                 {footer}
             </div>
@@ -246,8 +260,7 @@ export function Player({
                     deck.current?.play(i);
                 }}>
                     <small>{item.speaker} · {runningTime(item.startMs)}</small>
-                    <span lang="ja">{item.ja}</span>
-                    {reading && <small lang="ja">{item.reading}</small>}
+                    <span lang="ja">{subtitles[i]}</span>
                     {caption === "dual" && <span lang="ko">{item.ko}</span>}
                 </button>)}
             </div>

@@ -14,10 +14,10 @@ import { Player } from "./Player";
 import styles from "./listening.module.css";
 
 type Playing = Entry & { audio: HTMLAudioElement; queue: Entry[]; key: number; single: boolean };
-type Props = { admin: boolean; scope: string; session?: string; t: Copy };
+type Props = { admin: boolean; scope: string; session?: string; readingSession?: string; t: Copy };
 
 /** 권한별 회차를 합쳐 보여 주고 목록으로 돌아가도 한 플레이어를 유지한다. */
-export function Library({ admin, scope, session, t }: Props) {
+export function Library({ admin, scope, session, readingSession, t }: Props) {
     const standard = useCatalog("standard", true);
     const fish = useCatalog("fish", admin);
     const records = useListeningRecords(scope, session, standard.episodes, fish.episodes);
@@ -35,7 +35,8 @@ export function Library({ admin, scope, session, t }: Props) {
     const saved = records.saved("saved");
     const rewind = records.saved("rewind");
     const personal = section === "saved" || section === "rewind";
-    const entries = section === "history" ? records.history : section === "saved" ? saved : rewind;
+    const entries: Entry[] = section === "history" ? records.history
+        : section === "saved" ? [...records.bookmarks, ...saved] : rewind;
     const episode = playing?.episode;
     const track = records.track;
     const progress = useCallback((line: number) => {
@@ -59,13 +60,16 @@ export function Library({ admin, scope, session, t }: Props) {
     // 탐색 중 다른 탭을 열어도 연속 재생 순서는 처음 선택한 목록을 따른다.
     function choose(entry: Entry) {
         const group = (isPrivate(entry.episode) ? fish : standard).episodes;
-        const list = personal ? entries : byLevel(group, category(entry.episode), level)
-            .map((item) => ({ episode: item, line: 0 }));
+        // 보관한 회차는 끝까지 재생하고 저장한 문장은 같은 종류의 문장끼리만 복습한다.
+        const single = personal && !entry.whole;
+        const list = personal
+            ? entries.filter((row) => row.whole === entry.whole)
+            : byLevel(group, category(entry.episode), level).map((item) => ({ episode: item, line: 0 }));
         const index = list.findIndex((item) => item.episode.audio === entry.episode.audio
             && (!personal || item.line === entry.line));
         const queue = index < 0 ? [] : list.slice(index + 1);
         const audio = playing?.audio ?? new Audio();
-        setPlaying((prev) => ({ ...entry, audio, key: (prev?.key ?? 0) + 1, single: personal, queue }));
+        setPlaying((prev) => ({ ...entry, audio, key: (prev?.key ?? 0) + 1, single, queue }));
         setFull(true);
         window.scrollTo(0, 0);
     }
@@ -108,7 +112,7 @@ export function Library({ admin, scope, session, t }: Props) {
                     level={level} levels={levels}
                     setLevel={(value) => setFilters((prev) => ({ ...prev, [section]: value }))}
                     entries={entries} history={records.history} choose={choose} />
-                {personal && (saved.length > 0 || rewind.length > 0) &&
+                {personal && (records.bookmarks.length > 0 || saved.length > 0 || rewind.length > 0) &&
                     <button disabled={records.busy} onClick={() => {
                         if (window.confirm(t("confirm"))) void records.clear();
                     }}>{t("clear")}</button>}
@@ -116,13 +120,15 @@ export function Library({ admin, scope, session, t }: Props) {
                     <button onClick={records.clearHistory}>{t("clearHistory")}</button>}
             </>}
             {playing && episode && <Player key={playing.key} episode={episode} line={playing.line}
-                autoPlay audio={playing.audio} single={playing.single} t={t} marks={marks} busy={records.busy}
+                readingSession={readingSession} autoPlay audio={playing.audio} single={playing.single} t={t} marks={marks} busy={records.busy}
+                episodeSaved={records.bookmarks.some((entry) => entry.episode.audio === episode.audio)}
+                onBookmark={() => records.bookmark(episode)}
                 onMark={records.canMark(episode) ? (mark) => void records.toggle(episode, mark) : undefined}
                 next={playing.queue.length ? advance : undefined}
                 duration={episode.durationMs} onProgress={progress}
                 mini={!full} open={() => { setFull(true); window.scrollTo(0, 0); }}
                 footer={<div className={styles.voice}>
-                    {t("synthetic")}
+                    <span>{t("synthetic")} ·</span>
                     {alternate && !playing.single
                         ? <select aria-label={t("voices")} value={voices(episode)}
                             onChange={() => choose({ episode: alternate, line: 0 })}>
@@ -130,7 +136,7 @@ export function Library({ admin, scope, session, t }: Props) {
                                 <option key={version.audio}>{voices(version)}</option>)}
                         </select>
                         : <span>{voices(episode)}</span>}
-                    {records.canMark(episode) && <small>{t(local ? "deviceOnly" : "account")}</small>}
+                    <small>{t(local ? "deviceOnly" : records.canMark(episode) ? "account" : "episodeOnly")}</small>
                 </div>} />}
         </main>
     );

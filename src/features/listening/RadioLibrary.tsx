@@ -18,5 +18,5 @@ export function RadioLibrary() {
     // 로그아웃이나 역할 변경 시 기존 복습 목록과 전용 음원을 폐기한다.
     if (status === "loading") return <main role="status">{t("loading")}</main>;
     const scope = "tc:listening:1:" + (id ? data?.user.publicId : "guest") + (admin ? ":admin" : ":public");
-    return <Library key={JSON.stringify([id, scope])} scope={scope} admin={admin} session={reviewId} t={t} />;
+    return <Library key={JSON.stringify([id, scope])} scope={scope} admin={admin} session={reviewId} readingSession={id} t={t} />;
 }

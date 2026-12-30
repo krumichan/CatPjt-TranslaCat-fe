@@ -4,6 +4,7 @@ import {
     Camera,
     FileText,
     Images,
+    Languages,
     Users,
     ClipboardList,
     GraduationCap,
@@ -22,8 +23,17 @@ import type {
 import { ROUTES } from "@/constants/routes";
 
 import { CAMERA_TRANSLATION_PATH, WORDBOOK_PATH } from "@/features/camera-translation/model";
+import { CONTENT_ENABLED, CONTENT_PATH } from "@/features/content/model";
 import { DOCUMENT_TRANSLATION_PATH } from "@/features/document-translation/model";
 import { IMAGE_TRANSLATION_ENABLED, IMAGE_TRANSLATION_PATH } from "@/features/image-translation/model";
+
+const contentItem: AppNavigationItem = {
+    key: "content",
+    href: CONTENT_PATH,
+    labelKey: "content",
+    icon: Languages,
+    matchPaths: [CONTENT_PATH],
+};
 
 const cameraTranslationItem: AppNavigationItem = {
     key: "cameraTranslation",
@@ -96,6 +106,7 @@ export const APP_NAVIGATION_SECTIONS: AppNavigationSection[] = [
         key: "translations",
         labelKey: "translations",
         items: [
+            ...(CONTENT_ENABLED ? [contentItem] : []),
             cameraTranslationItem,
             {
                 key: "voice",

@@ -94,6 +94,7 @@
 }
 
 /* 서비스별 색은 공통 표면 위의 아이콘, 선택 표시, 주요 동작에만 사용합니다. */
+.tc-service-accent[data-service="content"] { --tc-service-color: var(--tc-service-home); }
 .tc-service-accent[data-service="home"] { --tc-service-color: var(--tc-service-home); }
 .tc-service-accent[data-service="platform"] { --tc-service-color: var(--tc-service-platform); }
 .tc-service-accent[data-service="voice"] { --tc-service-color: var(--tc-service-voice); }

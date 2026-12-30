@@ -3,13 +3,15 @@ import { Bookmark, Pause, Play, Repeat1, RotateCcw, SkipBack, SkipForward } from
 
 import { radioFormat, runningTime } from "./radioFormat";
 import { Deck, type Frame } from "./deck";
-import { furigana } from "./furigana";
+import type { CaptionPart } from "./furigana";
+import { useListeningReadings } from "./useListeningReadings";
 import type { Copy } from "./messages";
 import type { Caption, Mark, Mode, Selection } from "./model";
 import styles from "./listening.module.css";
 
 type Props = Selection & {
     t: Copy;
+    readingSession?: string;
     marks: Mark[];
     busy: boolean;
     autoPlay: boolean;
@@ -37,9 +39,14 @@ function centerLine(script: HTMLDetailsElement | null) {
     list.scrollTop += offset - (list.clientHeight - row.offsetHeight) / 2;
 }
 
+// 원문과 읽기는 HTML로 해석하지 않고 텍스트 노드로 표시한다.
+function renderCaption(parts: CaptionPart[]) {
+    return parts.map(({ text, kana }, i) => kana ? <ruby key={i}>{text}<rt>{kana}</rt></ruby> : text);
+}
+
 /** 단일 회차의 재생과 자막, 최근 대사 비교를 제공한다. */
 export function Player({
-    episode, line, t, autoPlay, single, marks, busy, onMark, next,
+    episode, line, t, readingSession, autoPlay, single, marks, busy, onMark, next,
     duration, onProgress, mini, open, footer, audio, episodeSaved, onBookmark,
 }: Props) {
     const [frame, setFrame] = useState<Frame>({ index: line, step: "original", playing: false, failed: false });
@@ -57,10 +64,8 @@ export function Player({
     const { lines } = episode;
 
     // 재생 시간이 갱신될 때마다 긴 대본을 다시 분석하지 않고 동일한 자막을 세 화면에 쓴다.
-    const subtitles = useMemo(() => lines.map((item) =>
-        furigana(item.ja, item.reading).map(({ text, kana }, i) =>
-            kana ? <ruby key={i}>{text}<rt>{kana}</rt></ruby> : text)
-    ), [lines]);
+    const parts = useListeningReadings(lines, readingSession);
+    const subtitles = useMemo(() => parts.map((item) => renderCaption(item.main)), [parts]);
 
     // 목록이 바뀌어도 이전 음원을 다시 생성하지 않는다.
     useEffect(() => { advance.current = next; }, [next]);
@@ -159,7 +164,7 @@ export function Player({
                             {t(revealed === index ? "hide" : "reveal")}
                         </button>}
                     {frame.reply && help === null && show && current.response && <div className={styles.reply}>
-                        <span lang="ja">{current.response.speaker}　{current.response.ja}</span>
+                        <span lang="ja">{current.response.speaker}　{renderCaption(parts[index].reply ?? [{ text: current.response.ja }])}</span>
                         {translated && <span>　{current.response.ko}</span>}
                     </div>}
                     {current.term && translated && <aside><b>{current.term}</b>　{current.note}</aside>}

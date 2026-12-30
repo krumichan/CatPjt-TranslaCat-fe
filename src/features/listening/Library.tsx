@@ -14,10 +14,10 @@ import { Player } from "./Player";
 import styles from "./listening.module.css";
 
 type Playing = Entry & { audio: HTMLAudioElement; queue: Entry[]; key: number; single: boolean };
-type Props = { admin: boolean; scope: string; session?: string; t: Copy };
+type Props = { admin: boolean; scope: string; session?: string; readingSession?: string; t: Copy };
 
 /** 권한별 회차를 합쳐 보여 주고 목록으로 돌아가도 한 플레이어를 유지한다. */
-export function Library({ admin, scope, session, t }: Props) {
+export function Library({ admin, scope, session, readingSession, t }: Props) {
     const standard = useCatalog("standard", true);
     const fish = useCatalog("fish", admin);
     const records = useListeningRecords(scope, session, standard.episodes, fish.episodes);
@@ -120,7 +120,7 @@ export function Library({ admin, scope, session, t }: Props) {
                     <button onClick={records.clearHistory}>{t("clearHistory")}</button>}
             </>}
             {playing && episode && <Player key={playing.key} episode={episode} line={playing.line}
-                autoPlay audio={playing.audio} single={playing.single} t={t} marks={marks} busy={records.busy}
+                readingSession={readingSession} autoPlay audio={playing.audio} single={playing.single} t={t} marks={marks} busy={records.busy}
                 episodeSaved={records.bookmarks.some((entry) => entry.episode.audio === episode.audio)}
                 onBookmark={() => records.bookmark(episode)}
                 onMark={records.canMark(episode) ? (mark) => void records.toggle(episode, mark) : undefined}

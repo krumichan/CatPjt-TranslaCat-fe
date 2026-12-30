@@ -1,8 +1,9 @@
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Bookmark, Pause, Play, Repeat1, RotateCcw, SkipBack, SkipForward } from "lucide-react";
 
 import { radioFormat, runningTime } from "./radioFormat";
 import { Deck, type Frame } from "./deck";
+import { furigana } from "./furigana";
 import type { Copy } from "./messages";
 import type { Caption, Mark, Mode, Selection } from "./model";
 import styles from "./listening.module.css";
@@ -47,7 +48,6 @@ export function Player({
     const [loopEpisode, setLoopEpisode] = useState(false);
     const script = useRef<HTMLDetailsElement>(null);
     const [speed, setSpeed] = useState(1);
-    const [reading, setReading] = useState(false);
     const [help, setHelp] = useState<number | null>(null);
     const [revealed, setRevealed] = useState<number | null>(null);
     const [delayed, setDelayed] = useState<number | null>(null);
@@ -55,6 +55,12 @@ export function Player({
     const [anchor, setAnchor] = useState(line);
     const advance = useRef(next);
     const { lines } = episode;
+
+    // 재생 시간이 갱신될 때마다 긴 대본을 다시 분석하지 않고 동일한 자막을 세 화면에 쓴다.
+    const subtitles = useMemo(() => lines.map((item) =>
+        furigana(item.ja, item.reading).map(({ text, kana }, i) =>
+            kana ? <ruby key={i}>{text}<rt>{kana}</rt></ruby> : text)
+    ), [lines]);
 
     // 목록이 바뀌어도 이전 음원을 다시 생성하지 않는다.
     useEffect(() => { advance.current = next; }, [next]);
@@ -146,8 +152,7 @@ export function Player({
             <div className={styles.body}>
                 <div className={styles.subtitle}>
                     <small>{current.speaker}　·　{index + 1} / {lines.length}</small>
-                    {show && <p lang="ja">{current.ja}</p>}
-                    {show && reading && <span lang="ja">{current.reading}</span>}
+                    {show && <p lang="ja">{subtitles[index]}</p>}
                     {translated && <p lang="ko">{current.ko}</p>}
                     {(caption === "tap" || caption === "off" || caption === "delay") && help === null &&
                         <button onClick={() => setRevealed(revealed === index ? null : index)}>
@@ -186,10 +191,10 @@ export function Player({
                 {help !== null && <section className={styles.help}>
                     <h3>{t("recent")}</h3>
                     {lines.map((item, i) => i <= anchor && i > anchor - 5 &&
-                        <button key={i} aria-pressed={help === i} onClick={() => {
+                        <button key={i} lang="ja" aria-pressed={help === i} onClick={() => {
                             deck.current?.pause();
                             setHelp(i);
-                        }}>{item.ja}</button>)}
+                        }}>{subtitles[i]}</button>)}
                     <div className={styles.actions}>
                         <button onClick={() => preview(false)}>{t("replay")}</button>
                         <button onClick={() => preview(true)}>{t("slower")}</button>
@@ -237,8 +242,6 @@ export function Player({
                                 <option key={k} value={k}>{t(k)}</option>)}
                         </select>
                     </label>
-                    <label><input type="checkbox" checked={reading}
-                        onChange={(e) => setReading(e.target.checked)} /> {t("reading")}</label>
                 </div>
                 {footer}
             </div>
@@ -252,8 +255,7 @@ export function Player({
                     deck.current?.play(i);
                 }}>
                     <small>{item.speaker} · {runningTime(item.startMs)}</small>
-                    <span lang="ja">{item.ja}</span>
-                    {reading && <small lang="ja">{item.reading}</small>}
+                    <span lang="ja">{subtitles[i]}</span>
                     {caption === "dual" && <span lang="ko">{item.ko}</span>}
                 </button>)}
             </div>

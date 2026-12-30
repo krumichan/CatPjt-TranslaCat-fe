@@ -52,7 +52,6 @@ const labels = {
     "delay":["1초 뒤에 표시","1秒後に表示","1 second delay"],
     "tap":["눌러서 보기","タップで表示","Tap to reveal"],
     "off":["무자막","字幕なし","No captions"],
-    "reading":["읽는 법","読み方","Reading"],
     "speed":["속도","速度","Speed"],
     "mode":["재생 방식","再生モード","Playback"],
     "normal":["연속 듣기","連続再生","Continuous"],

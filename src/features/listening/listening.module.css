@@ -55,7 +55,6 @@
 .cover { position: relative; overflow: hidden; background: linear-gradient(90deg,#1b2047f7,#242349ab 55%,transparent),url("/images/listening-evening.svg") right center / cover; padding: 26px; color: white; }
 .cover h2 { font-size: clamp(19px, 3vw, 26px); width: 72%; margin: 8px 0; line-height: 1.35; }
 .cover small { color: #d4defd; letter-spacing: .08em; }
-.body { padding: 22px 26px; }
 .cover .bookmark {
     position: absolute;
     top: 12px;
@@ -71,8 +70,11 @@
 }
 .cover .bookmark:hover { background: #101931ed; }
 .cover .bookmark[aria-pressed="true"] { color: #242349; background: #ffdea9; }
+.body { padding: 22px 26px; }
 .subtitle { min-height: 144px; text-align: center; padding: 12px 0; }
-.subtitle p[lang="ja"] { font-size: clamp(21px, 3vw, 27px); line-height: 1.55; font-weight: 700; margin-top: 8px; }
+.subtitle p[lang="ja"] { font-size: clamp(21px, 3vw, 27px); font-weight: 700; margin-top: 8px; }
+.playerGrid [lang="ja"] ruby { ruby-position: over; }
+.playerGrid [lang="ja"] rt { font-size: max(.52em, 10px); font-weight: 500; }
 .subtitle span, .subtitle p[lang="ko"], .list p { color: var(--quiet); line-height: 1.7; }
 .subtitle aside { background: var(--soft); border-radius: 14px; margin-top: 14px; padding: 12px; font-size: 14px; }
 .panel progress { display: block; width: 100%; height: 5px; border: 0; accent-color: var(--accent); }
@@ -196,7 +198,11 @@
 .dialogue { max-height: min(70dvh,700px); overflow-y: auto; overscroll-behavior-y: contain; }
 .dialogue button { display: grid; width: 100%; gap: 5px; text-align: start; line-height: 1.6; }
 .dialogue [lang="ko"] { color: var(--quiet); font-weight: 400; }
-.dialogue [lang="ja"] { font-size: 16px; }
+.dialogue [lang="ja"] { font-size: 16px; min-width: 0; }
+.subtitle p[lang="ja"], .dialogue [lang="ja"], .help button[lang="ja"] {
+    line-height: 1.95;
+    overflow-wrap: anywhere;
+}
 .scrub input { height: 44px; accent-color: var(--accent); }
 .voice { font-size: 13px; color: var(--quiet); flex-wrap: wrap; justify-content: flex-start; }
 .voice small { flex-basis: 100%; font-weight: 400; }
@@ -211,7 +217,6 @@
     padding: 6px;
 }
 .settings label { max-width: 100%; }
-.settings label:last-child { min-height: 44px; display: flex; align-items: center; gap: 6px; }
 .transport { margin: 3px 0 12px; gap: 3px; justify-content: space-evenly; }
 .transport button { width: 44px; display: grid; place-items: center; padding: 6px; }
 .transport button[aria-pressed="true"] svg { fill: currentColor; }

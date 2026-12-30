@@ -44,6 +44,7 @@ type Messages = {
     partialRender: string;
     heldAll: string;
     heldSome: string;
+    exportFailed: string;
     renderFailed: string;
     saveImage: string;
     editTranslation: string;
@@ -113,8 +114,9 @@ const ko: Messages = {
     viewLabel: "이미지 보기",
     rendering: "번역 이미지를 만드는 중입니다.",
     partialRender: "일부 영역은 원문으로 남았습니다.",
-    heldAll: "원화를 보호하기 위해 번역을 이미지에 넣지 않았습니다. 文을 눌러 번역을 확인하세요.",
-    heldSome: "文을 눌러 보류된 번역을 확인하세요. 이 표시는 저장되지 않습니다.",
+    heldAll: "번역은 文을 눌러 확인하세요. 저장하면 그림 아래에 표시됩니다.",
+    heldSome: "文을 눌러 번역을 확인하세요. 그림에 넣지 못한 번역은 저장본 하단에 표시됩니다.",
+    exportFailed: "자막을 포함한 이미지를 저장하지 못했습니다. 다시 시도해 주세요.",
     renderFailed: "번역 이미지를 만들지 못해 원본을 표시합니다.",
     saveImage: "번역본 저장",
     editTranslation: "번역문 수정",
@@ -218,8 +220,9 @@ const ja: Messages = {
     viewLabel: "画像表示",
     rendering: "翻訳画像を作成中です。",
     partialRender: "一部の領域は原文のままです。",
-    heldAll: "絵を保護するため訳文を描画していません。文を押すと訳文を確認できます。",
-    heldSome: "文を押すと保留中の訳が表示されます。この表示は保存されません。",
+    heldAll: "文を押すと翻訳が表示されます。保存時は画像の下に訳文が付きます。",
+    heldSome: "文を押すと翻訳が表示されます。絵に重なる訳文は保存時に画像の下に付きます。",
+    exportFailed: "訳文付きの画像を保存できませんでした。もう一度お試しください。",
     renderFailed: "翻訳画像を作成できなかったため、原本を表示しています。",
     saveImage: "翻訳版を保存",
     editTranslation: "訳文を編集",
@@ -323,8 +326,9 @@ const en: Messages = {
     viewLabel: "Image view",
     rendering: "Rendering the translated image…",
     partialRender: "Some areas still show the original text.",
-    heldAll: "No translations were drawn to protect the artwork. Select 文 to read them.",
-    heldSome: "Select 文 for translations left out of the saved image.",
+    heldAll: "Select 文 to read translations. They appear below the artwork in the saved image.",
+    heldSome: "Select 文 to read translations that appear below the artwork in the saved image.",
+    exportFailed: "Couldn’t save the image with captions. Please try again.",
     renderFailed: "Unable to render the translation. Showing the original.",
     saveImage: "Save translated image",
     editTranslation: "Edit translation",

@@ -1,0 +1,48 @@
+name: Listening ruby candidate verification
+on:
+  push:
+    branches: [ci/listening-ruby-20261230]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+      AUTH_TRUST_HOST: 'true'
+      NEXTAUTH_SECRET: synthetic-ci-listening-ruby
+      NEXTAUTH_URL: http://127.0.0.1:3000
+      NEXT_PUBLIC_SITE_URL: http://127.0.0.1:3000
+      NEXT_PUBLIC_API_URL: http://127.0.0.1:3000/api/v1
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+          persist-credentials: false
+      - name: Select and check exact approved source
+        run: |
+          git merge-base --is-ancestor 238dc64aad321ad12dfa718e9143c4215d33af4d HEAD
+          test "$(git diff --name-only 238dc64aad321ad12dfa718e9143c4215d33af4d HEAD)" = ".github/workflows/listening-levels-candidate.yml"
+          git checkout --detach 238dc64aad321ad12dfa718e9143c4215d33af4d
+          test "$(git rev-parse HEAD^{tree})" = "f80930b33f28077ba7ed47f5d15002f28384e87b"
+          git merge-base --is-ancestor 2d3c8c32e848ff733401aaec06c656186fe84635 HEAD
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Check structure, translation keys and types
+        run: |
+          npm run check:structure
+          npm run check:i18n
+          npm run typecheck
+      - name: Check affected source and full unit suite
+        run: |
+          git diff --name-only -z 2d3c8c32e848ff733401aaec06c656186fe84635 HEAD -- '*.ts' '*.tsx' '*.mjs' | xargs -0 npx --no-install eslint --max-warnings=0
+          npm run test:unit
+      - name: Verify Listening access, navigation and playback
+        run: node --import ./tests/helpers/register-source-loader.mjs --test tests/listening/*.test.mjs
+      - name: Build production frontend
+        run: npm run build

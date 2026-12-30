@@ -57,18 +57,29 @@ export function useListeningRecords(scope: string, session: string | undefined, 
         }
     }, [scope]);
 
+    // 회차와 문장은 종류를 분리하고 브라우저 쓰기가 성공한 경우에만 표시를 바꾼다.
+    function toggleLocal(value: Position) {
+        const updated = remember(local, value);
+        try {
+            localStorage.setItem(scope + ":marks", JSON.stringify(updated));
+            setLocal(updated);
+            setError(false);
+        } catch {
+            setError(true);
+        }
+    }
+
+    // 회차는 로그인 여부와 관계없이 음원 판별 정보만 기기에 남긴다.
+    function bookmark(item: Broadcast) {
+        if (!writing.current) toggleLocal(position(item, 0, "episode"));
+    }
+
     // 저장 성공 전에 UI에서 항목을 추가하거나 삭제하지 않는다.
     async function toggle(item: Broadcast, mark: Mark) {
         if (writing.current) return;
         setError(false);
         if (isPrivate(item) || !session) {
-            const updated = remember(local, position(item, mark.line, mark.kind));
-            try {
-                localStorage.setItem(scope + ":marks", JSON.stringify(updated));
-                setLocal(updated);
-            } catch {
-                setError(true);
-            }
+            toggleLocal(position(item, mark.line, mark.kind));
             return;
         }
         if (!allowed.includes(item.id)) return;
@@ -134,6 +145,7 @@ export function useListeningRecords(scope: string, session: string | undefined, 
     }
 
     return {
+        bookmarks: restore(local, [...fish, ...standard], "episode"), bookmark,
         clearHistory, history: restore(history, [...fish, ...standard]), track, saved, busy, error, unavailable, clear, toggle,
         canMark: (item: Broadcast) => !session || isPrivate(item) || allowed.includes(item.id),
         retry: () => setAttempt((n) => n + 1),

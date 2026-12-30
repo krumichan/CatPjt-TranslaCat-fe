@@ -40,7 +40,11 @@ export function Browse({ catalog, section, entries, history, choose, browse, t, 
     const elapsed = line ? episode.lines[line].startMs : 0;
     const shelves = (["listeningShorts", "podcast", "radio"] as const).filter((key) =>
         groups.includes(key) && (section === "discover" || section === key));
-    const bins = personal ? [{ key: section, rows: entries }] : shelves.map((key) => ({
+    // 보관함에서 첫 문장을 저장해도 같은 회차의 전체 재생 항목과 섞이지 않게 한다.
+    const bins = section === "saved" && entries.length ? [
+        { key: "savedEpisodes" as const, rows: entries.filter((entry) => entry.whole) },
+        { key: "savedLines" as const, rows: entries.filter((entry) => !entry.whole) },
+    ].filter((bin) => bin.rows.length) : personal ? [{ key: section, rows: entries }] : shelves.map((key) => ({
         key,
         rows: byLevel(catalog, key, level).map((item) =>
             history.find((row) => row.episode.audio === item.audio) ?? { episode: item, line: 0 }),
@@ -77,14 +81,14 @@ export function Browse({ catalog, section, entries, history, choose, browse, t, 
                     <section key={key} className={styles.shelf}>
                         <div className={styles.heading}>
                             <h2>{t(key)} <small>{rows.length}</small></h2>
-                            {rows.length > limit &&
+                            {rows.length > limit && key !== "savedEpisodes" && key !== "savedLines" &&
                                 <button onClick={() => browse(key)}>{t("all")}<ArrowRight size={16} /></button>}
                         </div>
-                        {!rows.length && <p>{t(key === "history" ? "noHistory" : "empty")}</p>}
+                        {!rows.length && <p>{t(key === "history" ? "noHistory" : key === "saved" ? "emptySaved" : "empty")}</p>}
                         <div className={tiles ? styles.tiles : styles.rows}>
                             {rows.slice(0, limit).map((entry) => {
                                 const item = entry.episode;
-                                const sentence = key === "saved" || key === "rewind";
+                                const sentence = key === "savedLines" || key === "rewind";
                                 const caption = item.lines[entry.line];
                                 return (
                                     <button key={item.audio + ":" + entry.line} onClick={() => choose(entry)}>

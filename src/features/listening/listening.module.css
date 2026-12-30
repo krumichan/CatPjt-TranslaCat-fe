@@ -56,6 +56,21 @@
 .cover h2 { font-size: clamp(19px, 3vw, 26px); width: 72%; margin: 8px 0; line-height: 1.35; }
 .cover small { color: #d4defd; letter-spacing: .08em; }
 .body { padding: 22px 26px; }
+.cover .bookmark {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border-radius: 50%;
+    color: white;
+    background: #101931bf;
+}
+.cover .bookmark:hover { background: #101931ed; }
+.cover .bookmark[aria-pressed="true"] { color: #242349; background: #ffdea9; }
 .subtitle { min-height: 144px; text-align: center; padding: 12px 0; }
 .subtitle p[lang="ja"] { font-size: clamp(21px, 3vw, 27px); line-height: 1.55; font-weight: 700; margin-top: 8px; }
 .subtitle span, .subtitle p[lang="ko"], .list p { color: var(--quiet); line-height: 1.7; }
@@ -183,7 +198,8 @@
 .dialogue [lang="ko"] { color: var(--quiet); font-weight: 400; }
 .dialogue [lang="ja"] { font-size: 16px; }
 .scrub input { height: 44px; accent-color: var(--accent); }
-.voice { font-size: 13px; color: var(--quiet); flex-wrap: wrap; }
+.voice { font-size: 13px; color: var(--quiet); flex-wrap: wrap; justify-content: flex-start; }
+.voice small { flex-basis: 100%; font-weight: 400; }
 .voice select, .settings select {
     max-width: 100%;
     min-height: 44px;

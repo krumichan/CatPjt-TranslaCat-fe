@@ -14,6 +14,8 @@ type Props = Selection & {
     autoPlay: boolean;
     single: boolean;
     onMark?: (mark: Mark) => void;
+    episodeSaved?: boolean;
+    onBookmark?: () => void;
     next?: () => void;
     onProgress?: (line: number) => void;
     duration?: number;
@@ -37,7 +39,7 @@ function centerLine(script: HTMLDetailsElement | null) {
 /** 단일 회차의 재생과 자막, 최근 대사 비교를 제공한다. */
 export function Player({
     episode, line, t, autoPlay, single, marks, busy, onMark, next,
-    duration, onProgress, mini, open, footer, audio,
+    duration, onProgress, mini, open, footer, audio, episodeSaved, onBookmark,
 }: Props) {
     const [frame, setFrame] = useState<Frame>({ index: line, step: "original", playing: false, failed: false });
     const [caption, setCaption] = useState<Caption>("dual");
@@ -135,7 +137,11 @@ export function Player({
                 <small>{t(format === "home" ? episode.kind : format)} · {episode.level}</small>
                 <h2>{episode.title}</h2>
                 {!episode.audio && <small>{t("device")}</small>}
-
+                {onBookmark && <button type="button" className={styles.bookmark} disabled={busy}
+                    aria-label={t("saveEpisode")} aria-pressed={episodeSaved} onClick={onBookmark}
+                    title={t(episodeSaved ? "removeEpisode" : "saveEpisode")}>
+                    <Bookmark size={21} aria-hidden fill={episodeSaved ? "currentColor" : "none"} />
+                </button>}
             </div>
             <div className={styles.body}>
                 <div className={styles.subtitle}>
@@ -173,7 +179,7 @@ export function Player({
                         onClick={() => index < lines.length - 1 ? deck.current?.play(index + 1) : next?.()}>
                         <SkipForward size={19} />
                     </button>
-                    {onMark && <button disabled={busy} aria-label={t("saveLine")} aria-pressed={marked("saved")}
+                    {onMark && <button disabled={busy} aria-label={t("saveLine")} title={t("saveLine")} aria-pressed={marked("saved")}
                         onClick={() => onMark({ episode: episode.id, line: index, kind: "saved" })}><Bookmark size={19} /></button>}
                 </div>}
                 {frame.failed && <p role="alert">{t("unavailable")}</p>}

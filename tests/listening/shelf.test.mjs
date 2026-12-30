@@ -52,6 +52,24 @@ test("podcasts and shorts expose only their own levels and keep queue order", ()
     assert.deepEqual(byLevel(catalog, "listeningShorts", ""), catalog.slice(2, 4));
 });
 
+test("an episode bookmark is independent of line zero and the other voice edition", () => {
+    // 준비
+    const fish = sample("radio-milk", true);
+    const other = sample("radio-milk", false);
+    const bookmark = position(fish, 0, "episode");
+    const line = position(fish, 0, "saved");
+
+    // 실행
+    const both = remember([line], bookmark);
+    const removed = remember(both, bookmark);
+
+    // 검증
+    assert.deepEqual(restore(both, [fish, other], "episode"), [{ episode: fish, line: 0, whole: true }]);
+    assert.deepEqual(restore(both, [other], "episode"), []);
+    assert.deepEqual(restore(removed, [fish], "saved"), [{ episode: fish, line: 0 }]);
+    assert.deepEqual(restore(removed, [fish], "episode"), []);
+});
+
 test("resume and local marks cannot cross editions or restore invalid captions", () => {
     // 준비
     const fish = sample("radio-parcel", true);

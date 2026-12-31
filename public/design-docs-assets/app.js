@@ -152,6 +152,46 @@ function technologyMenu(project, label, active, lessonId, flowId) {
         + link(base, labels.index, active && !lessonId) + sections + '</details>';
 }
 
+// 製品ごとのソース索引を持たない記事は、目次とサイドバーで同じ一覧を使う。
+const productionNotes = [{
+    id: 'podcast',
+    title: {
+        ko: '두 목소리로 일본어 팟캐스트 만들기',
+        ja: '二つの声で日本語のポッドキャストを作る（韓国語）',
+        en: 'A Japanese podcast with two voices (Korean)',
+    },
+    summary: {
+        ko: '미나와 렌의 음색을 설정하고, 따로 녹음한 대사를 자연스러운 대화로 편집하기까지',
+        ja: '美奈と蓮の声の設定から、別々に収録した台詞を会話に仕上げるまで。',
+        en: 'How we set up Mina and Ren’s voices and edited separate recordings into a conversation.',
+    },
+}];
+const notesLabels = {
+    ko: ['제작 노트', '전체 글', '만든 과정, 비용, 실험과 시행착오'],
+    ja: ['制作ノート', '記事一覧', '制作の過程、費用、実験と試行錯誤'],
+    en: ['Production notes', 'All notes', 'How we built it, what it cost, and what we learned'],
+};
+
+// 記事の直リンクからも一覧を開き、現在の項目だけを選択する。
+function notesMenu(active) {
+    const lang = designI18n.language;
+    const [label, all] = notesLabels[lang];
+    const current = active === 'notes' || productionNotes.some(note => note.id === active);
+    const articles = productionNotes.map(note => link(note.id, note.title[lang], note.id === active)).join('');
+    return `<details data-notes data-original${current ? ' open' : ''}><summary>${escapeHtml(label)}</summary>` +
+        link('notes', all, active === 'notes') + articles + '</details>';
+}
+
+// 記事本文は一覧では読み込まず、見出しと要約だけを表示する。
+function notesIndex() {
+    const lang = designI18n.language;
+    const cards = productionNotes.map(note =>
+        `<a class="card" href="#${note.id}"><strong>${escapeHtml(note.title[lang])}</strong>` +
+        `<span>${escapeHtml(note.summary[lang])}</span></a>`
+    ).join('');
+    return heading(notesLabels[lang][0]) + `<div class="cards" data-original>${cards}</div>`;
+}
+
 function navigation(activeProduct, active, focus, location, rest) {
     // 設計文書と同じ言語で利用ガイドを開く。
     const guideLanguage = designI18n.language;
@@ -165,7 +205,8 @@ function navigation(activeProduct, active, focus, location, rest) {
         const legacyApi=current&&active==='api'&&focus!=='op'?apiMenu(id,true,focus,rest):'';
         const indexes=Object.entries(categories).filter(([kind])=>id!=='translacat'||kind!=='network');
         return `<details${current?' open':''}><summary>${escapeHtml(name)}</summary>${link(id,'기본설계',current&&!active)}${technologyMenu(id,technologyLabel,current&&active==='technology',focus,rest[0]==='flow'?rest[1]:null)}${systemNav(id,current,active,focus,rest)}${legacyFunctions}${legacyApi}<details${current&&categories[active]?' open':''}><summary>설계 색인</summary>${indexes.map(([kind,title])=>link(id+'/'+kind,title,current&&active===kind)).join('')}</details></details>`;
-    }).join('') + link('standard','작성과 검수 기준',activeProduct==='standard') + link('scope','설계 검토 범위',activeProduct==='scope') + link('verification','실행 검증',activeProduct==='verification');
+    }).join('') + notesMenu(activeProduct)
+        + link('standard','작성과 검수 기준',activeProduct==='standard') + link('scope','설계 검토 범위',activeProduct==='scope') + link('verification','실행 검증',activeProduct==='verification');
 }
 
 function heading(title, trail = '', boundary = null) {
@@ -223,10 +264,13 @@ function articleHtml(data, project) {
 }
 
 function home() {
+    const [label, , description] = notesLabels[designI18n.language];
+    const notesCard = `<a class="card" href="#notes" data-original><strong>${escapeHtml(label)}</strong>` +
+        `<span>${escapeHtml(description)}</span></a>`;
     return heading('제품 설계 문서')+'<p>제품을 선택하면 기본설계, 기능 문서, 구현 색인으로 이동합니다. 함수명 검색은 세 프로젝트의 소스를 함께 찾습니다.</p><div class="cards">'+Object.entries(products).map(([id,name])=>{
         const counts=index.summary.projects[id];
         return `<a class="card" href="#${id}"><strong>${escapeHtml(name)}</strong><span>${counts.files.toLocaleString()}개 소스 · ${counts.functions.toLocaleString()}개 함수</span></a>`;
-    }).join('')+'</div><h2>문서의 확인 범위</h2><p>API 명세는 서비스와 기능별로 열 수 있습니다. 상세 검토한 항목에는 요청 필드, 성공 응답과 오류를 담았습니다. 함수 정의에서 입력과 반환을 확인하고, 구현 상세 흐름의 단계 번호로 호출과 분기를 따라갈 수 있습니다.</p><p>실제 API 호출 결과는 '+link('verification','실행 검증')+'에서 확인할 수 있습니다.</p>';
+    }).join('')+notesCard+'</div><h2>문서의 확인 범위</h2><p>API 명세는 서비스와 기능별로 열 수 있습니다. 상세 검토한 항목에는 요청 필드, 성공 응답과 오류를 담았습니다. 함수 정의에서 입력과 반환을 확인하고, 구현 상세 흐름의 단계 번호로 호출과 분기를 따라갈 수 있습니다.</p><p>실제 API 호출 결과는 '+link('verification','실행 검증')+'에서 확인할 수 있습니다.</p>';
 }
 
 function functionTrail(project, repo, feature, section) {
@@ -382,6 +426,13 @@ async function render() {
         }
         if(project==='search') html=searchFunctions(section??'',Number(part)||1);
         else if(!project||project==='home') html=home();
+        else if (project === 'notes' && !section) html = notesIndex();
+        else if (!section && productionNotes.some(note => note.id === project)) {
+            // 登録済みの記事だけを読み込み、製品の設計ページとは別のパンくずを付ける。
+            await loadScript(project + '.js');
+            const back = link('notes', notesLabels[locale][0]);
+            html = `<div class="trail">${link('home','문서 홈')} / ${back}</div>` + pages[project];
+        }
         else if(technologyRoute) {
             const bundle = technologyPages.get(locale);
             const article = bundle?.articles[technologyRoute];

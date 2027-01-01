@@ -1269,6 +1269,10 @@
         },
         "dailySpeakingGoalMinutes": "Daily Speaking goal",
         "dailySpeakingGoalRange": "Allowed range: {min} ~ {max} min",
+        "listeningVoice": "Listening voice",
+        "listeningVoiceOption": "Voice {number}",
+        "listeningVoiceHelp": "The selected voice applies to newly prepared Listening exercises.",
+        "savedListeningVoice": "Listening voice saved.",
         "speakingVoice": "Default Speaking voice",
         "speakingPlaybackSpeed": "Default playback speed",
         "playbackSpeed": {

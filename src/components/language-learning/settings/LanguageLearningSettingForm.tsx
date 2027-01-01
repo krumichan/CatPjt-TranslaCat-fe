@@ -11,7 +11,7 @@ import {
     SPEAKING_VOICE_OPTIONS,
 } from "@/constants/language-learning/speaking";
 import type { LanguageLearningUserSettingFormController } from "@/hooks/language-learning/useLanguageLearningUserSettingForm";
-import type { LanguageLearningUserSetting } from "@/types/language-learning/setting";
+import { isListeningVoiceId, LISTENING_VOICE_IDS, type LanguageLearningUserSetting } from "@/types/language-learning/setting";
 import type { ListeningTaskType } from "@/types/language-learning/listening";
 
 
@@ -26,6 +26,7 @@ interface LanguageLearningSettingFormProps {
     controller: LanguageLearningUserSettingFormController;
 }
 
+/** 言語・目標と、次に作るリスニング問題の音声を設定する。 */
 export function LanguageLearningSettingForm({
     setting,
     controller,
@@ -206,6 +207,30 @@ export function LanguageLearningSettingForm({
                     </span>
                 </label>
 
+                {form.listeningVoiceId && (
+                    <label className="block">
+                        <span className="text-sm font-black text-slate-700 dark:text-slate-200">
+                            {t("listeningVoice")}
+                        </span>
+                        <AppSelect
+                            value={form.listeningVoiceId}
+                            aria-describedby="listening-voice-help"
+                            onChange={(event) => {
+                                const voiceId = event.target.value;
+                                if (isListeningVoiceId(voiceId)) controller.update("listeningVoiceId", voiceId);
+                            }}
+                            className="mt-2"
+                        >
+                            {LISTENING_VOICE_IDS.map((voiceId, index) => (
+                                <option key={voiceId} value={voiceId}>{t("listeningVoiceOption", { number: index + 1 })}</option>
+                            ))}
+                        </AppSelect>
+                        <span id="listening-voice-help" className="mt-1 block text-xs text-slate-400">
+                            {t("listeningVoiceHelp")}
+                        </span>
+                    </label>
+                )}
+
                 <label className="block">
                     <span className="text-sm font-black text-slate-700 dark:text-slate-200">
                         {t("speakingVoice")}
@@ -334,9 +359,9 @@ export function LanguageLearningSettingForm({
                     role="status"
                     className="mt-4 text-sm font-bold text-emerald-600 dark:text-emerald-300"
                 >
-                    {controller.saveMode === "INITIAL"
-                        ? t("savedInitial")
-                        : t("savedNextDay")}
+                    {controller.saveMode === "LISTENING_VOICE" && t("savedListeningVoice")}
+                    {controller.saveMode === "INITIAL" && t("savedInitial")}
+                    {controller.saveMode === "NEXT_DAY" && t("savedNextDay")}
                 </p>
             )}
 

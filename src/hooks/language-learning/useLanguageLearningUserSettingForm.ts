@@ -7,7 +7,7 @@ import { isValidListeningTaskSelection } from "@/features/language-learning/list
 import { notifyLanguageLearningSetupUpdated } from "@/features/language-learning/web-ai/webAiPrerequisites";
 import { languageLearningSettingService } from "@/services/language-learning/languageLearningSettingService";
 import type { ListeningTaskType } from "@/types/language-learning/listening";
-import type { LanguageLearningUserSetting } from "@/types/language-learning/setting";
+import { isListeningVoiceId, type LanguageLearningUserSetting, type ListeningVoiceId } from "@/types/language-learning/setting";
 
 export interface LanguageLearningSettingFormValue {
     originLanguage: string;
@@ -17,12 +17,13 @@ export interface LanguageLearningSettingFormValue {
     dailySentenceCount: number;
     dailySpeakingGoalMinutes: number;
     speakingVoiceId: string;
+    listeningVoiceId?: ListeningVoiceId;
     speakingPlaybackSpeed: string;
     dailyListeningGoalCount: number;
     defaultListeningTaskTypes: ListeningTaskType[];
 }
 
-type LanguageLearningSettingSaveMode = "INITIAL" | "NEXT_DAY";
+type LanguageLearningSettingSaveMode = "INITIAL" | "NEXT_DAY" | "LISTENING_VOICE";
 
 interface UseLanguageLearningUserSettingFormOptions {
     setting: LanguageLearningUserSetting | null;
@@ -31,6 +32,7 @@ interface UseLanguageLearningUserSettingFormOptions {
     ) => Promise<unknown> | unknown;
 }
 
+/** 次回の学習日の入力と、すぐに適用する音声の現在値をフォームに取り込む。 */
 function toFormValue(
     setting: LanguageLearningUserSetting,
 ): LanguageLearningSettingFormValue {
@@ -58,6 +60,7 @@ function toFormValue(
         speakingVoiceId: SPEAKING_VOICE_OPTIONS.some((voice) => voice.id === setting.speakingVoiceId)
             ? (setting.speakingVoiceId ?? SPEAKING_VOICE_OPTIONS[0].id)
             : SPEAKING_VOICE_OPTIONS[0].id,
+        listeningVoiceId: isListeningVoiceId(setting.listeningVoiceId) ? setting.listeningVoiceId : undefined,
         speakingPlaybackSpeed:
             setting.speakingPlaybackSpeed?.trim() || "NORMAL",
         dailyListeningGoalCount:
@@ -70,6 +73,7 @@ function toFormValue(
     };
 }
 
+/** アカウントの基本設定を編集する。リスニング音声だけの変更は単独で保存する。 */
 export function useLanguageLearningUserSettingForm({
     setting,
     onUpdated,
@@ -129,29 +133,42 @@ export function useLanguageLearningUserSettingForm({
         [],
     );
 
+    // 保存した設定で入力を同期し、設定に応じた適用時期を表示する。
     const save = useCallback(async () => {
-        if (!form || !isValid || isSaving) return false;
+        if (!form || !setting || !isValid || isSaving) return false;
 
         setIsSaving(true);
         setSaveError(false);
         setSaved(false);
         setSaveMode(null);
 
-        const nextSaveMode: LanguageLearningSettingSaveMode =
-            setting?.configured === true ? "NEXT_DAY" : "INITIAL";
-
-        try {
-            const updated = await languageLearningSettingService.update({
+        // 音声だけを編集した場合は、次回学習日に適用予定の言語や目標を再送しない。
+        const current = toFormValue(setting);
+        const listeningVoiceId = form.listeningVoiceId !== current.listeningVoiceId ? form.listeningVoiceId : undefined;
+        const onlyListeningVoice = setting.configured && listeningVoiceId !== undefined &&
+            JSON.stringify({ ...form, listeningVoiceId: current.listeningVoiceId }) === JSON.stringify(current);
+        const request = onlyListeningVoice
+            ? { listeningVoiceId }
+            : {
                 ...form,
+                listeningVoiceId,
                 originLanguage: form.originLanguage.trim(),
                 learningLanguage: form.learningLanguage.trim(),
                 feedbackLanguage: form.feedbackLanguage.trim(),
                 timezone: form.timezone.trim(),
-            });
+            };
+
+        // 応答が更新を反映したときだけ、音声の保存成功を表示する。
+        try {
+            const updated = await languageLearningSettingService.update(request);
+            if (listeningVoiceId && updated.listeningVoiceId !== listeningVoiceId) {
+                setSaveError(true);
+                return false;
+            }
             await onUpdated(updated);
             notifyLanguageLearningSetupUpdated();
             setForm(toFormValue(updated));
-            setSaveMode(nextSaveMode);
+            setSaveMode(onlyListeningVoice ? "LISTENING_VOICE" : setting.configured ? "NEXT_DAY" : "INITIAL");
             setSaved(true);
             return true;
         } catch (error) {
@@ -164,7 +181,7 @@ export function useLanguageLearningUserSettingForm({
         } finally {
             setIsSaving(false);
         }
-    }, [form, isSaving, isValid, onUpdated, setting?.configured]);
+    }, [form, isSaving, isValid, onUpdated, setting]);
 
     return {
         form,

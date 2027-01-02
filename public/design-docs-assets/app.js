@@ -231,6 +231,19 @@ const productionNotes = [{
         ja: 'リアルタイム翻訳で、最初に見えた字幕と最後まで残った情報を別々に比べた話。',
         en: 'Why I timed the first subtitle and checked which details survived to the end.',
     },
+}, {
+    id: 'menu-ocr',
+    translations: { ja: 'menu-ocr-ja', en: 'menu-ocr-en' },
+    title: {
+        ko: '일본 식당 메뉴판에서 글자는 더 읽었는데 풋콩은 사라졌다',
+        ja: '日本のメニューで読める字は増えたのに、枝豆が消えた',
+        en: 'We read more of the Japanese menu. Where did the edamame go?',
+    },
+    summary: {
+        ko: '글자 198개를 채점하고 메뉴 한 줄을 다시 읽어 봤어.',
+        ja: '198文字を採点したあと、料理を一品ずつ見直してみたよ。',
+        en: 'After scoring 198 characters, I went back and checked the dishes one by one.',
+    },
 }];
 const notesLabels = {
     ko: ['제작 노트', '전체 글', '만든 과정, 비용, 실험과 시행착오'],

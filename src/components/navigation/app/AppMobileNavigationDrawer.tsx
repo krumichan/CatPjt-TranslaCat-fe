@@ -142,7 +142,7 @@ export function AppMobileNavigationDrawer({
                 aria-label={t("title")}
                 onKeyDown={stopPropagation}
                 data-testid="app-mobile-navigation-drawer"
-                className={`absolute inset-y-0 left-0 flex w-[min(86vw,320px)] flex-col border-r border-slate-200 bg-white transition-transform duration-200 motion-reduce:transition-none dark:border-[var(--tc-ocean-border)] dark:bg-[var(--tc-ocean-shell)] ${isOpen
+                className={`absolute inset-y-0 left-0 flex w-[min(86vw,256px)] flex-col border-r border-slate-200 bg-white transition-transform duration-200 motion-reduce:transition-none dark:border-[var(--tc-ocean-border)] dark:bg-[var(--tc-ocean-shell)] ${isOpen
                         ? "translate-x-0 shadow-2xl"
                         : "-translate-x-full"
                     }`}

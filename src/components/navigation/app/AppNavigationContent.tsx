@@ -35,7 +35,7 @@ export function AppNavigationContent({
         <div className="flex min-h-0 flex-1 flex-col">
             <nav
                 aria-label={t("primaryNavigation")}
-                className="space-y-4 px-2.5"
+                className="space-y-4 px-2"
             >
                 {APP_NAVIGATION_SECTIONS.map((section) => (
                     <section key={section.key}>

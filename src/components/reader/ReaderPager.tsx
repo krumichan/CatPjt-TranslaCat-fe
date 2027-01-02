@@ -1,5 +1,6 @@
 "use client";
 
+import { useTranslations } from "next-intl";
 import { useState, type ReactNode } from "react";
 import { BookPlus, List, X } from "lucide-react";
 import DictRegistrationModal from "@/components/dictionary/DictRegistrationModal";
@@ -34,6 +35,7 @@ export default function ReaderPager({
     openMenuContent,
     openMenuIndicator
 }: ReaderPagerProps) {
+    const t = useTranslations("Common.reader");
     const [isMenuOpen, setIsMenuOpen] = useState(false);
     const [initialSurface, setInitialSurface] = useState("");
 
@@ -66,7 +68,7 @@ export default function ReaderPager({
                             className="flex items-center gap-3 w-full px-4 py-3 hover:bg-black/5 dark:hover:bg-white/5 rounded-full transition-all active:scale-95 group"
                         >
                             <List size={18} className="text-zinc-500 group-hover:text-orange-500 transition-colors" />
-                            <span className="text-[13px] font-bold text-zinc-700 dark:text-zinc-300">LIST</span>
+                            <span className="text-[13px] font-bold text-zinc-700 dark:text-zinc-300">{t("list")}</span>
                         </button>
 
                         {/* 구분선 */}
@@ -82,7 +84,7 @@ export default function ReaderPager({
                             className="flex items-center gap-3 w-full px-4 py-3 hover:bg-black/5 dark:hover:bg-white/5 rounded-full transition-all active:scale-95 group"
                         >
                             <BookPlus size={18} className="text-zinc-500 group-hover:text-orange-500 transition-colors" />
-                            <span className="text-[13px] font-bold text-zinc-700 dark:text-zinc-300">Dict Reg.</span>
+                            <span className="text-[13px] font-bold text-zinc-700 dark:text-zinc-300">{t("add")}</span>
                         </button>
                         {openMenuContent && <>
                             {/* 소설 등 특정 독자의 부가 기능은 OPEN 안에서만 펼치고 공용 Pager는 재사용한다. */}
@@ -93,7 +95,7 @@ export default function ReaderPager({
                 </div>
 
                 {/* 메인 바 */}
-                <div className="bg-white/90 dark:bg-zinc-900/90 backdrop-blur-2xl border border-black/5 dark:border-white/10 rounded-full shadow-[0_10px_30px_rgba(0,0,0,0.1)] dark:shadow-[0_20px_50px_rgba(0,0,0,0.5)] p-1.5 flex items-center justify-between gap-1">
+                <div className="b-reader-bar bg-white/90 dark:bg-zinc-900/90 backdrop-blur-2xl border border-black/5 dark:border-white/10 rounded-full shadow-[0_10px_30px_rgba(0,0,0,0.1)] dark:shadow-[0_20px_50px_rgba(0,0,0,0.5)] p-1.5 flex items-center justify-between gap-1">
 
                     {/* 이전 화 */}
                     <button
@@ -105,7 +107,7 @@ export default function ReaderPager({
                             }`}
                     >
                         <span className="text-sm group-hover:-translate-x-0.5 transition-transform">←</span>
-                        <span className="text-[10px] font-extrabold text-zinc-500 dark:text-zinc-400">PREV</span>
+                        <span className="text-[10px] font-extrabold text-zinc-500 dark:text-zinc-400">{t("prev")}</span>
                     </button>
 
                     {/* 중앙: 폰트 & 목록 */}
@@ -131,7 +133,7 @@ export default function ReaderPager({
                                 }`}
                         >
                             {/* X 대신 닫기 텍스트나 기호 사용 */}
-                            {isMenuOpen ? <X size={16} strokeWidth={3} /> : <>{openMenuIndicator}<span>OPEN</span></>}
+                            {isMenuOpen ? <X size={16} strokeWidth={3} /> : <>{openMenuIndicator}<span>{t("open")}</span></>}
                         </button>
 
                         <button
@@ -151,7 +153,7 @@ export default function ReaderPager({
                                 : "bg-zinc-200 dark:bg-zinc-800 text-zinc-400 opacity-50 cursor-not-allowed"
                             }`}
                     >
-                        <span className="text-[10px] font-extrabold tracking-tight">NEXT</span>
+                        <span className="text-[10px] font-extrabold tracking-tight">{t("next")}</span>
                         <span className="text-sm group-hover:translate-x-0.5 transition-transform">→</span>
                     </button>
                 </div>

@@ -63,7 +63,7 @@ export function MascotPlayer({ scene, className, variant, interactive, playLabel
 
     return (
         <button type="button" aria-label={playing ? stopLabel : playLabel}
-            className={`${styles.trigger} ${className ?? ""}`}
+            className={`b-mascot-control ${styles.trigger} ${className ?? ""}`}
             onClick={() => { setReady(""); setPlaying(!playing); }}>
             {art}
         </button>

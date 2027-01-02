@@ -17,7 +17,7 @@ import { getCurrentMonthValue } from "@/utils/account-book/detail/month";
 import { canManageAccountBookMembers } from "@/utils/account-book/accountBookPermission";
 import AccountBookLeaveSmartAction from "@/components/account-book/detail/leave/AccountBookLeaveSmartAction";
 
-const bookTabs = ["transactions", "fixed", "charts", "analysis"] as const;
+const bookTabs = ["transactions", "fixed", "charts", "analysis", "members"] as const;
 
 // 通知から開く場合は、既存の分析ダイアログと同じパネルを表示する。
 function readBookTab() {
@@ -43,7 +43,7 @@ export default function AccountBookDetailPage() {
     const accountBookId = Number(params.accountBookId);
     const isValidAccountBookId = Number.isFinite(accountBookId);
 
-    const [active, setActive] = useState<(typeof bookTabs)[number]>("transactions");
+    const [selectedTab, setActive] = useState<(typeof bookTabs)[number]>("transactions");
 
     // 戻る・進むと初回リンクに追従し、分析通知を既読にした後も選択中のタブを維持する。
     useEffect(() => {
@@ -81,6 +81,8 @@ export default function AccountBookDetailPage() {
 
     // 所有権と通貨精度は取得済みの家計簿から確定し、子セクション間で同じ値を使う。
     const canManageMembers = canManageAccountBookMembers(accountBookDetail);
+    const showMembers = canManageMembers && selectedTab === "members";
+    const active = selectedTab === "members" ? "transactions" : selectedTab;
     const currencyCode = accountBookDetail?.currencyCode ?? "JPY";
 
     return (
@@ -94,9 +96,10 @@ export default function AccountBookDetailPage() {
                         </div>
                     ) : accountBookDetail ? (
                         <AccountBookDetailHeader
+                            key={accountBookId}
                             accountBook={accountBookDetail}
                             onClickCreateTransaction={() => {
-                                if (active !== "transactions") window.location.hash = "book-transactions";
+                                if (showMembers || active !== "transactions") window.location.hash = "book-transactions";
                                 setIsCreateTransactionModalOpen(true);
                             }}
                             canManageMembers={canManageMembers}
@@ -118,21 +121,27 @@ export default function AccountBookDetailPage() {
                     {isValidAccountBookId && accountBookDetail && (
                         <>
                             <nav className="tc-tabs b-book-links mb-4" aria-label={accountBookDetail.name}>
-                                {bookTabs.map((id) => (
+                                {bookTabs.filter(id => id !== "members" || canManageMembers).map((id) => (
                                     <a key={id} href={`#book-${id}`}
-                                        aria-current={!isMemberModalOpen && active === id ? "page" : undefined}>
+                                        aria-current={(showMembers ? "members" : active) === id ? "page" : undefined}>
                                         {sections(id)}
                                     </a>
                                 ))}
-                                {canManageMembers && (
-                                    <button type="button" aria-haspopup="dialog" aria-expanded={isMemberModalOpen} onClick={() => setIsMemberModalOpen(true)}>
-                                        {sections("members")}
-                                    </button>
-                                )}
                             </nav>
 
+                            {/* 権限のない利用者が URL を直接開いてもメンバー情報は要求しない。 */}
+                            {canManageMembers && (showMembers || isMemberModalOpen) && (
+                                <AccountBookMemberManageModal
+                                    key={accountBookId}
+                                    accountBookId={accountBookId}
+                                    accountBookName={accountBookDetail.name}
+                                    inline={!isMemberModalOpen}
+                                    onClose={() => setIsMemberModalOpen(false)}
+                                />
+                            )}
+
                             {/* パネル切替時にも編集中の値、選択月と取得済みデータを保持する。 */}
-                            <div className={active === "transactions" ? "b-ledger-columns" : undefined}>
+                            <div hidden={showMembers} className={!showMembers && active === "transactions" ? "b-ledger-columns" : undefined}>
                                 <AccountBookDetailSummarySmartSection
                                     active={active}
                                     accountBookId={accountBookId}
@@ -165,14 +174,6 @@ export default function AccountBookDetailPage() {
                     )}
                 </div>
             </main>
-
-            {isMemberModalOpen && accountBookDetail && (
-                <AccountBookMemberManageModal
-                    accountBookId={accountBookId}
-                    accountBookName={accountBookDetail.name}
-                    onClose={() => setIsMemberModalOpen(false)}
-                />
-            )}
         </AccountBookCurrencyProvider>
     );
 }

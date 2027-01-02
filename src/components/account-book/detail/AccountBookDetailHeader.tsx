@@ -1,8 +1,8 @@
 import Link from "next/link";
-import { ArrowLeft, Plus, Users } from "lucide-react";
+import { ArrowLeft, ChevronDown, Plus, Users } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { CurrencyCode } from "@/types/accountBook";
-import { ReactNode } from "react";
+import { ReactNode, useState } from "react";
 import { GuideHelpLink } from "@/components/common/GuideHelpLink";
 
 type AccountBookDetailHeaderData = {
@@ -30,8 +30,11 @@ export default function AccountBookDetailHeader({
 }: AccountBookDetailHeaderProps) {
     const t = useTranslations("AccountBook.detail.header");
 
+    const [expanded, setExpanded] = useState(false);
+    const canExpand = accountBook.name.length > 20 || (accountBook.description?.length ?? 0) > 48;
+
     return (
-        <div className="b-book-title">
+        <div className="b-book-title" data-compact={canExpand && !expanded}>
             <Link
                 href="/account-books"
                 className="inline-flex items-center gap-2 text-sm font-semibold text-slate-500 transition dark:text-slate-400 hover:text-[var(--tc-blue)]"
@@ -47,8 +50,18 @@ export default function AccountBookDetailHeader({
                     </p>
 
                     <div className="flex flex-wrap items-center gap-3">
-                        <h2 className="min-w-0 [overflow-wrap:anywhere] text-base font-extrabold sm:text-xl tracking-tight text-[var(--foreground)]">
-                            {accountBook.name}
+                        <h2 className="min-w-0 max-w-full [overflow-wrap:anywhere] text-base font-extrabold sm:text-xl tracking-tight text-[var(--foreground)]">
+                            {canExpand ? (
+                                <button
+                                    type="button"
+                                    className="b-book-expand"
+                                    aria-expanded={expanded}
+                                    onClick={() => setExpanded(value => !value)}
+                                >
+                                    <span>{accountBook.name}</span>
+                                    <ChevronDown size={16} aria-hidden />
+                                </button>
+                            ) : accountBook.name}
                         </h2>
 
                         <span className="rounded-full bg-[var(--tc-soft)] px-3 py-1 text-xs font-semibold text-[var(--tc-blue)]">
@@ -58,7 +71,7 @@ export default function AccountBookDetailHeader({
                     </div>
 
                     {accountBook.description && (
-                        <p className="mt-2 break-words text-sm text-slate-500 dark:text-slate-400">
+                        <p className="b-book-description mt-2 break-words text-sm text-slate-500 dark:text-slate-400">
                             {accountBook.description}
                         </p>
                     )}

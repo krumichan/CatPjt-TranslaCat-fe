@@ -85,3 +85,86 @@
 .tc-notifications.tc-dialog > header + div { border-top: 0; }
 .tc-notifications .tc-tabs > button { padding-inline: 8px; }
 .tc-notifications .tc-tabs > button[aria-pressed="true"] { transition: none; }
+
+/* 긴 값은 한 줄로 시작하고 키보드나 터치로 전체 내용을 펼칠 수 있다. */
+.b-book-expand, .b-member-expand {
+  text-align: start; min-width: 0; max-width: 100%; color: inherit;
+  font: inherit; border-radius: 6px; cursor: pointer;
+}
+.b-book-expand { display: flex; align-items: center; gap: 6px; }
+.b-book-expand svg { flex-shrink: 0; }
+.b-book-expand[aria-expanded=true] svg, .b-member-expand[aria-expanded=true] svg { transform: rotate(180deg); }
+.b-member-expand[aria-expanded=false] :is(.b-member-name,.b-member-id),
+.b-book-title[data-compact=true] :is(.b-book-description,.b-book-expand span) {
+  display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+
+/* 멤버 탭과 관리 창에서 이름, 역할, 초대 상태를 같은 형식으로 표시한다. */
+.b-member-panel {
+  padding: clamp(16px, 2vw, 24px); background: var(--tc-panel); color: var(--foreground);
+  border-radius: 17px; border: 1px solid var(--tc-ocean-border);
+}
+.b-member-heading, .b-member-caption {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+}
+.b-member-heading h2 { font-size: 1.05rem; font-weight: 750; }
+.b-member-panel .b-member-heading .tc-btn { font-size: .86rem; min-height: 36px; padding: 6px 11px; }
+.b-member-lists { min-width: 0; margin-top: 16px; }
+.b-member-lists section + section { padding-top: 14px; border-top: 1px solid var(--tc-ocean-border); }
+.b-member-lists .b-member-caption h3, .b-member-caption, .b-member-form label {
+  font-weight: 650; font-size: .87rem; color: var(--tc-muted);
+}
+.b-member-row {
+  display: grid; align-items: center; gap: 12px; padding-block: 15px;
+  grid-template-columns: 46px minmax(0,1fr) auto;
+}
+.b-member-row + .b-member-row { border-top: 1px solid var(--tc-ocean-border); }
+.b-member-row.b-member-pending { grid-template-columns: minmax(0,1fr) auto; }
+.b-member-art {
+  width: 46px; height: 46px; border-radius: 50%; padding: 5px; background: var(--tc-soft);
+}
+.b-member-name, .b-member-id { overflow-wrap: anywhere; white-space: normal; }
+.b-member-name { font-size: .94rem; font-weight: 700; min-width: 0; }
+.b-member-id { margin-top: 4px; color: var(--tc-muted); font-size: .81rem; }
+.b-member-badge {
+  font-size: .76rem; font-weight: 650; background: var(--tc-soft); color: var(--tc-muted);
+  padding: 3px 9px; border-radius: 12px; flex-shrink: 0;
+}
+.b-member-row .tc-mini.b-member-danger { color: var(--color-rose-500); width: 38px; height: 38px; }
+.b-member-notice, .b-member-description, .b-member-form p {
+  color: var(--tc-muted); font-size: .83rem; overflow-wrap: anywhere; line-height: 1.55;
+}
+.b-member-notice { margin-top: 10px; }
+.b-member-description { margin-bottom: 14px; }
+.b-member-form { display: grid; gap: 8px; grid-template-columns: minmax(0,1fr); }
+.b-member-form .tc-dialog-actions { margin-top: 8px; }
+.b-member-form input { width: 100%; padding: 10px 13px; border: 1px solid; }
+
+/* 영수증의 검토 화면은 제외하고 직접 입력과 수정에만 적용한다. */
+.tc-dialog.tc-editor[data-entry=manual] > div:first-child {
+  padding-bottom: 12px; border-bottom: 1px solid var(--tc-ocean-border);
+}
+.tc-dialog.tc-editor[data-entry=manual] > div:first-child h2 { font-size: 1.2rem; font-weight: 760; }
+.tc-dialog.tc-editor[data-entry=manual] > div:first-child p:last-child {
+  margin-top: 3px; font-size: .83rem; color: var(--tc-muted);
+}
+.tc-dialog.tc-editor[data-entry=manual] label { font-size: .875rem; color: var(--tc-muted); font-weight: 650; }
+.tc-dialog.tc-editor[data-entry=manual] :is(input:not([type=checkbox],[type=radio]), textarea, select),
+.tc-dialog .b-member-form input {
+  background: var(--tc-soft); color: var(--foreground); border-color: var(--tc-ocean-border);
+  min-height: 48px; border-radius: 12px; font-size: .91rem; font-weight: 580; box-shadow: none;
+}
+.tc-dialog.tc-editor[data-entry=manual] select { background-color: var(--tc-panel); }
+.tc-dialog.tc-editor[data-entry=manual] :is(input, textarea, select):focus-visible,
+.tc-dialog .b-member-form input:focus-visible {
+  outline: 2px solid var(--tc-blue); outline-offset: -2px;
+}
+.tc-dialog.tc-editor[data-entry=manual] .b-pinned {
+  padding-top: 12px; border-top: 1px solid var(--tc-ocean-border);
+}
+@media (max-width: 480px) {
+  .b-member-row { gap: 8px; }
+  .tc-dialog.tc-editor[data-entry=manual] { padding: 15px; }
+  .tc-dialog.tc-editor[data-entry=manual] :is(input, textarea, select),
+  .tc-dialog .b-member-form input { font-size: 1rem; }
+}

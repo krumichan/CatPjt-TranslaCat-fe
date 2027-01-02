@@ -107,6 +107,7 @@
       }
     },
     "memberModal": {
+      "inviteTitle": "멤버 초대",
       "eyebrow": "Members",
       "title": "멤버 관리",
       "description": "가계부를 함께 사용할 멤버를 관리합니다.",

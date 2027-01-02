@@ -11,6 +11,7 @@ type AccountBookMemberListSectionProps = {
     onClickRemove: (member: AccountBookMember) => void;
 };
 
+/** メンバー取得の失敗と空の一覧を区別して表示する。 */
 export default function AccountBookMemberListSection({
     members,
     isLoading,
@@ -22,12 +23,12 @@ export default function AccountBookMemberListSection({
 
     return (
         <section>
-            <div className="mb-3 flex items-center justify-between gap-3">
-                <h3 className="text-base font-bold text-slate-900 dark:text-white">
+            <div className="b-member-caption">
+                <h3>
                     {t("memberList.title")}
                 </h3>
 
-                <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-500 dark:bg-white/10 dark:text-slate-300">
+                <span>
                     {t("memberList.count", {
                         count: members.length,
                     })}
@@ -35,7 +36,7 @@ export default function AccountBookMemberListSection({
             </div>
 
             {isLoading ? (
-                <p className="rounded-xl bg-slate-50 px-3 py-3 text-sm text-slate-500 dark:bg-white/10 dark:text-slate-400">
+                <p className="b-member-notice">
                     {t("messages.loading")}
                 </p>
             ) : isError ? (
@@ -43,11 +44,11 @@ export default function AccountBookMemberListSection({
                     {t("messages.loadFailed")}
                 </p>
             ) : members.length === 0 ? (
-                <p className="rounded-xl bg-slate-50 px-3 py-3 text-sm text-slate-500 dark:bg-white/10 dark:text-slate-400">
+                <p className="b-member-notice">
                     {t("memberList.empty")}
                 </p>
             ) : (
-                <div className="space-y-2">
+                <div>
                     {members.map((member) => (
                         <AccountBookMemberListItem
                             key={member.id}

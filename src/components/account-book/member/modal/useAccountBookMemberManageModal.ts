@@ -13,11 +13,14 @@ import { accountBookMemberService } from "@/services/account-book/accountBookMem
 type UseAccountBookMemberManageModalProps = {
     accountBookId: number;
     onClose: () => void;
+    onInvited?: () => void;
 };
 
+/** 家計簿のメンバー操作を共有し、招待を一覧に反映した時だけ呼び出し元へ通知する。 */
 export function useAccountBookMemberManageModal({
     accountBookId,
     onClose,
+    onInvited,
 }: UseAccountBookMemberManageModalProps) {
     const t = useTranslations("AccountBook.memberModal");
 
@@ -123,6 +126,7 @@ export function useAccountBookMemberManageModal({
             }, false);
 
             setPublicId("");
+            onInvited?.();
 
             await mutatePendingInvitations(
                 (currentData) => currentData,

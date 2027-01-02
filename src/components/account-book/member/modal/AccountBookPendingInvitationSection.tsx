@@ -12,6 +12,7 @@ type AccountBookPendingInvitationSectionProps = {
     onClickCancel: (invitationId: number) => void;
 };
 
+/** 未回答の招待とその取得状態を表示する。 */
 export default function AccountBookPendingInvitationSection({
     invitations,
     isLoading,
@@ -23,13 +24,13 @@ export default function AccountBookPendingInvitationSection({
     const t = useTranslations("AccountBook.memberModal");
 
     return (
-        <section className="rounded-2xl border border-dashed border-orange-200 bg-orange-50/60 p-4 dark:border-orange-500/20 dark:bg-orange-500/10">
-            <div className="mb-3 flex items-center justify-between gap-3">
-                <h3 className="text-sm font-bold text-slate-800 dark:text-white">
+        <section>
+            <div className="b-member-caption">
+                <h3>
                     {t("pendingInvitations.title")}
                 </h3>
 
-                <span className="rounded-full bg-white px-3 py-1 text-xs font-semibold text-orange-600 shadow-sm dark:bg-black/20 dark:text-orange-300">
+                <span>
                     {t("pendingInvitations.count", {
                         count: invitations.length,
                     })}
@@ -37,7 +38,7 @@ export default function AccountBookPendingInvitationSection({
             </div>
 
             {isLoading ? (
-                <p className="rounded-xl bg-white/70 px-3 py-3 text-sm text-slate-500 dark:bg-black/20 dark:text-slate-400">
+                <p className="b-member-notice">
                     {t("messages.loading")}
                 </p>
             ) : isError ? (
@@ -45,11 +46,11 @@ export default function AccountBookPendingInvitationSection({
                     {t("pendingInvitations.loadFailed")}
                 </p>
             ) : invitations.length === 0 ? (
-                <p className="rounded-xl bg-white/70 px-3 py-3 text-sm text-slate-500 dark:bg-black/20 dark:text-slate-400">
+                <p className="b-member-notice">
                     {t("pendingInvitations.empty")}
                 </p>
             ) : (
-                <div className="space-y-2">
+                <div>
                     {invitations.map((invitation) => (
                         <AccountBookPendingInvitationItem
                             key={invitation.id}

@@ -107,6 +107,7 @@
       }
     },
     "memberModal": {
+      "inviteTitle": "Invite members",
       "eyebrow": "Members",
       "title": "Manage members",
       "description": "Manage the people who share this account book.",

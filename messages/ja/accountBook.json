@@ -107,6 +107,7 @@
       }
     },
     "memberModal": {
+      "inviteTitle": "メンバーを招待",
       "eyebrow": "Members",
       "title": "メンバー管理",
       "description": "家計簿を一緒に利用するメンバーを管理します。",

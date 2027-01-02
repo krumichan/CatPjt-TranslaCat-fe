@@ -1,5 +1,7 @@
 "use client";
 
+import { useState } from "react";
+import { Surface } from "@/components/common/Surface";
 import { useTranslations } from "next-intl";
 
 import ConfirmModal from "@/components/common/ConfirmModal";
@@ -10,6 +12,7 @@ import CurrencySettingsHeader from "@/components/settings/admin/currency/Currenc
 import { useCurrencySettings } from "@/components/settings/admin/currency/useCurrencySettings";
 
 export default function CurrencySettingsSmartPage() {
+    const [adding, setAdding] = useState(false);
     const t = useTranslations("Settings.currencyPage");
     const currencySettings = useCurrencySettings();
 
@@ -41,21 +44,32 @@ export default function CurrencySettingsSmartPage() {
                 </div>
             )}
 
-            <CurrencyCreateForm
-                code={currencySettings.code}
-                name={currencySettings.name}
-                symbol={currencySettings.symbol}
-                decimalPlaces={currencySettings.decimalPlaces}
-                baseCurrency={currencySettings.baseCurrency}
-                canSubmit={currencySettings.canSubmit}
-                isSubmitting={currencySettings.isSubmitting}
-                onChangeCode={currencySettings.setCode}
-                onChangeName={currencySettings.setName}
-                onChangeSymbol={currencySettings.setSymbol}
-                onChangeDecimalPlaces={currencySettings.setDecimalPlaces}
-                onChangeBaseCurrency={currencySettings.setBaseCurrency}
-                onSubmit={currencySettings.handleSubmit}
-            />
+            <button type="button" className="tc-btn tc-fill self-end" onClick={() => setAdding(true)}>
+                {t("form.title")}
+            </button>
+            {adding && (
+                <Surface title={t("form.title")} className="b-admin-edit"
+                    busy={currencySettings.isSubmitting}
+                    onDismiss={() => { if (!currencySettings.isSubmitting) setAdding(false); }}>
+                    {currencySettings.errorMessage && <p role="alert">{currencySettings.errorMessage}</p>}
+                    <CurrencyCreateForm
+                        code={currencySettings.code}
+                        name={currencySettings.name}
+                        symbol={currencySettings.symbol}
+                        decimalPlaces={currencySettings.decimalPlaces}
+                        baseCurrency={currencySettings.baseCurrency}
+                        canSubmit={currencySettings.canSubmit}
+                        isSubmitting={currencySettings.isSubmitting}
+                        onChangeCode={currencySettings.setCode}
+                        onChangeName={currencySettings.setName}
+                        onChangeSymbol={currencySettings.setSymbol}
+                        onChangeDecimalPlaces={currencySettings.setDecimalPlaces}
+                        onChangeBaseCurrency={currencySettings.setBaseCurrency}
+                        onSubmit={currencySettings.handleSubmit}
+                    />
+
+                </Surface>
+            )}
 
             <CurrencyListSection
                 currencies={currencySettings.filteredCurrencies}

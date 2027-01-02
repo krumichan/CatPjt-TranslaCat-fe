@@ -53,6 +53,7 @@ export default function ReceiptKeywordSettingsSection({
     onToggleEnabled,
     onDeleteClick,
 }: ReceiptKeywordSettingsSectionProps) {
+    const ocr = useTranslations("Settings.receiptAiPage.ocr");
     const t = useTranslations("Settings.receiptAiPage.keyword");
 
     return (
@@ -108,6 +109,7 @@ export default function ReceiptKeywordSettingsSection({
                 />
 
                 <Choice
+                    aria-label={ocr("columns.language")}
                     value={ocrLanguage}
                     onChange={(event) =>
                         onOcrLanguageChange(event.target.value)
@@ -124,9 +126,9 @@ export default function ReceiptKeywordSettingsSection({
                 <button
                     type="submit"
                     disabled={!keyword.trim() || isCreating}
-                    className="inline-flex items-center justify-center gap-2 rounded-xl bg-orange-500 px-5 py-3 text-sm font-bold text-white transition hover:bg-orange-600 disabled:cursor-not-allowed disabled:bg-slate-300 dark:disabled:bg-slate-700"
+                    className="tc-btn tc-fill b-small self-center justify-self-end"
                 >
-                    <Plus size={17} />
+                    <Plus size={16} aria-hidden />
                     {isCreating ? t("creating") : t("add")}
                 </button>
             </form>

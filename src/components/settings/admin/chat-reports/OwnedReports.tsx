@@ -1,3 +1,4 @@
+import { Surface } from "@/components/common/Surface";
 import { Choice } from "@/components/common/Choice";
 import { useLocale } from "next-intl";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -112,16 +113,18 @@ export function OwnedReports({ owner }: { owner: string }) {
     const format = (value: string) => new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
     return <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 px-4 pb-12 pt-24 sm:px-6">
         <SettingsSubPageHeader eyebrow="Admin · Chat" title={copy.admin} description={copy.adminNotice} />
-        <div className="flex flex-wrap gap-3"><Choice aria-label={copy.all} value={filter} disabled={loading || saving} onChange={event => setFilter(event.target.value as ReportStatus | "")} className="min-h-12 rounded-xl border border-slate-300 bg-white px-3 text-slate-900 dark:border-slate-600 dark:bg-slate-900 dark:text-white"><option value="">{copy.all}</option>{REPORT_STATUSES.map(value => <option key={value} value={value}>{copy.statuses[value]}</option>)}</Choice><button type="button" disabled={loading || saving} onClick={() => void loadList(null)} className="rounded-xl border border-slate-300 px-4 py-3 font-bold disabled:opacity-50 dark:border-slate-600">{loading ? copy.loading : copy.refresh}</button></div>
+        <div className="flex flex-wrap gap-3"><Choice data-report-filter="" aria-label={copy.all} value={filter} disabled={loading || saving} onChange={event => setFilter(event.target.value as ReportStatus | "")} className="min-h-12 rounded-xl border border-slate-300 bg-white px-3 text-slate-900 dark:border-slate-600 dark:bg-slate-900 dark:text-white"><option value="">{copy.all}</option>{REPORT_STATUSES.map(value => <option key={value} value={value}>{copy.statuses[value]}</option>)}</Choice><button type="button" disabled={loading || saving} onClick={() => void loadList(null)} className="rounded-xl border border-slate-300 px-4 py-3 font-bold disabled:opacity-50 dark:border-slate-600">{loading ? copy.loading : copy.refresh}</button></div>
         {message && <p role="status" className="rounded-xl bg-orange-50 p-4 text-sm text-slate-800 dark:bg-slate-800 dark:text-white">{message}</p>}
-        <div className="grid items-start gap-5 lg:grid-cols-[minmax(240px,1fr)_minmax(0,2fr)]">
+        <div className="grid items-start gap-5">
             <section className="min-w-0 space-y-2 rounded-3xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900">
                 {list.reports.length === 0 && !loading && <p className="p-3 text-sm text-slate-500">{copy.empty}</p>}
                 {list.reports.map(report => <button key={report.id} type="button" disabled={saving} onClick={() => void select(report.id)} className={`block w-full break-words rounded-xl border p-3 text-left text-sm disabled:opacity-50 ${detail?.id === report.id ? "border-orange-400 bg-orange-50 dark:bg-orange-950/30" : "border-slate-200 dark:border-slate-700"}`}><strong>#{report.id} · {copy.reasons[report.reason]}</strong><span className="mt-1 block">{copy.statuses[report.status]} · {format(report.createdAt)}</span></button>)}
                 {list.hasNext && <button type="button" disabled={loading || saving} onClick={() => void loadList(list.nextCursorId)} className="min-h-12 w-full rounded-xl border border-slate-300 p-3 text-sm font-bold disabled:opacity-50 dark:border-slate-600">{copy.more}</button>}
             </section>
-            <section className="min-w-0 rounded-3xl border border-slate-200 bg-white p-5 dark:border-slate-700 dark:bg-slate-900">
-                {!detail ? <p>{copy.select}</p> : <>
+            {!detail ? <p>{copy.select}</p> : (
+                <Surface title={copy.review} busy={saving} className="b-admin-edit"
+                    onDismiss={() => { if (!saving) setDetail(null); }}>
+                    {message && <p role="status">{message}</p>}
                     <div className="flex flex-wrap justify-between gap-3"><h2 className="text-lg font-black">#{detail.id} · {copy.reasons[detail.reason]}</h2><button type="button" disabled={saving} onClick={() => void select(detail.id)} className="rounded-xl border border-slate-300 px-3 py-2 text-sm dark:border-slate-600">{copy.refresh}</button></div>
                     <p className="mt-2 text-sm text-slate-500">{copy.statuses[detail.status]} · {format(detail.createdAt)}</p>
                     <p className="mt-4 whitespace-pre-wrap break-words text-sm">{detail.detail}</p>
@@ -132,8 +135,8 @@ export function OwnedReports({ owner }: { owner: string }) {
                         <label className="flex gap-3 text-sm"><input type="checkbox" checked={confirmed} disabled={saving || reloadRequired} onChange={event => setConfirmed(event.target.checked)} className="size-5 shrink-0" />{copy.confirm}</label>
                         <button type="button" disabled={!confirmed || saving || reloadRequired} onClick={() => void review()} className="min-h-12 w-full rounded-2xl bg-orange-500 px-4 py-3 font-bold text-white disabled:opacity-50">{saving ? copy.sending : copy.save}</button>
                     </div>
-                </>}
-            </section>
+                </Surface>
+            )}
         </div>
     </div>;
 }

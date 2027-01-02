@@ -1,5 +1,6 @@
 "use client";
 
+import { Surface } from "@/components/common/Surface";
 import { useState, type FormEvent } from "react";
 import { useTranslations } from "next-intl";
 
@@ -12,6 +13,7 @@ export function BoardForumEditor({ create }: {
     create: (name: string) => Promise<BoardForum>;
 }) {
     const t = useTranslations("Board");
+    const [open, setOpen] = useState(false);
     const [name, setName] = useState("");
     const [busy, setBusy] = useState(false);
     const [created, setCreated] = useState<string | null>(null);
@@ -33,6 +35,7 @@ export function BoardForumEditor({ create }: {
 
             // 등록 성공이 확정된 뒤에만 입력을 지워 서버 오류가 난 초안을 보존한다.
             setName("");
+            setOpen(false);
             setCreated(forum.name ?? trimmedName);
         } catch (failure) {
             setError(boardError(failure));
@@ -42,27 +45,35 @@ export function BoardForumEditor({ create }: {
     }
 
     return (
-        <form onSubmit={submit} className="space-y-3">
-            <div className="flex flex-wrap items-end gap-2">
-                <label className="min-w-40 grow space-y-1.5 text-sm font-medium">
-                    <span className="block">{t("forumName")}</span>
-                    <input
-                        className={boardInput}
-                        value={name}
-                        maxLength={60}
-                        required
-                        disabled={busy}
-                        onChange={(event) => setName(event.target.value)}
-                    />
-                </label>
-                <button type="submit" className={boardPrimaryButton} disabled={busy || !name.trim()}>
-                    {t(busy ? "saving" : "createForum")}
-                </button>
-            </div>
-            {created && <p role="status" className="text-sm text-emerald-700 dark:text-emerald-300">
-                {t("categoryAdded", { name: created })}
-            </p>}
-            {error && <p role="alert" className={boardErrorStyle}>{t(error)}</p>}
-        </form>
+        <>
+            <button type="button" className="tc-btn tc-fill" onClick={() => setOpen(true)}>
+                {t("createForum")}
+            </button>
+            {created && <p role="status">{t("categoryAdded", { name: created })}</p>}
+            {open && <Surface title={t("createForum")} busy={busy} onDismiss={() => { if (!busy) setOpen(false); }}>
+                <form onSubmit={submit} className="space-y-3">
+                    <div className="flex flex-wrap items-end gap-2">
+                        <label className="min-w-40 grow space-y-1.5 text-sm font-medium">
+                            <span className="block">{t("forumName")}</span>
+                            <input
+                                className={boardInput}
+                                value={name}
+                                maxLength={60}
+                                required
+                                disabled={busy}
+                                onChange={(event) => setName(event.target.value)}
+                            />
+                        </label>
+                    </div>
+                    <div className="tc-dialog-actions">
+                        <button type="button" className="tc-btn" disabled={busy} onClick={() => setOpen(false)}>{t("cancel")}</button>
+                        <button type="submit" className={boardPrimaryButton} disabled={busy || !name.trim()}>
+                            {t(busy ? "saving" : "createForum")}
+                        </button>
+                    </div>
+                    {error && <p role="alert" className={boardErrorStyle}>{t(error)}</p>}
+                </form>
+            </Surface>}
+        </>
     );
 }

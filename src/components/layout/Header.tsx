@@ -1,5 +1,6 @@
 "use client";
 
+import { useRef } from "react";
 import { Menu } from "lucide-react";
 import { useTranslations } from "next-intl";
 
@@ -19,6 +20,7 @@ export default function Header({
     isMobileNavigationOpen,
     onOpenMobileNavigation,
 }: HeaderProps) {
+    const notifications = useRef<HTMLButtonElement>(null);
     const t = useTranslations("Navigation.mobile");
 
     return (
@@ -53,8 +55,8 @@ export default function Header({
                     <LanguageSwitcher />
                 </div>
 
-                <NotificationBell />
-                <UserMenu />
+                <NotificationBell buttonRef={notifications} />
+                <UserMenu onNotifications={() => notifications.current?.click()} />
             </div>
         </header>
     );

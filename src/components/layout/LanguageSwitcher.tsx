@@ -1,5 +1,6 @@
 "use client";
 
+import { ChevronRight, Languages } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useLocale } from "next-intl";
 import { notifyNavigationStarted } from "@/lib/navigationEvents";
@@ -15,12 +16,14 @@ import {
 } from "@/navigation";
 
 interface LanguageSwitcherProps {
+    rowLabel?: string;
     placement?: "top" | "bottom";
     className?: string;
 }
 
 /** 現在のロケールを表示し、同じページを選択されたロケールで開く。メニューの外側または Escape で閉じる。 */
 export default function LanguageSwitcher({
+    rowLabel,
     placement = "bottom",
     className = "",
 }: LanguageSwitcherProps) {
@@ -124,24 +127,27 @@ export default function LanguageSwitcher({
                 }
                 aria-haspopup="menu"
                 aria-expanded={isOpen}
-                aria-label="Language"
+                aria-label={rowLabel ?? "Language"}
+                role={rowLabel ? "menuitem" : undefined}
                 title={currentMetadata.name}
-                className={buttonClassName}
+                className={rowLabel ? "b-row" : buttonClassName}
             >
-        <span className="flex h-full -translate-y-[1.5px] items-center justify-center text-lg leading-none">
-            {currentMetadata.flag}
-        </span>
-
-                <span
-                    className={[
-                        "flex items-center text-[10px] leading-none transition-transform duration-200",
-                        isOpen ? "rotate-180" : "",
-                    ]
-                        .filter(Boolean)
-                        .join(" ")}
-                >
-            ▼
-        </span>
+                {rowLabel ? (
+                    <>
+                        <Languages size={18} aria-hidden />
+                        <span>{rowLabel}</span>
+                        <ChevronRight size={16} aria-hidden />
+                    </>
+                ) : (
+                    <>
+                        <span className="flex h-full -translate-y-[1.5px] items-center justify-center text-lg leading-none">
+                            {currentMetadata.flag}
+                        </span>
+                        <span className={`flex items-center text-[10px] transition-transform ${isOpen ? "rotate-180" : ""}`}>
+                            ▼
+                        </span>
+                    </>
+                )}
             </button>
 
             {isOpen && (

@@ -2,13 +2,13 @@
 
 import { Bell } from "lucide-react";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { type Ref, useState } from "react";
 
 import NotificationCenterModal from "@/components/notification/NotificationCenterModal";
 import { useNotificationCenter } from "@/components/notification/useNotificationCenter";
 
 /** 전체 미확인 건수와 알림 열기 버튼을 표시한다. 모달 상태를 관리하며 열 때 알림을 새로 읽는다. */
-export default function NotificationBell() {
+export default function NotificationBell({ buttonRef }: { buttonRef?: Ref<HTMLButtonElement> }) {
     const t = useTranslations("Notifications");
     const [isOpen, setIsOpen] = useState(false);
 
@@ -23,6 +23,7 @@ export default function NotificationBell() {
     return (
         <>
             <button
+                ref={buttonRef}
                 type="button"
                 onClick={handleOpen}
                 className="relative tc-icon"

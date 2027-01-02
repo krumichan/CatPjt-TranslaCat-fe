@@ -228,3 +228,185 @@
   .b-room-languages .custom-scroll > div:first-child { padding-top: 10px; padding-bottom: 13px; }
   .tc-app .b-support button.b-support-create { min-width: 97px; }
 }
+
+/* 계정과 채팅방에서 같은 크기의 아이콘과 행을 사용한다. */
+.b-user-sheet .b-body .b-account,
+.b-room-menu .b-room-card {
+  padding: 9px 0;
+  border: 0;
+  border-radius: 0;
+  border-bottom: 1px solid var(--tc-ocean-border);
+  background: transparent;
+}
+.b-user-sheet .b-body .b-account { margin: 0; min-height: 76px; }
+.b-account > div { min-width: 0; }
+.b-account > svg { padding: 7px; background: var(--tc-soft); border-radius: 50%; width: 46px; height: 46px; }
+.b-account .b-role {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-inline-start: auto;
+  padding: 6px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--tc-ocean-border);
+  font-size: .83rem;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+.b-room-menu .b-room-card dd:nth-of-type(2),
+.b-page-count span, .b-setting-values dd {
+  padding: 4px 8px;
+  background: var(--tc-soft);
+  color: var(--tc-blue);
+  font-weight: 750;
+  font-size: .83rem;
+  border-radius: 8px;
+}
+.b-user-sheet .b-body .b-row > svg:first-child,
+.b-room-menu .b-room-row > svg:first-child {
+  width: 32px;
+  height: 32px;
+  padding: 6px;
+  border-radius: 10px;
+  background: var(--tc-soft);
+  color: var(--tc-blue);
+}
+.b-room-menu .b-invite-row { color: var(--tc-blue); background: var(--tc-soft); border-radius: 11px; }
+.b-room-menu .b-room-open > button:not(.b-room-row) {
+  width: 100%;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  border-bottom: 1px solid var(--tc-ocean-border);
+  display: flex;
+  justify-content: flex-start;
+  padding: 9px 4px;
+  gap: 12px;
+  min-height: 61px;
+  white-space: normal;
+  background: transparent;
+  color: var(--foreground);
+  font-size: .95rem;
+  text-align: left;
+}
+.b-room-open > button:not(.b-room-row) > svg {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  padding: 6px;
+  flex: none;
+  color: var(--tc-blue);
+  background: var(--tc-soft);
+}
+.b-room-menu .b-room-open > button[data-testid=open-chat-lifecycle-button],
+.b-room-open > button[data-testid=open-chat-lifecycle-button] > svg { color: var(--color-rose-500); }
+.b-room-menu .b-room-open > button:enabled:is(:hover, :focus-visible) { background: var(--tc-soft); }
+.b-room-menu .b-room-open > button:disabled { opacity: .55; }
+
+/* 장부의 섹션은 마운트 상태를 유지하고 선택한 패널만 보인다. */
+.b-book-page [hidden]:is(.b-book-section, nav + div) { display: none; }
+.b-book-title > div, .b-book-title > div > div { min-width: 0; max-width: 100%; }
+.b-book-title :is(h2, p) { overflow-wrap: anywhere; word-break: break-word; }
+.b-book-title { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin: 18px 0 10px; }
+.b-book-title > a { width: max-content; max-width: 100%; }
+.b-book-title h2 { line-height: 1.35; }
+.tc-app .b-book-links > :is([aria-current=page], [aria-expanded=true]) {
+  color: var(--tc-blue);
+  background: var(--tc-panel);
+  box-shadow: 0 1px 5px rgb(20 40 65 / 9%);
+  font-weight: 750;
+  border-radius: 10px;
+}
+.tc-app .b-settings-list.b-edit-summary {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto;
+  gap: 12px;
+  align-items: center;
+}
+.b-setting-values { grid-column: 1 / -1; width: 100%; }
+.b-setting-values > div {
+  min-height: 56px;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: center;
+  padding-block: 8px;
+  font-size: .95rem;
+  font-weight: 650;
+}
+.b-setting-values > div + div { border-top: 1px solid var(--tc-ocean-border); }
+.b-setting-values dd { flex: none; }
+
+/* 선택 전후에도 원본 파일 관련 안내와 동작을 함께 표시한다. */
+.b-file-heading, .b-page-count {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 1.06rem;
+  font-weight: 800;
+}
+.b-file-heading { margin-block: 2px 10px; }
+.tc-workspace .b-file-heading + .tc-photo { margin-top: 0; }
+.tc-workspace .b-webtoon h2 { font-size: 1.06rem; font-weight: 800; }
+.tc-workspace .b-camera-tools { gap: 6px; }
+.tc-workspace .b-camera-tools .tc-btn { padding-inline: 9px; gap: 5px; }
+.tc-workspace .tc-photo .tc-drop { min-height: 192px; display: grid; align-content: center; gap: 6px; }
+.tc-app .b-webtoon .tc-drop { min-height: 102px; font-size: .9rem; color: var(--tc-blue); }
+.b-webtoon .tc-drop + p { font-size: .8rem; margin-block: 6px; }
+.b-webtoon .b-page-list li { overflow-wrap: anywhere; }
+
+/* 기기 및 모델 선택은 기존 제어를 그대로 두고 권장 용도와 용량을 분리한다. */
+.b-screen-start:not(.h-dvh) { padding-top: 72px; }
+.b-flow-steps, .b-flow-steps li, .b-flow-steps span { display: flex; align-items: center; justify-content: center; }
+.b-flow-steps { flex-wrap: wrap; gap: 12px; }
+.b-flow-steps li { color: var(--tc-muted); gap: 5px; font-size: .83rem; font-weight: 700; }
+.b-flow-steps span { width: 24px; height: 24px; border: 1px solid var(--tc-ocean-border); border-radius: 50%; }
+.b-flow-steps li[aria-current] { color: var(--tc-blue); }
+.b-flow-steps li[aria-current] span { color: white; background: var(--tc-action); }
+.b-screen-pair > div > div:first-child { display: grid; grid-template-columns: minmax(0,1fr) auto minmax(0,1fr); }
+.b-screen-pair label, .b-screen-pair select { min-width: 0; width: 100%; }
+.b-screen-pair label > button { max-width: 100%; }
+.b-model-list { display: grid; gap: 10px; }
+.b-model-choice {
+  display: grid;
+  gap: 4px;
+  padding: 12px;
+  border: 1px solid var(--tc-ocean-border);
+  border-radius: 13px;
+  background: var(--tc-panel);
+  font-size: .875rem;
+  text-align: left;
+  cursor: pointer;
+}
+.b-model-choice[aria-pressed=true] {
+  background: var(--tc-soft);
+  border-color: var(--tc-blue);
+  box-shadow: inset 0 0 0 1px var(--tc-blue);
+}
+.b-model-name { display: flex; gap: 9px; align-items: center; font-size: 1rem; font-weight: 800; }
+.b-model-name small { color: var(--tc-blue); margin-inline-start: auto; white-space: nowrap; }
+.b-model-name .b-radio { flex: none; width: 16px; height: 16px; border: 1px solid var(--tc-weak); border-radius: 50%; }
+.b-model-choice[aria-pressed=true] .b-radio { border: 5px solid var(--tc-action); }
+.b-model-choice > span:last-child { color: var(--tc-muted); }
+@media (min-width: 960px) {
+  .b-model-list { grid-template-columns: repeat(3, minmax(0,1fr)); }
+  .b-book-title { grid-template-columns: max-content minmax(0, 1fr); align-items: center; gap: 16px; }
+}
+@media (max-width: 740px) {
+  .b-screen-start { padding-inline: 12px; }
+  .tc-workspace:has(.b-file-heading, .b-webtoon) > header, .b-screen-start > header:first-child,
+  .b-book-page header[data-landscape] { min-height: 114px; padding-block: 12px; padding-right: 38%; }
+  .tc-workspace:has(.b-file-heading, .b-webtoon) > header > div:first-of-type,
+  .b-screen-start > header:first-child > div:first-of-type { max-width: 23ch; line-height: 1.45; }
+  .b-screen-start .b-models > div:first-child { gap: 8px; }
+  .b-flow-steps { gap: 8px; }
+  .b-flow-steps li { font-size: .76rem; }
+  .b-book-title > div { gap: 6px; }
+  .b-book-title > div > div:first-child { flex-basis: 100%; }
+}
+
+/* 선택한 탭에서 그래프가 거래 요약보다 먼저 보인다. */
+.b-chart-view { display: flex; flex-direction: column; min-width: 0; }
+.b-chart-view > .b-monthly-chart { order: -2; }
+.b-chart-view > .b-monthly-chart + div { order: -1; }

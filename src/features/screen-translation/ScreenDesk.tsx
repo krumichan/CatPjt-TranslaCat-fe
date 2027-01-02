@@ -3,7 +3,7 @@ import { Choice } from "@/components/common/Choice";
 import { ServiceHeading } from "@/components/service-select/ServiceHeading";
 import { useLocale, useTranslations } from "next-intl";
 import {
-    ArrowRight, Crop, Globe, ImagePlus, ScanText, LockKeyhole, Maximize2, Minimize2, Monitor, Pause, Play, Server, Settings2, Square, X,
+    ArrowRight, LayoutGrid, Crop, Globe, ImagePlus, ScanText, LockKeyhole, Maximize2, Minimize2, Monitor, Pause, Play, Server, Settings2, Square, X,
 } from "lucide-react";
 
 import { AdminModelPanel } from "./AdminModelPanel";
@@ -12,7 +12,7 @@ import { AreaAiPanel } from "./AreaAiPanel";
 import { useAreaAi } from "./useAreaAi";
 import { RegionsDialog } from "./RegionsDialog";
 import { CropDialog } from "./CropDialog";
-import { ModelPanel } from "./ModelPanel";
+import { ModelPanel, ScreenPreferences } from "./ModelPanel";
 import { ReadingBoard, type ReadingProps } from "./ReadingBoard";
 import { screenCopy } from "./messages";
 import { SCREEN_PATH, SCREEN_SETTINGS, WORKER_PATH, translationTarget, type SourceLanguage, type TargetLanguage } from "./model";
@@ -32,6 +32,7 @@ const adminCpuAvailable = process.env.NEXT_PUBLIC_SCREEN_ADMIN_CPU_ENABLED === "
 // 문서마다 고정된 전체 화면 지원 여부를 초기 서버 마크업과 분리한다.
 const subscribe = () => () => undefined;
 const fullscreenEnabled = () => Boolean(document.fullscreenEnabled);
+const steppedEntry = () => window.location.hash === "#steps";
 
 interface Props {
     account: string;
@@ -95,7 +96,10 @@ export function ScreenDesk({ account, login, admin, settings }: Props) {
     const container = useRef<HTMLDivElement>(null);
     const image = useRef<HTMLInputElement>(null);
     const nav = useTranslations("Navigation.panel");
-    const [guided, setGuided] = useState(false);
+    // 설정에서 명시적으로 연 링크만 단계별 화면으로 시작한다. 저장된 번역 설정은 바꾸지 않는다.
+    const fromSettings = useSyncExternalStore(subscribe, steppedEntry, () => false);
+    const [mode, setGuided] = useState<boolean | null>(null);
+    const guided = mode ?? (!settings && fromSettings);
     const [full, setFull] = useState(false);
     const options = useRef<HTMLDialogElement>(null);
     const [tab, setTab] = useState<"model" | "display" | "ai">("model");
@@ -216,7 +220,9 @@ export function ScreenDesk({ account, login, admin, settings }: Props) {
             <label className="flex items-center gap-2">
                 <input type="checkbox" checked={preferences.showRuby} disabled={!initialized}
                     onChange={event => change({ showRuby: event.target.checked })} />
-                {text("ruby")}
+                {settings ? (
+                    <span>{text("ruby")}<small>{text("rubyHelp")}</small></span>
+                ) : text("ruby")}
             </label>
             <label className="flex items-center gap-2">
                 {text("font")}
@@ -412,23 +418,28 @@ export function ScreenDesk({ account, login, admin, settings }: Props) {
 
     return (
         <div ref={container} className={`b-screen b-screen-start mx-auto flex w-full flex-col gap-4 bg-slate-50 px-4 pb-10 text-slate-900 accent-teal-700 dark:bg-slate-950 dark:text-slate-100 sm:px-7 ${full ? "h-dvh overflow-y-auto pt-5" : "max-w-7xl pt-24"}`}>
-            <ServiceHeading title={text(settings ? "settings" : "title")} art="tc-book"
-                description={settings ? text("intro") : nav("screenHint")} />
-            <div className="b-screen-tools">
+            <ServiceHeading title={text(settings ? "settings" : "title")} art={settings ? "tm-user" : "tc-book"}
+                description={settings ? text("preferencesIntro") : nav("screenHint")} />
+            <div className={settings ? "b-screen-tools b-preference-tools" : "b-screen-tools"}>
                 <header className="flex flex-wrap items-center justify-between gap-3">
-                    <div className="flex flex-wrap items-center gap-3">
+                    <div className="flex flex-wrap items-center gap-3 min-w-0">
                         <span className="tc-screen-badge flex items-center gap-2 rounded-full bg-teal-100 px-3 py-1.5 text-xs font-bold text-teal-900 dark:bg-teal-900 dark:text-teal-100">
                             {!ai.enabled && !current && <LockKeyhole size={13} />}
                             {text(current ? serverLabel : ai.enabled ? "aiLive" : "local")}
                         </span>
                         <a className={link + " flex items-center gap-1"} href={`/${locale}${settings ? "/settings" : SCREEN_SETTINGS}`}>
-                            <Settings2 size={16} />{text(settings ? "back" : "settings")}
+                            {settings ? <LayoutGrid size={16} aria-hidden /> : <Settings2 size={16} aria-hidden />}
+                            {text(settings ? "back" : "settings")}
                         </a>
                         {focusButton}
                     </div>
                 </header>
 
-                {!settings && (
+                {settings ? (
+                    <a href={`/${locale}${SCREEN_PATH}${guided ? "#steps" : ""}`} className={primary}>
+                        <Monitor size={17} aria-hidden />{text("enter")}
+                    </a>
+                ) : (
                     <div className="tc-tabs">
                         <button type="button" aria-pressed={!guided} onClick={() => setGuided(false)}>{nav("quick")}</button>
                         <button type="button" aria-pressed={guided} onClick={() => setGuided(true)}>{nav("steps")}</button>
@@ -436,16 +447,17 @@ export function ScreenDesk({ account, login, admin, settings }: Props) {
                 )}
             </div>
             {settings ? <>
-                {controls}
+                <ScreenPreferences
+                    library={library}
+                    text={text}
+                    guided={guided}
+                    onGuidedChange={setGuided}
+                    languageControls={languageControls}
+                    display={display}
+                >
+                    {controls}
+                </ScreenPreferences>
                 {areaAiAvailable && <AreaAiPanel ai={ai} settings paused={false} text={text} />}
-                <section className={panel + " space-y-4"}>
-                    {languageControls}
-                    {display}
-                    <div className="b-sample" lang="ja" style={{ fontSize: preferences.fontSize }}>
-                        {preferences.showRuby ? <><ruby>駅<rt>えき</rt></ruby>の<ruby>東口<rt>ひがしぐち</rt></ruby>で</> : "駅の東口で"}会いましょう。
-                    </div>
-                </section>
-                <a href={`/${locale}${SCREEN_PATH}`} className={primary + " self-start"}>{text("enter")}</a>
             </> : <>
                 {quick && !guided && (
                     <section className={panel + " flex flex-wrap items-center justify-between gap-3"}>

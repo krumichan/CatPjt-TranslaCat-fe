@@ -504,6 +504,19 @@ const productionNotes = [{
         ja: '一つ前の制作ノートを公開した日の数字を解いてみよう。',
         en: 'Three numbers from the previous batch of production notes finally add up.',
     },
+}, {
+    id: 'codex-chat-roles',
+    translations: { ja: 'codex-chat-roles-ja', en: 'codex-chat-roles-en' },
+    title: {
+        ko: '혼자 개발하는데 왜 총괄이랑 배포 담당이 따로 있을까?',
+        ja: 'ひとりで開発しているのに、どうして「全体管理」と「デプロイ」の担当がいるの？',
+        en: 'I build TranslaCat solo. Why do I have a project lead and a release manager?',
+    },
+    summary: {
+        ko: '제작 노트 열두 편을 올리던 날, 두 Codex 채팅 사이를 오간 짧은 메모를 따라가 봤어.',
+        ja: '制作ノートを12本公開した日、二つのCodexチャットの間を行き来した短いメモをたどってみたよ。',
+        en: 'I followed a short handoff between two Codex chats on the night I published twelve notes.',
+    },
 }];
 const notesLabels = {
     ko: ['제작 노트', '전체 글', '만든 과정, 비용, 실험과 시행착오'],
@@ -578,7 +591,7 @@ const noteGroups = [
             },
             {
                 key: 'teamwork', label: { ko: '협업과 기록', ja: '共同作業と記録', en: 'Collaboration and documentation' },
-                ids: ['open-issues', 'readme-diagrams', 'comment-review'],
+                ids: ['open-issues', 'readme-diagrams', 'comment-review', 'codex-chat-roles'],
             },
         ],
     },

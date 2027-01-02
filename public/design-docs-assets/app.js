@@ -192,6 +192,19 @@ const productionNotes = [{
         ja: 'Contentの翻訳リクエストと語学学習を例に、サービスの境界、内部モジュール、共通技術を解説。',
         en: 'How translation and language learning illustrate service boundaries, internal modules, and shared tools.',
     },
+}, {
+    id: 'receipt-math',
+    translations: { ja: 'receipt-math-ja', en: 'receipt-math-en' },
+    title: {
+        ko: '1,188엔을 썼는데 가계부에는 왜 108엔만 찍혔을까?',
+        ja: '1,188円の買い物が、なぜ家計簿では108円に？',
+        en: 'How did a ¥1,188 purchase turn into ¥108 in my ledger?',
+    },
+    summary: {
+        ko: '숫자 세 개를 다 읽고도 틀린 영수증을 같은 사진으로 다시 확인했어.',
+        ja: '三つの金額を全部読めたのに間違えたレシートを、同じ写真でもう一度調べたよ。',
+        en: 'The receipt reader got all three numbers right. I used the same photo to find out what went wrong.',
+    },
 }];
 const notesLabels = {
     ko: ['제작 노트', '전체 글', '만든 과정, 비용, 실험과 시행착오'],

@@ -3,6 +3,7 @@ import { translationTarget, type Language, type TargetLanguage } from "./model";
 
 export type Usage = {
     enabled: boolean;
+    unlimited?: boolean;
     month: string;
     characterLimit: number;
     used: number;

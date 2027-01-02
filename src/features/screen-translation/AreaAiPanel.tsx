@@ -34,13 +34,17 @@ export function AreaAiPanel({ ai, settings, paused, text }: Props) {
             {usage?.enabled && (
                 <div className="space-y-1 rounded-xl bg-slate-50 p-3 text-sm tabular-nums dark:bg-slate-900">
                     <div className="flex flex-wrap justify-between gap-x-5 gap-y-1">
-                        <strong>{usage.month} · {text("aiChars")} {usage.used.toLocaleString()} / {usage.characterLimit.toLocaleString()}</strong>
-                        <span>{text("aiRequests")} {usage.attempts.toLocaleString()} / {usage.requestLimit.toLocaleString()}</span>
+                        <strong>{usage.month} · {text("aiChars")} {usage.used.toLocaleString()}
+                            {!usage.unlimited && " / " + usage.characterLimit.toLocaleString()}
+                        </strong>
+                        <span>{text("aiRequests")} {usage.attempts.toLocaleString()}
+                            {!usage.unlimited && " / " + usage.requestLimit.toLocaleString()}
+                        </span>
                     </div>
-                    <progress className="h-2 w-full accent-teal-600" aria-label={text("aiChars")}
-                        max={usage.characterLimit} value={usage.used + usage.reserved} />
+                    {!usage.unlimited && <progress className="h-2 w-full accent-teal-600" aria-label={text("aiChars")}
+                        max={usage.characterLimit} value={usage.used + usage.reserved} />}
                     <p className={muted}>
-                        {text("aiLeft")} {usage.remaining.toLocaleString()}
+                        {usage.unlimited ? text("aiUnlimited") : text("aiLeft") + " " + usage.remaining.toLocaleString()}
                         {usage.reserved > 0 && " · " + text("aiReserved") + " " + usage.reserved.toLocaleString()}
                         {" · "}{text("aiReset")}
                     </p>

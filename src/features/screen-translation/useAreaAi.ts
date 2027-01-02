@@ -38,7 +38,8 @@ export function useAreaAi({ login, session, selected, settings, paused, focus, t
     const [pending, setPending] = useState(false);
     const enabled = !!approval && selected;
     const visible = selected || settings;
-    const exhausted = usage && (usage.remaining <= 0 || usage.attempts >= usage.requestLimit);
+    const exhausted = usage && !usage.unlimited &&
+        (usage.remaining <= 0 || usage.attempts >= usage.requestLimit);
 
     // 공유 대상·영역·언어가 바뀌면 같은 화면 크기여도 동의와 이전 응답을 이어 쓰지 않는다.
     if (scope !== previous) {
@@ -73,9 +74,10 @@ export function useAreaAi({ login, session, selected, settings, paused, focus, t
         const timer = setTimeout(async () => {
             if (signal.aborted) return;
             try {
-                const batch = nextBatch(focus, target, answers, usage.remaining);
+                // 관리자도 요청 한 건의 4,000자 및 12개 구간 제한은 유지한다.
+                const batch = nextBatch(focus, target, answers, usage.unlimited ? 4000 : usage.remaining);
                 if (!batch) return;
-                if (usage.attempts >= usage.requestLimit) throw Error("aiLimit");
+                if (!usage.unlimited && usage.attempts >= usage.requestLimit) throw Error("aiLimit");
                 setPending(true);
                 const result = await translateArea(login, signal, batch.request);
                 if (signal.aborted) return;

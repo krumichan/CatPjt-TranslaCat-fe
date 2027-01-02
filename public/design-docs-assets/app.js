@@ -465,6 +465,19 @@ const productionNotes = [{
         ja: '同じ道具で作り直したJARを、一層ずつ開いてみたよ。',
         en: 'I unpacked a pair of JARs one layer at a time.',
     },
+}, {
+    id: 'startup-warning',
+    translations: { ja: 'startup-warning-ja', en: 'startup-warning-en' },
+    title: {
+        ko: '빌드 경고를 따라갔다가 데이터베이스에서 답을 찾았다',
+        ja: 'ビルドの警告を追ったら、答えはデータベースにあった',
+        en: 'I followed a build warning and found the answer in the database',
+    },
+    summary: {
+        ko: '서버가 뜨지 않던 날의 기록을 ‘어디까지 됐지?’부터 다시 읽었어.',
+        ja: 'サーバーが起動しなかった日の記録を「どこまで進んだ？」から読み直したよ。',
+        en: 'I reread an old startup failure with one question in mind. How far did it get?',
+    },
 }];
 const notesLabels = {
     ko: ['제작 노트', '전체 글', '만든 과정, 비용, 실험과 시행착오'],

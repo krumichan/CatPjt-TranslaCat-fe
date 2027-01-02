@@ -205,6 +205,19 @@ const productionNotes = [{
         ja: '三つの金額を全部読めたのに間違えたレシートを、同じ写真でもう一度調べたよ。',
         en: 'The receipt reader got all three numbers right. I used the same photo to find out what went wrong.',
     },
+}, {
+    id: 'novel-word-tap',
+    translations: { ja: 'novel-word-tap-ja', en: 'novel-word-tap-en' },
+    title: {
+        ko: '‘振’ 한 글자를 눌렀는데 ‘振り返る’가 뜨는 이유',
+        ja: '「振」を一文字タップしたら「振り返る」が出てくる理由',
+        en: 'Why tapping 振 in a novel brings up 振り返る',
+    },
+    summary: {
+        ko: '소설을 읽다가 뜻을 찾고, 낭독을 이어 듣고, 단어장에서 원래 문장으로 돌아오는 과정이야.',
+        ja: '小説で言葉を調べ、朗読に戻り、後日単語帳から元の一文を開くまで。',
+        en: 'From a single character to a dictionary entry, then back to the sentence where you found it.',
+    },
 }];
 const notesLabels = {
     ko: ['제작 노트', '전체 글', '만든 과정, 비용, 실험과 시행착오'],

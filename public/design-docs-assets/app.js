@@ -361,6 +361,19 @@ const productionNotes = [{
         ja: '制作ノートの画面を90通り確かめようとした夜、Mac miniから返事が来なくなった。',
         en: 'I had 90 views of the notes to check. Then the Mac mini went quiet.',
     },
+}, {
+    id: 'drive-space',
+    translations: { ja: 'drive-space-ja', en: 'drive-space-en' },
+    title: {
+        ko: '파일을 다시 채웠는데 개발 드라이브에 200GB가 더 남았다',
+        ja: 'ファイルを戻したのに、開発用ドライブの空きが200GB増えた',
+        en: 'I put the files back and had 200GB more room',
+    },
+    summary: {
+        ko: '작은 파일 하나를 위해 드라이브가 얼마나 큰 자리를 내주는지 계산해 봤어.',
+        ja: '小さなファイル一つに、どれだけ場所を用意するのか計算してみたよ。',
+        en: 'How much space does a drive set aside for one tiny file?',
+    },
 }];
 const notesLabels = {
     ko: ['제작 노트', '전체 글', '만든 과정, 비용, 실험과 시행착오'],

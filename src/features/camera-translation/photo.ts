@@ -4,7 +4,7 @@ const MAX_BYTES = 8 * 1_024 * 1_024;
 // 파일 선택 입력은 제외하고 이 모듈이 직접 만든 촬영 프레임만 재사용한다.
 const captured = new WeakSet<Blob>();
 
-export type CameraPhoto = { blob: Blob; width: number; height: number };
+export type CameraPhoto = { blob: Blob; width: number; height: number; labels?: Label[] };
 
 /** 원본 메타데이터를 보내지 않고 BE가 받는 크기와 포맷으로 픽셀을 인코딩한다. */
 async function encodePhoto(
@@ -13,12 +13,13 @@ async function encodePhoto(
     height: number,
     preferPng: boolean,
     top = 0,
+    japanesePhoto = false,
 ): Promise<CameraPhoto> {
     if (width < 1 || height < 1) throw new Error("INVALID_IMAGE");
 
     // 먼저 원래 크기로 그리고 서버의 변 길이 제한만 맞춘다.
     const edge = Math.max(width, height);
-    const scale = Math.min(1, MAX_EDGE / edge);
+    const scale = Math.min(1, (japanesePhoto ? 1600 : MAX_EDGE) / edge);
     const canvas = document.createElement("canvas");
     canvas.width = Math.max(1, Math.round(width * scale));
     canvas.height = Math.max(1, Math.round(height * scale));
@@ -27,6 +28,14 @@ async function encodePhoto(
     context.fillStyle = "#fff";
     context.fillRect(0, 0, canvas.width, canvas.height);
     context.drawImage(source, 0, top, width, height, 0, 0, canvas.width, canvas.height);
+
+    // 촬영 원본과 표시 좌표는 보존하고 큰 사진의 OCR 입력만 줄인다.
+    if (japanesePhoto) {
+        const menu = layoutMenu(context, source, width, height);
+        const blob = await serializeCanvas(menu?.sheet ?? canvas, "image/jpeg");
+        if (!blob?.size || blob.size > MAX_BYTES) throw new Error("INVALID_IMAGE");
+        return { blob, width: canvas.width, height: canvas.height, labels: menu?.labels };
+    }
 
     // 스크린샷 글자가 흐려지지 않도록 용량이 허용되면 PNG를 유지한다.
     const output = preferPng && edge <= 640 ? prepareSmallText(canvas, context) : canvas;
@@ -68,14 +77,14 @@ function prepareSmallText(canvas: HTMLCanvasElement, context: CanvasRenderingCon
     }
     if (white < width * height * 0.68 || bands.length < 3) return canvas;
     const typical = bands.sort((a, b) => a - b)[Math.floor(bands.length / 2)];
-    if (typical < 10 || typical > 20) return canvas;
+    if (typical < 8 || typical > 20) return canvas;
 
     // 가는 작은 획은 원래 좌표에서 대비만 높인다. 원본 표시와 저장용 파일은 수정하지 않는다.
     if (typical < 13) {
         for (let i = 0; i < pixels.length; i += 4) {
             const low = Math.min(pixels[i], pixels[i + 1], pixels[i + 2]);
             const high = Math.max(pixels[i], pixels[i + 1], pixels[i + 2]);
-            const value = 2 * Math.floor((low + high) / 2) - 170;
+            const value = typical < 10 ? 2 * low - 192 : 2 * Math.floor((low + high) / 2) - 170;
             pixels[i] = pixels[i + 1] = pixels[i + 2] = value;
         }
         context.putImageData(image, 0, 0);
@@ -126,8 +135,8 @@ export function isPreparedFrame(photo: CameraPhoto) {
 }
 
 /** 경계 양쪽에 겹침을 두고 잘라낸다. 이미지 자체는 서버에 바로 전송하지 않는다. */
-export async function encodeStrip(bitmap: ImageBitmap, top: number, height: number) {
-    return encodePhoto(bitmap, bitmap.width, height, true, top);
+export async function encodeStrip(bitmap: ImageBitmap, top: number, height: number, japanesePhoto = false) {
+    return encodePhoto(bitmap, bitmap.width, height, true, top, japanesePhoto);
 }
 
 // 전체 사진과 달리 재인식은 작은 글자 한 곳만 허용한다. 최대 면적은 RGBA 캔버스 한 장당 1 MiB다.
@@ -182,4 +191,208 @@ export async function focusPhoto(photo: CameraPhoto, points: number[][]): Promis
         image.close();
         canvas.width = canvas.height = 0;
     }
+}
+
+type Span = { start: number; end: number };
+type Column = { x: Span; y: Span; letters: Span[] };
+type Label = { column: Column; left: number; top: number; right: number; bottom: number };
+type Line = { text: string; polygon?: number[][]; confidence?: number | null; writingMode?: string };
+
+/** 짧은 빈틈만 이어 붙이고 끝점은 포함하지 않는다. */
+function spans(count: number, active: (i: number) => boolean, gap: number) {
+    const runs: Span[] = [];
+    for (let i = 0; i < count; i++) {
+        if (!active(i)) continue;
+        const prior = runs[runs.length - 1];
+        if (prior && i - prior.end <= gap) prior.end = i + 1;
+        else runs.push({ start: i, end: i + 1 });
+    }
+    return runs;
+}
+
+/** 밝은 판에서 열 사이와 글자 사이가 모두 비어 있는 긴 세로 열만 고른다. */
+function columns(ctx: CanvasRenderingContext2D) {
+    const { width, height } = ctx.canvas;
+    const pixels = ctx.getImageData(0, 0, width, height).data;
+    const ink = new Uint8Array(width * height);
+    const light = new Uint16Array(height);
+    for (let j = 0; j < ink.length; j++) {
+        const i = j * 4;
+        const value = (pixels[i] + 2 * pixels[i + 1] + pixels[i + 2]) / 4;
+        if (value >= 160) light[Math.floor(j / width)]++;
+        if (value < 140) ink[j] = 1;
+    }
+
+    // 메뉴판 바깥의 테두리와 배경을 제외하고 세로 투영으로 빈 통로를 찾는다.
+    const found: Column[] = [];
+    for (const band of spans(height, y => light[y] > width * 0.60, 6)) {
+        const h = band.end - band.start;
+        if (h < 140 || h > height * 0.65) continue;
+        const upper = band.start + 3;
+        const lower = band.end - 3;
+        const counts = new Uint16Array(width);
+        for (let y = upper; y < lower; y++) {
+            for (let x = 0; x < width; x++) counts[x] += ink[y * width + x];
+        }
+        const strips = spans(width, x => counts[x] >= 3, 3);
+        const group: Column[] = [];
+        for (const [index, x] of strips.entries()) {
+            const w = x.end - x.start;
+            if (w < 16 || w > 78 || w * 5 > h
+                || x.start - (strips[index - 1]?.end ?? 0) < 5
+                || (strips[index + 1]?.start ?? width) - x.end < 5) continue;
+
+            // 획이 붙은 열이나 양 끝이 잘린 열은 추측해서 나누지 않는다.
+            const letters = spans(lower - upper, row => {
+                const offset = (row + upper) * width;
+                for (let col = x.start; col < x.end; col++) if (ink[offset + col]) return true;
+                return false;
+            }, 0).map(({ start, end }) => ({ start: start + upper, end: end + upper }));
+            if (letters.length < 5 || letters.length > 14) continue;
+            const y = { start: letters[0].start, end: letters[letters.length - 1].end };
+            const sizes = letters.map(r => r.end - r.start);
+            if (y.start <= upper || y.end >= lower || y.end - y.start < h * 0.68
+                || sizes.some(size => size < w * 0.36 || size > w * 1.28)
+                || sizes.filter(size => size >= w * 0.67).length < letters.length / 2) continue;
+            group.push({ x, y, letters });
+        }
+        if (group.length >= 3) found.push(...group.reverse());
+    }
+    return found.length <= 16 ? found : [];
+}
+
+/** 획 바깥의 배경을 빼고, 글자 안쪽의 대비는 같은 범위로 맞춘다. */
+function drawCell(source: CanvasRenderingContext2D, dest: CanvasRenderingContext2D,
+    x: Span, y: Span, left: number, top: number) {
+    const w = x.end - x.start;
+    const h = y.end - y.start;
+    const block = source.getImageData(x.start, y.start, w, h);
+    let first = w;
+    let last = -1;
+    for (let i = 0; i < w * h; i++) {
+        const p = i * 4;
+        const value = (block.data[p] + 2 * block.data[p + 1] + block.data[p + 2]) / 4;
+        if (value < 144) {
+            first = Math.min(first, i % w);
+            last = Math.max(last, i % w);
+        }
+        block.data[p] = block.data[p + 1] = block.data[p + 2] = (value - 30) * 255 / (176 - 30);
+    }
+    if (first > last) return false;
+
+    // 세로 장음처럼 홀로 서 있는 가는 획만 회전한다. 나머지는 원래 방향을 지킨다.
+    const tile = document.createElement("canvas");
+    tile.width = w;
+    tile.height = h;
+    const target = tile.getContext("2d");
+    if (!target) return false;
+    target.putImageData(block, 0, 0);
+    const width = last - first + 1;
+    const scale = 30 / Math.max(width, h);
+    dest.save();
+    dest.translate(left + 16, top + 16);
+    if (width < w * 0.29 && h > w * 0.7) dest.rotate(-Math.PI / 2);
+    dest.drawImage(tile, first, 0, width, h, -width * scale / 2, -h * scale / 2, width * scale, h * scale);
+    dest.restore();
+    return true;
+}
+
+/** 원본 화상 아래 한 요청 안에 보조 행을 넣고 대응표를 보관한다. */
+function layoutMenu(ctx: CanvasRenderingContext2D, source: CanvasImageSource, fullWidth: number, fullHeight: number) {
+    const { width, height } = ctx.canvas;
+    const group = columns(ctx);
+    if (!group.length) return null;
+    const labels: Label[] = [];
+    let left = 16;
+    let top = height + 16;
+    for (const column of group) {
+        const size = column.letters.length * 32;
+        if (left + size > width - 16) {
+            top += 56;
+            left = 16;
+        }
+        if (left + size > width - 16 || top + 48 > 2400) return null;
+        labels.push({ column, left, top, right: left + size, bottom: top + 32 });
+        left += size + 64;
+    }
+
+    // 글자 간격은 일정하게 하되 행 단위 좌표는 원본에서만 가져온다.
+    const sheet = document.createElement("canvas");
+    sheet.width = width;
+    sheet.height = top + 48;
+    const dest = sheet.getContext("2d");
+    if (!dest) return null;
+    dest.fillStyle = "white";
+    dest.fillRect(0, 0, width, sheet.height);
+    dest.drawImage(ctx.canvas, 0, 0);
+    // 작은 부수는 축소 전 원본에서 가져오되 필요한 열 하나만 메모리에 둔다.
+    const strip = document.createElement("canvas");
+    const ratio = fullHeight / height;
+    for (const label of labels) {
+        const { x, y, letters } = label.column;
+        const sx = Math.round(x.start * fullWidth / width);
+        const sy = Math.round(y.start * ratio);
+        strip.width = Math.round(x.end * fullWidth / width) - sx;
+        strip.height = Math.round(y.end * ratio) - sy;
+        const crop = strip.getContext("2d", { willReadFrequently: true });
+        if (!crop) return null;
+        crop.drawImage(source, -sx, -sy);
+        for (const [i, letter] of letters.entries()) {
+            const range = { start: Math.round(letter.start * ratio) - sy, end: Math.round(letter.end * ratio) - sy };
+            if (!drawCell(crop, dest, { start: 0, end: strip.width }, range, label.left + 32 * i, label.top)) return null;
+        }
+    }
+    return { sheet, labels };
+}
+
+/** 한 열을 온전히 읽은 단일 보조 결과만 해당 열 안의 원문과 교체한다. */
+export function restoreMenu<T extends Line>(rows: T[], height: number, labels: Label[]) {
+    const body: T[] = [];
+    const extras = new Map<Label, T[]>();
+    for (const row of rows) {
+        if (!row.polygon?.length) throw new Error("INVALID_REGION");
+        const xs = row.polygon.map(p => p[0]);
+        const ys = row.polygon.map(p => p[1]);
+        const x = (Math.min(...xs) + Math.max(...xs)) / 2;
+        const y = (Math.min(...ys) + Math.max(...ys)) / 2;
+        if (y < height) {
+            body.push(row);
+            continue;
+        }
+        const label = labels.find(r => x >= r.left && x <= r.right && y >= r.top && y <= r.bottom);
+        if (label) extras.set(label, [...(extras.get(label) ?? []), row]);
+    }
+
+    // 수평 문장이나 이미 제대로 읽힌 열을 손상하지 않는다. 새 행을 따로 발신하지 않는다.
+    for (const [label, matches] of extras) {
+        const { x, y, letters } = label.column;
+        const row = matches[0];
+        const text = row.text.replace(/\s/g, "");
+        if (matches.length !== 1 || Array.from(text).length !== letters.length
+            || !/^[\p{Script=Han}ぁ-んァ-ヶー]+$/u.test(text) || !/[ぁ-んァ-ヶ]/.test(text)
+            || (row.confidence != null && row.confidence < 0.85)) continue;
+        const positions = body.flatMap(({ polygon }, i) => {
+            const xs = polygon!.map(p => p[0]);
+            const ys = polygon!.map(p => p[1]);
+            const cx = (Math.min(...xs) + Math.max(...xs)) / 2;
+            const cy = (Math.min(...ys) + Math.max(...ys)) / 2;
+            return cx >= x.start && cx <= x.end && cy >= y.start && cy <= y.end
+                && Math.max(...xs) - Math.min(...xs) < (x.end - x.start) * 1.75
+                && Math.min(...ys) >= y.start - 14 && Math.max(...ys) <= y.end + 14 ? [i] : [];
+        });
+        if (!positions.length || positions.some(i => {
+            const prior = body[i].text.replace(/\s/g, "");
+            return prior === text || /[０-９0-9]{2}|[a-zA-Z]{2}|[￥¥円]/.test(prior);
+        })) continue;
+        const first = positions[0];
+        const original = body[first];
+        if (positions.length === 1 && Array.from(original.text.replace(/\s/g, "")).length === letters.length
+            && /^[\p{Script=Han}ぁ-んァ-ヶー]+$/u.test(original.text)) continue;
+        if (positions.length === 1 && original.confidence != null
+            && (row.confidence ?? 0) <= original.confidence) continue;
+        body[first] = { ...original, text, confidence: row.confidence, writingMode: "vertical-rtl",
+            polygon: [[x.start, y.start], [x.end, y.start], [x.end, y.end], [x.start, y.end]] };
+        for (const i of positions.slice(1).reverse()) body.splice(i, 1);
+    }
+    return body;
 }

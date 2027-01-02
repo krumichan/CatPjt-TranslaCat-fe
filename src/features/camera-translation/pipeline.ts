@@ -1,5 +1,5 @@
 import type { CameraLanguagePair, CameraSegment } from "./model";
-import { encodeStrip, isPreparedFrame, type CameraPhoto } from "./photo";
+import { encodeStrip, isPreparedFrame, restoreMenu, type CameraPhoto } from "./photo";
 import {
     CameraRequestError, recognizeCameraImage, translateCameraSegments, type CameraRequestScope,
 } from "@/services/camera-translation/cameraTranslationService";
@@ -138,7 +138,11 @@ function nextBreak(points: string[], offset: number) {
 
 /** 촬영본은 직접 읽고 파일 입력은 메타데이터를 제거한 뒤 조각별 좌표를 복원한다. */
 export async function readPhoto(photo: CameraPhoto, pair: CameraLanguagePair, scope: CameraRequestScope) {
-    if (isPreparedFrame(photo)) {
+    // 긴 화면과 PNG에는 사진 축소를 적용하지 않는다. 같은 파일의 표시용 원본은 건드리지 않는다.
+    const long = Math.max(photo.width, photo.height);
+    const japanesePhoto = pair.sourceLanguage === "ja" && photo.blob.type === "image/jpeg"
+        && long >= 2000 && long <= 4800 && long <= 1.9 * Math.min(photo.width, photo.height);
+    if (!japanesePhoto && isPreparedFrame(photo)) {
         const rows = await limited(scope.signal, () => recognizeCameraImage(photo.blob, pair, scope));
         return uniqueLines(rows.map((line, n) => ({
             ...line, id: /^[a-zA-Z0-9_-]{1,64}$/.test(line.id) ? line.id : "s0_" + n,
@@ -146,10 +150,12 @@ export async function readPhoto(photo: CameraPhoto, pair: CameraLanguagePair, sc
     }
     const bitmap = await createImageBitmap(photo.blob);
     try {
-        const ranges = stripRanges(bitmap.height);
+        const ranges = japanesePhoto ? [{ top: 0, height: bitmap.height, start: 0, end: bitmap.height }]
+            : stripRanges(bitmap.height);
         const groups = await orderedPool(ranges, 2, scope.signal, async ({ top, height }, index) => {
-            const part = await encodeStrip(bitmap, top, height);
-            const lines = await limited(scope.signal, () => recognizeCameraImage(part.blob, pair, scope));
+            const part = await encodeStrip(bitmap, top, height, japanesePhoto);
+            const raw = await limited(scope.signal, () => recognizeCameraImage(part.blob, pair, scope));
+            const lines = part.labels ? restoreMenu(raw, part.height, part.labels) : raw;
 
             // 세션 내부에서 OCR 엔진이 같은 이름을 돌려주더라도 페이지와 조각 사이에서 섞이지 않는다.
             return lines.map((line, n) => {

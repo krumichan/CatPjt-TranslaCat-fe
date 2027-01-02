@@ -57,3 +57,12 @@ article > .note-tags { margin:-6px 0 22px }
     .note-tag { min-height:36px; border-radius:20px }
     .note-tags { gap:8px }
 }
+
+/* 記事末尾のおすすめは本文の幅に応じて1列または3列にする。 */
+.note-related { container-type:inline-size; margin-top:2.5rem; border-top:1px solid var(--line) }
+.note-related h2 { margin:1.5rem 0 1rem; padding:0; border:0; font-size:1.25rem }
+.note-related .note-cards { grid-template-columns:1fr; margin:0; gap:12px }
+.note-related .note-tile .card { padding:16px 16px 12px }
+@container (min-width:630px) {
+    .note-related .note-cards { grid-template-columns:repeat(3,minmax(0,1fr)) }
+}

@@ -744,6 +744,55 @@ function noteCards(items, selected) {
     return `<div class="cards note-cards" data-original>${cards}</div>`;
 }
 
+// 言語別の本文を読み込まず、共通タグのある別の記事だけを最大3件選ぶ。
+function relatedNotes(current) {
+    const source = noteLocation(current.id);
+    const tags = noteTags.filter(tag => tag.items.includes(current));
+    const candidates = [];
+
+    // 共通タグ数が同じときは、同じ分類や少数の記事にしかないタグを手掛かりにする。
+    for (const [order, note] of productionNotes.entries()) {
+        if (note.id === current.id) continue;
+        const shared = tags.filter(tag => tag.items.includes(note));
+        if (!shared.length) continue;
+
+        const section = noteLocation(note.id);
+        const proximity = source.topic && section.topic === source.topic ? 2 :
+            source.group && section.group === source.group ? 1 : 0;
+        const rarity = shared.reduce((sum, tag) => sum + 1 / tag.items.length, 0);
+        const keys = current.tags.filter(key => shared.some(tag => tag.key === key));
+        candidates.push({ note, keys, proximity, rarity, order });
+    }
+
+    // 同点なら先に選んだ記事とは別のタグも紹介する。最後はタグ順・掲載順で固定する。
+    const covered = new Set();
+    const picks = [];
+    const fresh = item => Number(item.keys.some(key => !covered.has(key)));
+    while (picks.length < 3 && candidates.length) {
+        candidates.sort((a, b) =>
+            b.keys.length - a.keys.length || fresh(b) - fresh(a) ||
+            b.proximity - a.proximity || b.rarity - a.rarity ||
+            current.tags.indexOf(a.keys[0]) - current.tags.indexOf(b.keys[0]) || a.order - b.order
+        );
+        const { note, keys } = candidates.shift();
+        picks.push({ ...note, tags: keys });
+        keys.forEach(key => covered.add(key));
+    }
+    return picks;
+}
+
+// 共通するタグだけをカードに添え、該当記事がなければ枠ごと省く。
+function relatedNotesSection(current) {
+    const items = relatedNotes(current);
+    if (!items.length) return '';
+
+    const labels = { ko: '함께 읽으면 좋은 글', ja: 'あわせて読みたい記事', en: 'Related notes' };
+    const title = labels[designI18n.language];
+    return `<section class="note-related" data-original aria-label="${title}">` +
+        `<h2>${title}</h2>${noteCards(items)}</section>`;
+}
+
+
 // タグ索引とタグ別の一覧を表示する。不明なキーは出力せず、索引に戻れるようにする。
 function noteTagIndex(key) {
     const lang = designI18n.language;
@@ -1089,9 +1138,11 @@ async function render() {
     flowClicks = new AbortController();
     main.innerHTML=html;
 
-    // 本文ファイルは変更せず、表示中の記事の見出し直後にタグを置く。
+    // 本文の見出しとタグを維持し、記事の直後にだけ関連リンクを追加する。
     if (currentNote) {
-        main.querySelector('article h1')?.insertAdjacentHTML('afterend', noteTagRow(currentNote));
+        const article = main.querySelector('article');
+        article?.querySelector('h1')?.insertAdjacentHTML('afterend', noteTagRow(currentNote));
+        article?.insertAdjacentHTML('afterend', relatedNotesSection(currentNote));
     }
 
     if(section==='detail'&&!pages[`${project}/detail/${part}`]) {

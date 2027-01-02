@@ -1,5 +1,6 @@
 "use client";
 
+import { PenLine } from "lucide-react";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { Surface } from "@/components/common/Surface";
@@ -21,8 +22,15 @@ export function ChatAiSystemSettingsSmartForm() {
                 <h2>{t("title")}</h2>
                 <p>{t("description")}</p>
             </div>
-            <button type="button" className="tc-btn tc-fill" onClick={() => setEditing(true)}>
-                {nav("editSettings")}
+            <button
+                type="button"
+                aria-label={nav("editSettings")}
+                title={nav("editSettings")}
+                aria-haspopup="dialog"
+                className="tc-mini b-edit-action"
+                onClick={() => setEditing(true)}
+            >
+                <PenLine size={17} aria-hidden="true" />
             </button>
             {editing && (
                 <Surface title={t("title")} className="b-admin-edit" busy={controller.isSaving}

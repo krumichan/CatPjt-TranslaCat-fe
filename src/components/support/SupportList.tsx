@@ -7,7 +7,7 @@ import { useTranslations } from "next-intl";
 
 import { GuideHelpLink } from "@/components/common/GuideHelpLink";
 import { SupportListRow } from "@/components/support/SupportListRow";
-import { supportInput, supportPrimaryButton, supportSecondaryButton } from "@/components/support/supportStyles";
+import { supportInput, supportSecondaryButton } from "@/components/support/supportStyles";
 import type { SupportController } from "@/hooks/support/useSupportController";
 
 /** 현재 고객지원 탭의 목록과 페이지 조작을 표시한다. 문의 검색·상태 필터를 이동 요청에 보존하고 생성 가능한 경우에만 작성 화면을 연다. */
@@ -46,7 +46,7 @@ export function SupportList({ controller }: { controller: SupportController }) {
                     <button
                         type="button"
                         onClick={() => navigate(tab, { view: "new" })}
-                        className={supportPrimaryButton}
+                        className="tc-btn b-small b-support-create"
                     >
                         <Plus className="h-4 w-4" aria-hidden="true" />
                         {t(`${tab}.create`)}

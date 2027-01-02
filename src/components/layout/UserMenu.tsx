@@ -39,11 +39,17 @@ export default function UserMenu() {
                 <CircleUserRound size={20} aria-hidden />
             </button>
             {isOpen && (
-                <Surface title={t("userMenu")} onDismiss={close}>
+                <Surface className="b-user-sheet" title={t("userMenu")} onDismiss={close}>
                     <div role="menu" aria-label={t("userMenu")}>
                         {status === "authenticated" ? (
                             <>
-                                <p className="b-account">{session?.user?.name ?? session?.user?.email}</p>
+                                <div className="b-account">
+                                    <CircleUserRound size={32} aria-hidden="true" />
+                                    <div>
+                                        <strong>{session?.user?.name ?? session?.user?.email}</strong>
+                                        {session?.user?.publicId && <small>{session.user.publicId}</small>}
+                                    </div>
+                                </div>
                                 {links.map(([href, label, Icon]) => (
                                     <Link href={href} key={href} role="menuitem" className="b-row"
                                         locale={href === "/guides" && locale === "learning" ? "ja" : locale}

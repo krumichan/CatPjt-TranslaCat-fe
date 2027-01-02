@@ -155,15 +155,40 @@ function technologyMenu(project, label, active, lessonId, flowId) {
 // 製品ごとのソース索引を持たない記事は、目次とサイドバーで同じ一覧を使う。
 const productionNotes = [{
     id: 'podcast',
+    translations: { ja: 'podcast-ja', en: 'podcast-en' },
     title: {
         ko: '두 목소리로 일본어 팟캐스트 만들기',
-        ja: '二つの声で日本語のポッドキャストを作る（韓国語）',
-        en: 'A Japanese podcast with two voices (Korean)',
+        ja: '二人の声で日本語のポッドキャストを作る',
+        en: 'Making a Japanese podcast with two voices',
     },
     summary: {
         ko: '미나와 렌의 음색을 설정하고, 따로 녹음한 대사를 자연스러운 대화로 편집하기까지',
         ja: '美奈と蓮の声の設定から、別々に収録した台詞を会話に仕上げるまで。',
         en: 'How we set up Mina and Ren’s voices and edited separate recordings into a conversation.',
+    },
+}, {
+    id: 'deployment-strategy',
+    title: {
+        ko: 'TranslaCat의 배포 전략을 다시 잡다',
+        ja: 'TranslaCatのデプロイ戦略を見直す（韓国語）',
+        en: 'Rethinking how we deploy TranslaCat (Korean)',
+    },
+    summary: {
+        ko: '짧은 중단을 허용하고 빠르게 복구하기 위해 Core, 공용 AI, Content의 배포 방식을 나눈 이유',
+        ja: '短い停止を許容し、すばやく復旧できるように、Core・共通AI・Contentでデプロイ方法を分ける理由。',
+        en: 'Why we plan to deploy Core, shared AI, and Content differently to keep interruptions brief and recovery fast.',
+    },
+}, {
+    id: 'architecture-guide',
+    title: {
+        ko: 'TranslaCat 아키텍처 가이드',
+        ja: 'TranslaCatアーキテクチャガイド（韓国語）',
+        en: 'TranslaCat architecture guide (Korean)',
+    },
+    summary: {
+        ko: 'Content의 번역 요청과 언어 학습 예시로 살펴보는 서비스 경계, 내부 모듈과 공용 기술',
+        ja: 'Contentの翻訳リクエストと語学学習を例に、サービスの境界、内部モジュール、共通技術を解説。',
+        en: 'How translation and language learning illustrate service boundaries, internal modules, and shared tools.',
     },
 }];
 const notesLabels = {
@@ -428,10 +453,12 @@ async function render() {
         else if(!project||project==='home') html=home();
         else if (project === 'notes' && !section) html = notesIndex();
         else if (!section && productionNotes.some(note => note.id === project)) {
-            // 登録済みの記事だけを読み込み、製品の設計ページとは別のパンくずを付ける。
-            await loadScript(project + '.js');
+            // URL は共通のまま、一覧に登録した翻訳がある場合だけ本文を切り替える。
+            const note = productionNotes.find(entry => entry.id === project);
+            const articleId = note.translations?.[locale] ?? note.id;
+            await loadScript(articleId + '.js');
             const back = link('notes', notesLabels[locale][0]);
-            html = `<div class="trail">${link('home','문서 홈')} / ${back}</div>` + pages[project];
+            html = `<div class="trail">${link('home','문서 홈')} / ${back}</div>` + pages[articleId];
         }
         else if(technologyRoute) {
             const bundle = technologyPages.get(locale);

@@ -3,7 +3,7 @@ import ExpenseGoalYearMonthInput from "@/components/account-book/detail/expense-
 import type { CurrencyCode } from "@/types/accountBook";
 import { getDefaultYearMonth } from "@/utils/account-book/expenseGoalForm";
 import { parsePositiveDecimalInput } from "@/utils/account-book/decimalInput";
-import { X } from "lucide-react";
+import { Check, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { SyntheticEvent } from "react";
 import { useState } from "react";
@@ -100,63 +100,51 @@ export default function ExpenseGoalEditModal({
                 className="tc-shade fixed inset-0 bg-black/50 backdrop-blur-sm"
             />
 
-            <div role="dialog" aria-modal="true" aria-label={t("title")} className="tc-dialog b-book-panel overflow-y-auto relative z-10 mx-auto w-full max-w-md rounded-3xl border border-slate-200 bg-white p-4 sm:p-6 shadow-2xl dark:border-white/10 dark:bg-zinc-900">
-                <div className="mb-6 flex items-start justify-between gap-4">
-                    <div>
-                        <div className="flex items-center gap-1">
-                            <h2 className="text-xl font-bold text-slate-900 dark:text-white">
-                                {t("title")}
-                            </h2>
-                            <GuideHelpLink topic="account-books/goals-statistics" />
-                        </div>
-                        <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-                            {t("description", {
-                                year: targetYear,
-                                month: Number(targetMonth || 1),
-                            })}
-                        </p>
+            <div role="dialog" aria-modal="true" aria-label={t("title")}
+                className="tc-dialog b-book-panel b-ledger-sheet b-goal-edit">
+                <header>
+                    <div className="b-ledger-heading">
+                        <h2>{t("title")}</h2>
+                        <GuideHelpLink topic="account-books/goals-statistics" />
                     </div>
-
-                    <button
-                        type="button"
-                        onClick={onClose}
-                        className="rounded-full p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-white/10 dark:hover:text-white"
-                        aria-label={t("actions.close")}
-                    >
-                        <X size={20} />
+                    <button type="button" onClick={onClose} aria-label={t("actions.close")}>
+                        <X size={20} aria-hidden />
                     </button>
-                </div>
+                </header>
+                <form onSubmit={handleSubmit}>
+                    <div className="b-ledger-fields space-y-5">
+                        <p className="b-ledger-hint">
+                            {t("description", { year: targetYear, month: Number(targetMonth || 1) })}
+                        </p>
+                        <div>
+                            <label className="mb-2 block text-sm font-semibold text-slate-700 dark:text-slate-200">
+                                {t("fields.targetMonth")}
+                            </label>
 
-                <form onSubmit={handleSubmit} className="space-y-5">
-                    <div>
-                        <label className="mb-2 block text-sm font-semibold text-slate-700 dark:text-slate-200">
-                            {t("fields.targetMonth")}
-                        </label>
+                            <ExpenseGoalYearMonthInput
+                                year={targetYear}
+                                month={targetMonth}
+                                yearSuffix={t("fields.yearSuffix")}
+                                monthSuffix={t("fields.monthSuffix")}
+                                onChangeYear={setTargetYear}
+                                onChangeMonth={setTargetMonth}
+                            />
+                        </div>
 
-                        <ExpenseGoalYearMonthInput
-                            year={targetYear}
-                            month={targetMonth}
-                            yearSuffix={t("fields.yearSuffix")}
-                            monthSuffix={t("fields.monthSuffix")}
-                            onChangeYear={setTargetYear}
-                            onChangeMonth={setTargetMonth}
-                        />
+                        <div>
+                            <label className="mb-2 block text-sm font-semibold text-slate-700 dark:text-slate-200">
+                                {t("fields.goalAmount")}
+                            </label>
+
+                            <ExpenseGoalAmountInput
+                                currencyCode={currencyCode}
+                                value={goalAmount}
+                                placeholder={t("placeholders.goalAmount")}
+                                onChange={setGoalAmount}
+                            />
+                        </div>
                     </div>
-
-                    <div>
-                        <label className="mb-2 block text-sm font-semibold text-slate-700 dark:text-slate-200">
-                            {t("fields.goalAmount")}
-                        </label>
-
-                        <ExpenseGoalAmountInput
-                            currencyCode={currencyCode}
-                            value={goalAmount}
-                            placeholder={t("placeholders.goalAmount")}
-                            onChange={setGoalAmount}
-                        />
-                    </div>
-
-                    <div className="flex justify-end gap-2 pt-2">
+                    <footer className="tc-dialog-actions">
                         <button
                             type="button"
                             onClick={onClose}
@@ -171,11 +159,12 @@ export default function ExpenseGoalEditModal({
                             disabled={isSubmitting}
                             className="tc-btn tc-fill"
                         >
+                            <Check size={16} aria-hidden />
                             {isSubmitting
                                 ? t("actions.saving")
                                 : t("actions.save")}
                         </button>
-                    </div>
+                    </footer>
                 </form>
             </div>
         </div>,

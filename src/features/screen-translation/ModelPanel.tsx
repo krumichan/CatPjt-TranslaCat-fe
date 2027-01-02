@@ -1,7 +1,11 @@
-import { useRef } from "react";
+import { useRef, type ReactNode } from "react";
+import { Choice } from "@/components/common/Choice";
 import { ServiceArt } from "@/components/service-select/ServiceArt";
 import { useTranslations } from "next-intl";
-import { Download, FolderOpen, HardDrive, Trash2 } from "lucide-react";
+import {
+    BookOpen, ChevronDown, Download, FolderOpen, HardDrive, Languages,
+    ListOrdered, MessageSquareText, MonitorPlay, Trash2, Zap,
+} from "lucide-react";
 
 import type { Text } from "./messages";
 import { models, officialUrl } from "./storage";
@@ -144,5 +148,112 @@ export function ModelPanel({ library, settings, loaded, release, text }: Props) 
             {!settings && isolated === false && <p role="alert" className="mt-2 text-sm text-amber-700 dark:text-amber-300">{text("isolated")}</p>}
             {library.error && <p role="alert" className="mt-2 text-sm text-rose-600 dark:text-rose-300">{text(library.error)}</p>}
         </section>
+    );
+}
+
+interface ScreenPreferencesProps {
+    library: Props["library"];
+    text: Text;
+    guided: boolean;
+    onGuidedChange: (value: boolean) => void;
+    languageControls: ReactNode;
+    display: ReactNode;
+    children: ReactNode;
+}
+
+/** 시작 링크와 읽기 예시를 구성한다. 언어, 모델, 글자 크기는 기존 계정 설정을 그대로 사용한다. */
+export function ScreenPreferences({
+    library, text, guided, onGuidedChange, languageControls, display, children,
+}: ScreenPreferencesProps) {
+    const nav = useTranslations("Navigation.panel");
+    const { preferences, model, initialized, saved, progress } = library;
+    const ready = saved.includes(model.id);
+    const busy = progress !== null;
+    const sampleKorean = preferences.sourceLanguage === "ko" ||
+        (preferences.sourceLanguage === "auto" && preferences.targetLanguage === "ja");
+
+    // 예시는 기기에서만 표시한다. 모델을 로드하거나 읽기·번역 요청을 보내지 않는다.
+    const japanese = (
+        <span lang="ja">
+            {preferences.showRuby ? (
+                <><ruby>駅<rt>えき</rt></ruby>の<ruby>東口<rt>ひがしぐち</rt></ruby>で<ruby>会<rt>あ</rt></ruby>いましょう。</>
+            ) : "駅の東口で会いましょう。"}
+        </span>
+    );
+    const korean = <span lang="ko">역 동쪽 출구에서 만나요.</span>;
+
+    return (
+        <div className="b-screen-preferences">
+            <section className={panel + " b-preference-entry"}>
+                <h2><MonitorPlay size={18} aria-hidden />{text("openMode")}</h2>
+                <div className="b-entry-modes" role="group" aria-label={text("openMode")}>
+                    {([false, true] as const).map(steps => (
+                        <button
+                            key={String(steps)}
+                            type="button"
+                            aria-pressed={guided === steps}
+                            onClick={() => onGuidedChange(steps)}
+                        >
+                            <strong>
+                                {steps ? <ListOrdered size={17} aria-hidden /> : <Zap size={17} aria-hidden />}
+                                {nav(steps ? "steps" : "quick")}
+                            </strong>
+                            <span>{text(steps ? "guidedHelp" : "quickHelp")}</span>
+                        </button>
+                    ))}
+                </div>
+            </section>
+
+            <section className={panel + " b-preference-language"}>
+                <h2><Languages size={18} aria-hidden />{text("languageModel")}</h2>
+                {languageControls}
+                <label className="b-preference-model">
+                    <span>
+                        {text("choose")}
+                        <small>{model.name} · {text(ready ? "done" : "install")}</small>
+                    </span>
+                    <Choice
+                        className={button}
+                        aria-label={text("choose")}
+                        value={model.id}
+                        disabled={!initialized || busy}
+                        onChange={event => {
+                            const selected = models.find(item => item.id === event.target.value);
+                            if (selected && selected.id !== model.id) library.change({ model: selected.id });
+                        }}
+                    >
+                        {models.map(item => (
+                            <option key={item.id} value={item.id}>
+                                {nav(item.id === "basic" ? "standard" : item.id === "game" ? "game" : "quality")}
+                            </option>
+                        ))}
+                    </Choice>
+                </label>
+            </section>
+
+            <section className={panel + " b-preference-reading"}>
+                <h2><BookOpen size={18} aria-hidden />{text("viewTitle")}</h2>
+                <div className="b-reading-example">
+                    <div>
+                        <MessageSquareText size={15} aria-hidden />
+                        {text("sampleTitle")}
+                        <span>{text(sampleKorean ? "ko" : "ja")} → {text(sampleKorean ? "ja" : "ko")}</span>
+                    </div>
+                    <p style={{ fontSize: preferences.fontSize }}>{sampleKorean ? korean : japanese}</p>
+                    <p>{sampleKorean ? japanese : korean}</p>
+                </div>
+                {display}
+            </section>
+
+            {/* 다운로드, 기기 선택, 파일 검증 및 삭제는 기존 패널 한 곳에서만 실행한다. */}
+            <details className="b-preference-downloads">
+                <summary>
+                    <HardDrive size={16} aria-hidden />{text("downloads")}
+                    <span>{busy ? progress + "%" : preferences.device === "gpu" ? "WebGPU" : "CPU"}</span>
+                    <ChevronDown size={16} aria-hidden />
+                </summary>
+                {children}
+            </details>
+        </div>
     );
 }

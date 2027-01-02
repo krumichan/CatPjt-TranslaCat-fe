@@ -10,13 +10,16 @@ import { ToggleSettingField } from "@/components/settings/admin/chat-ai/ToggleSe
 import type { ChatAiSystemSettingsFormController } from "@/components/settings/admin/chat-ai/useChatAiSystemSettingsForm";
 
 interface ChatAiSystemSettingsFormProps {
+    onDismiss?: () => void;
     controller: ChatAiSystemSettingsFormController;
 }
 
 /** 取得したチャット AI 設定を編集できるフォームにする。保存できる条件と入力値はコントローラーから受け取る。 */
 export function ChatAiSystemSettingsForm({
     controller,
+    onDismiss,
 }: ChatAiSystemSettingsFormProps) {
+    const nav = useTranslations("Navigation.panel");
     const t = useTranslations("Settings.chatAiPage");
     const {
         form,
@@ -84,23 +87,6 @@ export function ChatAiSystemSettingsForm({
                         </p>
                     </div>
                 </div>
-                <button
-                    type="button"
-                    data-testid="admin-chat-ai-save"
-                    onClick={() => void save()}
-                    disabled={isSaving || !isValid}
-                    className="inline-flex items-center gap-2 rounded-2xl bg-violet-600 px-5 py-3 text-sm font-black text-white transition hover:bg-violet-700 disabled:opacity-60"
-                >
-                    {isSaving ? (
-                        <Loader2
-                            className="h-4 w-4 animate-spin"
-                            aria-hidden="true"
-                        />
-                    ) : (
-                        <Save className="h-4 w-4" aria-hidden="true" />
-                    )}
-                    {isSaving ? t("actions.saving") : t("actions.save")}
-                </button>
             </div>
 
             <div className="mt-5 space-y-3">
@@ -170,6 +156,31 @@ export function ChatAiSystemSettingsForm({
             <p className="mt-6 rounded-2xl bg-slate-50 px-4 py-3 text-xs font-bold leading-5 text-slate-500 dark:bg-white/5 dark:text-slate-300">
                 {t("form.notice")}
             </p>
+
+            <footer className="b-admin-actions">
+                {onDismiss && (
+                    <button type="button" className="tc-btn" disabled={isSaving} onClick={onDismiss}>
+                        {nav("dismiss")}
+                    </button>
+                )}
+                <button
+                    type="button"
+                    data-testid="admin-chat-ai-save"
+                    onClick={() => void save()}
+                    disabled={isSaving || !isValid}
+                    className="tc-btn tc-fill"
+                >
+                    {isSaving ? (
+                        <Loader2
+                            className="h-4 w-4 animate-spin"
+                            aria-hidden="true"
+                        />
+                    ) : (
+                        <Save className="h-4 w-4" aria-hidden="true" />
+                    )}
+                    {isSaving ? t("actions.saving") : t("actions.save")}
+                </button>
+            </footer>
         </section>
     );
 }

@@ -12,6 +12,10 @@ import { useAdminLanguageLearningSettingForm } from "@/hooks/language-learning/u
 export function AdminLanguageLearningSettingsSmartForm() {
     const controller = useAdminLanguageLearningSettingForm();
     const saved = controller.persisted;
+    // 저장 요청이 끝나기 전에는 어떤 닫기 동작도 편집창을 해제하지 않는다.
+    const dismiss = () => {
+        if (!controller.isSaving) setEditing(false);
+    };
     const [editing, setEditing] = useState(false);
     const nav = useTranslations("Navigation.panel");
     const t = useTranslations("LanguageLearning.admin");
@@ -51,8 +55,8 @@ export function AdminLanguageLearningSettingsSmartForm() {
             )}
             {editing && (
                 <Surface title={t("title")} className="b-admin-edit" busy={controller.isSaving}
-                    onDismiss={() => { if (!controller.isSaving) setEditing(false); }}>
-                    <AdminLanguageLearningSettingsForm controller={controller} />
+                    onDismiss={dismiss}>
+                    <AdminLanguageLearningSettingsForm controller={controller} onDismiss={dismiss} />
                 </Surface>
             )}
         </section>

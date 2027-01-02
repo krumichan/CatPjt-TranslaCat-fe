@@ -38,9 +38,12 @@ const BOOLEAN_FIELDS = [
  */
 export function AdminLanguageLearningSettingsForm({
     controller,
+    onDismiss,
 }: {
+    onDismiss?: () => void;
     controller: AdminLanguageLearningSettingFormController;
 }) {
+    const nav = useTranslations("Navigation.panel");
     const t = useTranslations("LanguageLearning.admin");
 
     // 既存のポリシーを取得してから値を表示し、取得できない場合は入力を作らない。
@@ -147,17 +150,22 @@ export function AdminLanguageLearningSettingsForm({
                 </p>
             )}
 
-            <div className="mt-6 flex justify-end">
+            <footer className="b-admin-actions">
+                {onDismiss && (
+                    <button type="button" className="tc-btn" disabled={controller.isSaving} onClick={onDismiss}>
+                        {nav("dismiss")}
+                    </button>
+                )}
                 <button
                     type="button"
                     onClick={() => void controller.save()}
                     disabled={!controller.isValid || controller.isSaving}
-                    className="inline-flex items-center gap-2 rounded-xl bg-blue-600 px-5 py-3 text-sm font-black text-white disabled:opacity-50"
+                    className="tc-btn tc-fill"
                 >
                     <Save className="h-4 w-4" aria-hidden="true" />
                     {controller.isSaving ? t("saving") : t("save")}
                 </button>
-            </div>
+            </footer>
         </section>
     );
 }

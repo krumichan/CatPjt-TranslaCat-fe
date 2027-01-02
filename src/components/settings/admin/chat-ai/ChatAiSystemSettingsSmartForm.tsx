@@ -13,6 +13,10 @@ export function ChatAiSystemSettingsSmartForm() {
     const controller = useChatAiSystemSettingsForm();
 
     const saved = controller.persisted;
+    // 저장 요청이 끝나기 전에는 어떤 닫기 동작도 편집창을 해제하지 않는다.
+    const dismiss = () => {
+        if (!controller.isSaving) setEditing(false);
+    };
     const [editing, setEditing] = useState(false);
     const nav = useTranslations("Navigation.panel");
     const t = useTranslations("Settings.chatAiPage");
@@ -52,8 +56,8 @@ export function ChatAiSystemSettingsSmartForm() {
             )}
             {editing && (
                 <Surface title={t("title")} className="b-admin-edit" busy={controller.isSaving}
-                    onDismiss={() => { if (!controller.isSaving) setEditing(false); }}>
-                    <ChatAiSystemSettingsForm controller={controller} />
+                    onDismiss={dismiss}>
+                    <ChatAiSystemSettingsForm controller={controller} onDismiss={dismiss} />
                 </Surface>
             )}
         </section>

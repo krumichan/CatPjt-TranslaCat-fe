@@ -53,7 +53,7 @@ export function OpenChatJoinDialog({
 
     return createPortal(
         <div
-            className="fixed inset-0 z-1200 flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-sm"
+            className="tc-backdrop fixed inset-0 z-1200 flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-sm"
             onMouseDown={onClose}
             data-testid="open-chat-join-dialog-overlay"
         >
@@ -63,7 +63,7 @@ export function OpenChatJoinDialog({
                 aria-modal="true"
                 aria-labelledby="open-chat-join-dialog-title"
                 onMouseDown={(event) => event.stopPropagation()}
-                className="max-h-[calc(100vh-2rem)] w-full max-w-xl overflow-y-auto rounded-[2rem] border border-white/10 bg-white p-5 shadow-2xl dark:bg-slate-950 sm:p-7"
+                className="tc-dialog max-h-[calc(100vh-2rem)] w-full max-w-xl overflow-y-auto rounded-[2rem] border border-white/10 bg-white p-5 shadow-2xl dark:bg-slate-950 sm:p-7"
                 data-testid="open-chat-join-dialog"
             >
                 <header className="flex items-start justify-between gap-4">

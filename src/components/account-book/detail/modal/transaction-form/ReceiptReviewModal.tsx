@@ -16,12 +16,12 @@ export default function ReceiptReviewModal({ title, children, returnFocusRef, on
     const dialogRef = useReceiptReviewModal({ returnFocusRef, onClose });
 
     return createPortal(
-        <div className="fixed inset-0 z-[10000] flex items-end justify-center p-0 sm:items-center sm:p-6">
+        <div className="tc-modal-root fixed inset-0 z-[10000] flex items-end justify-center p-0 sm:items-center sm:p-6">
             <button
                 type="button"
                 aria-label={title}
                 onClick={onClose}
-                className="absolute inset-0 bg-black/60 backdrop-blur-sm"
+                className="tc-shade absolute inset-0 bg-black/60 backdrop-blur-sm"
             />
             <div
                 ref={dialogRef}
@@ -29,7 +29,7 @@ export default function ReceiptReviewModal({ title, children, returnFocusRef, on
                 aria-modal="true"
                 aria-labelledby="receipt-review-modal-title"
                 tabIndex={-1}
-                className="relative z-10 flex max-h-[100dvh] min-h-0 w-full max-w-3xl flex-col overflow-hidden rounded-t-2xl border border-slate-200 bg-white p-3 shadow-2xl sm:max-h-[calc(100dvh-3rem)] sm:rounded-2xl sm:p-5 dark:border-white/10 dark:bg-zinc-900"
+                className="tc-dialog tc-wide relative z-10 flex max-h-[100dvh] min-h-0 w-full max-w-3xl flex-col overflow-hidden rounded-t-2xl border border-slate-200 bg-white p-3 shadow-2xl sm:max-h-[calc(100dvh-3rem)] sm:rounded-2xl sm:p-5 dark:border-white/10 dark:bg-zinc-900"
             >
                 <div className="mb-2 flex shrink-0 items-center justify-between gap-2">
                     <h3

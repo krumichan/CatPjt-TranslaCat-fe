@@ -196,7 +196,7 @@ export function ChatRoomInvitationModal({
 
     return createPortal(
         <div
-            className="fixed inset-0 z-1150 flex items-center justify-center bg-slate-950/70 px-3 py-4 backdrop-blur-sm sm:px-6"
+            className="tc-backdrop fixed inset-0 z-1150 flex items-center justify-center bg-slate-950/70 px-3 py-4 backdrop-blur-sm sm:px-6"
             onMouseDown={onClose}
         >
             <form
@@ -207,7 +207,7 @@ export function ChatRoomInvitationModal({
                 onMouseDown={(event) =>
                     event.stopPropagation()
                 }
-                className="flex max-h-[calc(100vh-2rem)] w-full max-w-3xl flex-col overflow-hidden rounded-3xl border border-white/15 bg-white shadow-2xl dark:bg-slate-950"
+                className="tc-dialog tc-wide flex max-h-[calc(100vh-2rem)] w-full max-w-3xl flex-col overflow-hidden rounded-3xl border border-white/15 bg-white shadow-2xl dark:bg-slate-950"
                 data-testid="chat-room-invitation-modal"
             >
                 <header className="flex items-center justify-between border-b border-slate-200 px-5 py-4 dark:border-white/10">
@@ -402,7 +402,7 @@ export function ChatRoomInvitationModal({
                                     onClick={() =>
                                         void onReloadFriends()
                                     }
-                                    className="mt-4 inline-flex items-center gap-2 rounded-xl bg-rose-500 px-4 py-2 text-xs font-black text-white"
+                                    className="tc-btn tc-danger mt-4"
                                 >
                                     <RefreshCw
                                         className="h-4 w-4"
@@ -582,7 +582,7 @@ export function ChatRoomInvitationModal({
                         type="button"
                         onClick={onClose}
                         disabled={isSubmitting}
-                        className="rounded-2xl border border-slate-200 px-5 py-3 text-sm font-black text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-white/10 dark:text-slate-300 dark:hover:bg-white/10"
+                        className="tc-btn"
                     >
                         {t(
                             "invitation.cancel",
@@ -595,7 +595,7 @@ export function ChatRoomInvitationModal({
                             isSubmitting ||
                             isFriendLoading
                         }
-                        className="inline-flex items-center justify-center gap-2 rounded-2xl bg-orange-500 px-5 py-3 text-sm font-black text-white transition hover:bg-orange-600 disabled:cursor-not-allowed disabled:bg-slate-300 dark:bg-orange-400 dark:text-slate-950 dark:hover:bg-orange-300 dark:disabled:bg-slate-700 dark:disabled:text-slate-300"
+                        className="tc-btn tc-fill"
                     >
                         {isSubmitting ? (
                             <Loader2
@@ -627,4 +627,3 @@ export function ChatRoomInvitationModal({
         document.body,
     );
 }
-

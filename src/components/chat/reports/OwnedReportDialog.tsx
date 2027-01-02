@@ -75,8 +75,8 @@ export function OwnedReportDialog({ owner, target, onClose }: { owner: string; t
         }
     };
 
-    return <div className="fixed inset-0 z-[90] flex items-center justify-center overflow-y-auto bg-slate-950/60 p-4">
-        <div ref={dialog} role="dialog" aria-modal="true" aria-labelledby="chat-report-title" className="max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-3xl bg-white p-6 text-slate-900 shadow-xl dark:bg-slate-900 dark:text-white">
+    return <div className="tc-backdrop fixed inset-0 z-[90] flex items-center justify-center overflow-y-auto bg-slate-950/60 p-4">
+        <div ref={dialog} role="dialog" aria-modal="true" aria-labelledby="chat-report-title" className="tc-dialog max-h-[90dvh] w-full max-w-lg overflow-y-auto rounded-3xl bg-white p-6 text-slate-900 shadow-xl dark:bg-slate-900 dark:text-white">
             <div className="flex items-start justify-between gap-3"><h2 id="chat-report-title" className="text-xl font-black">{copy.title}</h2><button type="button" onClick={onClose} className="rounded-xl border border-slate-300 px-3 py-2 dark:border-slate-600">{copy.close}</button></div>
             <p className="mt-3 break-words text-sm font-bold">{target.targetType === "MESSAGE" ? copy.message : copy.member} · {target.displayName}</p>
             <p className="mt-2 text-sm text-slate-500 dark:text-slate-300">{copy.notice}</p>
@@ -84,7 +84,7 @@ export function OwnedReportDialog({ owner, target, onClose }: { owner: string; t
                 <label className="block text-sm font-bold">{copy.reason}<select value={reason} disabled={busy || attempted} onChange={event => setReason(event.target.value as ReportReason)} className="mt-2 block min-h-12 w-full rounded-xl border border-slate-300 bg-white p-3 dark:border-slate-600 dark:bg-slate-800">{REPORT_REASONS.map(value => <option key={value} value={value}>{copy.reasons[value]}</option>)}</select></label>
                 <label className="block text-sm font-bold">{copy.detail}<textarea value={detail} disabled={busy || attempted} maxLength={2000} rows={4} onChange={event => setDetail(event.target.value)} className="mt-2 block w-full resize-y rounded-xl border border-slate-300 bg-white p-3 dark:border-slate-600 dark:bg-slate-800" /><span className="text-xs font-normal text-slate-500">{detail.length}/2000</span></label>
                 <label className="flex items-start gap-3 text-sm leading-6"><input type="checkbox" checked={agreed} disabled={busy} onChange={event => setAgreed(event.target.checked)} className="mt-1 size-5 shrink-0" />{copy.consent}</label>
-                <button type="button" disabled={!agreed || busy} onClick={() => void submit()} className="min-h-12 w-full rounded-2xl bg-orange-500 px-4 py-3 font-bold text-white disabled:opacity-50">{busy ? copy.sending : attempted ? copy.resend : copy.send}</button>
+                <button type="button" disabled={!agreed || busy} onClick={() => void submit()} className="tc-btn tc-fill w-full">{busy ? copy.sending : attempted ? copy.resend : copy.send}</button>
             </div>}
             {message && <p role="status" className="mt-4 break-words rounded-xl bg-slate-100 p-3 text-sm dark:bg-slate-800">{message}</p>}
         </div>

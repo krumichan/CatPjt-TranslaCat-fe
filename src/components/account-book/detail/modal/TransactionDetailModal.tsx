@@ -42,19 +42,19 @@ export default function TransactionDetailModal({
         transaction.purchaseTotal != null ||
         transaction.receiptAnalysisRevision != null;
     return createPortal(
-        <div className="fixed inset-0 z-10000 overflow-y-auto px-2 py-3 sm:px-4 sm:py-12">
+        <div className="tc-modal-root fixed inset-0 z-10000 overflow-y-auto px-2 py-3 sm:px-4 sm:py-12">
             <button
                 type="button"
                 aria-label={t("close")}
                 onClick={onClose}
-                className="fixed inset-0 bg-black/50 backdrop-blur-sm"
+                className="tc-shade fixed inset-0 bg-black/50 backdrop-blur-sm"
             />
             <section
                 ref={dialogRef}
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby="transaction-detail-title"
-                className="relative z-10 mx-auto max-h-[calc(100dvh-1.5rem)] w-full max-w-2xl overflow-y-auto rounded-2xl border border-slate-200 bg-white p-4 shadow-2xl sm:max-h-[calc(100dvh-6rem)] sm:p-6 dark:border-white/10 dark:bg-zinc-900"
+                className="tc-dialog tc-wide relative z-10 mx-auto max-h-[calc(100dvh-1.5rem)] w-full max-w-2xl overflow-y-auto rounded-2xl border border-slate-200 bg-white p-4 shadow-2xl sm:max-h-[calc(100dvh-6rem)] sm:p-6 dark:border-white/10 dark:bg-zinc-900"
             >
                 <header className="flex items-start justify-between gap-3">
                     <div>
@@ -214,14 +214,14 @@ export default function TransactionDetailModal({
                     <button
                         type="button"
                         onClick={onClose}
-                        className="rounded-xl border border-slate-300 px-4 py-2 text-sm font-semibold"
+                        className="tc-btn"
                     >
                         {t("close")}
                     </button>
                     {onEdit && <button
                         type="button"
                         onClick={() => onEdit(transaction)}
-                        className="rounded-xl bg-orange-500 px-4 py-2 text-sm font-semibold text-white"
+                        className="tc-btn tc-fill"
                     >
                         {t("edit")}
                     </button>}

@@ -106,7 +106,7 @@ export default function AccountBookSpendingAnalysisSmartSection({ accountBookId,
                     {jobMessage && <p className="mt-2 text-sm font-medium text-slate-700 dark:text-slate-300">{jobMessage}</p>}
                 </div>
                 <button type="button" data-testid="spending-analysis-open"
-                    className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-orange-500 px-4 text-sm font-semibold text-white hover:bg-orange-600"
+                    className="tc-btn tc-fill"
                     onClick={() => setOpenedByButton(true)}>
                     {t("openAnalysis")}
                     <ArrowUpRight size={16} aria-hidden="true" />
@@ -123,7 +123,7 @@ export default function AccountBookSpendingAnalysisSmartSection({ accountBookId,
                         window.history.replaceState(null, "", url);
                     }
                 }}
-                className="fixed inset-0 m-auto w-[calc(100%-1rem)] max-w-4xl h-fit overflow-visible rounded-2xl border border-slate-200 bg-white p-0 text-slate-900 shadow-2xl backdrop:bg-slate-950/65 sm:w-[calc(100%-2rem)] dark:border-white/15 dark:bg-zinc-900 dark:text-white">
+                className="tc-dialog tc-editor fixed inset-0 m-auto w-[calc(100%-1rem)] max-w-4xl h-fit overflow-visible rounded-2xl border border-slate-200 bg-white p-0 text-slate-900 shadow-2xl backdrop:bg-slate-950/65 sm:w-[calc(100%-2rem)] dark:border-white/15 dark:bg-zinc-900 dark:text-white">
                 {/* 근거 거래는 모달 내부 top layer에 표시하고, 뒤에 있는 분석 컨트롤은 잠시 비활성화한다. */}
                 <div inert={Boolean(evidence)} className="flex max-h-[calc(100dvh-1rem)] min-w-0 flex-col sm:max-h-[calc(100dvh-2rem)]">
                     <header className="flex shrink-0 items-center justify-between gap-3 border-b border-slate-200 px-4 py-3 sm:px-6 dark:border-white/10">
@@ -167,7 +167,7 @@ export default function AccountBookSpendingAnalysisSmartSection({ accountBookId,
                                 <p className="max-w-xl text-xs text-slate-500 dark:text-slate-400">{t("manualNotice")}</p>
                                 <div className="flex max-w-full flex-wrap items-center gap-2">
                                     <button type="button" onClick={() => void analysis.run()} disabled={!analysis.period || analysis.sending || analysis.jobActive || analysis.jobLoading || analysis.isLoadingSaved || analysis.snapshot?.transactionCount === 0}
-                                        className="flex max-w-full items-center justify-center gap-2 rounded-xl bg-orange-500 px-4 py-3 text-sm font-semibold text-white hover:bg-orange-600 disabled:cursor-not-allowed disabled:opacity-50" data-testid="spending-analysis-run">
+                                        className="tc-btn tc-fill max-w-full" data-testid="spending-analysis-run">
                                         {(analysis.sending || analysis.jobActive) && <LoaderCircle size={16} className="animate-spin" aria-hidden="true" />}
                                         {t(analysis.sending ? "job.submitting" : analysis.jobActive ? "analyzing" : analysis.result ? "reanalyze" : "analyze")}
                                     </button>

@@ -54,7 +54,7 @@ export function ChatAiMemberProfileModal({
 
     return createPortal(
         <div
-            className="fixed inset-0 z-1250 flex items-start justify-center overflow-y-auto bg-slate-950/65 px-4 py-6 backdrop-blur-sm sm:items-center sm:py-10"
+            className="tc-backdrop fixed inset-0 z-1250 flex items-start justify-center overflow-y-auto bg-slate-950/65 px-4 py-6 backdrop-blur-sm sm:items-center sm:py-10"
             onMouseDown={onClose}
             data-testid="chat-ai-profile-overlay"
         >
@@ -64,7 +64,7 @@ export function ChatAiMemberProfileModal({
                 aria-modal="true"
                 aria-label={profile?.nickname ?? t("title")}
                 onMouseDown={(event) => event.stopPropagation()}
-                className="relative flex w-full max-w-md flex-col overflow-hidden rounded-4xl border border-white/15 bg-white shadow-2xl dark:border-white/10 dark:bg-slate-950"
+                className="tc-dialog relative flex w-full max-w-md flex-col overflow-hidden rounded-4xl border border-white/15 bg-white shadow-2xl dark:border-white/10 dark:bg-slate-950"
                 data-testid="chat-ai-profile-modal"
             >
                 <button
@@ -98,7 +98,7 @@ export function ChatAiMemberProfileModal({
                         <button
                             type="button"
                             onClick={() => void onRetry()}
-                            className="mt-5 inline-flex items-center gap-2 rounded-2xl bg-violet-600 px-5 py-3 text-sm font-black text-white transition hover:bg-violet-700 dark:bg-violet-400 dark:text-slate-950"
+                            className="tc-btn tc-fill mt-5"
                         >
                             <RefreshCw className="h-4 w-4" aria-hidden="true" />
                             {t("retry")}

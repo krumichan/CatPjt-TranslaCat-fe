@@ -24,10 +24,7 @@ export function BoardDirectory({ forums, group }: {
 
     return (
         <div className="space-y-4">
-            <nav aria-label={t("boardGroups")} className={cn(
-                "grid gap-2",
-                showAdmin ? "grid-cols-3" : "grid-cols-2",
-            )}>
+            <nav aria-label={t("boardGroups")} className="tc-tabs">
                 {BOARD_TOPIC_TYPES.map((type) => {
                     const Icon = GROUP_ICONS[type];
                     return (

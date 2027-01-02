@@ -172,7 +172,7 @@ export function OpenChatProfileEditModal({
 
     return createPortal(
         <div
-            className="fixed inset-0 z-1200 flex items-center justify-center bg-slate-950/65 p-4 backdrop-blur-sm"
+            className="tc-backdrop fixed inset-0 z-1200 flex items-center justify-center bg-slate-950/65 p-4 backdrop-blur-sm"
             onMouseDown={close}
             data-testid="open-chat-profile-edit-overlay"
         >
@@ -182,7 +182,7 @@ export function OpenChatProfileEditModal({
                 aria-modal="true"
                 aria-labelledby="open-chat-profile-edit-title"
                 onMouseDown={(event) => event.stopPropagation()}
-                className="max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-[2rem] border border-white/10 bg-white p-5 shadow-2xl dark:bg-slate-950 sm:p-7"
+                className="tc-dialog max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-[2rem] border border-white/10 bg-white p-5 shadow-2xl dark:bg-slate-950 sm:p-7"
                 data-testid="open-chat-profile-edit-modal"
             >
                 <header className="mb-6 flex items-start justify-between gap-4">
@@ -235,7 +235,7 @@ export function OpenChatProfileEditModal({
                         <button
                             type="button"
                             onClick={() => void onRetry()}
-                            className="mt-4 inline-flex items-center gap-2 rounded-2xl bg-rose-500 px-4 py-2 text-sm font-black text-white transition hover:bg-rose-600"
+                            className="tc-btn tc-danger mt-4"
                         >
                             <RefreshCw className="h-4 w-4" aria-hidden="true" />
                             {t("edit.retry")}

@@ -34,13 +34,13 @@ export default function HomeSettingsPage() {
             <h1 className="my-3 text-2xl font-extrabold">{t("prefs")}</h1>
             <p className="mb-5 text-sm text-slate-600 dark:text-slate-300">{t("device")}</p>
             {failed && <p role="alert">{t("unavailable")}</p>}
-            <fieldset className="mb-6">
+            <fieldset className="tc-panel mb-6">
                 <legend className="mb-2 font-semibold">{t("catStyle")}</legend>
                 <div className="grid grid-cols-2 gap-3">
                     {(["white", "ink"] as const).map((mascot) => (
                         <button key={mascot} type="button" disabled={!key}
                             aria-pressed={prefs.mascot === mascot} onClick={() => apply({ mascot })}
-                            className="rounded-2xl border-2 border-slate-300 px-2 py-3 aria-pressed:border-sky-600 aria-pressed:bg-sky-500/10">
+                            className="tc-pick rounded-2xl border-2 border-slate-300 px-2 py-3 aria-pressed:border-sky-600 aria-pressed:bg-sky-500/10">
                             <Mascot scene="settings" variant={mascot} className="h-20 w-full" />
                             <span className="flex items-center justify-center gap-1">
                                 {prefs.mascot === mascot && <Check size={16} />}
@@ -54,7 +54,7 @@ export default function HomeSettingsPage() {
                 {(["resume", "translate"] as const).map((mode) => (
                     <button key={mode} aria-pressed={prefs.mode === mode} disabled={!key}
                         data-testid={`home-mode-${mode}`} onClick={() => apply({ mode })}
-                        className="rounded-2xl border-2 border-slate-300 p-3 aria-pressed:border-blue-500 aria-pressed:bg-blue-500/10 disabled:opacity-50">
+                        className="tc-pick rounded-2xl border-2 border-slate-300 p-3 aria-pressed:border-blue-500 aria-pressed:bg-blue-500/10 disabled:opacity-50">
                         <span className="flex justify-center gap-1">
                             {mode === "resume" ? <ServiceArt name="station" className="h-24 w-full" /> : (
                                 <>
@@ -83,7 +83,7 @@ export default function HomeSettingsPage() {
                         <span className="flex-1 text-sm font-semibold">{t(id)}</span>
                         {[-1, 1].map((step) => (
                             <button key={step} disabled={!key || !visible[index + step]}
-                                className="grid size-11 place-items-center rounded-xl hover:bg-blue-500/10 disabled:opacity-25"
+                                className="tc-mini"
                                 aria-label={`${t(id)} ${t(step === 1 ? "next" : "prev")}`}
                                 onClick={() => apply({ order: swapShortcuts(prefs.order, id, visible[index + step]) })}>
                                 {step === 1 ? <ArrowDown size={18} /> : <ArrowUp size={18} />}

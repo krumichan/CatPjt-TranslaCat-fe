@@ -35,7 +35,7 @@ export function OpenChatBanReleaseDialog({
     // 対象とブラウザーの描画先を確認してから、一覧とは別の確認ダイアログを開く。
     return createPortal(
         <div
-            className="fixed inset-0 z-[1400] flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-sm"
+            className="tc-backdrop fixed inset-0 z-[1400] flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-sm"
             onMouseDown={onClose}
             data-testid="open-chat-ban-release-overlay"
         >
@@ -45,7 +45,7 @@ export function OpenChatBanReleaseDialog({
                 aria-modal="true"
                 aria-labelledby="open-chat-ban-release-title"
                 onMouseDown={(event) => event.stopPropagation()}
-                className="w-full max-w-md rounded-[2rem] bg-white p-6 shadow-2xl dark:bg-slate-950"
+                className="tc-dialog overflow-y-auto w-full max-w-md rounded-[2rem] bg-white p-6 shadow-2xl dark:bg-slate-950"
             >
                 <h2
                     id="open-chat-ban-release-title"
@@ -74,7 +74,7 @@ export function OpenChatBanReleaseDialog({
                         type="button"
                         disabled={isReleasing}
                         onClick={onClose}
-                        className="min-h-11 rounded-2xl border border-slate-200 px-4 py-3 text-sm font-black text-slate-600 dark:border-white/10 dark:text-slate-200"
+                        className="tc-btn"
                     >
                         {t("releaseDialog.cancel")}
                     </button>
@@ -83,7 +83,7 @@ export function OpenChatBanReleaseDialog({
                         data-testid="open-chat-ban-release-confirm"
                         disabled={isReleasing}
                         onClick={onRelease}
-                        className="inline-flex min-h-11 items-center gap-2 rounded-2xl bg-emerald-500 px-4 py-3 text-sm font-black text-white disabled:opacity-60"
+                        className="tc-btn tc-fill"
                     >
                         {isReleasing && (
                             <Loader2

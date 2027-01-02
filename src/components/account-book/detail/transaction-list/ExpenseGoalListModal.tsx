@@ -54,15 +54,15 @@ export default function ExpenseGoalListModal({
     const errorMessage = isError ? t("messages.loadFailed") : null;
 
     return createPortal(
-        <div className="fixed inset-0 z-9999 overflow-y-auto overscroll-contain px-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-4 sm:py-10">
+        <div className="tc-modal-root fixed inset-0 z-9999 overflow-y-auto overscroll-contain px-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-4 sm:py-10">
             <button
                 type="button"
                 aria-label={t("actions.close")}
                 onClick={onClose}
-                className="fixed inset-0 bg-black/50 backdrop-blur-sm"
+                className="tc-shade fixed inset-0 bg-black/50 backdrop-blur-sm"
             />
 
-            <div className="relative z-10 mx-auto w-full max-w-4xl rounded-3xl border border-slate-200 bg-white p-4 sm:p-6 shadow-2xl dark:border-white/10 dark:bg-zinc-900">
+            <div className="tc-dialog tc-editor overflow-y-auto relative z-10 mx-auto w-full max-w-4xl rounded-3xl border border-slate-200 bg-white p-4 sm:p-6 shadow-2xl dark:border-white/10 dark:bg-zinc-900">
                 <div className="mb-6 flex items-start justify-between gap-4">
                     <div>
                         <h2 className="text-xl font-bold text-slate-900 dark:text-white">

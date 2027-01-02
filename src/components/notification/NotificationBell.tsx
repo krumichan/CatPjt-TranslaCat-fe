@@ -25,8 +25,10 @@ export default function NotificationBell() {
             <button
                 type="button"
                 onClick={handleOpen}
-                className="relative rounded-xl border border-black/5 bg-black/5 p-2.5 transition-all hover:bg-black/10 active:scale-95 dark:border-white/10 dark:bg-white/10 dark:hover:bg-white/20"
+                className="relative tc-icon"
                 aria-label={t("button")}
+                aria-haspopup="dialog"
+                aria-expanded={isOpen}
             >
                 <Bell
                     size={20}
@@ -34,7 +36,7 @@ export default function NotificationBell() {
                 />
 
                 {notification.unreadCount > 0 && (
-                    <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-orange-500 px-1.5 text-[11px] font-bold text-white shadow-sm">
+                    <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-[var(--tc-action)] px-1.5 text-[11px] font-bold text-white shadow-sm">
                         {notification.unreadCount > 99
                             ? "99+"
                             : notification.unreadCount}

@@ -4,6 +4,12 @@ import { catScene } from "./mascots";
 import { Mascot } from "./Mascot";
 import styles from "./mascot.module.css";
 
+// 시안에 정의된 서비스별 풍경만 바꾸고 캐릭터 선택과 재생은 공유한다.
+const landscapes: Record<string, string> = {
+    "tm-sound": "sky", "tm-speak": "sky", "tm-pals": "sky", "t-market": "mint", "tm-user": "sky", "tm-paper": "pink", "tm-toon": "pink",
+    "tm-post": "pink", "tc-money": "mint", "tm-cards": "mint", "t-night": "dusk",
+};
+
 interface ServiceHeadingProps {
     title: ReactNode;
     description?: ReactNode;
@@ -15,12 +21,12 @@ interface ServiceHeadingProps {
 export function ServiceHeading({ title, description, art, children }: ServiceHeadingProps) {
     const scene = catScene(art);
     return (
-        <header className={`${styles.paper} flex min-h-28 flex-col justify-center gap-2 py-5 pl-4 pr-[31%] sm:pl-7`}>
-            <h1 className="text-balance text-xl font-extrabold tracking-tight sm:text-[1.65rem]">
+        <header data-landscape={landscapes[art]} className={`${styles.paper} flex min-h-28 sm:min-h-[129px] flex-col justify-center gap-2 py-5 pl-4 pr-[31%] sm:pl-7`}>
+            <h1 className="text-balance text-xl font-extrabold tracking-tight sm:text-[1.91rem]">
                 {title}
             </h1>
             {description && (
-                <div className="text-pretty text-sm leading-relaxed text-[var(--tc-muted)]">
+                <div className="text-pretty text-sm font-semibold leading-relaxed sm:text-base text-[var(--tc-muted)]">
                     {description}
                 </div>
             )}

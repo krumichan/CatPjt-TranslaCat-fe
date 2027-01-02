@@ -27,7 +27,7 @@ export function UrgentNoticeModal({ controller, notice }: {
     }
 
     return createPortal(
-        <div className="fixed inset-0 z-[1500] flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm">
+        <div className="tc-backdrop fixed inset-0 z-[1500] flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm">
             <section
                 ref={dialogRef}
                 role="dialog"
@@ -35,7 +35,7 @@ export function UrgentNoticeModal({ controller, notice }: {
                 aria-labelledby={titleId}
                 aria-busy={controller.isSaving}
                 data-testid="urgent-notice-modal"
-                className="flex max-h-[calc(100dvh-2rem)] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-orange-200 bg-white shadow-2xl dark:border-orange-400/20 dark:bg-slate-950"
+                className="tc-dialog tc-wide flex max-h-[calc(100dvh-2rem)] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-orange-200 bg-white shadow-2xl dark:border-orange-400/20 dark:bg-slate-950"
             >
                 <header className="shrink-0 border-b border-slate-100 p-5 sm:p-6 dark:border-white/10">
                     <div className="flex items-center justify-between gap-3">
@@ -67,7 +67,7 @@ export function UrgentNoticeModal({ controller, notice }: {
                             type="button"
                             disabled={controller.isSaving}
                             onClick={() => void controller.dismiss()}
-                            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-50 disabled:opacity-50 dark:border-white/15 dark:text-slate-200 dark:hover:bg-white/5"
+                            className="tc-btn"
                         >
                             {controller.isSaving && <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />}
                             {t(controller.isSaving ? "saving" : "dismiss")}
@@ -76,7 +76,7 @@ export function UrgentNoticeModal({ controller, notice }: {
                             type="button"
                             disabled={controller.isSaving}
                             onClick={controller.close}
-                            className="min-h-11 rounded-xl bg-violet-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-violet-700 disabled:opacity-50"
+                            className="tc-btn tc-fill"
                         >
                             {t("close")}
                         </button>

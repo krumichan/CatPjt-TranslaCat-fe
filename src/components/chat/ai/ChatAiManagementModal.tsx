@@ -78,7 +78,7 @@ export function ChatAiManagementModal({
         <>
             <div
                 data-testid="chat-ai-management-overlay"
-                className="fixed inset-0 z-1200 flex items-center justify-center bg-slate-950/65 px-3 py-5 backdrop-blur-sm sm:px-5"
+                className="tc-backdrop fixed inset-0 z-1200 flex items-center justify-center bg-slate-950/65 px-3 py-5 backdrop-blur-sm sm:px-5"
                 onMouseDown={() => {
                     // 背景クリックでも設定・メンバーの保存が終わるまでは閉じない。
                     if (!savingMember && !savingSettings) onClose();
@@ -90,7 +90,7 @@ export function ChatAiManagementModal({
                     aria-modal="true"
                     aria-labelledby="chat-ai-management-title"
                     data-testid="chat-ai-management-modal"
-                    className="flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-4xl border border-slate-200 bg-white shadow-2xl dark:border-white/10 dark:bg-slate-950"
+                    className="tc-dialog tc-editor flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-4xl border border-slate-200 bg-white shadow-2xl dark:border-white/10 dark:bg-slate-950"
                     onMouseDown={(event) => event.stopPropagation()}
                 >
                     <header className="flex items-start justify-between gap-4 border-b border-slate-200 px-5 py-4 dark:border-white/10 sm:px-6">
@@ -134,7 +134,7 @@ export function ChatAiManagementModal({
                                 <button
                                     type="button"
                                     onClick={() => void reloadAll()}
-                                    className="mt-4 inline-flex items-center gap-2 rounded-2xl border border-slate-200 px-4 py-2.5 text-sm font-black text-slate-600 dark:border-white/10 dark:text-slate-200"
+                                    className="tc-btn mt-4"
                                 >
                                     <RefreshCw className="h-4 w-4" aria-hidden="true" />
                                     {t("retry")}
@@ -245,7 +245,7 @@ export function ChatAiManagementModal({
                                                 data-testid="chat-ai-add-member"
                                                 onClick={openCreate}
                                                 disabled={!canAdd || savingMember}
-                                                className="inline-flex items-center gap-2 rounded-2xl bg-violet-600 px-4 py-2.5 text-sm font-black text-white transition hover:bg-violet-700 disabled:cursor-not-allowed disabled:bg-slate-300 dark:disabled:bg-slate-700"
+                                                className="tc-btn tc-fill"
                                             >
                                                 <Plus className="h-4 w-4" aria-hidden="true" />
                                                 {canAdd ? t("members.add") : t("members.maxReached")}
@@ -376,7 +376,7 @@ export function ChatAiManagementModal({
                                                     data-testid="chat-ai-save-member"
                                                     onClick={() => void saveMember()}
                                                     disabled={savingMember}
-                                                    className="inline-flex items-center gap-2 rounded-2xl bg-violet-600 px-4 py-2.5 text-sm font-black text-white hover:bg-violet-700 disabled:opacity-60"
+                                                    className="tc-btn tc-fill"
                                                 >
                                                     {savingMember ? (
                                                         <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />

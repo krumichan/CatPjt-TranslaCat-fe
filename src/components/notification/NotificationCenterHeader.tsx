@@ -22,15 +22,15 @@ export default function NotificationCenterHeader({
 
     return (
         <header className="p-5">
-            <div className="flex items-start justify-between gap-4">
+            <div className="flex min-h-16 items-center justify-between gap-4 border-b border-[var(--tc-ocean-border)]">
                 <div>
-                    <p className="text-xs font-black uppercase tracking-[0.3em] text-orange-500">
+                    <p className="sr-only">
                         {t("eyebrow")}
                     </p>
-                    <h2 className="mt-2 text-xl font-black text-slate-950 dark:text-white">
+                    <h2 className="text-xl font-bold">
                         {t("title")}
                     </h2>
-                    <p className="mt-2 text-xs leading-5 text-slate-500 dark:text-slate-400">
+                    <p className="sr-only">
                         {t("description")}
                     </p>
                 </div>
@@ -45,7 +45,7 @@ export default function NotificationCenterHeader({
                 </button>
             </div>
 
-            <div className="mt-5">
+            <div className="mt-4">
                 <NotificationCenterTabs
                     activeTab={activeTab}
                     tabCounts={tabCounts}

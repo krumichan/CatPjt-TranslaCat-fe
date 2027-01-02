@@ -111,7 +111,7 @@ export function LanguageLearningTabNavigation() {
     };
 
     return (
-        <nav
+        <nav data-learning-nav
             aria-label={t("ariaLabel")}
             data-testid="language-learning-tabs"
             className={cn(
@@ -176,7 +176,7 @@ export function LanguageLearningTabNavigation() {
                                             "flex min-h-11 items-center gap-3 rounded-xl px-3 py-2.5",
                                             "text-sm font-bold transition",
                                             active
-                                                ? "bg-blue-50 text-blue-700 dark:bg-blue-500/10 dark:text-blue-200"
+                                                ? "tc-pick-active"
                                                 : "text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800",
                                         )}
                                     >

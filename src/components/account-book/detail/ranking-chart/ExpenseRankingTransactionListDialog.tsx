@@ -29,12 +29,12 @@ export default function ExpenseRankingTransactionListDialog({
     useModalFocusTrap(true, dialogRef, onClose);
 
     return createPortal(
-        <div className="fixed inset-0 z-9999 overflow-y-auto overscroll-contain px-2 py-3 sm:px-4 sm:py-10">
+        <div className="tc-modal-root fixed inset-0 z-9999 overflow-y-auto overscroll-contain px-2 py-3 sm:px-4 sm:py-10">
             <button type="button" aria-label={t("close")} onClick={onClose}
-                className="fixed inset-0 bg-black/50 backdrop-blur-sm" />
+                className="tc-shade fixed inset-0 bg-black/50 backdrop-blur-sm" />
             <section ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby={titleId}
                 data-testid="ranking-transactions-modal"
-                className="relative mx-auto w-full min-w-0 max-w-5xl rounded-3xl border border-slate-200 bg-white p-3 shadow-2xl sm:p-6 dark:border-white/10 dark:bg-zinc-900">
+                className="tc-dialog tc-editor overflow-y-auto relative mx-auto w-full min-w-0 max-w-5xl rounded-3xl border border-slate-200 bg-white p-3 shadow-2xl sm:p-6 dark:border-white/10 dark:bg-zinc-900">
                 <header className="mb-5 flex items-start justify-between gap-3">
                     <div className="min-w-0">
                         <h2 id={titleId} className="break-words text-xl font-bold text-slate-900 dark:text-white">{title}</h2>

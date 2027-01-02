@@ -11,7 +11,7 @@ export default function SpendingAnalysisPeriodControls({ inputs, valid, onChange
     const inputId = useId();
     return (
         <div className="flex min-w-0 flex-wrap items-end gap-3">
-            <div role="group" aria-label={t("periodLabel")} className="flex flex-wrap gap-1 rounded-xl bg-slate-100 p-1 dark:bg-white/5">
+            <div role="group" aria-label={t("periodLabel")} className="tc-tabs">
                 {(["MONTHLY", "QUARTERLY", "HALF_YEARLY", "YEARLY", "CUSTOM"] as const).map(type => (
                     <button key={type} type="button" aria-pressed={inputs.periodType === type}
                         onClick={() => onChange({ periodType: type })}

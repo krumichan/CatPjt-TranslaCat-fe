@@ -58,7 +58,7 @@ export function OpenChatLifecycleDialog({
 
     return createPortal(
         <div
-            className="fixed inset-0 z-1300 flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-sm"
+            className="tc-backdrop fixed inset-0 z-1300 flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-sm"
             onMouseDown={mode === "CLOSED_NOTICE" ? undefined : onClose}
             data-testid="open-chat-lifecycle-dialog-overlay"
         >
@@ -68,7 +68,7 @@ export function OpenChatLifecycleDialog({
                 aria-modal="true"
                 aria-labelledby="open-chat-lifecycle-dialog-title"
                 onMouseDown={(event) => event.stopPropagation()}
-                className="max-h-[calc(100vh-2rem)] w-full max-w-lg overflow-y-auto rounded-[2rem] bg-white p-6 shadow-2xl dark:bg-slate-950"
+                className="tc-dialog max-h-[calc(100vh-2rem)] w-full max-w-lg overflow-y-auto rounded-[2rem] bg-white p-6 shadow-2xl dark:bg-slate-950"
                 data-testid={`open-chat-lifecycle-dialog-${mode}`}
             >
                 <header className="flex items-start justify-between gap-4">
@@ -150,7 +150,7 @@ export function OpenChatLifecycleDialog({
                         <button
                             type="button"
                             onClick={onAcknowledgeClosed}
-                            className="inline-flex min-h-11 items-center justify-center rounded-2xl bg-orange-500 px-5 py-3 text-sm font-black text-white"
+                            className="tc-btn tc-fill"
                         >
                             {t("goToExplore")}
                         </button>
@@ -160,7 +160,7 @@ export function OpenChatLifecycleDialog({
                                 type="button"
                                 disabled={isSubmitting}
                                 onClick={onClose}
-                                className="min-h-11 rounded-2xl border border-slate-200 px-5 py-3 text-sm font-black text-slate-600 disabled:opacity-50 dark:border-white/10 dark:text-slate-200"
+                                className="tc-btn"
                             >
                                 {t("cancel")}
                             </button>

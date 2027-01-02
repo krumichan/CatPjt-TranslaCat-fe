@@ -27,8 +27,8 @@ export default function CurrencyEditModalContent({
     });
 
     return (
-        <div className="fixed inset-0 z-120 flex items-center justify-center bg-black/50 px-4 py-6 backdrop-blur-sm">
-            <section className="w-full max-w-lg rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-white/10 dark:bg-zinc-900">
+        <div className="tc-backdrop fixed inset-0 z-120 flex items-center justify-center bg-black/50 px-4 py-6 backdrop-blur-sm">
+            <section className="tc-dialog overflow-y-auto w-full max-w-lg rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-white/10 dark:bg-zinc-900">
                 <div className="mb-5 flex items-start justify-between gap-4">
                     <div>
                         <p className="text-xs font-bold uppercase tracking-[0.25em] text-orange-500">

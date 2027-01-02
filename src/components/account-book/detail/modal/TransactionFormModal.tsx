@@ -69,7 +69,7 @@ export default function TransactionFormModal(props: TransactionFormModalProps) {
     const conversionLocked = isEditMode && transaction?.originalAmount != null;
 
     return createPortal(
-        <div className="fixed inset-0 z-9999 overflow-y-auto px-2 py-3 sm:px-4 sm:py-12">
+        <div className="tc-modal-root fixed inset-0 z-9999 overflow-y-auto px-2 py-3 sm:px-4 sm:py-12">
             <button
                 type="button"
                 aria-label={t("actions.close")}
@@ -78,7 +78,7 @@ export default function TransactionFormModal(props: TransactionFormModalProps) {
                         onClose();
                     }
                 }}
-                className="fixed inset-0 bg-black/50 backdrop-blur-sm"
+                className="tc-shade fixed inset-0 bg-black/50 backdrop-blur-sm"
             />
 
             <div
@@ -86,7 +86,7 @@ export default function TransactionFormModal(props: TransactionFormModalProps) {
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby="transaction-form-title"
-                className="relative z-10 mx-auto flex max-h-[calc(100dvh-1.5rem)] w-full min-w-0 max-w-4xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white/95 p-3 shadow-[0_20px_60px_rgba(15,23,42,0.25)] backdrop-blur-md sm:max-h-[calc(100dvh-6rem)] sm:p-6 dark:border-white/10 dark:bg-zinc-900/95"
+                className="tc-dialog tc-editor relative z-10 mx-auto flex max-h-[calc(100dvh-1.5rem)] w-full min-w-0 max-w-4xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white/95 p-3 shadow-[0_20px_60px_rgba(15,23,42,0.25)] backdrop-blur-md sm:max-h-[calc(100dvh-6rem)] sm:p-6 dark:border-white/10 dark:bg-zinc-900/95"
             >
                 <div className={showReceipt ? "mb-2 flex shrink-0 items-start justify-between gap-2 sm:mb-5 sm:gap-4" : "mb-3 flex shrink-0 items-start justify-between gap-4 sm:mb-5"}>
                     <div className="min-w-0">

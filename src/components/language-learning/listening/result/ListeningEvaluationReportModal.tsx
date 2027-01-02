@@ -40,15 +40,15 @@ export function ListeningEvaluationReportModal({
     };
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" role="presentation" onMouseDown={(event) => {
+        <div className="tc-backdrop fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" role="presentation" onMouseDown={(event) => {
             if (event.currentTarget === event.target) onClose();
         }}>
-            <section role="dialog" aria-modal="true" aria-labelledby="listening-report-title" className="w-full max-w-lg rounded-3xl bg-white p-6 shadow-2xl dark:bg-slate-900">
+            <section role="dialog" aria-modal="true" aria-labelledby="listening-report-title" className="tc-dialog overflow-y-auto w-full max-w-lg rounded-3xl bg-white p-6 shadow-2xl dark:bg-slate-900">
                 <h2 id="listening-report-title" className="text-xl font-black text-slate-900 dark:text-white">{t("title")}</h2>
                 {submitted ? (
                     <div className="mt-5">
                         <p className="text-sm font-bold text-emerald-600 dark:text-emerald-300">{t("submitted")}</p>
-                        <button type="button" onClick={onClose} className="mt-5 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-black text-white">{t("close")}</button>
+                        <button type="button" onClick={onClose} className="tc-btn tc-fill mt-5">{t("close")}</button>
                     </div>
                 ) : (
                     <div className="mt-5 space-y-4">
@@ -71,7 +71,7 @@ export function ListeningEvaluationReportModal({
                         {controller.errorCode && <p role="alert" className="text-sm font-bold text-rose-600">{t("failed")}</p>}
                         <div className="flex justify-end gap-2">
                             <button type="button" onClick={onClose} className="rounded-xl px-4 py-2.5 text-sm font-black text-slate-500">{t("cancel")}</button>
-                            <button type="button" onClick={() => void submit()} disabled={controller.busyKey !== null} className="rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-black text-white disabled:opacity-50">{t("submit")}</button>
+                            <button type="button" onClick={() => void submit()} disabled={controller.busyKey !== null} className="tc-btn tc-fill">{t("submit")}</button>
                         </div>
                     </div>
                 )}

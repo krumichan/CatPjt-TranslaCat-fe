@@ -37,10 +37,10 @@ export default function AccountBookMemberManageModal({
 
     return createPortal(
         <>
-            <div className="fixed inset-0 z-100 bg-black/50 backdrop-blur-sm" />
+            <div className="tc-shade fixed inset-0 z-100 bg-black/50 backdrop-blur-sm" />
 
-            <div className="fixed inset-0 z-101 flex items-start justify-center overflow-hidden px-3 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-4">
-                <div className="relative flex max-h-[calc(100dvh-2rem)] w-full max-w-3xl flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl dark:border-white/10 dark:bg-zinc-900">
+            <div className="tc-modal-root fixed inset-0 z-101 flex items-start justify-center overflow-hidden px-3 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-4">
+                <div className="tc-dialog tc-wide relative flex max-h-[calc(100dvh-2rem)] w-full max-w-3xl flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl dark:border-white/10 dark:bg-zinc-900">
                     <div className="flex shrink-0 items-start justify-between gap-4 border-b border-slate-100 p-3 dark:border-white/10 sm:p-6">
                         <div className="min-w-0 break-words">
                             <p className="text-xs font-bold uppercase tracking-[0.25em] text-orange-500">

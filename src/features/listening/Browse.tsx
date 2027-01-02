@@ -52,8 +52,8 @@ export function Browse({ catalog, section, entries, history, choose, browse, t, 
 
     return (
         <>
-            <nav className={styles.switcher} aria-label={t("format")}>
-                {tabs.map((key) => <button key={key} aria-current={section === key} onClick={() => browse(key)}>
+            <nav className="tc-tabs" aria-label={t("format")}>
+                {tabs.map((key) => <button key={key} aria-current={section === key ? "page" : undefined} onClick={() => browse(key)}>
                     {t(key)}
                 </button>)}
             </nav>

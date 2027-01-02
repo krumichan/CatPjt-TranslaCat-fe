@@ -60,7 +60,7 @@ export function OpenChatBlacklistModal({
     // 表示が必要なときだけブラウザーのポータルを作り、検索入力と現在の取得状態を同じダイアログに載せる。
     return createPortal(
         <div
-            className="fixed inset-0 z-[1300] flex items-center justify-center bg-slate-950/70 p-3 backdrop-blur-sm sm:p-6"
+            className="tc-backdrop fixed inset-0 z-[1300] flex items-center justify-center bg-slate-950/70 p-3 backdrop-blur-sm sm:p-6"
             onMouseDown={onClose}
             data-testid="open-chat-blacklist-overlay"
         >
@@ -71,7 +71,7 @@ export function OpenChatBlacklistModal({
                 aria-labelledby="open-chat-blacklist-title"
                 onMouseDown={(event) => event.stopPropagation()}
                 data-testid="open-chat-blacklist-modal"
-                className="flex max-h-[calc(100dvh-1.5rem)] w-full max-w-5xl flex-col overflow-hidden rounded-[2rem] border border-white/10 bg-slate-50 shadow-2xl dark:bg-slate-950 sm:max-h-[calc(100dvh-3rem)]"
+                className="tc-dialog tc-editor flex max-h-[calc(100dvh-1.5rem)] w-full max-w-5xl flex-col overflow-hidden rounded-[2rem] border border-white/10 bg-slate-50 shadow-2xl dark:bg-slate-950 sm:max-h-[calc(100dvh-3rem)]"
             >
                 <header className="shrink-0 border-b border-slate-200 bg-white px-5 py-5 dark:border-white/10 dark:bg-slate-900 sm:px-7">
                     <div className="flex items-start justify-between gap-4">
@@ -152,7 +152,7 @@ export function OpenChatBlacklistModal({
                         <button
                             type="submit"
                             data-testid="open-chat-blacklist-search-submit"
-                            className="min-h-12 rounded-2xl bg-violet-600 px-5 py-3 text-sm font-black text-white transition hover:bg-violet-700"
+                            className="tc-btn tc-fill"
                         >
                             {t("search.submit")}
                         </button>

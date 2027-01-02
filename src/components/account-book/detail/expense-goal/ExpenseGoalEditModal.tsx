@@ -92,15 +92,15 @@ export default function ExpenseGoalEditModal({
     };
 
     return createPortal(
-        <div className="fixed inset-0 z-9999 overflow-y-auto overscroll-contain px-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-4 sm:py-10">
+        <div className="tc-modal-root fixed inset-0 z-9999 overflow-y-auto overscroll-contain px-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-4 sm:py-10">
             <button
                 type="button"
                 aria-label={t("actions.close")}
                 onClick={onClose}
-                className="fixed inset-0 bg-black/50 backdrop-blur-sm"
+                className="tc-shade fixed inset-0 bg-black/50 backdrop-blur-sm"
             />
 
-            <div className="relative z-10 mx-auto w-full max-w-md rounded-3xl border border-slate-200 bg-white p-4 sm:p-6 shadow-2xl dark:border-white/10 dark:bg-zinc-900">
+            <div className="tc-dialog overflow-y-auto relative z-10 mx-auto w-full max-w-md rounded-3xl border border-slate-200 bg-white p-4 sm:p-6 shadow-2xl dark:border-white/10 dark:bg-zinc-900">
                 <div className="mb-6 flex items-start justify-between gap-4">
                     <div>
                         <div className="flex items-center gap-1">
@@ -161,7 +161,7 @@ export default function ExpenseGoalEditModal({
                             type="button"
                             onClick={onClose}
                             disabled={isSubmitting}
-                            className="flex-1 rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm font-bold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60 dark:border-white/10 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10"
+                            className="tc-btn flex-1"
                         >
                             {t("actions.cancel")}
                         </button>
@@ -169,7 +169,7 @@ export default function ExpenseGoalEditModal({
                         <button
                             type="submit"
                             disabled={isSubmitting}
-                            className="flex-1 rounded-xl bg-orange-500 px-4 py-3 text-sm font-bold text-white transition hover:bg-orange-600 disabled:cursor-not-allowed disabled:opacity-60"
+                            className="tc-btn tc-fill flex-1"
                         >
                             {isSubmitting
                                 ? t("actions.saving")

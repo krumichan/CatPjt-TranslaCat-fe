@@ -16,9 +16,10 @@ export default function TransactionInputModeTabs({
     const t = useTranslations("AccountBook.detail.transactionModal");
 
     return (
-        <div className={`grid shrink-0 grid-cols-2 gap-2 rounded-2xl bg-slate-100 p-1 dark:bg-black/30 ${compact ? "mb-2 sm:mb-5" : "mb-5"}`}>
+        <div className={`tc-tabs shrink-0 ${compact ? "mb-2 sm:mb-5" : "mb-5"}`}>
             <button
                 type="button"
+                aria-pressed={inputMode === "MANUAL"}
                 onClick={() => onChange("MANUAL")}
                 className={`rounded-xl px-4 text-sm font-semibold transition ${compact ? "py-2 sm:py-3" : "py-3"} ${inputMode === "MANUAL"
                     ? "bg-white text-orange-500 shadow-sm dark:bg-zinc-800"
@@ -30,6 +31,7 @@ export default function TransactionInputModeTabs({
 
             <button
                 type="button"
+                aria-pressed={inputMode === "RECEIPT"}
                 onClick={() => onChange("RECEIPT")}
                 className={`rounded-xl px-4 text-sm font-semibold transition ${compact ? "py-2 sm:py-3" : "py-3"} ${inputMode === "RECEIPT"
                     ? "bg-white text-orange-500 shadow-sm dark:bg-zinc-800"

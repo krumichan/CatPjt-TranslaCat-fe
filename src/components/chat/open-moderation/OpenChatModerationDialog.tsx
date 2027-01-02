@@ -54,7 +54,7 @@ export function OpenChatModerationDialog({
 
     return createPortal(
         <div
-            className="fixed inset-0 z-[1400] flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-sm"
+            className="tc-backdrop fixed inset-0 z-[1400] flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-sm"
             onMouseDown={close}
             data-testid="open-chat-moderation-dialog-overlay"
         >
@@ -64,7 +64,7 @@ export function OpenChatModerationDialog({
                 aria-modal="true"
                 aria-labelledby="open-chat-moderation-dialog-title"
                 onMouseDown={(event) => event.stopPropagation()}
-                className="w-full max-w-lg rounded-[2rem] border border-white/10 bg-white p-6 shadow-2xl dark:bg-slate-950 sm:p-7"
+                className="tc-dialog overflow-y-auto w-full max-w-lg rounded-[2rem] border border-white/10 bg-white p-6 shadow-2xl dark:bg-slate-950 sm:p-7"
                 data-testid="open-chat-moderation-dialog"
             >
                 <div className="flex items-start justify-between gap-4">
@@ -172,7 +172,7 @@ export function OpenChatModerationDialog({
                         type="button"
                         onClick={close}
                         disabled={isSubmitting}
-                        className="inline-flex min-h-11 items-center justify-center rounded-2xl border border-slate-200 px-5 py-3 text-sm font-black text-slate-600 transition hover:bg-slate-50 disabled:opacity-50 dark:border-white/10 dark:text-slate-200 dark:hover:bg-white/5"
+                        className="tc-btn"
                     >
                         {t("cancel")}
                     </button>

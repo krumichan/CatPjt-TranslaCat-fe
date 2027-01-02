@@ -27,7 +27,7 @@ export function OpenChatIdInvitationModal({
 
     return createPortal(
         <div
-            className="fixed inset-0 z-1300 flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-sm"
+            className="tc-backdrop fixed inset-0 z-1300 flex items-center justify-center bg-slate-950/70 p-4 backdrop-blur-sm"
             onMouseDown={invitation.close}
             data-testid="open-chat-id-invitation-overlay"
         >
@@ -37,7 +37,7 @@ export function OpenChatIdInvitationModal({
                 aria-modal="true"
                 aria-labelledby="open-chat-id-invitation-title"
                 onMouseDown={(event) => event.stopPropagation()}
-                className="w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl dark:bg-slate-950"
+                className="tc-dialog overflow-y-auto w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl dark:bg-slate-950"
                 data-testid="open-chat-id-invitation-dialog"
             >
                 <div className="flex items-start justify-between gap-4">
@@ -97,7 +97,7 @@ export function OpenChatIdInvitationModal({
                         type="submit"
                         data-testid="open-chat-id-invitation-submit"
                         disabled={invitation.isSubmitting}
-                        className="mt-5 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-2xl bg-orange-500 px-4 py-3 text-sm font-black text-white disabled:opacity-50"
+                        className="tc-btn tc-fill mt-5 w-full"
                     >
                         {invitation.isSubmitting ? (
                             <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />

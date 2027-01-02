@@ -81,7 +81,7 @@ export function Studio({ session, t, broadcasts, close }: {
         <main className={styles.page}>
             <p className={styles.kicker}>TranslaCat　/　Listening</p>
             <h1>{t("title")}</h1>
-            <nav className={styles.tabs} aria-label={t("list")}>
+            <nav className="tc-tabs" aria-label={t("list")}>
                 {close && <button onClick={close}>{t("backToRadio")}</button>}
                 {visibleTabs.map((id) => <button key={id} aria-pressed={id === tab} onClick={() => setTab(id)}>{t(id)}</button>)}
             </nav>

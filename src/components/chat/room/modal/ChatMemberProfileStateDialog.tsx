@@ -62,14 +62,14 @@ export function ChatMemberProfileStateDialog({
 
     return createPortal(
         <div
-            className="fixed inset-0 z-1200 flex items-center justify-center bg-slate-950/60 px-4 backdrop-blur-sm"
+            className="tc-backdrop fixed inset-0 z-1200 flex items-center justify-center bg-slate-950/60 px-4 backdrop-blur-sm"
             onMouseDown={onClose}
         >
             <section
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby="chat-member-profile-state-title"
-                className="relative w-full max-w-sm rounded-3xl border border-white/20 bg-white p-6 text-center shadow-2xl dark:border-white/10 dark:bg-slate-950"
+                className="tc-dialog overflow-y-auto relative w-full max-w-sm rounded-3xl border border-white/20 bg-white p-6 text-center shadow-2xl dark:border-white/10 dark:bg-slate-950"
                 onMouseDown={(event) =>
                     event.stopPropagation()
                 }
@@ -119,7 +119,7 @@ export function ChatMemberProfileStateDialog({
                                 onClick={() =>
                                     void onRetry()
                                 }
-                                className="mt-5 inline-flex items-center justify-center gap-2 rounded-2xl bg-orange-500 px-5 py-3 text-sm font-black text-white transition hover:bg-orange-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2 dark:text-slate-950"
+                                className="tc-btn tc-fill mt-5"
                             >
                                 <RefreshCw
                                     className="h-4 w-4"

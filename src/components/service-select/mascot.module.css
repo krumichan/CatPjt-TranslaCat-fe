@@ -20,7 +20,8 @@
     --cream: #fbf8ef;
     --sea: #dbf4f8;
     --wave: #98dfeb;
-    background: radial-gradient(ellipse at 88% 98%, var(--sea), transparent 74%), var(--cream);
+    background: radial-gradient(ellipse at 85% 110%, #d3f4fa, transparent 74%),
+        linear-gradient(102deg, var(--cream) 12%, #f7f9f3 38%, var(--sea) 90%);
 }
 .paper::before {
     content: "";
@@ -31,9 +32,17 @@
     mask-image: linear-gradient(90deg, transparent 44%, black 82%);
     pointer-events: none;
 }
-:global(.dark) .paper::before { filter: saturate(.73) brightness(.72) hue-rotate(20deg); }
+.paper[data-landscape="pink"] { background: linear-gradient(120deg, #fff8f0, #ffedf0); --wave: #ffcebe; }
+.paper[data-landscape="pink"]::before { filter: hue-rotate(184deg) saturate(.74); }
+.paper[data-landscape="sky"] { background: linear-gradient(130deg, #fbfaf1, #dff1fe); }
+.paper[data-landscape="sky"]::before { filter: hue-rotate(25deg); }
+.paper[data-landscape="mint"] { background: linear-gradient(130deg, #fcf9ed, #daf5eb); }
+.paper[data-landscape="mint"]::before { filter: hue-rotate(-15deg); }
+.paper[data-landscape="dusk"] { background: linear-gradient(120deg, #fdf7ee, #dcdffa); }
+.paper[data-landscape="dusk"]::before { filter: hue-rotate(80deg); }
+:global(.dark) .paper::before { filter: saturate(.75) brightness(.68); }
 :global(.dark) .paper {
-    --cream: #182331;
+    background: radial-gradient(ellipse at 88% 100%, #17445a, transparent 84%), #182331;
     --sea: #17445a;
     --wave: #367b97;
 }

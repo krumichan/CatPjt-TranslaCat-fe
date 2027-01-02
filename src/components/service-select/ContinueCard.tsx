@@ -1,13 +1,12 @@
 "use client";
 
-import { ArrowRight, Headphones } from "lucide-react";
+import { Headphones } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 
 import { Link } from "@/navigation";
 import { listeningService } from "@/services/language-learning/listeningService";
 import { resumableListening } from "./homeModel";
-import { ServiceArt } from "./ServiceArt";
 import styles from "./home.module.css";
 
 /** 확인된 활성 세션으로만 바로 이동한다. 계정이 바뀔 때 상위에서 이 카드를 다시 만든다. */
@@ -40,12 +39,13 @@ export function ContinueCard({ enabled }: { enabled: boolean }) {
         <Link href={resume?.href ?? "/language-learning/listening"} className={styles.feature}
             data-testid="home-continue">
             <span className={styles.caption}>
-                <Headphones aria-hidden="true" size={15} />
-                {resume?.left != null ? t("left", { count: resume.left }) : t("languageLearning")}
+                {t("languageLearning")} · {t("listening")}
             </span>
             <strong>{t("listen")}</strong>
-            <span className={styles.action}>{t(resume ? "resume" : "study")} <ArrowRight size={16} /></span>
-            <ServiceArt name="tc-listening" className={styles.featureArt} />
+            <span className={styles.action}><Headphones aria-hidden size={16} />
+                {resume?.left != null ? t("left", { count: resume.left }) : t(resume ? "resume" : "study")}
+            </span>
+            <span aria-hidden className={styles.station} />
         </Link>
     );
 }

@@ -47,7 +47,7 @@ export function BoardList({ forum, locale, login, api, sort }: {
     return (
         <>
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-4 py-3 sm:px-5 dark:border-white/10">
-                <nav aria-label={t("sort")} className="inline-flex gap-1 rounded-xl bg-slate-100 p-1 dark:bg-white/5">
+                <nav aria-label={t("sort")} className="tc-tabs">
                     {(["LATEST", "POPULAR"] as const).map((order) => (
                         <Link
                             key={order}

@@ -74,11 +74,11 @@ export default function DictRegistrationModal({
 
     // 등록 동작을 준비한 뒤 모달을 독립된 Portal에 배치한다.
     return createPortal(
-        <div className="fixed inset-0 z-9999 flex items-center justify-center p-6 bg-black/40 backdrop-blur-sm animate-in fade-in duration-200">
+        <div className="tc-backdrop fixed inset-0 z-9999 flex items-center justify-center p-6 bg-black/40 backdrop-blur-sm animate-in fade-in duration-200">
             {/* 배경 클릭 시 닫기 */}
             <div className="absolute inset-0" onClick={onClose} />
 
-            <div className="relative w-full max-w-sm bg-white dark:bg-zinc-900 rounded-[2.5rem] shadow-2xl border border-black/5 dark:border-white/10 p-8 animate-in zoom-in-95 duration-200">
+            <div className="tc-dialog overflow-y-auto relative w-full max-w-sm bg-white dark:bg-zinc-900 rounded-[2.5rem] shadow-2xl border border-black/5 dark:border-white/10 p-8 animate-in zoom-in-95 duration-200">
                 <div className="flex items-center gap-3 mb-6">
                     <BookPlus size={20} />
                     <h2 className="text-xl font-bold dark:text-white">사전 등록</h2>
@@ -121,7 +121,7 @@ export default function DictRegistrationModal({
                     <button
                         onClick={handleRegister}
                         disabled={isSubmitting}
-                        className="flex-2 py-4 bg-orange-500 text-white text-sm font-bold rounded-2xl shadow-lg shadow-orange-500/30 hover:bg-orange-600 active:scale-95 transition-all flex items-center justify-center gap-2 disabled:bg-zinc-300"
+                        className="tc-btn tc-fill flex-2"
                     >
                         {isSubmitting ? <RotateCcw size={18} className="animate-spin" /> : <Save size={18} />}
                         Register

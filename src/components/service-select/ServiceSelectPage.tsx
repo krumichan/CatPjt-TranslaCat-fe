@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronRight, SlidersHorizontal } from "lucide-react";
+import { BookMarked, Camera, ListOrdered, Mic, SlidersHorizontal } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { Link } from "@/navigation";
@@ -25,6 +25,10 @@ export function ServiceSelectPage() {
     const focus = prefs.mode === "translate";
     const featured = (["cameraTranslation", "voice"] as const)
         .flatMap((id) => items.filter((item) => item.key === id));
+    // 공개된 번역 서비스로만 연결한다. 비공개 화면으로 가는 모형 링크는 만들지 않는다.
+    const cards = focus ? featured : items.filter((item) =>
+        item.key === "cameraTranslation" || item.key === "wordbook",
+    );
     const visible = order.filter((id) => !focus || !featured.some((item) => item.key === id));
     const primary = visible.flatMap((id) => items.filter((item) => item.key === id));
     const community = items.filter((item) => ["chat", "friendsTab", "boards", "support"].includes(item.key));
@@ -38,12 +42,12 @@ export function ServiceSelectPage() {
             </div>
 
             <div className={styles.row}>
-                <h2>{focus ? t("focus") : t("quick")}</h2>
+                <h2>{focus ? t("focus") : t("resume")}</h2>
                 <Link href="/settings/general"><SlidersHorizontal aria-hidden size={16} />{t("prefs")}</Link>
             </div>
             <div className={styles.features}>
                 {!focus && <ContinueCard key={key} enabled={Boolean(key)} />}
-                {featured.map(({ key: id, href }) => (
+                {cards.map(({ key: id, href }) => (
                     <Link
                         key={id}
                         href={href}
@@ -51,9 +55,13 @@ export function ServiceSelectPage() {
                         data-testid={focus ? `service-card-${id}` : undefined}
                         data-service={id}
                     >
-                        <span className={styles.caption}>{t(id === "voice" ? "conversation" : "photos")}</span>
+                        <span className={styles.caption}>{id === "wordbook" ? t("hints.wordbook") : t(id === "voice" ? "conversation" : "photos")}</span>
                         <strong>{t(id)}</strong>
-                        <span className={styles.action}>{service("start")} <ChevronRight size={15} /></span>
+                        <span className={styles.action}>
+                                {id === "wordbook" ? <BookMarked size={16} /> :
+                                    id === "voice" ? <Mic size={16} /> : <Camera size={16} />}
+                                {service("start")}
+                            </span>
                         <ServiceArt name={`tc-${artwork[id]}`} className={styles.featureArt} />
                     </Link>
                 ))}
@@ -61,8 +69,8 @@ export function ServiceSelectPage() {
 
             <section>
                 <div className={styles.row}>
-                    <h2>{service("title")}</h2>
-                    <Link href="/settings/general#order">{t("edit")}</Link>
+                    <h2>{t("serviceLinks")}</h2>
+                    <Link href="/settings/general#order"><ListOrdered size={16} />{t("edit")}</Link>
                 </div>
                 <div className={styles.tiles}>
                     {[...primary, ...community].map(({ key: id, href }) => {
@@ -91,16 +99,14 @@ export function ServiceSelectPage() {
             </section>
 
             {recent.length > 0 && (
-                <section>
-                    <div className={styles.row}><h2>{t("recentServices")}</h2></div>
-                    <div className={styles.recent}>
-                        {recent.map(({ key: id, href }) => (
-                            <Link key={id} href={href}>
-                                <ServiceArt name={`tc-${artwork[id]}`} className="size-9 shrink-0" />
-                                {t(id)} <ChevronRight className="ml-auto" size={16} />
-                            </Link>
-                        ))}
-                    </div>
+                <section className={styles.recent}>
+                    <h2>{t("recentServices")}</h2>
+                    {recent.map(({ key: id, href }) => (
+                        <Link key={id} href={href}>
+                            <ServiceArt name={`tc-${artwork[id]}`} className="size-9 shrink-0" />
+                            {t(id)}
+                        </Link>
+                    ))}
                 </section>
             )}
         </div>

@@ -90,7 +90,7 @@ export function OpenChatMemberProfileModal({
 
     return createPortal(
         <div
-            className="fixed inset-0 z-1250 flex items-center justify-center bg-slate-950/65 p-4 backdrop-blur-sm"
+            className="tc-backdrop fixed inset-0 z-1250 flex items-center justify-center bg-slate-950/65 p-4 backdrop-blur-sm"
             onMouseDown={close}
             data-testid="open-chat-member-profile-overlay"
         >
@@ -100,7 +100,7 @@ export function OpenChatMemberProfileModal({
                 aria-modal="true"
                 aria-label={profile?.nickname ?? t("modal.title")}
                 onMouseDown={(event) => event.stopPropagation()}
-                className="w-full max-w-md rounded-[2rem] border border-white/10 bg-white p-6 text-center shadow-2xl dark:bg-slate-950"
+                className="tc-dialog overflow-y-auto w-full max-w-md rounded-[2rem] border border-white/10 bg-white p-6 text-center shadow-2xl dark:bg-slate-950"
                 data-testid="open-chat-member-profile-modal"
             >
                 <div className="flex justify-end">
@@ -130,7 +130,7 @@ export function OpenChatMemberProfileModal({
                         <button
                             type="button"
                             onClick={() => void onRetry()}
-                            className="mt-5 inline-flex items-center gap-2 rounded-2xl bg-orange-500 px-5 py-3 text-sm font-black text-white transition hover:bg-orange-600 dark:bg-orange-400 dark:text-slate-950"
+                            className="tc-btn tc-fill mt-5"
                         >
                             <RefreshCw className="h-4 w-4" aria-hidden="true" />
                             {t("modal.retry")}

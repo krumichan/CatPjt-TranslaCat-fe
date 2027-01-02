@@ -63,8 +63,8 @@ export function ChatLanguageSettingsModal({
         : "empty";
 
     return (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/40 px-4">
-            <div className="max-h-[calc(100vh-2rem)] w-full max-w-lg overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl dark:border-slate-800 dark:bg-slate-900">
+        <div className="tc-backdrop fixed inset-0 z-50 flex items-center justify-center bg-slate-950/40 px-4">
+            <div className="tc-dialog max-h-[calc(100vh-2rem)] w-full max-w-lg overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl dark:border-slate-800 dark:bg-slate-900">
                 <div className="flex items-start justify-between border-b border-slate-200 p-5 dark:border-slate-800">
                     <div>
                         <div className="flex flex-wrap items-center gap-1">
@@ -102,7 +102,7 @@ export function ChatLanguageSettingsModal({
                             <button
                                 type="button"
                                 onClick={() => void onReload()}
-                                className="rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-700"
+                                className="tc-btn tc-fill"
                             >
                                 {t("retry")}
                             </button>

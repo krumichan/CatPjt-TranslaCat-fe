@@ -54,7 +54,7 @@ export default function BlockListModal({
 
     return createPortal(
         <div
-            className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 px-4 py-6 backdrop-blur-sm dark:bg-black/60"
+            className="tc-backdrop fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 px-4 py-6 backdrop-blur-sm dark:bg-black/60"
             role="presentation"
             onClick={() => {
                 if (unblockingUserId === null) {
@@ -65,7 +65,7 @@ export default function BlockListModal({
             <section
                 role="dialog"
                 aria-modal="true"
-                className="max-h-[min(760px,calc(100vh-48px))] w-full max-w-2xl overflow-hidden rounded-[2rem] border border-slate-200 bg-white text-slate-950 shadow-2xl dark:border-white/10 dark:bg-slate-950 dark:text-white"
+                className="tc-dialog tc-wide max-h-[min(760px,calc(100vh-48px))] w-full max-w-2xl overflow-hidden rounded-[2rem] border border-slate-200 bg-white text-slate-950 shadow-2xl dark:border-white/10 dark:bg-slate-950 dark:text-white"
                 onMouseDown={(event) => event.stopPropagation()}
                 onClick={(event) => event.stopPropagation()}
             >
@@ -175,7 +175,7 @@ export default function BlockListModal({
                                                 disabled={
                                                     unblockingUserId !== null
                                                 }
-                                                className="inline-flex items-center justify-center gap-2 rounded-2xl bg-emerald-500 px-4 py-3 text-sm font-black text-white transition hover:bg-emerald-600 disabled:cursor-not-allowed disabled:bg-slate-300 dark:disabled:bg-slate-700"
+                                                className="tc-btn tc-fill"
                                             >
                                                 {isUnblocking ? (
                                                     <Loader2

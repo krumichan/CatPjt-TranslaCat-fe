@@ -26,7 +26,7 @@ export function SupportNavigation({ controller }: { controller: SupportControlle
                 <span className="text-sm font-semibold text-slate-800 dark:text-white">{t("title")}</span>
             </div>
 
-            <nav aria-label={t("navigation")} className="grid grid-cols-3 gap-1 md:grid-cols-1 md:gap-2">
+            <nav aria-label={t("navigation")} className="tc-tabs tc-support-tabs">
                 {sections.map(({ key, label, icon: Icon }) => (
                     <button
                         key={key}

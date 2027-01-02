@@ -66,7 +66,7 @@ export default function FriendSearchModal({
     return createPortal(
         <>
             <div
-                className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 px-4 py-6 backdrop-blur-sm dark:bg-black/60"
+                className="tc-backdrop fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 px-4 py-6 backdrop-blur-sm dark:bg-black/60"
                 role="presentation"
                 onClick={onClose}
             >
@@ -74,7 +74,7 @@ export default function FriendSearchModal({
                     role="dialog"
                     aria-modal="true"
                     aria-labelledby="friend-search-modal-title"
-                    className="max-h-[min(760px,calc(100vh-48px))] w-full max-w-2xl overflow-hidden rounded-4xl border border-slate-200 bg-white text-slate-950 shadow-2xl dark:border-white/10 dark:bg-slate-950 dark:text-white"
+                    className="tc-dialog tc-wide max-h-[min(760px,calc(100vh-48px))] w-full max-w-2xl overflow-hidden rounded-4xl border border-slate-200 bg-white text-slate-950 shadow-2xl dark:border-white/10 dark:bg-slate-950 dark:text-white"
                     onMouseDown={(event) => event.stopPropagation()}
                     onClick={(event) => event.stopPropagation()}
                 >
@@ -160,14 +160,14 @@ export default function FriendSearchModal({
                                 <button
                                     type="button"
                                     onClick={userSearch.clearResult}
-                                    className="rounded-2xl bg-slate-100 px-4 py-3 text-sm font-black text-slate-600 transition hover:bg-slate-200 dark:bg-white/10 dark:text-slate-200 dark:hover:bg-white/15"
+                                    className="tc-btn"
                                 >
                                     {t("form.actions.clear")}
                                 </button>
                                 <button
                                     type="submit"
                                     disabled={userSearch.isSearching}
-                                    className="inline-flex items-center justify-center gap-2 rounded-2xl bg-orange-500 px-5 py-3 text-sm font-black text-white shadow-lg shadow-orange-500/20 transition hover:bg-orange-600 disabled:cursor-not-allowed disabled:bg-slate-300 dark:disabled:bg-slate-700"
+                                    className="tc-btn tc-fill"
                                 >
                                     {userSearch.isSearching && (
                                         <Loader2

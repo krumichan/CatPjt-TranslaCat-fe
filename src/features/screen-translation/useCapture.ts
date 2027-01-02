@@ -78,9 +78,11 @@ export function useCapture(whole: boolean, language: SourceLanguage) {
             if (file) {
                 next = await createImageBitmap(file);
             } else {
-                const media = await navigator.mediaDevices.getDisplayMedia({
-                    video: { frameRate: { ideal: 8, max: 12 } }, audio: false,
-                });
+                // 지원 브라우저에서 공유 중 다른 탭으로 전환하는 선택지를 제외한다.
+                const options = {
+                    video: { frameRate: { ideal: 8, max: 12 } }, audio: false, surfaceSwitching: "exclude" as const,
+                };
+                const media = await navigator.mediaDevices.getDisplayMedia(options);
                 const video = document.createElement("video");
                 video.muted = true;
                 video.playsInline = true;
@@ -97,7 +99,16 @@ export function useCapture(whole: boolean, language: SourceLanguage) {
                 return;
             }
             source.current = next;
-            if (next instanceof HTMLVideoElement) await next.play();
+            if (next instanceof HTMLVideoElement) {
+                await next.play();
+                const { videoWidth, videoHeight } = next;
+                // 영상 크기가 달라지면 같은 비율이 다른 내용을 가리킬 수 있어 공유를 다시 받는다.
+                next.onresize = () => {
+                    if (ticket === epoch.current && (next.videoWidth !== videoWidth || next.videoHeight !== videoHeight)) {
+                        stop();
+                    }
+                };
+            }
             if (ticket !== epoch.current) return;
             setType(file ? "image" : "stream");
             setWaiting(true);
@@ -159,5 +170,5 @@ export function useCapture(whole: boolean, language: SourceLanguage) {
         setPaused(!paused);
     }
 
-    return { type, phrases, source, session, paused, choosing, waiting, error, area, start, stop, crop, togglePause, switchLanguage, readJapanese };
+    return { type, phrases, focus, source, session, paused, choosing, waiting, error, area, start, stop, crop, togglePause, switchLanguage, readJapanese };
 }

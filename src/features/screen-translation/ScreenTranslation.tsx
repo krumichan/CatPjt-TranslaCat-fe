@@ -17,5 +17,5 @@ export function ScreenTranslation({ settings = false }: { settings?: boolean }) 
     if (!session || status !== "authenticated") {
         return <p role="alert" className="px-6 pt-24">{text("errorSession")}</p>;
     }
-    return <ScreenDesk key={session} account={account} settings={settings} />;
+    return <ScreenDesk key={session} account={account} login={data?.loginSessionId ?? ""} settings={settings} />;
 }

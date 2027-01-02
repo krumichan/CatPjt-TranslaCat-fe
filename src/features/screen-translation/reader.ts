@@ -135,7 +135,11 @@ export class Reader {
             const [width, height] = dimensions(this.source);
             if (!width || !height) return;
             const box = region ?? { x: 0, y: 0, w: 1, h: 1 };
-            const clip = [box.x * width, box.y * height, box.w * width, box.h * height].map(Math.floor);
+            // 선택 경계에 걸친 픽셀도 밖에서 들어오지 않도록 안쪽 정수 좌표로 잘라낸다.
+            const left = Math.ceil(box.x * width);
+            const top = Math.ceil(box.y * height);
+            const clip = [left, top, Math.floor((box.x + box.w) * width) - left, Math.floor((box.y + box.h) * height) - top];
+            if (clip[2] < 1 || clip[3] < 1) return;
             const next = frameChanged(canvas, this.source, clip, pixels);
             if (pixels === next && performance.now() - last < (region ? 4500 : 10000)) return;
             pixels = next;
@@ -148,7 +152,7 @@ export class Reader {
             }
 
             // 문구가 같으면 후리가나와 번역을 다시 요청하지 않는다.
-            const result = await worker.call<{ lines: Line[] }>("read", { im, full: !region, skip }, [im]);
+            const result = await worker.call<{ lines: Line[] }>("read", { im, full: !region, skip, generation: current }, [im]);
             if (!active()) return;
             const lines = groupLines(result.lines, !!region);
             const key = JSON.stringify(lines);

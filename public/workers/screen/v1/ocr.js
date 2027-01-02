@@ -146,7 +146,7 @@ function signature(im,b){
 }
 
 // 지정 영역과 중복되는 글자는 전체 화면 인식에서 제외한다.
-async function scan({ im, full, skip }) {
+async function scan({ im, full, skip, generation }) {
     const start = performance.now();
     const W = im.width, H = im.height;
     const scale = !full && W < 710 && H < 420 ? Math.min(3, 1120 / W, 770 / H) : Math.min(1, 1920 / Math.max(W, H));
@@ -161,7 +161,8 @@ async function scan({ im, full, skip }) {
     for (const box of lines) {
         if (skip && box.cx >= skip.x && box.cx <= skip.x + skip.w &&
             box.cy >= skip.y && box.cy <= skip.y + skip.h) continue;
-        const hash = (full ? "full:" : "focus:") + signature(im, box);
+        // 같은 지문이라도 영역을 교체한 뒤에는 이전 캐시에서 원문을 가져오지 않는다.
+        const hash = generation + (full ? ":full:" : ":focus:") + signature(im, box);
         if (!cache.has(hash)) {
             cache.set(hash, await recognize(im, box, full));
             if (cache.size > 400) cache.delete(cache.keys().next().value);

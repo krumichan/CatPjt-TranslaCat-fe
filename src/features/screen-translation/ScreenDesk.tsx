@@ -4,6 +4,8 @@ import {
     ArrowRight, Crop, ImagePlus, LockKeyhole, Maximize2, Minimize2, Monitor, Pause, Play, Settings2, Square,
 } from "lucide-react";
 
+import { AreaAiPanel } from "./AreaAiPanel";
+import { useAreaAi } from "./useAreaAi";
 import { CropDialog } from "./CropDialog";
 import { ModelPanel } from "./ModelPanel";
 import { ReadingBoard } from "./ReadingBoard";
@@ -21,11 +23,12 @@ const fullscreenEnabled = () => Boolean(document.fullscreenEnabled);
 
 interface Props {
     account: string;
+    login: string;
     settings: boolean;
 }
 
 /** 독립적인 읽기와 번역 작업을 같은 계정의 세션 안에서 연결한다. */
-export function ScreenDesk({ account, settings }: Props) {
+export function ScreenDesk({ account, login, settings }: Props) {
     const locale = useLocale();
     const text = screenCopy(locale);
     const [model, setModel] = useState<LoadedModel | null>(null);
@@ -34,11 +37,18 @@ export function ScreenDesk({ account, settings }: Props) {
     const { sourceLanguage, targetLanguage } = preferences;
     const capture = useCapture(preferences.whole, sourceLanguage);
     const target = sourceLanguage === "auto" ? targetLanguage : "opposite";
-    const eligible = capture.phrases.filter(phrase => translationTarget(phrase.language, target));
+    const [frame, setFrame] = useState<Source | null>(null);
+    const ai = useAreaAi({
+        login, session: capture.session, selected: !!capture.area, settings,
+        paused: capture.paused || !!frame, focus: capture.focus, target, readJapanese: capture.readJapanese, text,
+    });
+
+    // 선택 영역의 AI 요청과 다른 영역의 기기 번역은 큐와 응답을 공유하지 않는다.
+    const eligible = capture.phrases.filter(phrase =>
+        (!ai.enabled || phrase.zone !== "focus") && translationTarget(phrase.language, target));
     const queue = useTranslationsQueue(model, eligible, capture.session, capture.paused, capture.readJapanese);
     const container = useRef<HTMLDivElement>(null);
     const image = useRef<HTMLInputElement>(null);
-    const [frame, setFrame] = useState<Source | null>(null);
     const [full, setFull] = useState(false);
     const immersive = useSyncExternalStore(subscribe, fullscreenEnabled, () => false);
     const active = !!capture.type;
@@ -151,7 +161,7 @@ export function ScreenDesk({ account, settings }: Props) {
                 </div>
                 <div className="flex flex-wrap items-center gap-3">
                     <span className="flex items-center gap-2 rounded-full bg-teal-100 px-3 py-1.5 text-xs font-bold text-teal-900 dark:bg-teal-900 dark:text-teal-100">
-                        <LockKeyhole size={13} />{text("local")}
+                        {!ai.enabled && <LockKeyhole size={13} />}{text(ai.enabled ? "aiLive" : "local")}
                     </span>
                     {!active && <a className={link + " flex items-center gap-1"} href={`/${locale}${settings ? "/settings" : SCREEN_SETTINGS}`}>
                         <Settings2 size={16} />{text(settings ? "back" : "settings")}
@@ -166,6 +176,7 @@ export function ScreenDesk({ account, settings }: Props) {
 
             {settings ? <>
                 {controls}
+                <AreaAiPanel ai={ai} settings paused={false} text={text} />
                 <section className={panel + " space-y-4"}>{languageControls}{display}</section>
                 <a href={`/${locale}${SCREEN_PATH}`} className={primary + " self-start"}>{text("enter")}</a>
             </> : <>
@@ -230,11 +241,13 @@ export function ScreenDesk({ account, settings }: Props) {
                     </p>
                     {capture.error && <p role="alert" className="text-sm text-rose-600 dark:text-rose-300">{text(capture.error)}</p>}
                 </section>
+                {capture.area && <AreaAiPanel ai={ai} settings={false} paused={capture.paused} text={text} />}
                 {!active ? <section className={panel}>
                     <h2 className="font-bold">03 · {text("step3")}</h2>
                     <p className={muted}>{text("cropHint")}</p>
                 </section> : capture.phrases.length ? (
-                    <ReadingBoard phrases={capture.phrases} answers={queue.answers} target={target} preferences={preferences} text={text} />
+                    <ReadingBoard phrases={capture.phrases} answers={queue.answers} areaAnswers={ai.enabled ? ai.answers : undefined}
+                        target={target} preferences={preferences} text={text} />
                 ) : <p role="status" className={panel + " py-14 text-center"}>{text(capture.paused ? "paused" : capture.waiting ? "reading" : "empty")}</p>}
                 {frame && active && (
                     <CropDialog frame={frame} selection={capture.area} text={text} onClose={() => setFrame(null)}

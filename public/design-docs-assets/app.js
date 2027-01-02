@@ -452,6 +452,19 @@ const productionNotes = [{
         ja: 'Englishを選んで画面を閉じ、もう一度開くところまで考えたよ。',
         en: 'I followed the language choice past the moment you close the page.',
     },
+}, {
+    id: 'jar-order',
+    translations: { ja: 'jar-order-ja', en: 'jar-order-en' },
+    title: {
+        ko: '2,355개 항목이 똑같은데 왜 파일 지문은 달랐을까?',
+        ja: '2,355項目が一致したのに、ファイルのハッシュが違ったのはなぜ？',
+        en: 'How can 2,355 entries match when the files differ?',
+    },
+    summary: {
+        ko: '같은 도구로 다시 만든 JAR 두 개를 한 겹씩 풀어 봤어.',
+        ja: '同じ道具で作り直したJARを、一層ずつ開いてみたよ。',
+        en: 'I unpacked a pair of JARs one layer at a time.',
+    },
 }];
 const notesLabels = {
     ko: ['제작 노트', '전체 글', '만든 과정, 비용, 실험과 시행착오'],

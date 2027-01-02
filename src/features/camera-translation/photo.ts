@@ -32,6 +32,7 @@ async function encodePhoto(
     // 촬영 원본과 표시 좌표는 보존하고 큰 사진의 OCR 입력만 줄인다.
     if (japanesePhoto) {
         const menu = layoutMenu(context, source, width, height);
+        if (!menu) separateSign(context);
         const blob = await serializeCanvas(menu?.sheet ?? canvas, "image/jpeg");
         if (!blob?.size || blob.size > MAX_BYTES) throw new Error("INVALID_IMAGE");
         return { blob, width: canvas.width, height: canvas.height, labels: menu?.labels };
@@ -79,12 +80,46 @@ function prepareSmallText(canvas: HTMLCanvasElement, context: CanvasRenderingCon
     const typical = bands.sort((a, b) => a - b)[Math.floor(bands.length / 2)];
     if (typical < 8 || typical > 20) return canvas;
 
-    // 가는 작은 획은 원래 좌표에서 대비만 높인다. 원본 표시와 저장용 파일은 수정하지 않는다.
+    // 아주 작은 안내문은 인접 글자가 가로로 붙지 않도록 높이만 늘린다.
+    if (typical < 10) {
+        const taller = document.createElement("canvas");
+        taller.width = width;
+        taller.height = Math.round(height * 1.3);
+        const dst = taller.getContext("2d");
+        if (!dst) return canvas;
+        const frame = dst.createImageData(width, taller.height);
+
+        // 세로 네 줄의 밝기를 보간한 뒤에 대비를 높여 가는 획을 유지한다.
+        for (let y = 0; y < taller.height; y++) {
+            const center = (y + 0.5) / 1.3 - 0.5;
+            const row = Math.floor(center);
+            const weights = [-1, 0, 1, 2].map(delta => {
+                const t = Math.abs(row + delta - center);
+                return t <= 1 ? (1.25 * t - 2.25) * t * t + 1
+                    : ((-0.75 * t + 3.75) * t - 6) * t + 3;
+            });
+            for (let x = 0; x < width; x++) {
+                let value = 0;
+                for (let k = 0; k < weights.length; k++) {
+                    const source = Math.min(height - 1, Math.max(0, row + k - 1));
+                    const p = 4 * (source * width + x);
+                    value += weights[k] * Math.min(pixels[p], pixels[p + 1], pixels[p + 2]);
+                }
+                const i = (y * width + x) * 4;
+                frame.data[i] = frame.data[i + 1] = frame.data[i + 2] = (value - 105) * 2.1;
+                frame.data[i + 3] = 255;
+            }
+        }
+        dst.putImageData(frame, 0, 0);
+        return taller;
+    }
+
+    // 가는 획은 원래 좌표에서 대비만 높인다. 원본 표시와 저장용 파일은 수정하지 않는다.
     if (typical < 13) {
         for (let i = 0; i < pixels.length; i += 4) {
             const low = Math.min(pixels[i], pixels[i + 1], pixels[i + 2]);
             const high = Math.max(pixels[i], pixels[i + 1], pixels[i + 2]);
-            const value = typical < 10 ? 2 * low - 192 : 2 * Math.floor((low + high) / 2) - 170;
+            const value = 2 * Math.floor((low + high) / 2) - 170;
             pixels[i] = pixels[i + 1] = pixels[i + 2] = value;
         }
         context.putImageData(image, 0, 0);
@@ -92,6 +127,13 @@ function prepareSmallText(canvas: HTMLCanvasElement, context: CanvasRenderingCon
     }
 
     // 획이 분리된 중간 크기 글자만 확대한다. 인식 결과는 조각 크기로 원본에 역투영한다.
+    if (white < width * height * 0.85 && typical >= 14 && bands.length >= 5) {
+        for (let i = 0; i < pixels.length; i += 4) {
+            const value = ((pixels[i] + pixels[i + 1] + pixels[i + 2]) / 3 - 90) * 1.8;
+            pixels[i] = pixels[i + 1] = pixels[i + 2] = value;
+        }
+        context.putImageData(image, 0, 0);
+    }
     const large = document.createElement("canvas");
     large.width = width * 2;
     large.height = height * 2;
@@ -194,7 +236,7 @@ export async function focusPhoto(photo: CameraPhoto, points: number[][]): Promis
 }
 
 type Span = { start: number; end: number };
-type Column = { x: Span; y: Span; letters: Span[] };
+type Column = { split?: boolean; x: Span; y: Span; letters: Span[] };
 type Label = { column: Column; left: number; top: number; right: number; bottom: number };
 type Line = { text: string; polygon?: number[][]; confidence?: number | null; writingMode?: string };
 
@@ -208,6 +250,58 @@ function spans(count: number, active: (i: number) => boolean, gap: number) {
         else runs.push({ start: i, end: i + 1 });
     }
     return runs;
+}
+
+/** 큰 빨간 글씨 아래 초록 글씨와 노란 가격 칸이 나란히 붙은 안내판만 분리한다. */
+function separateSign(context: CanvasRenderingContext2D) {
+    const { width, height } = context.canvas;
+    const frame = context.getImageData(0, 0, width, height);
+    const data = frame.data;
+    const red = new Uint16Array(height);
+    const green = new Uint16Array(height);
+    const yellow = new Uint16Array(height);
+
+    // 색 영역이 한 줄에 충분히 모인 경우만 찾는다. 경계가 모호하면 원본을 사용한다.
+    const isGreen = (i: number) => data[i + 1] - Math.max(data[i], data[i + 2]) > 26;
+    const isYellow = (i: number) => Math.min(data[i], data[i + 1]) - data[i + 2] > 85 && data[i + 1] > 110;
+    for (let y = 0; y < height; y++) {
+        for (let i = y * width * 4; i < (y + 1) * width * 4; i += 4) {
+            if (data[i] - Math.max(data[i + 1], data[i + 2]) > 55) red[y]++;
+            if (isGreen(i)) green[y]++;
+            if (isYellow(i)) yellow[y]++;
+        }
+    }
+    const bands = spans(height, y => green[y] > width * 0.06 && yellow[y] > width * 0.05, 6);
+    for (const { start, end } of bands) {
+        const h = end - start;
+        if (h < 32 || h > height / 5 || start < h) continue;
+        const headline = spans(start, y => red[y] > width * 0.10, 8).at(-1);
+        if (!headline || start - headline.end > h * 0.6 || headline.end - headline.start < h) continue;
+
+        // 같은 행의 좌우 색 분포에서 너비가 충분한 인접 영역을 고른다.
+        const names = new Uint16Array(width);
+        const prices = new Uint16Array(width);
+        for (let y = start; y < end; y++) {
+            for (let x = 0; x < width; x++) {
+                const i = (y * width + x) * 4;
+                if (isGreen(i)) names[x]++;
+                if (isYellow(i)) prices[x]++;
+            }
+        }
+        const name = spans(width, x => names[x] > h / 6, 10).find(s => s.end - s.start >= 2 * h);
+        if (!name) continue;
+        const price = spans(width, x => prices[x] > h / 6, 14).find(s =>
+            s.start >= name.end && s.start - name.end < h / 2 && s.end - s.start > h);
+        if (!price) continue;
+
+        // 원본 좌표를 바꾸지 않고 빨간 획과 노란 바탕 사이의 명암 차이를 살린다.
+        for (let i = 0; i < data.length; i += 4) {
+            const value = (data[i + 1] - 55) * 2.2;
+            data[i] = data[i + 1] = data[i + 2] = value;
+        }
+        context.putImageData(frame, 0, 0);
+        return;
+    }
 }
 
 /** 밝은 판에서 열 사이와 글자 사이가 모두 비어 있는 긴 세로 열만 고른다. */
@@ -242,23 +336,41 @@ function columns(ctx: CanvasRenderingContext2D) {
                 || x.start - (strips[index - 1]?.end ?? 0) < 5
                 || (strips[index + 1]?.start ?? width) - x.end < 5) continue;
 
-            // 획이 붙은 열이나 양 끝이 잘린 열은 추측해서 나누지 않는다.
-            const letters = spans(lower - upper, row => {
+            // 원본 잉크가 남은 행을 한 덩어리로 추적한다.
+            const runs = spans(lower - upper, row => {
                 const offset = (row + upper) * width;
                 for (let col = x.start; col < x.end; col++) if (ink[offset + col]) return true;
                 return false;
             }, 0).map(({ start, end }) => ({ start: start + upper, end: end + upper }));
+            // 붙어 보이는 두 글자는 중앙에 한두 픽셀만 닿는 경계가 있을 때만 나눈다.
+            const letters = runs.flatMap(span => {
+                const size = span.end - span.start;
+                if (size <= w * 1.28 || size > w * 2.2) return [span];
+                const middle = Math.floor((span.start + span.end) / 2);
+                let lowest = w;
+                let cut = middle;
+                for (let y = middle - 3; y <= middle + 3; y++) {
+                    let count = 0;
+                    for (let col = x.start; col < x.end; col++) count += ink[y * width + col];
+                    if (count < lowest) {
+                        lowest = count;
+                        cut = y;
+                    }
+                }
+                return lowest <= 2 ? [{ start: span.start, end: cut }, { start: cut, end: span.end }] : [span];
+            });
             if (letters.length < 5 || letters.length > 14) continue;
             const y = { start: letters[0].start, end: letters[letters.length - 1].end };
             const sizes = letters.map(r => r.end - r.start);
             if (y.start <= upper || y.end >= lower || y.end - y.start < h * 0.68
                 || sizes.some(size => size < w * 0.36 || size > w * 1.28)
                 || sizes.filter(size => size >= w * 0.67).length < letters.length / 2) continue;
-            group.push({ x, y, letters });
+            group.push({ x, y, letters, split: runs.length !== letters.length });
         }
         if (group.length >= 3) found.push(...group.reverse());
     }
-    return found.length <= 16 ? found : [];
+    // 기존에 분리된 행의 배율과 위치를 지키고 새로 분할한 열만 마지막 빈칸에 추가한다.
+    return found.length <= 16 ? found.sort((a, b) => Number(a.split) - Number(b.split)) : [];
 }
 
 /** 획 바깥의 배경을 빼고, 글자 안쪽의 대비는 같은 범위로 맞춘다. */
@@ -305,13 +417,15 @@ function layoutMenu(ctx: CanvasRenderingContext2D, source: CanvasImageSource, fu
     const labels: Label[] = [];
     let left = 16;
     let top = height + 16;
-    for (const column of group) {
+    for (const [index, column] of group.entries()) {
         const size = column.letters.length * 32;
         if (left + size > width - 16) {
             top += 56;
             left = 16;
         }
         if (left + size > width - 16 || top + 48 > 2400) return null;
+        // 마지막에 분리한 열은 앞 항목과의 여백을 확보하되 OCR 입력 높이를 늘리지 않는다.
+        if (column.split && index === group.length - 1) left = width - 16 - size;
         labels.push({ column, left, top, right: left + size, bottom: top + 32 });
         left += size + 64;
     }
@@ -345,6 +459,74 @@ function layoutMenu(ctx: CanvasRenderingContext2D, source: CanvasImageSource, fu
     return { sheet, labels };
 }
 
+// 동종 메뉴가 나열된 식사표의 고빈도 어휘만 다룬다. 수량·식재료·고유명사 추측은 제외한다.
+const mealNames = ["ラーメン", "うどん", "カレー", "チャーハン", "パスタ", "オムライス", "そば", "定食"];
+const menuPrefixes = ["みそ", "しお", "こく", "ゆず", "ごま", "しょうゆ", "こってり", "あっさり",
+    "コク旨", "ピリ辛", "濃厚", "特製", "醤油", "味噌", "昔ながら", "自家製", "手作り", "特選"];
+
+/** 한 글자만 다르고 두 판독이 그 글자에서 서로 다를 때만 이웃 열의 표기를 빌린다. */
+function singleDifference(source: string, candidate: string, vertical: string) {
+    if (source.length !== candidate.length) return false;
+    let count = 0;
+    for (let i = 0; i < source.length; i++) {
+        if (source[i] === candidate[i]) continue;
+        if (vertical[i] === source[i] || /[0-9０-９]/.test(vertical[i] ?? "")) return false;
+        count++;
+    }
+    return count === 1;
+}
+
+/** 세로 판독이 한 자 짧으면 끝에서 정렬한 원문이 다른 한 자를 지지할 때만 보정한다. */
+function agreesAtEnd(text: string, vertical: string, name: string) {
+    if (name.length < 4 || vertical.length + 1 !== text.length) return false;
+    const observed = vertical.slice(-name.length);
+    const tail = text.slice(-name.length);
+    return singleDifference(tail, name, observed)
+        && [...name].every((c, i) => tail[i] === c || observed[i] === c);
+}
+
+/** 같은 음식명이 세 번 이상 있는 판에서만 공통 표기를 비교하고, 근거가 겹치지 않으면 보조 판독을 유지한다. */
+function menuReading(raw: string, vertical: string, readings: string[]) {
+    // 가타카나 사이의 가로획은 아래에서 같은 음식 이름이 확인될 때만 장음으로 채택한다.
+    const text = raw.replace(/([ァ-ヶ])一(?=[ァ-ヶ])/g, "$1ー");
+    const meals = mealNames.filter(name => text.length > name.length
+        && readings.filter(r => r.endsWith(name)).length >= 3
+        && (text.endsWith(name) || (name.length >= 4 && singleDifference(text.slice(-name.length), name,
+            vertical.slice(text.length - name.length))) || agreesAtEnd(text, vertical, name)));
+    if (meals.length !== 1) return raw;
+    const meal = meals[0];
+    const head = raw.slice(0, -meal.length);
+    const family = readings.filter(r => r.endsWith(meal)).map(r => r.slice(0, -meal.length));
+
+    // 같은 열의 위쪽에서 반복해서 읽힌 접두어를 우선한다. 가격은 원문의 위치를 유지한다.
+    const common = new Set<string>();
+    for (const other of family) {
+        const lead = other;
+        if (lead.length >= 3 && lead.length < head.length && head.startsWith(lead.slice(0, 2))
+            && family.filter(x => x.startsWith(lead)).length >= 2
+            && singleDifference(head.slice(0, lead.length), lead, vertical)) common.add(lead);
+    }
+    for (const term of menuPrefixes) {
+        if (term.length >= 3 && head.startsWith(term.slice(0, -1)) && readings.some(r => r.includes(term))
+            && singleDifference(head.slice(0, term.length), term, vertical)) common.add(term);
+    }
+    if (common.size === 1) {
+        const [lead] = common;
+        return lead + head.slice(lead.length) + meal;
+    }
+
+    // 장식 글꼴의 짧은 가나 표기는 두 번 이상 반복되고 세로 원문에서도 첫 자가 확인된 경우로 한정한다.
+    const prefix = head.slice(0, 2);
+    if (!common.size && prefix.length === 2 && /^[ァ-ヶ]{2}$/.test(prefix)
+        && family.filter(r => r.startsWith(prefix)).length >= 2 && /^[ぁ-ん]/.test(vertical)) {
+        const options = menuPrefixes.filter(term => term.length === 2 && term[0] === vertical[0]
+            && /^[ぁ-ん]+$/.test(term) && term[1] !== vertical[1]
+            && readings.some(r => r.includes(term[0] + prefix[1])));
+        if (options.length === 1) return options[0] + head.slice(2) + meal;
+    }
+    return head + meal;
+}
+
 /** 한 열을 온전히 읽은 단일 보조 결과만 해당 열 안의 원문과 교체한다. */
 export function restoreMenu<T extends Line>(rows: T[], height: number, labels: Label[]) {
     const body: T[] = [];
@@ -364,6 +546,8 @@ export function restoreMenu<T extends Line>(rows: T[], height: number, labels: L
     }
 
     // 수평 문장이나 이미 제대로 읽힌 열을 손상하지 않는다. 새 행을 따로 발신하지 않는다.
+    const readings = [...extras.values()].filter(group => group.length === 1
+        && (group[0].confidence ?? 1) >= 0.85).map(group => group[0].text.replace(/\s/g, ""));
     for (const [label, matches] of extras) {
         const { x, y, letters } = label.column;
         const row = matches[0];
@@ -390,7 +574,9 @@ export function restoreMenu<T extends Line>(rows: T[], height: number, labels: L
             && /^[\p{Script=Han}ぁ-んァ-ヶー]+$/u.test(original.text)) continue;
         if (positions.length === 1 && original.confidence != null
             && (row.confidence ?? 0) <= original.confidence) continue;
-        body[first] = { ...original, text, confidence: row.confidence, writingMode: "vertical-rtl",
+        const reading = menuReading(text, original.text.replace(/\s/g, ""), readings);
+        body[first] = { ...original, text: reading,
+            confidence: reading === text ? row.confidence : null, writingMode: "vertical-rtl",
             polygon: [[x.start, y.start], [x.end, y.start], [x.end, y.end], [x.start, y.end]] };
         for (const i of positions.slice(1).reverse()) body.splice(i, 1);
     }

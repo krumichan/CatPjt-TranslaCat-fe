@@ -374,6 +374,19 @@ const productionNotes = [{
         ja: '小さなファイル一つに、どれだけ場所を用意するのか計算してみたよ。',
         en: 'How much space does a drive set aside for one tiny file?',
     },
+}, {
+    id: 'android-paths',
+    translations: { ja: 'android-paths-ja', en: 'android-paths-en' },
+    title: {
+        ko: '안드로이드 앱을 빌드하려고 폴더 주소부터 줄였다',
+        ja: 'Androidアプリをビルドするために、まずパスを短くした',
+        en: 'My Android build started with a shorter path',
+    },
+    summary: {
+        ko: '짧은 길을 알려 줬는데 빌드 도구 하나가 계속 먼 길로 가고 있었어.',
+        ja: '近道を教えたはずなのに、ツールの一つが遠回りしてたんだ。',
+        en: 'I gave the tools a shortcut. One of them still took the long way round.',
+    },
 }];
 const notesLabels = {
     ko: ['제작 노트', '전체 글', '만든 과정, 비용, 실험과 시행착오'],

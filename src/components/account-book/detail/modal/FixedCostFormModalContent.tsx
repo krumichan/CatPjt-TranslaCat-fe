@@ -11,7 +11,7 @@ import {
 } from "@/utils/account-book/fixedCostForm";
 import { useAmountFormatter } from "@/components/account-book/AccountBookCurrencyProvider";
 import { isPositiveDecimal } from "@/utils/account-book/decimalInput";
-import { X } from "lucide-react";
+import { Check, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { SyntheticEvent, useMemo, useState } from "react";
 import { GuideHelpLink } from "@/components/common/GuideHelpLink";
@@ -153,292 +153,289 @@ export function FixedCostFormModalContent({
                 className="tc-shade fixed inset-0 bg-black/50 backdrop-blur-sm"
             />
 
-            <div role="dialog" aria-modal="true" aria-label={isEditMode ? t("editTitle") : t("title")} className="tc-dialog b-book-panel overflow-y-auto relative z-10 mx-auto w-full max-w-2xl rounded-2xl border border-slate-200 bg-white/95 p-4 sm:p-6 shadow-[0_20px_60px_rgba(15,23,42,0.25)] backdrop-blur-md dark:border-white/10 dark:bg-zinc-900/95">
-                <div className="mb-6 flex items-start justify-between gap-4">
-                    <div>
-                        <p className="mb-1 text-xs font-bold text-[var(--tc-blue)]">
-                            Fixed Cost
-                        </p>
-
-                        <div className="flex flex-wrap items-center gap-1">
-                            <h2 className="text-2xl font-bold text-gray-900 dark:text-white">
-                                {isEditMode ? t("editTitle") : t("title")}
-                            </h2>
-                            <GuideHelpLink topic="account-books/fixed-costs" />
-                        </div>
-
-                        <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
-                            {isEditMode
-                                ? t("editDescription")
-                                : t("description")}
-                        </p>
+            <div role="dialog" aria-modal="true" aria-label={isEditMode ? t("editTitle") : t("title")}
+                className="tc-dialog b-book-panel b-ledger-sheet b-recurring-form">
+                <header>
+                    <div className="b-ledger-heading">
+                        <h2>{isEditMode ? t("editTitle") : t("title")}</h2>
+                        <GuideHelpLink topic="account-books/fixed-costs" />
                     </div>
-
-                    <button
-                        type="button"
-                        onClick={onClose}
-                        className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-white/10 dark:hover:text-white"
-                    >
-                        <X size={20} />
+                    <button type="button" aria-label={t("actions.close")} onClick={onClose}>
+                        <X size={20} aria-hidden />
                     </button>
-                </div>
-
-                <form onSubmit={handleSubmit} className="space-y-5">
-                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                        <div>
-                            <label className="mb-2 block text-sm font-semibold text-slate-700 dark:text-slate-200">
-                                {t("fields.title")}{" "}
-                                <span className="text-orange-500">*</span>
-                            </label>
-
-                            <input
-                                value={title}
-                                onChange={(event) =>
-                                    setTitle(event.target.value)
-                                }
-                                placeholder={t("placeholders.title")}
-                                className="w-full rounded-xl border border-slate-300 bg-slate-50 px-4 py-3 text-sm text-gray-800 outline-none transition placeholder:text-slate-400 focus:border-orange-400 focus:bg-white focus:ring-2 focus:ring-orange-200 dark:border-white/10 dark:bg-black/30 dark:text-white dark:placeholder:text-gray-500 dark:focus:bg-black/40 dark:focus:ring-orange-500/20"
-                            />
-                        </div>
-
-                        <div>
-                            <label className="mb-2 block text-sm font-semibold text-slate-700 dark:text-slate-200">
-                                {t("fields.storeName")}
-                            </label>
-
-                            <Choice
-                                value={storeName}
-                                onChange={(event) =>
-                                    setStoreName(event.target.value)
-                                }
-                                className="w-full rounded-xl border border-slate-300 bg-slate-50 px-4 py-3 text-sm text-gray-800 outline-none transition focus:border-orange-400 focus:bg-white focus:ring-2 focus:ring-orange-200 dark:border-white/10 dark:bg-black/30 dark:text-white dark:focus:bg-black/40 dark:focus:ring-orange-500/20 [&>option]:bg-white [&>option]:text-gray-800 dark:[&>option]:bg-zinc-900 dark:[&>option]:text-white"
-                            >
-                                <option value={STORE_NONE_VALUE}>
-                                    {t("options.none")}
-                                </option>
-
-                                {storeOptions.map((store) => (
-                                    <option
-                                        key={store.storeName}
-                                        value={store.storeName}
-                                    >
-                                        {store.storeName}
-                                    </option>
-                                ))}
-
-                                <option value={DIRECT_INPUT_VALUE}>
-                                    {t("options.directInput")}
-                                </option>
-                            </Choice>
-
-                            {isDirectStoreInput && (
-                                <input
-                                    value={directStoreName}
-                                    onChange={(event) =>
-                                        setDirectStoreName(event.target.value)
-                                    }
-                                    placeholder={t("placeholders.storeName")}
-                                    className="mt-3 w-full rounded-xl border border-slate-300 bg-slate-50 px-4 py-3 text-sm text-gray-800 outline-none transition placeholder:text-slate-400 focus:border-orange-400 focus:bg-white focus:ring-2 focus:ring-orange-200 dark:border-white/10 dark:bg-black/30 dark:text-white dark:placeholder:text-gray-500 dark:focus:bg-black/40 dark:focus:ring-orange-500/20"
-                                />
-                            )}
-                        </div>
-                    </div>
-
-                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                        <div>
-                            <label className="mb-2 block text-sm font-semibold text-slate-700 dark:text-slate-200">
-                                {t("fields.category")}{" "}
-                                <span className="text-orange-500">*</span>
-                            </label>
-
-                            <Choice
-                                value={selectedCategory}
-                                onChange={(event) =>
-                                    setCategory(event.target.value)
-                                }
-                                className="w-full rounded-xl border border-slate-300 bg-slate-50 px-4 py-3 text-sm text-gray-800 outline-none transition focus:border-orange-400 focus:bg-white focus:ring-2 focus:ring-orange-200 dark:border-white/10 dark:bg-black/30 dark:text-white dark:focus:bg-black/40 dark:focus:ring-orange-500/20 [&>option]:bg-white [&>option]:text-gray-800 dark:[&>option]:bg-zinc-900 dark:[&>option]:text-white"
-                            >
-                                {categoryOptions.map((category) => (
-                                    <option
-                                        key={category.id}
-                                        value={category.name}
-                                    >
-                                        {category.name}
-                                    </option>
-                                ))}
-
-                                <option value={DIRECT_INPUT_VALUE}>
-                                    {t("options.directInput")}
-                                </option>
-                            </Choice>
-
-                            {isDirectCategoryInput && (
-                                <input
-                                    value={directCategory}
-                                    onChange={(event) =>
-                                        setDirectCategory(event.target.value)
-                                    }
-                                    placeholder={t("placeholders.category")}
-                                    className="mt-3 w-full rounded-xl border border-slate-300 bg-slate-50 px-4 py-3 text-sm text-gray-800 outline-none transition placeholder:text-slate-400 focus:border-orange-400 focus:bg-white focus:ring-2 focus:ring-orange-200 dark:border-white/10 dark:bg-black/30 dark:text-white dark:placeholder:text-gray-500 dark:focus:bg-black/40 dark:focus:ring-orange-500/20"
-                                />
-                            )}
-                        </div>
-
-                        <div>
-                            <label className="mb-2 block text-sm font-semibold text-slate-700 dark:text-slate-200">
-                                {t("fields.amount")}{" "}
-                                <span className="text-orange-500">*</span>
-                            </label>
-
-                            <input
-                                value={amount}
-                                onChange={(event) =>
-                                    setAmount(event.target.value)
-                                }
-                                type="number"
-                                min="0"
-                                step="any"
-                                inputMode="decimal"
-                                placeholder="0"
-                                className="w-full rounded-xl border border-slate-300 bg-slate-50 px-4 py-3 text-sm text-gray-800 outline-none transition placeholder:text-slate-400 focus:border-orange-400 focus:bg-white focus:ring-2 focus:ring-orange-200 dark:border-white/10 dark:bg-black/30 dark:text-white dark:placeholder:text-gray-500 dark:focus:bg-black/40 dark:focus:ring-orange-500/20"
-                            />
-
-                            {isPositiveDecimal(amount) && (
-                                <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
-                                    {t("displayAmount")}{" "}
-                                    {formatAmount(amount, currencyCode)}
-                                </p>
-                            )}
-                        </div>
-                    </div>
-
-                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-                        <div>
-                            <label className="mb-2 block text-sm font-semibold text-slate-700 dark:text-slate-200">
-                                {t("fields.paymentDay")}{" "}
-                                <span className="text-orange-500">*</span>
-                            </label>
-
-                            <input
-                                value={paymentDay}
-                                onChange={(event) =>
-                                    setPaymentDay(event.target.value)
-                                }
-                                type="number"
-                                min="1"
-                                max="31"
-                                inputMode="numeric"
-                                placeholder="25"
-                                className="w-full rounded-xl border border-slate-300 bg-slate-50 px-4 py-3 text-sm text-gray-800 outline-none transition placeholder:text-slate-400 focus:border-orange-400 focus:bg-white focus:ring-2 focus:ring-orange-200 dark:border-white/10 dark:bg-black/30 dark:text-white dark:placeholder:text-gray-500 dark:focus:bg-black/40 dark:focus:ring-orange-500/20"
-                            />
-                        </div>
-
-                        <div>
-                            <label className="mb-2 block text-sm font-semibold text-slate-700 dark:text-slate-200">
-                                {t("fields.startYear")}{" "}
-                                <span className="text-orange-500">*</span>
-                            </label>
-
-                            <input
-                                value={startYear}
-                                onChange={(event) =>
-                                    setStartYear(event.target.value)
-                                }
-                                type="number"
-                                min="2000"
-                                max="9999"
-                                inputMode="numeric"
-                                placeholder="2026"
-                                className="w-full rounded-xl border border-slate-300 bg-slate-50 px-4 py-3 text-sm text-gray-800 outline-none transition placeholder:text-slate-400 focus:border-orange-400 focus:bg-white focus:ring-2 focus:ring-orange-200 dark:border-white/10 dark:bg-black/30 dark:text-white dark:placeholder:text-gray-500 dark:focus:bg-black/40 dark:focus:ring-orange-500/20"
-                            />
-                        </div>
-
-                        <div>
-                            <label className="mb-2 block text-sm font-semibold text-slate-700 dark:text-slate-200">
-                                {t("fields.startMonth")}{" "}
-                                <span className="text-orange-500">*</span>
-                            </label>
-
-                            <input
-                                value={startMonth}
-                                onChange={(event) =>
-                                    setStartMonth(event.target.value)
-                                }
-                                type="number"
-                                min="1"
-                                max="12"
-                                inputMode="numeric"
-                                placeholder="6"
-                                className="w-full rounded-xl border border-slate-300 bg-slate-50 px-4 py-3 text-sm text-gray-800 outline-none transition placeholder:text-slate-400 focus:border-orange-400 focus:bg-white focus:ring-2 focus:ring-orange-200 dark:border-white/10 dark:bg-black/30 dark:text-white dark:placeholder:text-gray-500 dark:focus:bg-black/40 dark:focus:ring-orange-500/20"
-                            />
-                        </div>
-                    </div>
-
-                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                        <div>
-                            <label className="mb-2 block text-sm font-semibold text-slate-700 dark:text-slate-200">
-                                {t("fields.endYear")}
-                            </label>
-
-                            <input
-                                value={endYear}
-                                onChange={(event) =>
-                                    setEndYear(event.target.value)
-                                }
-                                type="number"
-                                min="2000"
-                                max="9999"
-                                inputMode="numeric"
-                                placeholder={t("placeholders.optional")}
-                                className="w-full rounded-xl border border-slate-300 bg-slate-50 px-4 py-3 text-sm text-gray-800 outline-none transition placeholder:text-slate-400 focus:border-orange-400 focus:bg-white focus:ring-2 focus:ring-orange-200 dark:border-white/10 dark:bg-black/30 dark:text-white dark:placeholder:text-gray-500 dark:focus:bg-black/40 dark:focus:ring-orange-500/20"
-                            />
-                        </div>
-
-                        <div>
-                            <label className="mb-2 block text-sm font-semibold text-slate-700 dark:text-slate-200">
-                                {t("fields.endMonth")}
-                            </label>
-
-                            <input
-                                value={endMonth}
-                                onChange={(event) =>
-                                    setEndMonth(event.target.value)
-                                }
-                                type="number"
-                                min="1"
-                                max="12"
-                                inputMode="numeric"
-                                placeholder={t("placeholders.optional")}
-                                className="w-full rounded-xl border border-slate-300 bg-slate-50 px-4 py-3 text-sm text-gray-800 outline-none transition placeholder:text-slate-400 focus:border-orange-400 focus:bg-white focus:ring-2 focus:ring-orange-200 dark:border-white/10 dark:bg-black/30 dark:text-white dark:placeholder:text-gray-500 dark:focus:bg-black/40 dark:focus:ring-orange-500/20"
-                            />
-                        </div>
-                    </div>
-
-                    <p className="text-xs text-slate-500 dark:text-slate-400">
-                        {t("helps.endMonth")}
-                    </p>
-
-                    {isEndBeforeStart && (
-                        <p className="text-xs font-semibold text-red-500 dark:text-red-400">
-                            {t("validation.endBeforeStart")}
+                </header>
+                <form onSubmit={handleSubmit}>
+                    <div className="b-ledger-fields space-y-5">
+                        <p className="b-ledger-hint">
+                            {isEditMode ? t("editDescription") : t("description")}
                         </p>
-                    )}
+                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                            <div>
+                                <label className="mb-2 block text-sm font-semibold text-slate-700 dark:text-slate-200">
+                                    {t("fields.title")}{" "}
+                                    <span className="text-[var(--tc-blue)]">*</span>
+                                </label>
 
-                    <div>
-                        <label className="mb-2 block text-sm font-semibold text-slate-700 dark:text-slate-200">
-                            {t("fields.memo")}
-                        </label>
+                                <input
+                                    aria-label={t("fields.title")}
+                                    value={title}
+                                    onChange={(event) =>
+                                        setTitle(event.target.value)
+                                    }
+                                    placeholder={t("placeholders.title")}
+                                    className="w-full rounded-xl border border-slate-300 bg-slate-50 px-4 py-3 text-sm text-gray-800 outline-none transition placeholder:text-slate-400 focus:border-orange-400 focus:bg-white focus:ring-2 focus:ring-orange-200 dark:border-white/10 dark:bg-black/30 dark:text-white dark:placeholder:text-gray-500 dark:focus:bg-black/40 dark:focus:ring-orange-500/20"
+                                />
+                            </div>
 
-                        <textarea
-                            value={memo}
-                            onChange={(event) => setMemo(event.target.value)}
-                            placeholder={t("placeholders.memo")}
-                            rows={3}
-                            className="w-full resize-none rounded-xl border border-slate-300 bg-slate-50 px-4 py-3 text-sm text-gray-800 outline-none transition placeholder:text-slate-400 focus:border-orange-400 focus:bg-white focus:ring-2 focus:ring-orange-200 dark:border-white/10 dark:bg-black/30 dark:text-white dark:placeholder:text-gray-500 dark:focus:bg-black/40 dark:focus:ring-orange-500/20"
-                        />
+                            <div>
+                                <label className="mb-2 block text-sm font-semibold text-slate-700 dark:text-slate-200">
+                                    {t("fields.storeName")}
+                                </label>
+
+                                <Choice
+                                    aria-label={t("fields.storeName")}
+                                    value={storeName}
+                                    onChange={(event) =>
+                                        setStoreName(event.target.value)
+                                    }
+                                    className="w-full rounded-xl border border-slate-300 bg-slate-50 px-4 py-3 text-sm text-gray-800 outline-none transition focus:border-orange-400 focus:bg-white focus:ring-2 focus:ring-orange-200 dark:border-white/10 dark:bg-black/30 dark:text-white dark:focus:bg-black/40 dark:focus:ring-orange-500/20 [&>option]:bg-white [&>option]:text-gray-800 dark:[&>option]:bg-zinc-900 dark:[&>option]:text-white"
+                                >
+                                    <option value={STORE_NONE_VALUE}>
+                                        {t("options.none")}
+                                    </option>
+
+                                    {storeOptions.map((store) => (
+                                        <option
+                                            key={store.storeName}
+                                            value={store.storeName}
+                                        >
+                                            {store.storeName}
+                                        </option>
+                                    ))}
+
+                                    <option value={DIRECT_INPUT_VALUE}>
+                                        {t("options.directInput")}
+                                    </option>
+                                </Choice>
+
+                                {isDirectStoreInput && (
+                                    <input
+                                        aria-label={t("fields.storeName")}
+                                        value={directStoreName}
+                                        onChange={(event) =>
+                                            setDirectStoreName(event.target.value)
+                                        }
+                                        placeholder={t("placeholders.storeName")}
+                                        className="mt-3 w-full rounded-xl border border-slate-300 bg-slate-50 px-4 py-3 text-sm text-gray-800 outline-none transition placeholder:text-slate-400 focus:border-orange-400 focus:bg-white focus:ring-2 focus:ring-orange-200 dark:border-white/10 dark:bg-black/30 dark:text-white dark:placeholder:text-gray-500 dark:focus:bg-black/40 dark:focus:ring-orange-500/20"
+                                    />
+                                )}
+                            </div>
+                        </div>
+
+                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                            <div>
+                                <label className="mb-2 block text-sm font-semibold text-slate-700 dark:text-slate-200">
+                                    {t("fields.category")}{" "}
+                                    <span className="text-[var(--tc-blue)]">*</span>
+                                </label>
+
+                                <Choice
+                                    aria-label={t("fields.category")}
+                                    value={selectedCategory}
+                                    onChange={(event) =>
+                                        setCategory(event.target.value)
+                                    }
+                                    className="w-full rounded-xl border border-slate-300 bg-slate-50 px-4 py-3 text-sm text-gray-800 outline-none transition focus:border-orange-400 focus:bg-white focus:ring-2 focus:ring-orange-200 dark:border-white/10 dark:bg-black/30 dark:text-white dark:focus:bg-black/40 dark:focus:ring-orange-500/20 [&>option]:bg-white [&>option]:text-gray-800 dark:[&>option]:bg-zinc-900 dark:[&>option]:text-white"
+                                >
+                                    {categoryOptions.map((category) => (
+                                        <option
+                                            key={category.id}
+                                            value={category.name}
+                                        >
+                                            {category.name}
+                                        </option>
+                                    ))}
+
+                                    <option value={DIRECT_INPUT_VALUE}>
+                                        {t("options.directInput")}
+                                    </option>
+                                </Choice>
+
+                                {isDirectCategoryInput && (
+                                    <input
+                                        aria-label={t("fields.category")}
+                                        value={directCategory}
+                                        onChange={(event) =>
+                                            setDirectCategory(event.target.value)
+                                        }
+                                        placeholder={t("placeholders.category")}
+                                        className="mt-3 w-full rounded-xl border border-slate-300 bg-slate-50 px-4 py-3 text-sm text-gray-800 outline-none transition placeholder:text-slate-400 focus:border-orange-400 focus:bg-white focus:ring-2 focus:ring-orange-200 dark:border-white/10 dark:bg-black/30 dark:text-white dark:placeholder:text-gray-500 dark:focus:bg-black/40 dark:focus:ring-orange-500/20"
+                                    />
+                                )}
+                            </div>
+
+                            <div>
+                                <label className="mb-2 block text-sm font-semibold text-slate-700 dark:text-slate-200">
+                                    {t("fields.amount")}{" "}
+                                    <span className="text-[var(--tc-blue)]">*</span>
+                                </label>
+
+                                <input
+                                    aria-label={t("fields.amount")}
+                                    value={amount}
+                                    onChange={(event) =>
+                                        setAmount(event.target.value)
+                                    }
+                                    type="number"
+                                    min="0"
+                                    step="any"
+                                    inputMode="decimal"
+                                    placeholder="0"
+                                    className="w-full rounded-xl border border-slate-300 bg-slate-50 px-4 py-3 text-sm text-gray-800 outline-none transition placeholder:text-slate-400 focus:border-orange-400 focus:bg-white focus:ring-2 focus:ring-orange-200 dark:border-white/10 dark:bg-black/30 dark:text-white dark:placeholder:text-gray-500 dark:focus:bg-black/40 dark:focus:ring-orange-500/20"
+                                />
+
+                                {isPositiveDecimal(amount) && (
+                                    <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
+                                        {t("displayAmount")}{" "}
+                                        {formatAmount(amount, currencyCode)}
+                                    </p>
+                                )}
+                            </div>
+                        </div>
+
+                        <div className="b-period-start">
+                            <div>
+                                <label className="mb-2 block text-sm font-semibold text-slate-700 dark:text-slate-200">
+                                    {t("fields.paymentDay")}{" "}
+                                    <span className="text-[var(--tc-blue)]">*</span>
+                                </label>
+
+                                <input
+                                    aria-label={t("fields.paymentDay")}
+                                    value={paymentDay}
+                                    onChange={(event) =>
+                                        setPaymentDay(event.target.value)
+                                    }
+                                    type="number"
+                                    min="1"
+                                    max="31"
+                                    inputMode="numeric"
+                                    placeholder="25"
+                                    className="w-full rounded-xl border border-slate-300 bg-slate-50 px-4 py-3 text-sm text-gray-800 outline-none transition placeholder:text-slate-400 focus:border-orange-400 focus:bg-white focus:ring-2 focus:ring-orange-200 dark:border-white/10 dark:bg-black/30 dark:text-white dark:placeholder:text-gray-500 dark:focus:bg-black/40 dark:focus:ring-orange-500/20"
+                                />
+                            </div>
+
+                            <div>
+                                <label className="mb-2 block text-sm font-semibold text-slate-700 dark:text-slate-200">
+                                    {t("fields.startYear")}{" "}
+                                    <span className="text-[var(--tc-blue)]">*</span>
+                                </label>
+
+                                <input
+                                    aria-label={t("fields.startYear")}
+                                    value={startYear}
+                                    onChange={(event) =>
+                                        setStartYear(event.target.value)
+                                    }
+                                    type="number"
+                                    min="2000"
+                                    max="9999"
+                                    inputMode="numeric"
+                                    placeholder="2026"
+                                    className="w-full rounded-xl border border-slate-300 bg-slate-50 px-4 py-3 text-sm text-gray-800 outline-none transition placeholder:text-slate-400 focus:border-orange-400 focus:bg-white focus:ring-2 focus:ring-orange-200 dark:border-white/10 dark:bg-black/30 dark:text-white dark:placeholder:text-gray-500 dark:focus:bg-black/40 dark:focus:ring-orange-500/20"
+                                />
+                            </div>
+
+                            <div>
+                                <label className="mb-2 block text-sm font-semibold text-slate-700 dark:text-slate-200">
+                                    {t("fields.startMonth")}{" "}
+                                    <span className="text-[var(--tc-blue)]">*</span>
+                                </label>
+
+                                <input
+                                    aria-label={t("fields.startMonth")}
+                                    value={startMonth}
+                                    onChange={(event) =>
+                                        setStartMonth(event.target.value)
+                                    }
+                                    type="number"
+                                    min="1"
+                                    max="12"
+                                    inputMode="numeric"
+                                    placeholder="6"
+                                    className="w-full rounded-xl border border-slate-300 bg-slate-50 px-4 py-3 text-sm text-gray-800 outline-none transition placeholder:text-slate-400 focus:border-orange-400 focus:bg-white focus:ring-2 focus:ring-orange-200 dark:border-white/10 dark:bg-black/30 dark:text-white dark:placeholder:text-gray-500 dark:focus:bg-black/40 dark:focus:ring-orange-500/20"
+                                />
+                            </div>
+                        </div>
+
+                        <div className="b-period-end">
+                            <div>
+                                <label className="mb-2 block text-sm font-semibold text-slate-700 dark:text-slate-200">
+                                    {t("fields.endYear")}
+                                </label>
+
+                                <input
+                                    aria-label={t("fields.endYear")}
+                                    value={endYear}
+                                    onChange={(event) =>
+                                        setEndYear(event.target.value)
+                                    }
+                                    type="number"
+                                    min="2000"
+                                    max="9999"
+                                    inputMode="numeric"
+                                    placeholder={t("placeholders.optional")}
+                                    className="w-full rounded-xl border border-slate-300 bg-slate-50 px-4 py-3 text-sm text-gray-800 outline-none transition placeholder:text-slate-400 focus:border-orange-400 focus:bg-white focus:ring-2 focus:ring-orange-200 dark:border-white/10 dark:bg-black/30 dark:text-white dark:placeholder:text-gray-500 dark:focus:bg-black/40 dark:focus:ring-orange-500/20"
+                                />
+                            </div>
+
+                            <div>
+                                <label className="mb-2 block text-sm font-semibold text-slate-700 dark:text-slate-200">
+                                    {t("fields.endMonth")}
+                                </label>
+
+                                <input
+                                    aria-label={t("fields.endMonth")}
+                                    value={endMonth}
+                                    onChange={(event) =>
+                                        setEndMonth(event.target.value)
+                                    }
+                                    type="number"
+                                    min="1"
+                                    max="12"
+                                    inputMode="numeric"
+                                    placeholder={t("placeholders.optional")}
+                                    className="w-full rounded-xl border border-slate-300 bg-slate-50 px-4 py-3 text-sm text-gray-800 outline-none transition placeholder:text-slate-400 focus:border-orange-400 focus:bg-white focus:ring-2 focus:ring-orange-200 dark:border-white/10 dark:bg-black/30 dark:text-white dark:placeholder:text-gray-500 dark:focus:bg-black/40 dark:focus:ring-orange-500/20"
+                                />
+                            </div>
+                        </div>
+
+                        <p className="text-xs text-slate-500 dark:text-slate-400">
+                            {t("helps.endMonth")}
+                        </p>
+
+                        {isEndBeforeStart && (
+                            <p className="text-xs font-semibold text-red-500 dark:text-red-400">
+                                {t("validation.endBeforeStart")}
+                            </p>
+                        )}
+
+                        <div>
+                            <label className="mb-2 block text-sm font-semibold text-slate-700 dark:text-slate-200">
+                                {t("fields.memo")}
+                            </label>
+
+                            <textarea
+                                aria-label={t("fields.memo")}
+                                value={memo}
+                                onChange={(event) => setMemo(event.target.value)}
+                                placeholder={t("placeholders.memo")}
+                                rows={3}
+                                className="w-full resize-none rounded-xl border border-slate-300 bg-slate-50 px-4 py-3 text-sm text-gray-800 outline-none transition placeholder:text-slate-400 focus:border-orange-400 focus:bg-white focus:ring-2 focus:ring-orange-200 dark:border-white/10 dark:bg-black/30 dark:text-white dark:placeholder:text-gray-500 dark:focus:bg-black/40 dark:focus:ring-orange-500/20"
+                            />
+                        </div>
                     </div>
-
-                    <div className="flex flex-wrap justify-end gap-3 pt-2">
+                    <footer className="tc-dialog-actions">
                         <button
                             type="button"
                             onClick={onClose}
@@ -452,6 +449,7 @@ export function FixedCostFormModalContent({
                             disabled={!canSubmit}
                             className="tc-btn tc-fill"
                         >
+                            <Check size={16} aria-hidden />
                             {isSubmitting
                                 ? isEditMode
                                     ? t("actions.updating")
@@ -460,7 +458,7 @@ export function FixedCostFormModalContent({
                                     ? t("actions.update")
                                     : t("actions.submit")}
                         </button>
-                    </div>
+                    </footer>
                 </form>
             </div>
         </div>

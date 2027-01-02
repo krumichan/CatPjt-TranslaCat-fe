@@ -1,9 +1,11 @@
-import { Loader2, Repeat } from "lucide-react";
+import { useState } from "react";
+import { Check, Loader2, Repeat } from "lucide-react";
 import { useTranslations } from "next-intl";
 import {
     AccountBookFixedCostGenerationTargetsResponse,
     CurrencyCode,
 } from "@/types/accountBook";
+import { Surface } from "@/components/common/Surface";
 import { useAmountFormatter } from "@/components/account-book/AccountBookCurrencyProvider";
 import { sumDecimalAmounts } from "@/utils/account-book/decimalMoney";
 
@@ -33,50 +35,106 @@ export default function FixedCostGenerationBanner({
         generationTargets.targets.map((target) => target.amount)
     );
 
+    const period = t("title", {
+        year: generationTargets.year,
+        month: generationTargets.month,
+        count: generationTargets.count,
+    });
+    const summary = t("description", { amount: formatAmount(totalAmount, currencyCode) });
+
+    // 열어 둔 확인창에서 다른 월이나 변경된 후보를 뜻하지 않도록 대상을 기준으로 초기화한다.
+    const previewKey = JSON.stringify([currencyCode, generationTargets]);
     return (
-        <section
-            className={`mb-6 rounded-2xl border border-orange-200 bg-orange-50/90 p-5 shadow-[0_12px_30px_rgba(249,115,22,0.12)] transition dark:border-orange-500/20 dark:bg-orange-500/10 ${isLoading ? "opacity-80" : ""
-                }`}
-        >
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                <div className="flex gap-3">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-orange-500 text-white shadow-[0_8px_18px_rgba(249,115,22,0.28)]">
-                        <Repeat size={18} />
-                    </div>
-
-                    <div>
-                        <p className="text-sm font-bold text-orange-700 dark:text-orange-300">
-                            {t("title", {
-                                year: generationTargets.year,
-                                month: generationTargets.month,
-                                count: generationTargets.count,
-                            })}
-                        </p>
-
-                        <p className="mt-1 text-sm text-orange-700/80 dark:text-orange-200/80">
-                            {t("description", {
-                                amount: formatAmount(totalAmount, currencyCode),
-                            })}
-                        </p>
-
-                        {isLoading && (
-                            <p className="mt-2 text-xs font-semibold text-orange-600 dark:text-orange-300">
-                                {t("messages.generating")}
-                            </p>
-                        )}
-                    </div>
-                </div>
-
-                <button
-                    type="button"
-                    onClick={onClickGenerate}
-                    disabled={isLoading}
-                    className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-orange-500 px-4 py-3 text-sm font-bold text-white shadow-[0_10px_20px_rgba(249,115,22,0.28)] transition hover:bg-orange-600 disabled:cursor-not-allowed disabled:bg-slate-300 disabled:shadow-none dark:disabled:bg-slate-700"
-                >
-                    {isLoading && <Loader2 size={16} className="animate-spin" />}
-                    {isLoading ? t("actions.generating") : t("actions.generate")}
-                </button>
+        <section className="b-recurring-banner">
+            <Repeat size={20} aria-hidden />
+            <div>
+                <p className="font-bold">{period}</p>
+                <p>{summary}</p>
+                {isLoading && <p role="status">{t("messages.generating")}</p>}
             </div>
+            <GenerationPreview
+                key={previewKey}
+                generationTargets={generationTargets}
+                currencyCode={currencyCode}
+                isLoading={isLoading}
+                onClickGenerate={onClickGenerate}
+                period={period}
+                summary={summary}
+            />
         </section>
+    );
+}
+
+type GenerationPreviewProps = FixedCostGenerationBannerProps & {
+    generationTargets: AccountBookFixedCostGenerationTargetsResponse;
+    period: string;
+    summary: string;
+};
+
+/** 선택 월 전체를 확인한 뒤에만 기존 거래 생성 함수를 호출한다. */
+function GenerationPreview({
+    generationTargets,
+    currencyCode,
+    isLoading,
+    onClickGenerate,
+    period,
+    summary,
+}: GenerationPreviewProps) {
+    const t = useTranslations("AccountBook.detail.fixedCost");
+    const formatAmount = useAmountFormatter();
+    const [open, setOpen] = useState(false);
+    const [submitting, setSubmitting] = useState(false);
+    const busy = isLoading || submitting;
+    const label = t(busy ? "generation.actions.generating" : "generation.actions.generate");
+
+    // 서버 처리 중에는 확인창을 닫거나 같은 요청을 다시 실행하지 않는다.
+    const dismiss = () => {
+        if (!busy) setOpen(false);
+    };
+
+    // 생성과 목록 새로고침은 호출자가 담당한다. 실패해도 다시 시도할 수 있게 잠금을 해제한다.
+    const confirm = async () => {
+        if (busy) return;
+
+        setSubmitting(true);
+        try {
+            await onClickGenerate();
+            setOpen(false);
+        } finally {
+            setSubmitting(false);
+        }
+    };
+
+    return (
+        <>
+            <button type="button" className="tc-btn tc-fill" aria-haspopup="dialog"
+                disabled={busy} onClick={() => setOpen(true)}>
+                {busy && <Loader2 size={16} className="animate-spin" aria-hidden />}
+                {label}
+            </button>
+            {open && (
+                <Surface title={t("generation.actions.generate")} className="b-recurring-preview"
+                    busy={busy} onDismiss={dismiss}>
+                    <p>{period}</p>
+                    <ul>
+                        {generationTargets.targets.map((target) => (
+                            <li key={target.fixedCostId}>
+                                <span>{target.title}</span>
+                                <strong>{formatAmount(target.amount, currencyCode)}</strong>
+                            </li>
+                        ))}
+                    </ul>
+                    <p>{summary}</p>
+                    <footer className="tc-dialog-actions">
+                        <button type="button" className="tc-btn" disabled={busy} onClick={dismiss}>
+                            {t("modal.actions.cancel")}
+                        </button>
+                        <button type="button" className="tc-btn tc-fill" disabled={busy} onClick={confirm}>
+                            <Check size={16} aria-hidden />{label}
+                        </button>
+                    </footer>
+                </Surface>
+            )}
+        </>
     );
 }

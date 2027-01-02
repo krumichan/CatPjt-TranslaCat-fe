@@ -114,24 +114,6 @@
   .b-reader-bar button { min-width: 0; gap: 3px; }
 }
 
-/* 목록을 좁은 창 안에서 읽을 때도 항목명과 수정 동작을 같은 화면에 표시한다. */
-.b-month-goals thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-.b-month-goals, .b-month-goals tbody { display: block; }
-.b-month-goals tr { display: grid; padding: 10px 14px; }
-.b-month-goals tbody td {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 4px 12px;
-  padding: 5px 0;
-  font-variant-numeric: tabular-nums;
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
-.b-month-goals td::before { content: attr(data-label); color: var(--tc-muted); font-size: .81rem; font-weight: 600; }
-.b-month-goals td button { min-height: 34px; color: var(--tc-blue); }
-
 /* 실제로 제공되는 분류만 배치한다. 항목이 많아지면 가로로 스크롤한다. */
 .tc-app .b-listen-tabs { width: fit-content; max-width: 100%; }
 .tc-app .b-listen-tabs > button { flex: none; padding-inline: 36.5px; }
@@ -631,4 +613,94 @@ dialog.b-surface.b-admin-edit .b-body > section:has(.b-admin-actions) {
   .tc-dialog.b-room-menu:has(.b-room-settings):not(:has(.b-room-open)) { height: min(389px, 93dvh); }
   .b-invite-content, .b-transaction-data { padding: 16px; }
   .b-room-invite .tc-dialog-actions, .b-transaction-view .tc-dialog-actions { padding: 12px 16px 18px; }
+}
+
+/* 고정비와 월별 목표 창의 제목·작업은 유지하고 입력 영역만 스크롤한다. */
+.tc-dialog.b-ledger-sheet {
+  display: flex; flex-direction: column; padding: 0; overflow: hidden; position: relative;
+}
+.b-ledger-sheet > header, .b-ledger-heading {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+}
+.b-ledger-heading { justify-content: flex-start; min-width: 0; }
+.b-ledger-sheet > header > button { flex: none; }
+.b-ledger-sheet > form {
+  display: flex; flex-direction: column; min-width: 0; min-height: 0;
+}
+.b-ledger-fields {
+  flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+  padding: 20px 23px; scroll-padding-block: 16px;
+}
+.b-ledger-hint { margin-bottom: 16px; color: var(--tc-muted); font-size: .875rem; line-height: 1.5; }
+.b-ledger-sheet footer { flex: none; border-top: 1px solid var(--tc-ocean-border); padding: 12px 23px 20px; }
+.b-ledger-sheet footer button { min-height: 41px; }
+.b-ledger-fields label { font-size: .875rem; font-weight: 680; color: var(--tc-muted); }
+.b-recurring-form .b-ledger-fields > .grid { grid-template-columns: minmax(0, 1fr); }
+.b-period-start, .b-period-end { display: grid; gap: 14px; grid-template-columns: repeat(2, minmax(0,1fr)); }
+.b-period-start > :first-child { grid-column: 1 / -1; }
+.b-period-start label, .b-period-end label { overflow-wrap: anywhere; }
+.b-ledger-fields :is(input, textarea, select), .b-book-create .b-body :is(input, textarea, select) {
+  min-height: 48px; font-size: .9rem; font-weight: 600;
+  background: var(--tc-soft); color: var(--foreground); border-color: var(--tc-ocean-border);
+  border-radius: 12px; box-shadow: none;
+}
+.b-ledger-fields select, .b-book-create .b-body select { background-color: var(--tc-panel); }
+.b-goal-edit .b-ledger-fields input { padding-inline: 8px; }
+.b-ledger-fields :is(input, textarea, select):focus-visible {
+  outline: 2px solid var(--tc-blue); outline-offset: 1px;
+}
+.b-recurring-data { display: grid; gap: 16px; }
+.b-recurring-data > div { display: grid; gap: 7px; grid-template-columns: minmax(0,1fr); }
+.b-recurring-data > div > :first-child { font-size: .875rem; font-weight: 670; color: var(--tc-muted); }
+.b-recurring-data > div > :last-child {
+  padding: 11px 12px; min-height: 47px; border: 1px solid var(--tc-ocean-border);
+  border-radius: 12px; background: var(--tc-soft); white-space: pre-wrap; text-align: start;
+  font-size: .9rem; line-height: 1.55; font-weight: 600;
+}
+
+/* 월별 목표의 제목과 금액을 누르면 해당 월의 편집 창을 연다. */
+.b-goal-list li + li { border-top: 1px solid var(--tc-ocean-border); }
+.b-goal-link {
+  display: grid; grid-template-columns: 32px minmax(0,1fr) 18px;
+  align-items: center; gap: 10px; width: 100%; min-height: 74px;
+  text-align: start; border-radius: 10px; color: var(--foreground); padding: 10px 0;
+}
+.b-goal-link:enabled:is(:hover,:focus-visible) { background: var(--tc-soft); }
+.b-goal-link > svg:first-child, .b-recurring-banner > svg {
+  padding: 6px; background: var(--tc-soft); color: var(--tc-blue); border-radius: 11px;
+  width: 32px; height: 32px;
+}
+.b-goal-link > svg:last-child { color: var(--tc-weak); }
+.b-goal-link strong { display: block; font-size: .95rem; }
+.b-goal-link > span > span { color: var(--tc-muted); font-size: .875rem; }
+.b-goal-stats { display: grid; gap: 6px; font-size: .82rem; padding-bottom: 12px; }
+.b-goal-stats > div, .b-recurring-preview li {
+  display: flex; flex-wrap: wrap; gap: 4px 12px; justify-content: space-between;
+  font-variant-numeric: tabular-nums;
+}
+.b-goal-stats dt { color: var(--tc-muted); }
+.b-goal-stats dd { font-weight: 680; }
+.b-goal-stats [data-exceeded=true] dd { color: var(--color-rose-500); }
+
+/* 반영할 건수와 실제 통화 금액은 안내와 확인창에서 함께 표시한다. */
+.b-recurring-banner {
+  display: grid; grid-template-columns: 32px minmax(0,1fr) auto; gap: 12px;
+  align-items: center; background: var(--tc-panel); color: var(--foreground);
+  padding: 18px; border-radius: 18px; border: 1px solid var(--tc-ocean-border);
+  margin-bottom: 16px; font-size: .9rem; overflow-wrap: anywhere;
+}
+.b-recurring-banner p + p { font-size: .83rem; color: var(--tc-muted); margin-top: 4px; }
+.b-recurring-preview .b-body { font-size: .93rem; line-height: 1.55; }
+.b-recurring-preview li { padding-block: 10px; border-bottom: 1px solid var(--tc-ocean-border); }
+.b-recurring-preview li > span { min-width: 0; flex: 1 1 120px; }
+.b-recurring-preview ul { margin-block: 10px; }
+.b-recurring-preview footer { margin-top: 18px; }
+@media (max-width: 740px) {
+  .b-ledger-fields { padding: 16px; }
+  .b-ledger-sheet footer { padding: 12px 16px 18px; }
+  .b-recurring-banner { grid-template-columns: 32px minmax(0,1fr); padding: 15px; }
+  .b-recurring-banner button { grid-column: 1 / -1; }
+  dialog.b-recurring-preview.tc-dialog > header, dialog.b-book-create.tc-dialog > header {
+    min-height: 55px; padding-block: 10px;
+  }
 }

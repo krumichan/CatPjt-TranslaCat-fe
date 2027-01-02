@@ -31,6 +31,7 @@ export default function FixedCostSection({
     onChangeActive,
 }: FixedCostSectionProps) {
     const t = useTranslations("AccountBook.detail.fixedCost");
+    const sections = useTranslations("AccountBook.sections");
     const [detailFixedCost, setDetailFixedCost] =
         useState<AccountBookFixedCost | null>(null);
 
@@ -38,14 +39,8 @@ export default function FixedCostSection({
         <section className="mb-6 min-w-0 rounded-2xl border border-slate-200 bg-white/95 p-3 shadow-[0_12px_30px_rgba(15,23,42,0.12)] backdrop-blur-md dark:border-white/10 dark:bg-zinc-800/80 dark:shadow-xl sm:p-5">
             <div className="flex flex-wrap items-start justify-between gap-4">
                 <div>
-                    <p className="text-sm font-semibold text-slate-500 dark:text-slate-400">
-                        {t("eyebrow")}
-                    </p>
-
                     <div className="mt-1 flex items-center gap-1">
-                        <p className="text-lg font-bold text-slate-900 dark:text-white">
-                            {t("title")}
-                        </p>
+                        <h2 className="text-lg font-bold">{sections("fixed")}</h2>
                         <GuideHelpLink topic="account-books/fixed-costs" />
                     </div>
 
@@ -57,7 +52,7 @@ export default function FixedCostSection({
                 <button
                     type="button"
                     onClick={onClickCreateFixedCost}
-                    className="shrink-0 rounded-xl bg-orange-500 px-4 py-3 text-sm font-bold text-white shadow-[0_10px_20px_rgba(249,115,22,0.28)] transition hover:bg-orange-600"
+                    className="tc-btn tc-fill"
                 >
                     {t("actions.create")}
                 </button>

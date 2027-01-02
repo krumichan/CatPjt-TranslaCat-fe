@@ -255,3 +255,57 @@ export default function FriendGroupChatCreatePageContent() {
         </Surface>
     );
 }
+
+/** 채팅 탭에서는 같은 생성 훅으로 방 정보와 참여자를 한 번에 입력한다. */
+export function GroupDialog({ close }: { close: () => void }) {
+    const t = useTranslations("Social.friendGroupCreatePage");
+    const empty = useTranslations("Social.friendListPage.empty");
+    const group = useFriendGroupChatCreate(true);
+    const error = group.errorCode && FRIEND_GROUP_ERROR_MESSAGE_KEYS[group.errorCode];
+
+    return (
+        <Surface title={t("title")} className="b-group-dialog" busy={group.isCreating}
+            onDismiss={() => { if (!group.isCreating) close(); }}>
+            <form className="grid min-w-0 gap-4" onSubmit={event => {
+                event.preventDefault();
+                void group.createGroup();
+            }}>
+                <label>
+                    {t("form.fields.name")}
+                    <input required autoFocus type="text" value={group.name} disabled={group.isCreating}
+                        placeholder={t("form.placeholders.name")} onChange={e => group.updateName(e.target.value)} />
+                </label>
+                <label>
+                    {t("form.fields.description")}
+                    <textarea rows={1} value={group.description} disabled={group.isCreating}
+                        placeholder={t("form.placeholders.description")} onChange={e => group.updateDescription(e.target.value)} />
+                </label>
+                <fieldset disabled={group.isCreating} className="min-w-0">
+                    <legend>{t("selected.count", { count: group.selectedFriends.length })}</legend>
+                    {group.isLoading ? <p role="status">{t("state.loadingTitle")}</p> :
+                        group.errorCode === "LOAD_FAILED" ? (
+                            <button type="button" className="tc-btn" onClick={() => void group.reload()}>
+                                {t("actions.reload")}
+                            </button>
+                        ) : !group.candidates.length ? <p>{empty("title")}</p> :
+                        group.candidates.map(friend => (
+                            <label key={friend.friendUserId} className="b-row">
+                                <input type="checkbox" onChange={() => group.toggleCandidate(friend)}
+                                    checked={group.selectedFriends.some(item => item.friendUserId === friend.friendUserId)} />
+                                <span className="truncate">{friend.nickname} · {friend.publicId}</span>
+                            </label>
+                        ))}
+                </fieldset>
+                {error && <p role="alert">{t(error)}</p>}
+                <footer className="tc-dialog-actions b-pinned">
+                    <button type="button" className="tc-btn" disabled={group.isCreating} onClick={close}>
+                        {t("actions.cancel")}
+                    </button>
+                    <button type="submit" className="tc-btn tc-fill" disabled={group.isCreating || !group.selectedFriends.length}>
+                        {group.isCreating ? t("actions.creating") : t("actions.create")}
+                    </button>
+                </footer>
+            </form>
+        </Surface>
+    );
+}

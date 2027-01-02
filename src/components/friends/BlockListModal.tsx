@@ -1,6 +1,5 @@
 "use client";
 
-import { createPortal } from "react-dom";
 import { useEffect } from "react";
 import { Ban, Loader2, ShieldCheck, UserRound, X } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -37,14 +36,12 @@ export default function BlockListModal({
 
         if (isOpen) {
             document.addEventListener("keydown", handleKeyDown);
-            document.body.style.overflow = "hidden";
         }
 
 
         // 열기·닫기나 해제 상태가 바뀌면 이전 핸들러를 제거해 새 상태만 반영한다.
         return () => {
             document.removeEventListener("keydown", handleKeyDown);
-            document.body.style.overflow = "";
         };
     }, [isOpen, onClose, unblockingUserId]);
 
@@ -52,22 +49,11 @@ export default function BlockListModal({
         return null;
     }
 
-    return createPortal(
-        <div
-            className="tc-backdrop fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 px-4 py-6 backdrop-blur-sm dark:bg-black/60"
-            role="presentation"
-            onClick={() => {
-                if (unblockingUserId === null) {
-                    onClose();
-                }
-            }}
-        >
+    return (
+        <>
             <section
-                role="dialog"
-                aria-modal="true"
-                className="tc-dialog tc-wide max-h-[min(760px,calc(100vh-48px))] w-full max-w-2xl overflow-hidden rounded-[2rem] border border-slate-200 bg-white text-slate-950 shadow-2xl dark:border-white/10 dark:bg-slate-950 dark:text-white"
-                onMouseDown={(event) => event.stopPropagation()}
-                onClick={(event) => event.stopPropagation()}
+                role="region"
+                className="tc-panel b-friend-section"
             >
                 <header className="flex items-start justify-between gap-4 p-5">
                     <div>
@@ -200,7 +186,6 @@ export default function BlockListModal({
                     )}
                 </div>
             </section>
-        </div>,
-        document.body,
+        </>
     );
 }

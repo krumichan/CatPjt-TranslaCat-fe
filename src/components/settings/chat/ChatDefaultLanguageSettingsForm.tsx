@@ -10,14 +10,17 @@ import type { ChatDefaultLanguageSettings } from "@/types/chat";
 type ChatDefaultLanguageSettingsFormProps = {
     settings: ChatDefaultLanguageSettings;
     isSaving: boolean;
+    onCancel?: () => void;
     onSave: ReturnType<typeof useChatDefaultLanguageSettings>["saveSettings"];
 };
 
 export default function ChatDefaultLanguageSettingsForm({
     settings,
     isSaving,
+    onCancel,
     onSave,
 }: ChatDefaultLanguageSettingsFormProps) {
+    const nav = useTranslations("Navigation.panel");
     const t = useTranslations("Settings.chatPage.defaultLanguage");
     const {
         form,
@@ -33,7 +36,7 @@ export default function ChatDefaultLanguageSettingsForm({
 
     return (
         <div className="space-y-5">
-            <div className="grid gap-4 md:grid-cols-2">
+            <div className="grid gap-4">
                 <ChatLanguageSelectField
                     label={t("originalLanguage")}
                     value={form.originalLanguageCode}
@@ -56,14 +59,19 @@ export default function ChatDefaultLanguageSettingsForm({
                 onShowTranslationChange={setShowTranslation}
             />
 
-            <div className="flex justify-end">
+            <div className="tc-dialog-actions">
+                {onCancel && (
+                    <button type="button" className="tc-btn" onClick={onCancel} disabled={isSaving}>
+                        {nav("abort")}
+                    </button>
+                )}
                 <button
                     type="button"
                     onClick={() => void handleSubmit()}
                     disabled={isSaving}
-                    className="inline-flex items-center justify-center gap-2 rounded-xl bg-orange-500 px-4 py-2.5 text-sm font-black text-white transition hover:bg-orange-600 disabled:cursor-not-allowed disabled:opacity-60"
+                    className="tc-btn tc-fill"
                 >
-                    <Save className="h-4 w-4" aria-hidden="true" />
+                    <Save size={19} aria-hidden="true" />
                     {isSaving ? t("saving") : t("save")}
                 </button>
             </div>

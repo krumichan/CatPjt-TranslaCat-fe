@@ -16,6 +16,8 @@ interface UseFriendGroupChatCreateResult {
     name: string;
     description: string;
     selectedFriends: Friend[];
+    candidates: Friend[];
+    toggleCandidate: (friend: Friend) => void;
     isLoading: boolean;
     isCreating: boolean;
     errorCode: FriendGroupChatCreateErrorCode | null;
@@ -60,31 +62,32 @@ function parseSelectedFriendUserIds(value: string | null): number[] {
 
 /**
  * 友だち一覧から引き継いだ選択でグループ作成フォームを管理する。
- * 現在も有効な相手だけを選択に残し、作成成功後に選択を消して新しい部屋に移動する。
+ * 一覧からの遷移では保存した選択を検証し、チャット内では同じ検証済み候補をその場で選ぶ。
  */
-export function useFriendGroupChatCreate(): UseFriendGroupChatCreateResult {
+export function useFriendGroupChatCreate(inline = false): UseFriendGroupChatCreateResult {
     const router = useRouter();
 
     const [name, setName] = useState("");
     const [description, setDescription] = useState("");
     const [selectedFriends, setSelectedFriends] = useState<Friend[]>([]);
+    const [candidates, setCandidates] = useState<Friend[]>([]);
     const [isLoading, setIsLoading] = useState(true);
     const [isCreating, setIsCreating] = useState(false);
     const [errorCode, setErrorCode] =
         useState<FriendGroupChatCreateErrorCode | null>(null);
 
-    // 保存選択が空なら照会は不要で、選択があれば最新の友だちとブロックを突き合わせる。
+    // 直接選択では全候補を読み込み、従来の引き継ぎでは保存済み ID だけを照合する。
     const loadSelectedFriends = useCallback(async () => {
         setIsLoading(true);
         setErrorCode(null);
 
-        const selectedFriendUserIds = parseSelectedFriendUserIds(
+        const selectedFriendUserIds = inline ? [] : parseSelectedFriendUserIds(
             window.sessionStorage.getItem(
                 GROUP_SELECTED_MEMBER_IDS_STORAGE_KEY,
             ),
         );
 
-        if (selectedFriendUserIds.length === 0) {
+        if (!inline && selectedFriendUserIds.length === 0) {
             setSelectedFriends([]);
             setErrorCode("SELECTION_REQUIRED");
             setIsLoading(false);
@@ -101,6 +104,12 @@ export function useFriendGroupChatCreate(): UseFriendGroupChatCreateResult {
             const blockedIdSet = new Set(
                 blocks.map((block) => block.blockedUserId),
             );
+
+            // チャット内の選択は別画面で保留中の入力を変更しない。
+            if (inline) {
+                setCandidates(friends.filter((friend) => !blockedIdSet.has(friend.friendUserId)));
+                return;
+            }
 
             const validSelectedFriends = friends.filter(
                 (friend) =>
@@ -145,7 +154,16 @@ export function useFriendGroupChatCreate(): UseFriendGroupChatCreateResult {
         } finally {
             setIsLoading(false);
         }
-    }, []);
+    }, [inline]);
+
+    // 実際に読み込んだ候補だけを追加し、送信中の変更を禁止する。
+    const toggleCandidate = useCallback((friend: Friend) => {
+        if (!inline || isCreating || !candidates.includes(friend)) return;
+        setSelectedFriends((current) => current.some((item) => item.friendUserId === friend.friendUserId)
+            ? current.filter((item) => item.friendUserId !== friend.friendUserId)
+            : [...current, friend]);
+        setErrorCode(null);
+    }, [inline, isCreating, candidates]);
 
     useEffect(() => {
         void loadSelectedFriends();
@@ -234,9 +252,7 @@ export function useFriendGroupChatCreate(): UseFriendGroupChatCreateResult {
             });
 
             // 部屋が作成されてから入力の引き継ぎを消し、失敗時には再試行できるようにする。
-            window.sessionStorage.removeItem(
-                GROUP_SELECTED_MEMBER_IDS_STORAGE_KEY,
-            );
+            if (!inline) window.sessionStorage.removeItem(GROUP_SELECTED_MEMBER_IDS_STORAGE_KEY);
             router.replace(`/chat/rooms/${room.id}`);
             return true;
         } catch (error) {
@@ -246,7 +262,7 @@ export function useFriendGroupChatCreate(): UseFriendGroupChatCreateResult {
         } finally {
             setIsCreating(false);
         }
-    }, [description, isCreating, name, router, selectedFriends]);
+    }, [description, inline, isCreating, name, router, selectedFriends]);
 
     const backToFriendList = useCallback(() => {
         router.push("/friends");
@@ -256,6 +272,8 @@ export function useFriendGroupChatCreate(): UseFriendGroupChatCreateResult {
         name,
         description,
         selectedFriends,
+        candidates,
+        toggleCandidate,
         isLoading,
         isCreating,
         errorCode,

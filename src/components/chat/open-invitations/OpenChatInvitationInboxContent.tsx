@@ -1,4 +1,5 @@
 import { ArrowLeft, ChevronRight, MailOpen, RefreshCw } from "lucide-react";
+import { ChatHubHeader } from "@/components/chat/hub/ChatHubHeader";
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useRouter } from "@/navigation";
@@ -273,8 +274,9 @@ export function OpenChatInvitationInboxContent({
     };
 
     return (
-        <main className="min-h-screen bg-slate-50 px-4 py-6 dark:bg-slate-950">
-            <div className="mx-auto flex w-full max-w-3xl flex-col gap-5 pt-20">
+        <main className="tc-workspace min-h-screen">
+            <div className="flex min-w-0 flex-col gap-4">
+                <ChatHubHeader active="invites" />
                 <Link
                     href="/chat"
                     className="inline-flex items-center gap-2 self-start text-sm font-bold text-slate-600 dark:text-slate-300"
@@ -283,13 +285,9 @@ export function OpenChatInvitationInboxContent({
                     {t("back")}
                 </Link>
 
-                <header className="rounded-3xl border border-slate-200 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
-                    <h1 className="text-2xl font-black text-slate-900 dark:text-white">
-                        {t("title")}
-                    </h1>
-                    <p className="mt-2 text-sm text-slate-500 dark:text-slate-300">
-                        {t("description")}
-                    </p>
+                <header className="tc-panel">
+                    <h2 className="font-bold">{t("title")}</h2>
+                    <p className="mt-2 text-sm text-[var(--tc-muted)]">{t("description")}</p>
                 </header>
 
                 {isLoading && <p role="status">{t("loading")}</p>}
@@ -311,7 +309,7 @@ export function OpenChatInvitationInboxContent({
                 )}
                 {!isLoading && !loadFailed && items.length === 0 && (
                     <p
-                        className="rounded-3xl border border-slate-200 bg-white p-8 text-center text-slate-500 dark:border-slate-800 dark:bg-slate-900"
+                        className="tc-panel text-center text-[var(--tc-muted)]"
                         data-testid="open-invitation-empty"
                     >
                         {t("empty")}
@@ -336,7 +334,7 @@ export function OpenChatInvitationInboxContent({
                             <li
                                 key={item.id}
                                 data-testid={`open-invitation-${item.id}`}
-                                className="rounded-3xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900"
+                                className="tc-panel"
                             >
                                 <div className="flex items-start justify-between gap-4">
                                     <div className="min-w-0">

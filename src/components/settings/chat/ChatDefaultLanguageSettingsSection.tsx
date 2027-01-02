@@ -1,8 +1,9 @@
 "use client";
 
+import { Link } from "@/navigation";
 import { useState } from "react";
 import { Surface } from "@/components/common/Surface";
-import { RotateCw } from "lucide-react";
+import { Pencil, RotateCw } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import ChatDefaultLanguageSettingsForm from "@/components/settings/chat/ChatDefaultLanguageSettingsForm";
@@ -73,20 +74,27 @@ export default function ChatDefaultLanguageSettingsSection() {
                 <div className="mt-6">
                     <div className="b-row">
                         <strong>{settings.originalLanguageCode} → {settings.translationLanguageCode}</strong>
-                        <button type="button" className="tc-btn" onClick={() => setEditing(true)}>{nav("panel.modify")}</button>
+                        <button type="button" className="tc-btn b-small" onClick={() => setEditing(true)}>
+                            <Pencil size={16} aria-hidden /> {nav("panel.modify")}
+                        </button>
+                    </div>
+                    <div className="b-sample">
+                        <span lang="ja" className="b-message">駅の東口で会いましょう。</span>
+                        <Link href="/chat" className="b-open-chat">{nav("panel.openChat")}</Link>
                     </div>
                     {editing && (
-                        <Surface title={t("title")} onDismiss={() => { if (!isSaving) setEditing(false); }}>
+                        <Surface className="b-language-editor" title={t("title")} onDismiss={() => { if (!isSaving) setEditing(false); }}>
                             <ChatDefaultLanguageSettingsForm
-                        key={[
-                            settings.originalLanguageCode,
-                            settings.translationLanguageCode,
-                            String(settings.showOriginal),
-                            String(settings.showTranslation),
-                        ].join(":")}
-                        settings={settings}
-                        isSaving={isSaving}
-                        onSave={saveSettings}
+                                onCancel={() => setEditing(false)}
+                                key={[
+                                    settings.originalLanguageCode,
+                                    settings.translationLanguageCode,
+                                    String(settings.showOriginal),
+                                    String(settings.showTranslation),
+                                ].join(":")}
+                                settings={settings}
+                                isSaving={isSaving}
+                                onSave={saveSettings}
                             />
                             <div aria-live="polite">
                                 {isSaved && <p>{t("saved")}</p>}

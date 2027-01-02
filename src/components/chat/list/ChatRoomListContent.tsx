@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { resolveChatRoomDisplay } from "@/utils/chatRoomDisplay";
-import { AlertCircle, Loader2, Search } from "lucide-react";
+import { MessageCircle, AlertCircle, Loader2, Search } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { ChatRoomEmptyState } from "@/components/chat/list/ChatRoomEmptyState";
@@ -90,13 +90,20 @@ export function ChatRoomListContent({
     }) : rooms;
 
     return (
-        <div className="tc-panel b-chat-rooms">
-            <label>
-                <Search size={18} aria-hidden />
-                <input type="search" value={search} aria-label={nav("findRoom")}
-                    placeholder={nav("findRoom")} onChange={(event) => setSearch(event.target.value)} />
-            </label>
-            {results.length ? <ChatRoomList rooms={results} /> : <p role="status">{nav("noRoom")}</p>}
+        <div className="b-chat-layout">
+            <div className="tc-panel b-chat-rooms">
+                <label>
+                    <Search size={18} aria-hidden />
+                    <input type="search" value={search} aria-label={nav("findRoom")}
+                        placeholder={nav("findRoom")} onChange={(event) => setSearch(event.target.value)} />
+                </label>
+                {results.length ? <ChatRoomList rooms={results} /> : <p role="status">{nav("noRoom")}</p>}
+            </div>
+            {/* 방을 열기 전에 메시지를 조회하거나 읽음으로 처리하지 않는다. */}
+            <aside className="tc-panel b-room-intro">
+                <MessageCircle size={38} aria-hidden />
+                <p>{nav("chooseRoom")}</p>
+            </aside>
         </div>
     );
 }

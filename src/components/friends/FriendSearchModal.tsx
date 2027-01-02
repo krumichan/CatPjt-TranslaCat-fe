@@ -6,7 +6,6 @@ import { CircleHelp, Loader2, Search, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type React from "react";
 import { useEffect, useState } from "react";
-import { createPortal } from "react-dom";
 
 type FriendSearchModalProps = {
     isOpen: boolean;
@@ -38,12 +37,10 @@ export default function FriendSearchModal({
 
         if (isOpen) {
             document.addEventListener("keydown", handleKeyDown);
-            document.body.style.overflow = "hidden";
         }
 
         return () => {
             document.removeEventListener("keydown", handleKeyDown);
-            document.body.style.overflow = "";
         };
     }, [isHelpModalOpen, isOpen, onClose]);
 
@@ -63,20 +60,12 @@ export default function FriendSearchModal({
         userSearch.result !== null ||
         userSearch.hasSearched;
 
-    return createPortal(
+    return (
         <>
-            <div
-                className="tc-backdrop fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 px-4 py-6 backdrop-blur-sm dark:bg-black/60"
-                role="presentation"
-                onClick={onClose}
-            >
-                <section
-                    role="dialog"
-                    aria-modal="true"
+            <section
+                role="region"
                     aria-labelledby="friend-search-modal-title"
-                    className="tc-dialog tc-wide max-h-[min(760px,calc(100vh-48px))] w-full max-w-2xl overflow-hidden rounded-4xl border border-slate-200 bg-white text-slate-950 shadow-2xl dark:border-white/10 dark:bg-slate-950 dark:text-white"
-                    onMouseDown={(event) => event.stopPropagation()}
-                    onClick={(event) => event.stopPropagation()}
+                    className="tc-panel b-friend-section"
                 >
                     <header className="flex items-start justify-between gap-4 p-5">
                         <div>
@@ -235,14 +224,11 @@ export default function FriendSearchModal({
                         )}
                     </div>
                 </section>
-            </div>
-
             <FriendHelpModal
                 isOpen={isHelpModalOpen}
                 variant="friendSearch"
                 onClose={() => setIsHelpModalOpen(false)}
             />
-        </>,
-        document.body,
+        </>
     );
 }

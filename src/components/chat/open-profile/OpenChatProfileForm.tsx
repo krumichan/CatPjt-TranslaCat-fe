@@ -377,13 +377,13 @@ export function OpenChatProfileForm({
                 </p>
             )}
 
-            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <div className="tc-dialog-actions b-pinned">
                 {onCancel && (
                     <button
                         type="button"
                         disabled={isBusy}
                         onClick={onCancel}
-                        className="rounded-2xl border border-slate-200 px-5 py-3 text-sm font-black text-slate-600 transition hover:bg-slate-50 disabled:opacity-50 dark:border-white/10 dark:text-slate-200 dark:hover:bg-white/5"
+                        className="tc-btn"
                     >
                         {t("form.cancel")}
                     </button>
@@ -393,7 +393,7 @@ export function OpenChatProfileForm({
                     disabled={isBusy}
                     onClick={() => void handleSubmit()}
                     data-testid="open-chat-profile-submit"
-                    className="inline-flex items-center justify-center gap-2 rounded-2xl bg-orange-500 px-5 py-3 text-sm font-black text-white transition hover:bg-orange-600 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-orange-400 dark:text-slate-950 dark:hover:bg-orange-300"
+                    className="tc-btn tc-fill"
                 >
                     {isSubmitting && (
                         <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />

@@ -2,19 +2,17 @@
 
 import {
     AlertCircle,
-    Globe2,
     Loader2,
-    Plus,
     RefreshCw,
     Search,
     X,
 } from "lucide-react";
+import { ChatHubHeader } from "@/components/chat/hub/ChatHubHeader";
 import { useTranslations } from "next-intl";
 
 import { GuideHelpLink } from "@/components/common/GuideHelpLink";
 import { OpenChatRoomCard } from "@/components/chat/open-explore/OpenChatRoomCard";
 import type { useOpenChatRooms } from "@/hooks/chat/useOpenChatRooms";
-import { Link } from "@/navigation";
 
 type OpenChatExploreController = ReturnType<typeof useOpenChatRooms>;
 
@@ -45,44 +43,15 @@ export function OpenChatExploreView({
     } = controller;
 
     return (
-        <main className="min-h-screen bg-slate-50 px-4 py-6 dark:bg-slate-950">
-            <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 pt-20">
-                <section className="rounded-[2rem] border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-7">
-                    <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
-                        <div>
-                            <div className="inline-flex items-center gap-2 rounded-full bg-orange-50 px-3 py-1 text-xs font-black text-orange-600 dark:bg-orange-500/10 dark:text-orange-200">
-                                <Globe2 className="h-3.5 w-3.5" aria-hidden="true" />
-                                {t("badge")}
-                            </div>
-                            <div className="mt-3 flex flex-wrap items-center gap-2">
-                                <h1 className="text-3xl font-black text-slate-950 dark:text-white">
-                                    {t("title")}
-                                </h1>
-                                <GuideHelpLink topic="chat/open-rooms" variant="text" />
-                            </div>
-                            <p className="mt-2 max-w-2xl text-sm leading-6 text-slate-500 dark:text-slate-300">
-                                {t("description")}
-                            </p>
-                        </div>
-                        <div className="flex shrink-0 flex-wrap gap-2">
-                            <Link
-                                href="/chat"
-                                className="inline-flex min-h-11 items-center justify-center rounded-2xl border border-slate-200 px-4 py-3 text-sm font-black text-slate-600 transition hover:border-orange-200 hover:text-orange-500 dark:border-white/10 dark:text-slate-200"
-                            >
-                                {t("backToChat")}
-                            </Link>
-                            <Link
-                                href="/chat/open/new"
-                                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-2xl bg-orange-500 px-4 py-3 text-sm font-black text-white transition hover:bg-orange-600 dark:bg-orange-400 dark:text-slate-950 dark:hover:bg-orange-300"
-                            >
-                                <Plus className="h-4 w-4" aria-hidden="true" />
-                                {t("create")}
-                            </Link>
-                        </div>
+        <main className="tc-workspace min-h-screen">
+            <div className="flex min-w-0 flex-col gap-4">
+                <ChatHubHeader active="open" />
+                <section className="tc-panel">
+                    <div className="mb-3 flex flex-wrap items-center gap-2">
+                        <h2 className="font-bold">{t("title")}</h2>
+                        <GuideHelpLink topic="chat/open-rooms" variant="text" />
                     </div>
-                </section>
-
-                <section className="rounded-[2rem] border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800 dark:bg-slate-900 sm:p-5">
+                    <p className="mb-3 text-sm text-[var(--tc-muted)]">{t("description")}</p>
                     <label
                         htmlFor="open-chat-search"
                         className="text-sm font-black text-slate-800 dark:text-slate-100"

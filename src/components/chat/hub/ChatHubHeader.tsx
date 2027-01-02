@@ -1,7 +1,9 @@
 "use client";
 
 import { ServiceHeading } from "@/components/service-select/ServiceHeading";
-import { Globe2, Mail, Plus } from "lucide-react";
+import { useState } from "react";
+import { GroupDialog } from "@/components/friends/group/FriendGroupChatCreatePageContent";
+import { Globe2, Mail, Plus, UserPlus } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { GuideHelpLink } from "@/components/common/GuideHelpLink";
@@ -9,7 +11,11 @@ import { useOpenChatInvitationSummary } from "@/hooks/chat/useOpenChatInvitation
 import { Link } from "@/navigation";
 
 /** チャットの案内と公開ルームの各入口を表示する。招待の集計が正数のとき、受信箱リンクに未読数を添える。 */
-export function ChatHubHeader({ friends = false }: { friends?: boolean } = {}) {
+export function ChatHubHeader({ friends = false, active = "rooms" }: {
+    friends?: boolean;
+    active?: "rooms" | "open" | "invites";
+} = {}) {
+    const [creating, setCreating] = useState(false);
     const t = useTranslations("ChatHub");
     const nav = useTranslations("Navigation");
     const invitationSummary = useOpenChatInvitationSummary();
@@ -26,7 +32,15 @@ export function ChatHubHeader({ friends = false }: { friends?: boolean } = {}) {
                         <strong>{nav("chat")}</strong>
                         <div className="b-chat-actions flex flex-wrap items-center gap-2">
                             <Link href="/chat?tab=friends" className="tc-btn">{nav("friendsTab")}</Link>
-                            <Link href="/chat?tab=friends&select=group" className="tc-btn">{nav("panel.group")}</Link>
+                            <Link href="/chat?tab=friends&select=group" className="tc-btn b-small"
+                                aria-haspopup="dialog" onClick={event => {
+                                    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+                                    event.preventDefault();
+                                    setCreating(true);
+                                }}>
+                                <UserPlus size={16} aria-hidden /> {nav("panel.group")}
+                            </Link>
+                            {creating && <GroupDialog close={() => setCreating(false)} />}
                             <Link href="/chat/open/new" data-testid="open-chat-create-link" className="tc-btn tc-fill"
                                 aria-label={t("openChatCreate.label")}>
                                 <Plus className="h-4 w-4" aria-hidden="true" />
@@ -35,13 +49,15 @@ export function ChatHubHeader({ friends = false }: { friends?: boolean } = {}) {
                         </div>
                     </div>
                     <nav className="tc-tabs" aria-label={nav("chat")}>
-                        <Link href="/chat" aria-current="page">{nav("panel.rooms")}</Link>
-                        <Link href="/chat/open" data-testid="open-chat-explore-link"
+                        <Link href="/chat" aria-current={active === "rooms" ? "page" : undefined}>{nav("panel.rooms")}</Link>
+                        <Link href="/chat/open" aria-current={active === "open" ? "page" : undefined}
+                            data-testid="open-chat-explore-link"
                             aria-label={t("openChatExplore.label")}>
                             <Globe2 className="h-4 w-4" aria-hidden="true" />
                             {nav("panel.openRooms")}
                         </Link>
-                        <Link href="/chat/open/invitations" data-testid="open-chat-invitation-inbox-link"
+                        <Link href="/chat/open/invitations" aria-current={active === "invites" ? "page" : undefined}
+                            data-testid="open-chat-invitation-inbox-link"
                             aria-label={t("openInvitationInbox.label")}>
                             <Mail className="h-4 w-4" aria-hidden="true" />
                             {nav("panel.invites")}

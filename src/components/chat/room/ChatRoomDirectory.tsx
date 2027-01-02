@@ -9,7 +9,7 @@ import { ChatRoomDirectoryLink } from "@/components/chat/room/ChatRoomDirectoryL
 import { useChatInbox, useChatRoomDirectory } from "@/hooks/chat/useChatRoomDirectory";
 import { Link } from "@/navigation";
 
-const DESKTOP = "(min-width: 80rem)";
+const DESKTOP = "(min-width: 60rem)";
 
 // 창 크기가 바뀌어도 대화 본문과 입력창은 다시 마운트하지 않는다.
 function subscribeDesktop(notify: () => void) {
@@ -40,7 +40,7 @@ export function ChatRoomDirectory({ roomId }: { roomId: number }) {
         <nav
             aria-label={t("title")}
             data-testid="chat-room-directory"
-            className="hidden h-full w-72 shrink-0 flex-col border-r border-slate-200 bg-white pt-15 dark:border-slate-800 dark:bg-slate-900 xl:flex 2xl:w-80"
+            className="hidden h-full w-72 shrink-0 flex-col border-r border-slate-200 bg-white pt-15 dark:border-slate-800 dark:bg-slate-900 min-[960px]:flex 2xl:w-80"
         >
             <Link
                 href="/chat"

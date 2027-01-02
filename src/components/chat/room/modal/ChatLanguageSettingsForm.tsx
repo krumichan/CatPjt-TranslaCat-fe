@@ -61,19 +61,15 @@ export function ChatLanguageSettingsForm({
     return (
         <>
             <div className="space-y-3 p-4">
-                <div className="rounded-xl bg-[var(--tc-soft)] p-3 text-sm leading-relaxed">
-                    <p className="font-black">{t("scopeTitle")}</p>
+                <details className="b-language-scope">
+                    <summary>{sourceLabel}</summary>
+                    <p className="mt-2 font-bold">{t("scopeTitle")}</p>
+                    <p>{t("description")}</p>
                     <p className="mt-1">{t("scopeDescription")}</p>
-                    <p className="mt-3 text-xs font-bold uppercase tracking-[0.18em] text-[var(--tc-primary)]">
-                        {sourceLabel}
-                    </p>
-                </div>
-
-                {defaultSettings && resolvedSource !== "ROOM_OVERRIDE" && (
-                    <p className="rounded-2xl border border-slate-200 bg-slate-50 p-4 text-xs leading-relaxed text-slate-500 dark:border-white/10 dark:bg-slate-950 dark:text-slate-400">
-                        {t("defaultApplied")}
-                    </p>
-                )}
+                    {defaultSettings && resolvedSource !== "ROOM_OVERRIDE" && (
+                        <p className="mt-1">{t("defaultApplied")}</p>
+                    )}
+                </details>
 
                 <label className="block">
                     <span className="text-sm font-medium text-slate-700 dark:text-slate-200">
@@ -113,7 +109,7 @@ export function ChatLanguageSettingsForm({
                     </Choice>
                 </label>
 
-                <div className="space-y-3 rounded-xl bg-slate-50 p-4 dark:bg-slate-950">
+                <div className="b-language-toggles">
                     <label className="flex flex-row-reverse justify-between items-center gap-3 text-sm text-slate-700 dark:text-slate-200">
                         <input
                             type="checkbox"

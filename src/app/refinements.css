@@ -26,16 +26,44 @@
 .b-amounts p { font-size: clamp(.95rem, 9cqi, 1.25rem); line-height: 1.4; }
 
 /* 방 메뉴의 제목은 그대로 두고 참여자와 세부 옵션만 스크롤한다. */
-.tc-dialog.b-room-menu { height: auto; }
-.b-room-menu > header { flex: none; padding: 14px 18px; }
-.b-room-menu > header p { color: var(--tc-blue); letter-spacing: .025em; }
-.b-room-menu > header h2 { margin-top: 0; font-size: 1.15rem; }
-.b-room-menu > div > section { padding: 12px; border-radius: 14px; }
-.b-room-menu > div > section + section { margin-top: 12px; }
-.b-room-menu dl { margin-top: 10px; row-gap: 5px; }
-.b-room-menu dd { white-space: normal; }
+.tc-dialog.b-room-menu { height: min(397px, 93dvh); }
+.b-room-menu > header { flex: none; margin-inline: 23px; padding: 10px 0; min-height: 65px; }
+.b-room-menu > header > div { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.b-room-menu > header h2 { margin: 0; font-size: 1.15rem; }
+.b-room-menu > div.overflow-y-auto { padding: 9px 23px 20px; scroll-padding-block: 10px; }
+.b-room-menu .b-room-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  min-height: 52px;
+  padding: 9px 16px;
+  border-radius: 13px;
+  background: var(--tc-soft);
+}
+.b-room-menu .b-room-card dd { font-size: .86rem; color: var(--tc-muted); white-space: normal; }
+.b-room-menu .b-room-card dd:first-of-type { flex: 1 1 100px; color: var(--foreground); text-align: left; font-size: 1rem; }
+.b-room-menu .b-room-card dd:last-of-type { color: var(--tc-blue); }
+.b-room-menu .b-room-row {
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr) 18px;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 9px 4px;
+  min-height: 70px;
+  border-bottom: 1px solid var(--tc-ocean-border);
+  font-size: .9rem;
+  text-align: left;
+  font-weight: 550;
+}
+.b-room-row > svg:first-child { width: 38px; height: 38px; padding: 9px; border-radius: 11px; color: var(--tc-blue); background: var(--tc-soft); }
+.b-room-row > svg:last-child { color: var(--tc-weak); }
+.b-room-row:is(:hover, :focus-visible) { background: var(--tc-soft); }
+.b-room-menu .b-room-people { margin-top: 20px; }
+.b-room-menu .b-room-people h3:focus-visible { outline: 2px solid var(--tc-blue); outline-offset: 2px; }
 .b-room-menu .tc-btn { min-height: 41px; }
-.b-room-menu section > h3 svg, .b-room-menu section > div > svg.text-orange-500 { color: var(--tc-blue); }
+.tc-dialog.b-room-menu:has([data-testid=open-chat-edit-my-profile-button]) { height: auto; }
 .b-room-invite footer { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
 
 /* 학습 카드와 읽기 도구는 테마별 명도와 키보드 초점을 유지한다. */
@@ -72,8 +100,10 @@
   .b-amounts > div { padding: 12px; }
   .b-book-panel :is(.grid-cols-3, .grid-cols-2):has(input, select) { grid-template-columns: minmax(0, 1fr); }
   .b-book-links :is(a,button) { font-size: .84rem; padding-inline: 8px; }
-  .b-room-menu > header, .b-room-menu > div.overflow-y-auto { padding: 14px; }
-  .b-room-menu > div > section { padding: 10px; }
+  .tc-dialog.b-room-menu { height: min(361px, 93dvh); }
+  .b-room-menu > header { margin-inline: 16px; min-height: 56px; padding-block: 6px; }
+  .b-room-menu > div.overflow-y-auto { padding-inline: 16px; }
+  .b-room-menu .b-room-row { min-height: 61px; }
   .b-study-shell .b-study-score, .tc-dialog.b-report { padding: 16px; }
   .tc-auth[data-auth-tab] .auth-actions button.tc-fill { min-width: 87px; padding-inline: 12px; }
   .tc-app :is(.b-webtoon, .b-study-shell) .tc-tabs { overflow-x: auto; scroll-padding-inline: 6px; }
@@ -102,8 +132,6 @@
 /* 실제로 제공되는 분류만 배치한다. 항목이 많아지면 가로로 스크롤한다. */
 .tc-app .b-listen-tabs { width: fit-content; max-width: 100%; }
 .tc-app .b-listen-tabs > button { flex: none; padding-inline: 36.5px; }
-.b-room-menu > div > .tc-btn { justify-content: flex-start; gap: 12px; padding: 14px; }
-.b-room-menu > div > .tc-btn svg { color: var(--tc-blue); }
 .b-room-menu ul > li button[data-testid] { border-radius: 13px; padding: 10px 12px; }
 @media (max-width: 980px) {
   .tc-app .b-listen-tabs > button { padding-inline: 18px; }
@@ -159,4 +187,44 @@
   .tc-app [data-testid=service-home] :is(h2 + a, h2 + button),
   .tc-app [data-testid=recent-services] > a { font-size: .82rem; }
   .tc-app :is(.b-social-actions, .b-chat-actions) .tc-btn.b-small { padding-inline: 9px; }
+}
+
+/* 방별 적용 범위와 현재 설정 출처를 남기고 긴 설명은 펼쳐서 읽게 한다. */
+.tc-dialog.b-room-languages > div:first-child { padding: 7px 23px; align-items: center; }
+.b-room-languages .custom-scroll > div { padding-inline: 23px; }
+.b-room-languages .b-language-scope { font-size: .82rem; line-height: 1.55; color: var(--tc-muted); }
+.b-language-scope summary { cursor: pointer; font-weight: 650; color: var(--tc-blue); }
+.b-language-toggles label { min-height: 56px; border-bottom: 1px solid var(--tc-ocean-border); }
+.b-language-toggles input[type=checkbox] { width: 21px; height: 21px; accent-color: var(--tc-action); }
+.b-room-languages .tc-btn.tc-fill { min-width: 82px; }
+.b-room-languages select { min-height: 48px; border-radius: 12px; }
+
+/* 계정 작업과 편집 아이콘은 실제 권한으로 표시되는 항목에만 적용한다. */
+.b-user-sheet .b-account { display: flex; align-items: center; gap: 12px; overflow-wrap: anywhere; }
+.b-user-sheet .b-account svg { flex: none; color: var(--tc-blue); }
+.b-user-sheet .b-account small { display: block; margin-top: 2px; color: var(--tc-muted); font-size: .8rem; }
+.tc-app .b-edit-summary { flex-wrap: nowrap; }
+.b-edit-summary > div:first-child { min-width: 0; overflow-wrap: anywhere; }
+.tc-app .b-edit-summary button.b-edit-action {
+  flex: none;
+  width: 31px;
+  min-width: 31px;
+  min-height: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--tc-blue);
+  font-size: .9rem;
+}
+.tc-app .b-edit-summary button.b-edit-action:is(:hover,:focus-visible) { background: var(--tc-soft); }
+.tc-app .b-support button.b-support-create { min-width: 96px; }
+@media (max-width: 740px) {
+  .b-user-sheet .b-body [role=menu] .b-row { min-height: 61px; padding-block: 10px; }
+  .b-room-languages .tc-btn.tc-fill { min-width: 75px; }
+  .tc-dialog.b-room-languages > div:first-child { padding: 4px 16px; }
+  .b-room-languages .custom-scroll > div { padding-inline: 16px; }
+  .b-room-languages .custom-scroll > div:first-child { padding-top: 10px; padding-bottom: 13px; }
+  .tc-app .b-support button.b-support-create { min-width: 97px; }
 }

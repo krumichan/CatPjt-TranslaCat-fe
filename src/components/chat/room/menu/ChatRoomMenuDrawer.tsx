@@ -7,7 +7,7 @@ import {
     Check,
     Crown,
     Hash,
-    Info,
+    ChevronRight,
     Languages,
     Link2,
     Loader2,
@@ -135,6 +135,7 @@ export function ChatRoomMenuDrawer({
     const t = useTranslations("ChatRoom");
     const tAi = useTranslations("ChatAi");
     const locale = useLocale();
+    const memberHeading = useRef<HTMLHeadingElement>(null);
     const closeButtonRef =
         useRef<HTMLButtonElement>(null);
     const [isLinkCopied, setIsLinkCopied] = useState(false);
@@ -225,9 +226,6 @@ export function ChatRoomMenuDrawer({
             >
                 <header className="flex items-center justify-between border-b border-slate-200 px-5 py-4 dark:border-white/10">
                     <div>
-                        <p className="text-xs font-bold uppercase tracking-[0.22em] text-orange-500">
-                            {t("menu.eyebrow")}
-                        </p>
                         <h2
                             id="chat-room-menu-title"
                             className="mt-1 text-xl font-black text-slate-900 dark:text-white"
@@ -236,8 +234,6 @@ export function ChatRoomMenuDrawer({
                         </h2>
                         <GuideHelpLink
                             topic={room.roomType === "OPEN" ? "chat/room-management" : "chat/direct-groups"}
-                            variant="text"
-                            className="mt-1"
                         />
                     </div>
 
@@ -282,33 +278,9 @@ export function ChatRoomMenuDrawer({
                         </div>
                     )}
 
-                    {onOpenLanguageSettings && (
-                        <button
-                            type="button"
-                            className="tc-btn mb-3 w-full"
-                            onClick={() => {
-                                onClose();
-                                onOpenLanguageSettings();
-                            }}
-                        >
-                            <Languages size={18} aria-hidden="true" />
-                            {t("header.language.button")}
-                        </button>
-                    )}
-
-                    <section className="rounded-3xl border border-slate-200 bg-slate-50/70 p-4 dark:border-white/10 dark:bg-white/5">
-                        <div className="flex items-center gap-2">
-                            <Info
-                                className="h-4 w-4 text-orange-500"
-                                aria-hidden="true"
-                            />
-                            <h3 className="text-sm font-black text-slate-900 dark:text-white">
-                                {t("menu.roomInfo")}
-                            </h3>
-                        </div>
-
-                        <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-3 text-sm">
-                            <dt className="font-bold text-slate-400">
+                    <section className="b-room-overview" aria-label={t("menu.roomInfo")}>
+                        <dl className="b-room-card">
+                            <dt className="sr-only">
                                 {t("menu.fields.name")}
                             </dt>
                             <dd className="min-w-0 truncate text-right font-bold text-slate-700 dark:text-slate-200">
@@ -321,7 +293,7 @@ export function ChatRoomMenuDrawer({
                                     )}
                             </dd>
 
-                            <dt className="font-bold text-slate-400">
+                            <dt className="sr-only">
                                 {t("menu.fields.memberCount")}
                             </dt>
                             <dd className="text-right font-bold text-slate-700 dark:text-slate-200">
@@ -330,7 +302,7 @@ export function ChatRoomMenuDrawer({
                                 })}
                             </dd>
 
-                            <dt className="font-bold text-slate-400">
+                            <dt className="sr-only">
                                 {t("menu.fields.myRole")}
                             </dt>
                             <dd data-testid="chat-room-my-role" className="text-right font-bold text-slate-700 dark:text-slate-200">
@@ -342,6 +314,45 @@ export function ChatRoomMenuDrawer({
                             </dd>
                         </dl>
 
+                        {onOpenLanguageSettings && (
+                            <button
+                                type="button"
+                                className="b-room-row"
+                                onClick={() => {
+                                    onClose();
+                                    onOpenLanguageSettings();
+                                }}
+                            >
+                                <Languages size={18} aria-hidden="true" />
+                                {t("header.language.button")}
+                                <ChevronRight size={16} aria-hidden="true" />
+                            </button>
+                        )}
+                        <button
+                            type="button"
+                            className="b-room-row"
+                            data-testid="chat-room-member-list-button"
+                            onClick={() => {
+                                memberHeading.current?.focus({ preventScroll: true });
+                                memberHeading.current?.scrollIntoView({ block: "start" });
+                            }}
+                        >
+                            <Users size={18} aria-hidden="true" />
+                            {t("members.title")}
+                            <ChevronRight size={16} aria-hidden="true" />
+                        </button>
+                        {canInvite && (
+                            <button
+                                type="button"
+                                data-testid="chat-room-invite-button"
+                                onClick={onOpenInvitation}
+                                className="b-room-row"
+                            >
+                                <UserPlus size={18} aria-hidden="true" />
+                                {t("invitation.open")}
+                                <ChevronRight size={16} aria-hidden="true" />
+                            </button>
+                        )}
                         {room.roomType === "OPEN" && (
                             <button
                                 type="button"
@@ -453,35 +464,10 @@ export function ChatRoomMenuDrawer({
                         )}
                     </section>
 
-                    <section className="mt-6">
-                        <div className="flex items-center justify-between gap-3">
-                            <div className="flex items-center gap-2">
-                                <Users
-                                    className="h-4 w-4 text-orange-500"
-                                    aria-hidden="true"
-                                />
-                                <h3 className="text-sm font-black text-slate-900 dark:text-white">
-                                    {t("members.title")}
-                                </h3>
-                            </div>
-
-                            {canInvite && (
-                                <button
-                                    type="button"
-                                    data-testid="chat-room-invite-button"
-                                    onClick={onOpenInvitation}
-                                    className="tc-btn tc-fill"
-                                >
-                                    <UserPlus
-                                        className="h-4 w-4"
-                                        aria-hidden="true"
-                                    />
-                                    {t(
-                                        "invitation.open",
-                                    )}
-                                </button>
-                            )}
-                        </div>
+                    <section className="b-room-people">
+                        <h3 ref={memberHeading} tabIndex={-1} className="text-sm font-bold">
+                            {t("members.title")}
+                        </h3>
 
                         {!canManageAi &&
                             aiMembers.length > 0 &&

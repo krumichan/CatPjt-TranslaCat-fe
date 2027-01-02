@@ -1,5 +1,6 @@
 import { useRef } from "react";
-import { Check, Download, FolderOpen, HardDrive, Trash2 } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { Download, FolderOpen, HardDrive, Trash2 } from "lucide-react";
 
 import type { Text } from "./messages";
 import { models, officialUrl } from "./storage";
@@ -21,6 +22,7 @@ function sizeLabel(bytes: number) {
 
 /** 모델은 사용자가 선택한 시점에만 읽는다. 설정에서는 저장과 삭제만 수행한다. */
 export function ModelPanel({ library, settings, loaded, release, text }: Props) {
+    const nav = useTranslations("Navigation.panel");
     const picker = useRef<HTMLInputElement>(null);
     const { model, change, saved, preferences, progress, isolated, initialized } = library;
     const busy = progress !== null;
@@ -35,7 +37,7 @@ export function ModelPanel({ library, settings, loaded, release, text }: Props) 
     const official = `https://huggingface.co/${model.repo}/tree/${model.revision}`;
 
     return (
-        <section className={panel}>
+        <section className={panel + " b-models"}>
             <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
                 <h2 className="flex items-center gap-2 font-bold">
                     <HardDrive size={18} />{settings ? text("choose") : "01 · " + text("step1")}
@@ -51,19 +53,25 @@ export function ModelPanel({ library, settings, loaded, release, text }: Props) 
                     ))}
                 </div>
             </div>
-            <div className="grid gap-3 sm:grid-cols-3">
+            <div className="b-model-list">
                 {models.map(item => (
                     <button key={item.id} aria-pressed={item.id === model.id} disabled={locked}
-                        className="rounded-xl border border-slate-200 p-4 text-left transition hover:border-teal-500 aria-pressed:border-teal-600 aria-pressed:bg-teal-50 dark:border-slate-700 dark:aria-pressed:border-teal-400 dark:aria-pressed:bg-teal-950"
+                        className="b-model-choice"
                         onClick={() => { if (item.id !== model.id) change({ model: item.id }); }}>
-                        <span className="flex items-center justify-between font-bold">
-                            {item.name}{item.id === model.id && <Check className="text-teal-600 dark:text-teal-300" size={18} />}
+                        <span className="b-model-name">
+                            <svg width="26" height="26" aria-hidden>
+                                <use href="/images/service-art.svg#tc-book" width="26" height="26" />
+                            </svg>
+                            {nav(item.id === "basic" ? "standard" : item.id === "game" ? "game" : "quality")}
+                            <small>{item.size.toFixed(2)} GB</small>
+                            <span className="b-radio" aria-hidden />
                         </span>
                         <span className={muted}>
-                            {item.size.toFixed(2)} GB · {item.id === "game" ? "Q5_K_M" : "Q4_K_M"}
+                            {item.name} · {item.id === "game" ? "Q5_K_M" : "Q4_K_M"}
                             {saved.includes(item.id) && " · " + text("done")}
                             {!!library.items[item.id]?.current && !saved.includes(item.id) && " · " + text("partial")}
                         </span>
+                        <span>{nav(item.id === "basic" ? "standardHint" : item.id === "game" ? "gameHint" : "qualityHint")}</span>
                     </button>
                 ))}
             </div>

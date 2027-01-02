@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { Choice } from "@/components/common/Choice";
-import { CloudUpload } from "lucide-react";
+import { FileArchive, ImageUp } from "lucide-react";
 import { useId, useState, type FormEvent } from "react";
 
 import { cn } from "@/lib/utils";
@@ -75,6 +75,7 @@ export function ImageTranslationInputs({ messages, busy, onSubmit }: InputProps)
     return (
         <form onSubmit={submit} className="tc-split b-webtoon">
             <section className="tc-panel space-y-4">
+                <h2>{nav("importFiles")}</h2>
                 <div className="tc-tabs">
                     {inputKinds.map((option) => (
                         <button
@@ -117,7 +118,7 @@ export function ImageTranslationInputs({ messages, busy, onSubmit }: InputProps)
                             if (!busy) selectFiles(event.dataTransfer.files);
                         }}
                     >
-                        <CloudUpload className="size-6 text-blue-700 dark:text-blue-300" aria-hidden="true" />
+                        {kind === "ZIP" ? <FileArchive size={18} aria-hidden /> : <ImageUp size={18} aria-hidden />}
                         <span className="font-semibold">{messages.filesLabel}</span>
                         {files.length > 0 && (
                             <span className="max-w-full break-all text-sm text-slate-600 dark:text-slate-300">
@@ -173,7 +174,9 @@ export function ImageTranslationInputs({ messages, busy, onSubmit }: InputProps)
 
             </section>
             <section className="tc-panel space-y-4">
-                <h2 className="text-lg font-bold">{nav("pageOrder")}</h2>
+                <h2 className="b-page-count">{nav("pageOrder")}
+                    {kind === "FILES" && files.length > 0 && <span>{files.length}</span>}
+                </h2>
                 {kind !== "LINK" && (
                     <ol className="b-page-list">
                         {files.map((file, index) => (

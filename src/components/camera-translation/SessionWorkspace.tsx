@@ -28,6 +28,7 @@ export function SessionWorkspace({ sessionId }: { sessionId: string }) {
     const flow = useCameraTranslation(sessionId, copy);
     const { videoRef, status: cameraStatus, ready, setReady, closeCamera, openCamera } = useStillCamera();
     const [cameraError, setCameraError] = useState(false);
+    const title = useTranslations("Navigation");
     const nav = useTranslations("Navigation.panel");
     const [editing, setEditing] = useState<{ id: string; source: string; translation: string } | null>(null);
 
@@ -118,11 +119,13 @@ export function SessionWorkspace({ sessionId }: { sessionId: string }) {
 
     return (
         <main className="tc-workspace space-y-4">
-            <ServiceHeading art="tm-photo" title={copy.cameraTitle} description={copy.cameraDescription}>
-                <Link href={WORDBOOK_PATH} className={button}>
+            <ServiceHeading art="tm-photo" title={title("cameraTranslation")} description={nav("photoHint")} />
+            <div className="b-file-heading">
+                <h2>{nav("photoText")}</h2>
+                <Link href={WORDBOOK_PATH} className="tc-btn b-small">
                     <BookOpen className="size-4" aria-hidden="true" /> {copy.wordbookTitle}
                 </Link>
-            </ServiceHeading>
+            </div>
 
             <div className="tc-split tc-photo"
                 onDragOver={event => event.preventDefault()}
@@ -131,12 +134,12 @@ export function SessionWorkspace({ sessionId }: { sessionId: string }) {
                     importFiles(Array.from(event.dataTransfer.files));
                 }}>
                 <section className={`${panel} space-y-4`} aria-label={copy.preview}>
-                    <div className="flex flex-wrap items-center gap-2">
-                        <label className={`${action} gap-2 cursor-pointer focus-within:outline-2 ${busy ? "opacity-50" : ""}`}>
-                            <ImagePlus className="size-4" aria-hidden="true" /> {copy.chooseFile}
+                    <div className="b-camera-tools flex flex-wrap items-center gap-2">
+                        <label title={copy.chooseFile} className={`tc-btn b-small gap-2 cursor-pointer focus-within:outline-2 ${busy ? "opacity-50" : ""}`}>
+                            <ImagePlus className="size-4" aria-hidden="true" /> {nav("choosePhoto")}
                             <input
                                 className="sr-only"
-                                type="file" multiple
+                                type="file" multiple aria-label={copy.chooseFile}
                                 accept="image/jpeg,image/png,image/webp"
                                 disabled={busy}
                                 onChange={(event) => {

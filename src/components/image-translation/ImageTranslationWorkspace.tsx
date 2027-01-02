@@ -1,7 +1,7 @@
 "use client";
 
 import { ServiceHeading } from "@/components/service-select/ServiceHeading";
-import { useLocale } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 
 import { canCancelImageJob, imageUploadActions } from "@/features/image-translation/model";
 import { getImageTranslationMessages, type ImageTranslationMessages } from "@/features/image-translation/messages";
@@ -43,6 +43,7 @@ function failureMessage(
 /** 현재 로그인 세션의 이미지 작업을 입력부터 결과까지 보여 준다. 서버가 돌려준 작업 단계와 리비전으로 읽기·시작·재시도 동작을 연결한다. */
 export function ImageTranslationWorkspace({ initialJobId, sessionId }: { initialJobId?: string; sessionId?: string }) {
     const locale = useLocale();
+    const nav = useTranslations("Navigation");
     const messages = getImageTranslationMessages(locale);
     const state = useImageJob(initialJobId, sessionId);
     const { job, jobId, busy, readFailure, workFailure, uploadProgress } = state;
@@ -59,8 +60,8 @@ export function ImageTranslationWorkspace({ initialJobId, sessionId }: { initial
 
     return (
         <main className="tc-workspace min-h-screen space-y-4">
-            <ServiceHeading art="tm-toon" title={messages.title}
-                description={jobId ? undefined : messages.description} />
+            <ServiceHeading art="tm-toon" title={nav("imageTranslation")}
+                description={jobId ? undefined : nav("panel.comicHint")} />
 
             {failure && (
                 <div role="alert" className="flex flex-wrap items-center gap-3 rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-950 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-100">

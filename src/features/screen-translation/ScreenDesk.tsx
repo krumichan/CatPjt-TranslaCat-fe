@@ -409,9 +409,9 @@ export function ScreenDesk({ account, login, admin, settings }: Props) {
     }
 
     return (
-        <div ref={container} className={`b-screen mx-auto flex w-full flex-col gap-4 bg-slate-50 px-4 pb-10 text-slate-900 accent-teal-700 dark:bg-slate-950 dark:text-slate-100 sm:px-7 ${full ? "h-dvh overflow-y-auto pt-5" : "max-w-7xl pt-24"}`}>
-            <ServiceHeading title={text(settings ? "settings" : "title")} art="tm-toon"
-                description={text("intro")} />
+        <div ref={container} className={`b-screen b-screen-start mx-auto flex w-full flex-col gap-4 bg-slate-50 px-4 pb-10 text-slate-900 accent-teal-700 dark:bg-slate-950 dark:text-slate-100 sm:px-7 ${full ? "h-dvh overflow-y-auto pt-5" : "max-w-7xl pt-24"}`}>
+            <ServiceHeading title={text(settings ? "settings" : "title")} art="tc-book"
+                description={settings ? text("intro") : nav("screenHint")} />
             <header className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex flex-wrap items-center gap-3">
                     <span className="tc-screen-badge flex items-center gap-2 rounded-full bg-teal-100 px-3 py-1.5 text-xs font-bold text-teal-900 dark:bg-teal-900 dark:text-teal-100">
@@ -453,13 +453,14 @@ export function ScreenDesk({ account, login, admin, settings }: Props) {
                         </button>
                     </section>
                 )}
-                {guided && (
-                    <ol className="b-steps">
-                        <li>01 · {nav("configure")}</li>
-                        <li>02 · {nav("screen")}</li>
-                        <li>03 · {nav("area")}</li>
-                    </ol>
-                )}
+                <ol className="b-flow-steps">
+                    <li aria-current={!model ? "step" : undefined}><span>1</span>{nav("configure")}</li>
+                    <li aria-current={model ? "step" : undefined}><span>2</span>{nav("screen")}</li>
+                    <li><span>3</span>{nav("area")}</li>
+                </ol>
+                <section className={panel + " b-screen-pair"}>
+                    {languageControls}
+                </section>
                 {!guided && quick ? (
                     <details>
                         <summary className="cursor-pointer text-sm font-bold">
@@ -489,7 +490,6 @@ export function ScreenDesk({ account, login, admin, settings }: Props) {
                             if (file) void capture.start(file);
                         }} />
                     </div>
-                    {languageControls}
                     {display}
                     <p role="status" className={failed ? "text-sm text-rose-600 dark:text-rose-300" : muted}>
                         {execution && execution.name + " · "}{text(status.status)}

@@ -2,7 +2,7 @@
 
 import { ServiceHeading } from "@/components/service-select/ServiceHeading";
 import { useSession } from "next-auth/react";
-import { useLocale } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 
 import { isTerminalAuthError } from "@/lib/authError";
 import { Link } from "@/navigation";
@@ -15,6 +15,7 @@ import { DOCUMENT_TRANSLATION_PATH, documentJobPath } from "./model";
 
 /** 인증된 로그인 세션 안에서만 제출 화면과 작업 상세를 표시한다. */
 export function DocumentTranslationPage({ jobId }: { jobId?: string }) {
+    const nav = useTranslations("Navigation.panel");
     const { data: session, status } = useSession();
     const locale = useLocale();
     const copy = getDocumentTranslationCopy(locale);
@@ -26,7 +27,8 @@ export function DocumentTranslationPage({ jobId }: { jobId?: string }) {
     return (
         <section className="tc-workspace grid grid-cols-1 items-start gap-4">
             <ServiceHeading art="tm-paper" title={copy.title}
-                description={jobId ? undefined : copy.description} />
+                description={jobId ? undefined : nav("docsHint")} />
+            {!jobId && <h2 className="b-file-heading">{copy.title}</h2>}
 
             {status === "loading" ? (
                 <p role="status" className={DOCUMENT_PANEL}>{copy.signingIn}</p>

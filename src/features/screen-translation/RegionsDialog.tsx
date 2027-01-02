@@ -4,17 +4,21 @@ import { handles, hit, update, type Point, type Drag } from "./geometry";
 import type { Message, Text } from "./messages";
 import { dimensions, type Source } from "./reader";
 import { cleanRules, maxAreas, readPresets, routes, writePreset, type Preset, type Route, type Rule } from "./regions";
+import { autoLayout, collisions, placements, type Layout } from "./outputLayout";
+import { LayoutPicker } from "./ResultBoard";
 import { button, muted, primary } from "./styles";
 
 type Props = {
     frame: Source;
     initial: Rule[] | null;
     account: string;
+    initialGame: string;
+    initialLayout: Layout;
     server: boolean;
     ai: boolean;
     text: Text;
     onClose: () => void;
-    onApply: (rules: Rule[]) => void;
+    onApply: (rules: Rule[], layout: Layout, game: string) => void;
 };
 
 const routeNames: Record<Route, Message> = {
@@ -30,7 +34,9 @@ function point(event: PointerEvent<HTMLCanvasElement>): Point {
 }
 
 /** 편집 중에는 한 장의 정지 화면과 초안만 바꾼다. 적용할 때만 기존 인식 세션을 교체한다. */
-export function RegionsDialog({ frame, initial, account, server, ai, text, onClose, onApply }: Props) {
+export function RegionsDialog({
+    frame, initial, initialGame, initialLayout, account, server, ai, text, onClose, onApply,
+}: Props) {
     const dialog = useRef<HTMLDialogElement>(null);
     const canvas = useRef<HTMLCanvasElement>(null);
     const drag = useRef<(Drag & { area: Rule; previous: Rule[] }) | null>(null);
@@ -38,10 +44,12 @@ export function RegionsDialog({ frame, initial, account, server, ai, text, onClo
     const [areas, setAreas] = useState(initial ?? []);
     const [selected, select] = useState(initial?.[0]?.id);
     const [games, setGames] = useState<Preset[]>([]);
-    const [game, setGame] = useState("");
+    const [game, setGame] = useState(initialGame);
+    const [layout, setLayout] = useState(initialLayout);
     const [notice, setNotice] = useState<Message | null>(null);
     const active = areas.find(a => a.id === selected);
-    const valid = areas.every(a => a.w * width >= 30 && a.h * height >= 16) && cleanRules(areas);
+    const conflict = collisions(placements(areas, layout.boxes)).length > 0;
+    const valid = !conflict && areas.every(a => a.w * width >= 30 && a.h * height >= 16) && cleanRules(areas);
     const saved = games.find(p => p.game === game.trim());
 
     useEffect(() => {
@@ -70,7 +78,7 @@ export function RegionsDialog({ frame, initial, account, server, ai, text, onClo
         if (!game.trim() || (!remove && !valid)) return;
         if (saved && !window.confirm(text(remove ? "removeGame" : "replaceGame"))) return;
         try {
-            setGames(writePreset(localStorage, account, game, remove ? undefined : areas));
+            setGames(writePreset(localStorage, account, game, remove ? undefined : areas, layout));
             setGame(remove ? "" : game.trim());
             setNotice(remove ? null : "savedGame");
         } catch {
@@ -126,7 +134,13 @@ export function RegionsDialog({ frame, initial, account, server, ai, text, onClo
     // 입력 중에는 공백 이름도 허용하고 적용·저장 직전에 전체 배치를 검사한다.
     function patch(change: Partial<Rule>) {
         setNotice(null);
+        if (active && change.mode === "off") forgetPosition(active.id);
         setAreas(areas.map(a => a === active ? { ...a, ...change } : a));
+    }
+
+    // 삭제하거나 제외한 영역의 결과 위치를 다음에 같은 번호를 받는 영역이 이어받지 않는다.
+    function forgetPosition(id: number) {
+        setLayout(old => ({ ...old, boxes: old.boxes.filter(box => box.id !== id) }));
     }
 
     return (
@@ -218,11 +232,20 @@ export function RegionsDialog({ frame, initial, account, server, ai, text, onClo
                             </>}
                             <button data-area-remove="" className={button} onClick={() => {
                                 const rest = areas.filter(a => a !== active);
+                                forgetPosition(active.id);
                                 setAreas(rest);
                                 select(rest[0]?.id);
                                 setNotice(null);
                             }}>{text("eraseArea")}</button>
                         </>}
+                        <fieldset className="min-w-0 space-y-2 border-t pt-2">
+                            <legend className="text-sm font-bold">{text("layoutTitle")}</legend>
+                            <LayoutPicker text={text} layout={layout} change={setLayout} />
+                            <p className={muted}>{text("resultHelp")}</p>
+                            <p className={muted}>{text("outputFits")}</p>
+                            {!!layout.boxes.length && <button type="button" className={button}
+                                onClick={() => setLayout({ ...layout, boxes: [] })}>{text("resetOutputs")}</button>}
+                        </fieldset>
                         <fieldset className="min-w-0 space-y-2 border-t pt-2">
                             <legend className="text-sm font-bold">{text("preset")}</legend>
                             <label className={label}>{text("game")}
@@ -241,6 +264,7 @@ export function RegionsDialog({ frame, initial, account, server, ai, text, onClo
                                     <button className={button} data-game-load="" disabled={!saved} onClick={() => {
                                         if (!saved) return;
                                         setAreas(saved.areas);
+                                        setLayout(saved.layout ?? autoLayout);
                                         select(saved.areas[0].id);
                                         setNotice(null);
                                     }}>{text("loadGame")}</button>
@@ -254,10 +278,10 @@ export function RegionsDialog({ frame, initial, account, server, ai, text, onClo
                     </aside>
                 </div>
                 <footer className="flex flex-wrap items-center justify-end gap-2">
-                    <output className="mr-auto text-sm">{areas.length > 0 && !valid ? text("badArea") : notice && text(notice)}</output>
+                    <output className="mr-auto text-sm">{conflict ? text("sourceConflict") : areas.length > 0 && !valid ? text("badArea") : notice && text(notice)}</output>
                     <button className={button} onClick={onClose}>{text("cancel")}</button>
                     <button data-area-apply="" className={primary} disabled={!valid}
-                        onClick={() => valid && onApply(valid)}>{text("applyAreas")}</button>
+                        onClick={() => valid && onApply(valid, layout, game.trim())}>{text("applyAreas")}</button>
                 </footer>
             </div>
         </dialog>

@@ -13,10 +13,12 @@ import { useAreaAi } from "./useAreaAi";
 import { RegionsDialog } from "./RegionsDialog";
 import { CropDialog } from "./CropDialog";
 import { ModelPanel } from "./ModelPanel";
-import { ReadingBoard } from "./ReadingBoard";
+import { ReadingBoard, type ReadingProps } from "./ReadingBoard";
 import { screenCopy } from "./messages";
 import { SCREEN_PATH, SCREEN_SETTINGS, WORKER_PATH, translationTarget, type SourceLanguage, type TargetLanguage } from "./model";
-import type { Source } from "./reader";
+import { dimensions, type Source } from "./reader";
+import { LayoutPicker, ResultBoard } from "./ResultBoard";
+import { autoLayout, type Layout } from "./outputLayout";
 import { button, link, muted, panel, primary } from "./styles";
 import { useCapture } from "./useCapture";
 import { useLibrary } from "./useLibrary";
@@ -55,6 +57,9 @@ export function ScreenDesk({ account, login, admin, settings }: Props) {
     const areaAiAvailable = areaAiEnabled && !!login && (admin || !areaAiAdminOnly);
     const [editing, setEditing] = useState(false);
     const rules = capture.rules;
+    const [layout, setLayout] = useState<Layout>(autoLayout);
+    const [game, setGame] = useState("");
+    const [adjusting, setAdjusting] = useState(false);
     const adminServer = adminCpuAvailable && admin && !!login;
     const aiAreas = rules?.filter(a => a.mode === "ai");
     const cpuAreas = rules?.filter(a => a.mode === "server");
@@ -157,6 +162,7 @@ export function ScreenDesk({ account, login, admin, settings }: Props) {
     // 영역 선택 도중 브라우저에서 공유가 끝나면 정지 영상도 버린다.
     if (!active && frame) setFrame(null);
     if (!active && editing) setEditing(false);
+    if (!rules && adjusting) setAdjusting(false);
 
     // 전체 화면 사용을 거절해도 공유 중인 원문과 번역을 보존한다.
     async function toggleFullscreen() {
@@ -253,6 +259,15 @@ export function ScreenDesk({ account, login, admin, settings }: Props) {
 
     // 화면 공유 중에는 자주 쓰는 조작과 번역 상태만 도구 모음에 남긴다.
     if (active) {
+        // 결과 표시만 바꿀 때는 OCR 세대, 승인한 전송 범위와 번역 큐를 건드리지 않는다.
+        const positioned = rules && (adjusting || layout.mode === "original");
+        const [width, height] = capture.source.current ? dimensions(capture.source.current) : [1, 1];
+        const reading: ReadingProps = {
+            phrases: capture.phrases, rules, answers: queue.answers,
+            serverAnswers: current && rules ? remote.answers : undefined,
+            areaAnswers: ai.enabled ? ai.answers : undefined,
+            target, preferences, text,
+        };
         const idle = !execution && !ai.enabled && library.progress === null;
         const stop = text(capture.type === "image" ? "clear" : "close");
         const appearance = button + " min-h-9! px-2! text-sm";
@@ -274,14 +289,20 @@ export function ScreenDesk({ account, login, admin, settings }: Props) {
                             <span className="hidden xl:inline">{text(capture.paused ? "resume" : "pause")}</span>
                         </button>
                     )}
-                    <button data-areas="" className={rules ? primary : appearance} aria-pressed={!!rules}
+                    <button data-areas="" disabled={adjusting} className={rules ? primary : appearance} aria-pressed={!!rules}
                         onClick={() => setEditing(true)}>{text("custom")}{rules && " · " + rules.length}</button>
-                    {rules ? <button data-auto="" className={appearance} onClick={() => capture.crop(null)}>
+                    {rules ? <button data-auto="" disabled={adjusting} className={appearance} onClick={() => capture.crop(null)}>
                         {text("automatic")}
                     </button> : <button className={primary + " min-h-9! px-3! text-sm"} onClick={() => setFrame(capture.source.current)}
                         title={text("step3")} aria-label={text("step3")}>
                         <Crop size={16} /><span className="hidden md:inline">{text("step3")}</span>
                     </button>}
+                    {rules?.some(rule => rule.mode !== "off") && !adjusting && <>
+                        <LayoutPicker layout={layout} change={setLayout} text={text} />
+                        <button className={appearance} data-edit-output="" onClick={() => setAdjusting(true)}>
+                            {text("editLayout")}
+                        </button>
+                    </>}
                     {capture.area && <button className={appearance} onClick={() => capture.crop(null)}>{text("remove")}</button>}
 
                     <button data-engine="" className={appearance + (idle || failed ? " text-amber-800! dark:text-amber-200!" : "")}
@@ -313,10 +334,19 @@ export function ScreenDesk({ account, login, admin, settings }: Props) {
                     </p>
                 )}
 
-                {capture.phrases.length ? (
-                    <ReadingBoard key={capture.session} phrases={capture.phrases} rules={rules}
-                        answers={queue.answers} serverAnswers={current && rules ? remote.answers : undefined}
-                        areaAnswers={ai.enabled ? ai.answers : undefined} target={target} preferences={preferences} text={text} />
+                {rules && !rules.some(a => a.mode !== "off") ? (
+                    <p role="status" className={panel}>{text("noActive")}</p>
+                ) : rules && positioned ? (
+                    <ResultBoard key={adjusting ? "editing" : "view"} rules={rules} reading={reading}
+                        ratio={width > 0 && height > 0 ? width / height : 1} layout={layout}
+                        account={account} game={game} editing={adjusting} onCancel={() => setAdjusting(false)}
+                        onApply={(next, name) => {
+                            setLayout(next);
+                            setGame(name);
+                            setAdjusting(false);
+                        }} />
+                ) : capture.phrases.length ? (
+                    <ReadingBoard key={capture.session} {...reading} />
                 ) : <p role="status" className={panel + " grid min-h-0 flex-1 place-items-center text-center"}>
                     {text(capture.paused ? "paused" : capture.waiting ? "reading" : "empty")}
                 </p>}
@@ -361,8 +391,14 @@ export function ScreenDesk({ account, login, admin, settings }: Props) {
                 </dialog>
                 {editing && capture.source.current && (
                     <RegionsDialog frame={capture.source.current} initial={rules} account={account}
+                        initialGame={rules ? game : ""} initialLayout={rules ? layout : autoLayout}
                         server={adminServer} ai={areaAiAvailable} text={text} onClose={() => setEditing(false)}
-                        onApply={next => { setEditing(false); capture.crop(null, false, next); }} />
+                        onApply={(next, position, name) => {
+                            setEditing(false);
+                            setLayout(position);
+                            setGame(name);
+                            capture.crop(null, false, next);
+                        }} />
                 )}
                 {frame && (
                     <CropDialog frame={frame} selection={capture.area} text={text} onClose={() => setFrame(null)}

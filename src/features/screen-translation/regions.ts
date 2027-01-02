@@ -1,4 +1,7 @@
 import type { Region } from "./model";
+import { inside, overlaps, restoreLayout, type Layout } from "./outputLayout";
+
+export { overlaps } from "./outputLayout";
 
 export const maxAreas = 10;
 export const intervals = { fast: 280, normal: 800, slow: 2400 };
@@ -12,12 +15,7 @@ export type Rule = Region & {
     font: number;
     original: boolean;
 };
-export type Preset = { game: string; areas: Rule[] };
-
-/** 맞닿은 경계는 허용하되 제외 영역과 전송 영역이 겹치지 않게 한다. */
-export function overlaps(a: Region, b: Region) {
-    return a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
-}
+export type Preset = { game: string; areas: Rule[]; layout?: Layout };
 
 /** 저장소에서 가져온 값도 동일하게 검증하고, 허용된 설정만 새 객체로 복사한다. */
 export function cleanRules(raw: unknown): Rule[] | null {
@@ -35,8 +33,7 @@ export function cleanRules(raw: unknown): Rule[] | null {
             !Number.isInteger(font) || (font !== 0 && (font < 14 || font > 48))) return null;
 
         // 잘못된 좌표를 전체 화면으로 확대하거나 암묵적으로 보정하지 않는다.
-        if (![x, y, w, h].every(Number.isFinite) || x < 0 || y < 0 || w <= 0 || h <= 0 ||
-            x + w > 1 || y + h > 1 || result.some(a =>
+        if (!inside(item) || result.some(a =>
                 a.id === id || a.name === name.trim() || overlaps(a, item))) return null;
         result.push({ id, name: name.trim(), mode, priority, original, font, x, y, w, h });
     }
@@ -51,7 +48,8 @@ function cleanPresets(raw: unknown): Preset[] {
         const game = typeof entry?.game === "string" ? entry.game.trim() : "";
         const areas = cleanRules(entry?.areas);
         if (!game || game.length > 64 || !areas || list.some(p => p.game === game)) throw Error("presets");
-        list.push({ game, areas });
+        const layout = restoreLayout(entry.layout, areas);
+        list.push(layout.mode === "auto" && !layout.boxes.length ? { game, areas } : { game, areas, layout });
     }
     return list;
 }
@@ -63,9 +61,9 @@ export function readPresets(storage: Storage, account: string) {
 }
 
 /** 다른 게임의 최근 저장을 유지하며, 영역 목록이 없으면 선택한 게임만 지운다. */
-export function writePreset(storage: Storage, account: string, game: string, areas?: Rule[]) {
+export function writePreset(storage: Storage, account: string, game: string, areas?: Rule[], layout?: Layout) {
     const list = readPresets(storage, account).filter(p => p.game !== game.trim());
-    if (areas) list.unshift({ game, areas });
+    if (areas) list.unshift(layout ? { game, areas, layout } : { game, areas });
     const next = cleanPresets(list);
     storage.setItem("tc:screen:regions:v1:" + account, JSON.stringify(next));
     return next;

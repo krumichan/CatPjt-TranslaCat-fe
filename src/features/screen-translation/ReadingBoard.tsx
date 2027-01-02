@@ -9,7 +9,7 @@ import { button } from "./styles";
 
 const order: Zone[] = ["focus", "center", "chat", "quest", "other"];
 
-type Props = {
+export type ReadingProps = {
     phrases: Phrase[];
     answers: Map<string, Translation>;
     rules?: Rule[] | null;
@@ -19,6 +19,52 @@ type Props = {
     preferences: Preferences;
     text: Text;
 };
+
+/** 자동 배치와 원본 배치가 동일한 모델 결과와 원문 표시 규칙을 사용한다. */
+export function ReadingPairs({ items, rule, results, target, preferences, text }: {
+    items: Phrase[];
+    rule: Rule | null;
+    results: Map<string, Translation> | undefined;
+    target: TargetLanguage;
+    preferences: Preferences;
+    text: Text;
+}) {
+    return <>
+        {items.map(item => {
+            const key = phraseKey(item);
+            const destination = translationTarget(item.language, target);
+            const translated = destination && results?.get(key);
+            return (
+                <div data-reading-pair="" key={key}
+                    className="break-inside-avoid border-b border-slate-100 px-1 py-[0.23em] last:border-0 dark:border-slate-800">
+                    {(!translated || rule?.original !== false) && <p lang={item.language} className="leading-[1.7]">
+                        <span title={text(item.language)} className="mr-2 inline-block align-middle text-[0.55em] font-semibold tracking-wide text-slate-500 dark:text-slate-400">
+                            {item.language.toUpperCase()}
+                        </span>
+                        {item.language === "ja"
+                            ? <JapaneseText value={item} enabled={preferences.showRuby} />
+                            : item.text}
+                    </p>}
+                    {translated && destination && (
+                        <p lang={destination} data-translation="" className="text-[0.94em] font-bold leading-[1.66] text-blue-800 dark:text-amber-200">
+                            {destination === "ja"
+                                ? <JapaneseText value={translated} enabled={preferences.showRuby} />
+                                : translated.text}
+                        </p>
+                    )}
+                </div>
+            );
+        })}
+    </>;
+}
+
+/** 선택한 번역 경로가 비활성인 영역은 다른 경로의 응답으로 대체하지 않는다. */
+export function resultFor(rule: Rule, { answers, serverAnswers, areaAnswers }: ReadingProps) {
+    if (rule.mode === "local") return answers;
+    if (rule.mode === "server") return serverAnswers;
+    if (rule.mode === "ai") return areaAnswers;
+    return undefined;
+}
 
 const gap = 20;
 const pagerHeight = 44;
@@ -35,23 +81,46 @@ function fit(view: HTMLDivElement, flow: HTMLDivElement, preferred: number, coun
     flow.style.height = height + "px";
 
     // 설정한 글자 크기를 상한으로 삼고 번역문이 추가되면 다시 맞춘다.
+    const groups = Array.from(flow.querySelectorAll<HTMLElement>("[data-font-cap]"));
+    const fits = () => flow.scrollWidth <= width + 1 && flow.scrollHeight <= height + 1;
+    const setSize = (px: number) => {
+        flow.style.fontSize = px + "px";
+        for (const group of groups) {
+            group.style.fontSize = Math.min(px, Number(group.dataset.fontCap)) + "px";
+        }
+    };
     let low = Math.min(14, preferred);
-    let high = preferred;
+    let high = Math.max(preferred, ...groups.map(group => Number(group.dataset.fontCap)));
     while (low < high) {
         const mid = Math.ceil((low + high) / 2);
-        flow.style.fontSize = mid + "px";
-        if (flow.scrollWidth <= width + 1 && flow.scrollHeight <= height + 1) low = mid;
+        setSize(mid);
+        if (fits()) low = mid;
         else high = mid - 1;
     }
 
-    flow.style.fontSize = low + "px";
-    if (flow.scrollWidth <= width + 1 && flow.scrollHeight <= height + 1) return 1;
+    setSize(low);
+    if (fits()) {
+        // 긴 영역 때문에 작아진 다른 영역을 여유가 허용하는 한 각자의 상한까지 복원한다.
+        for (const group of groups) {
+            let size = parseFloat(group.style.fontSize);
+            let max = Number(group.dataset.fontCap);
+            while (size < max) {
+                const mid = Math.ceil((size + max) / 2);
+                group.style.fontSize = mid + "px";
+                if (fits()) size = mid;
+                else max = mid - 1;
+            }
+            group.style.fontSize = size + "px";
+        }
+        return 1;
+    }
     flow.style.height = Math.max(1, height - pagerHeight) + "px";
     return Math.max(2, Math.ceil((flow.scrollWidth + gap - 1) / (width + gap)));
 }
 
 /** 원문과 번역문을 한 쌍으로 유지하고 영역 순서대로 화면 높이에 맞는 열을 채운다. */
-export function ReadingBoard({ phrases, answers, areaAnswers, serverAnswers, rules, target, preferences, text }: Props) {
+export function ReadingBoard(props: ReadingProps) {
+    const { phrases, answers, areaAnswers, serverAnswers, rules, target, preferences, text } = props;
     const view = useRef<HTMLDivElement>(null);
     const flow = useRef<HTMLDivElement>(null);
     const [pages, setPages] = useState(1);
@@ -97,43 +166,18 @@ export function ReadingBoard({ phrases, answers, areaAnswers, serverAnswers, rul
                         const items = phrases.filter(item => rule ? item.rule?.id === rule.id : item.zone === zone);
                         if (!items.length) return null;
                         const ai = (rule ? rule.mode === "ai" : zone === "focus") && areaAnswers;
-                        const results = !rule ? ai || answers : rule.mode === "ai" ? areaAnswers
-                            : rule.mode === "server" ? serverAnswers : rule.mode === "local" ? answers : undefined;
-                        const size = rule?.font ? `max(14px, ${rule.font / preferences.fontSize}em)` : undefined;
+                        const results = rule ? resultFor(rule, props) : ai || answers;
 
                         return (
-                            <section key={rule?.id ?? zone} data-zone={rule?.id ?? zone} style={{ fontSize: size }}>
+                            <section key={rule?.id ?? zone} data-zone={rule?.id ?? zone} data-font-cap={rule ? rule.font || preferences.fontSize : undefined}>
                                 <h2 className="mb-1 flex break-after-avoid items-center gap-2 rounded-lg bg-teal-50 px-2 py-1 text-sm font-bold text-teal-800 dark:bg-teal-950 dark:text-teal-200">
                                     {rule?.name ?? text(zone)}{ai && " · AI"}
                                     {rule?.mode === "server" && serverAnswers && " · CPU"}
                                     {rule && rule.mode !== "ruby" && !results && " · " + text("customSaved")}
                                     <span className="text-xs font-normal tabular-nums">{items.length}</span>
                                 </h2>
-                                {items.map(item => {
-                                    const key = phraseKey(item);
-                                    const destination = translationTarget(item.language, target);
-                                    const translated = destination && results?.get(key);
-                                    return (
-                                        <div data-reading-pair="" key={key}
-                                            className="break-inside-avoid border-b border-slate-100 px-1 py-[0.23em] last:border-0 dark:border-slate-800">
-                                            {(!translated || rule?.original !== false) && <p lang={item.language} className="leading-[1.7]">
-                                                <span title={text(item.language)} className="mr-2 inline-block align-middle text-[0.55em] font-semibold tracking-wide text-slate-500 dark:text-slate-400">
-                                                    {item.language.toUpperCase()}
-                                                </span>
-                                                {item.language === "ja"
-                                                    ? <JapaneseText value={item} enabled={preferences.showRuby} />
-                                                    : item.text}
-                                            </p>}
-                                            {translated && destination && (
-                                                <p lang={destination} data-translation="" className="text-[0.94em] font-bold leading-[1.66] text-blue-800 dark:text-amber-200">
-                                                    {destination === "ja"
-                                                        ? <JapaneseText value={translated} enabled={preferences.showRuby} />
-                                                        : translated.text}
-                                                </p>
-                                            )}
-                                        </div>
-                                    );
-                                })}
+                                <ReadingPairs items={items} rule={rule} results={results}
+                                    target={target} preferences={preferences} text={text} />
                             </section>
                         );
                     })}

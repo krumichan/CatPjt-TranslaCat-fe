@@ -335,6 +335,19 @@ const productionNotes = [{
         ja: '一度作った音声を使い回す仕組みで、削除のほうが難しかった理由。',
         en: 'Reusing a recording was the easy part. Then I had to decide what deleting an exercise should do.',
     },
+}, {
+    id: 'ffmpeg-timing',
+    translations: { ja: 'ffmpeg-timing-ja', en: 'ffmpeg-timing-en' },
+    title: {
+        ko: '음성 변환을 33번 돌리고도 설정을 그대로 둔 이유',
+        ja: '音声を33回変換しても、設定を変えなかった理由',
+        en: 'Why I kept the original settings after 33 audio conversions',
+    },
+    summary: {
+        ko: '3.76초짜리 시험 신호로 FFmpeg 옵션 네 조합을 비교했어.',
+        ja: '3.76秒のテスト信号でFFmpegの設定を4通り比べたよ。',
+        en: 'Four FFmpeg configurations, one 3.76-second signal, and a surprisingly useful decision to change nothing.',
+    },
 }];
 const notesLabels = {
     ko: ['제작 노트', '전체 글', '만든 과정, 비용, 실험과 시행착오'],

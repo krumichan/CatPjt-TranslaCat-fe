@@ -1,6 +1,18 @@
 {
   "Navigation": {
     "panel": {
+      "restore": "기본값 복원",
+      "pageOrder": "페이지 선택과 순서",
+      "filter": "현재 페이지에서 검색",
+      "editSettings": "설정 편집",
+      "noSent": "보낸 요청이 없습니다.",
+      "quick": "빠른 시작",
+      "steps": "단계별 설정",
+      "configure": "번역 설정",
+      "screen": "화면 선택",
+      "area": "영역 지정",
+      "openChat": "채팅 열기",
+      "chooseRoom": "메시지를 보려면 대화방을 선택하세요.",
       "group": "그룹 만들기",
       "open": "오픈방 만들기",
       "findRoom": "이름 또는 대화 검색",
@@ -19,6 +31,8 @@
       "skills": "학습 프로필",
       "openRooms": "오픈 채팅",
       "invites": "초대함",
+      "myFriends": "내 친구",
+      "searchById": "ID 검색",
       "searchFriend": "친구 찾기",
       "received": "받은 요청",
       "sent": "보낸 요청",

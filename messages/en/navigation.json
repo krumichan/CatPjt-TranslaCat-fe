@@ -1,6 +1,18 @@
 {
   "Navigation": {
     "panel": {
+      "restore": "Restore defaults",
+      "pageOrder": "Page selection and order",
+      "filter": "Search this page",
+      "editSettings": "Edit settings",
+      "noSent": "No sent requests.",
+      "quick": "Quick start",
+      "steps": "Step by step",
+      "configure": "Translation settings",
+      "screen": "Choose screen",
+      "area": "Select area",
+      "openChat": "Open chat",
+      "chooseRoom": "Select a room to read the conversation.",
       "group": "New group",
       "open": "New room",
       "findRoom": "Search rooms or names",
@@ -19,6 +31,8 @@
       "skills": "Learning profile",
       "openRooms": "Open chat",
       "invites": "Invites",
+      "myFriends": "My friends",
+      "searchById": "ID search",
       "searchFriend": "Find friends",
       "received": "Received",
       "sent": "Sent",

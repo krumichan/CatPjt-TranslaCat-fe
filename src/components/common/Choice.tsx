@@ -13,7 +13,7 @@ export function Choice(props: ComponentPropsWithRef<"select">) {
     // 다중 선택, 목록, 비활성 필드는 브라우저의 기본 동작을 유지한다.
     const open = (event: SyntheticEvent<HTMLSelectElement>) => {
         const node = event.currentTarget;
-        if (event.defaultPrevented || node.multiple || node.size > 1 || node.disabled) return;
+        if (event.defaultPrevented || document.fullscreenElement || node.multiple || node.size > 1 || node.disabled) return;
         event.preventDefault();
         node.focus({ preventScroll: true });
         setField(node);
@@ -56,7 +56,9 @@ export function Choice(props: ComponentPropsWithRef<"select">) {
                         <button key={option.index} type="button" className="b-row" disabled={option.matches(":disabled")}
                             aria-pressed={option.selected} onClick={() => choose(option)}>
                             <span>{option.label}</span>
-                            {option.selected && <Check size={18} aria-hidden />}
+                            <span className="b-mark" aria-hidden>
+                                {option.selected && <Check size={13} strokeWidth={3.2} />}
+                            </span>
                         </button>
                     ))}
                 </Surface>

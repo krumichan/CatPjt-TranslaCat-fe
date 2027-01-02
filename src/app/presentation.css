@@ -1,0 +1,552 @@
+/* 선택 목록은 포털 내부에 렌더링된다. 부모 페이지와 무관하게 같은 간격과 색을 쓴다. */
+.tc-dialog.tc-options > header {
+  margin-inline: 22px;
+  min-height: 65px;
+  border-bottom: 0;
+}
+.tc-dialog.tc-options > header h2 { font-size: 1.17rem; letter-spacing: -.03em; }
+.tc-options .b-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  padding: 3px 20px 21px;
+  scroll-padding-block: 9px;
+}
+.tc-options .b-body button.b-row {
+  padding: 11px 15px;
+  gap: 13px;
+  min-height: 49px;
+  border: 1px solid var(--tc-ocean-border);
+  border-radius: 13px;
+  background: var(--tc-panel);
+  color: var(--foreground);
+  font-size: .95rem;
+  font-weight: 580;
+  line-height: 1.55;
+  white-space: normal;
+}
+.tc-options .b-body button.b-row:enabled:hover {
+  border-color: var(--tc-blue);
+  background: var(--background);
+}
+.tc-options .b-body button.b-row[aria-pressed=true] {
+  border-color: color-mix(in srgb, var(--tc-blue) 79%, var(--tc-ocean-border));
+  background: color-mix(in srgb, var(--tc-blue) 8%, var(--tc-panel));
+  color: var(--tc-primary);
+  font-weight: 720;
+}
+.tc-options .b-row .b-mark {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1.6px solid color-mix(in srgb, var(--tc-muted) 34%, var(--tc-ocean-border));
+}
+.tc-options [aria-pressed=true] .b-mark {
+  background: var(--tc-action);
+  border-color: var(--tc-action);
+  color: white;
+}
+.dark .tc-options [aria-pressed=true] .b-mark {
+  background: var(--tc-blue);
+  border-color: var(--tc-blue);
+  color: var(--background);
+}
+.tc-dialog .b-body .b-row .b-mark svg { color: inherit; }
+.tc-options .b-body .b-row:has(> svg:first-child) { min-height: 60px; padding: 11px 16px 11px 12px; font-size: 1rem; }
+.tc-options .b-row > svg:first-child { width: 36px; height: 36px; padding: 9px; }
+.tc-dialog .tc-mini, .tc-options button { touch-action: manipulation; }
+@media (max-width: 525px) {
+  .tc-dialog.tc-options > header { margin-inline: 18px; min-height: 59px; padding-block: 10px; }
+  .tc-options .b-body { padding: 3px 15px 16px; }
+  .tc-options .b-body .b-row:has(> svg:first-child) { min-height: 55px; padding-block: 9px; }
+}
+
+/* 실제 인증 단계와 오류는 그대로 표시하고 두 진입 버튼을 한 그룹에 배치한다. */
+.tc-auth[data-auth-tab] { align-content: start; padding-top: clamp(18px, 5vh, 56px); }
+.tc-auth .auth-frame { width: min(100%, 540px); margin: auto; }
+.tc-auth .auth-cover {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 24px;
+  border: 1px solid var(--tc-ocean-border);
+  border-radius: 21px;
+  background:
+    linear-gradient(100deg, var(--tc-soft) 42%, transparent 82%),
+    var(--tc-soft) url("/images/integrated-b/coast.svg") right bottom / auto 84% no-repeat;
+  margin-bottom: 18px;
+}
+.tc-auth[data-auth-tab] .auth-frame > .auth-cover:first-child > :last-child {
+  flex: none;
+  width: 123px;
+  height: 123px;
+  border-radius: 30px;
+}
+.tc-auth .auth-frame > section { border-radius: 20px; padding: var(--tc-pad); }
+.tc-auth .auth-frame h1 { color: var(--foreground); font-size: 1.22rem; }
+.tc-auth .auth-frame h1 + p { color: var(--tc-muted); margin-bottom: 14px; }
+.tc-auth .auth-frame input { min-height: 47px; border-radius: 11px; }
+.tc-auth .auth-actions { display: flex; justify-content: end; align-items: center; gap: 9px; flex-wrap: wrap; }
+.tc-auth .auth-actions > div { max-width: 100%; }
+.tc-auth .auth-actions .tc-btn { padding-inline: 14px; width: auto; }
+.tc-auth .auth-frame .b-signup {
+  display: flex;
+  justify-content: center;
+  gap: 7px;
+  margin-inline-start: auto;
+  width: fit-content;
+}
+@media (max-width: 525px) {
+  .tc-auth .auth-cover { padding: 10px 16px; }
+  .tc-auth[data-auth-tab] .auth-frame > .auth-cover:first-child > :last-child { width: 85px; height: 85px; }
+  .tc-auth .auth-frame > section { padding: 16px; }
+}
+
+/* 상위 스크롤 영역 안에서 마지막 동작을 계속 사용할 수 있게 한다. */
+.tc-dialog.tc-editor[data-entry=manual] {
+  width: min(468px, calc(100vw - 38px));
+  max-width: calc(100vw - 38px);
+}
+.tc-dialog[data-entry=manual] .tc-tabs { display: flex; }
+.tc-dialog[data-entry=manual] .tc-tabs > button { flex: 1; }
+.tc-dialog[data-entry=manual] form { scroll-padding-bottom: 78px; }
+.tc-dialog[data-entry=manual] form select {
+  min-height: 48px;
+  width: 100%;
+  border-radius: 12px;
+  font-size: .97rem;
+  font-weight: 500;
+}
+.tc-dialog .b-pinned, .b-body form > .tc-dialog-actions:last-child {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  padding: 12px 0 4px;
+  border-top: 1px solid var(--tc-ocean-border);
+  background: var(--tc-panel);
+  gap: 9px;
+  flex-direction: row;
+  justify-content: flex-end;
+}
+/* 프로필 입력부가 긴 경우에도 동작 버튼을 대화상자 하단에 유지한다. */
+.b-room-create > .b-body { padding-bottom: 94px; scroll-padding-bottom: 94px; }
+.b-room-create main > div > header {
+  padding: 0;
+  margin: 0;
+  box-shadow: none;
+  border: 0;
+  background: none;
+}
+.b-room-create main > div > header > :first-child,
+.b-room-create main > div > header h1 { display: none; }
+.b-room-create main > div > header :is(div, p) { margin-top: 4px; }
+.b-room-create main section { border-radius: 13px; box-shadow: none; border-color: var(--tc-ocean-border); }
+.b-room-create main :is(.text-orange-500, .text-orange-600, .text-orange-700) { color: var(--tc-primary); }
+.b-room-create main :is(.bg-orange-50, .bg-orange-50\/70) { background: var(--tc-soft); }
+.b-room-create .b-body .b-pinned {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 12px 16px max(12px, env(safe-area-inset-bottom));
+  margin: 0;
+}
+.tc-dialog .tc-dialog-actions button { min-height: 41px; border-radius: 11px; padding: 6px 14px; }
+.tc-app .tc-btn.b-small, .tc-dialog .tc-btn.b-small,
+.tc-auth .auth-actions .b-google {
+  min-height: 33px;
+  height: auto;
+  border-radius: 9px;
+  padding: 5px 11px;
+  gap: 7px;
+  font-size: .845rem;
+  line-height: 1.4;
+}
+.b-board-picker .b-body { gap: 9px; }
+.b-board-picker .b-body a.b-row {
+  border: 1px solid var(--tc-ocean-border);
+  background: var(--tc-panel);
+  min-height: 60px;
+  padding: 11px 16px 11px 12px;
+  border-radius: 13px;
+}
+.b-language-editor .b-body .grid:has(> label > input[type=checkbox]) {
+  grid-template-columns: minmax(0,1fr);
+  background: none;
+  padding: 0;
+  gap: 0;
+}
+.b-language-editor .b-body label:has(> input[type=checkbox]) {
+  min-height: 56px;
+  flex-direction: row-reverse;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--tc-ocean-border);
+}
+.b-language-editor input[type=checkbox] { width: 21px; height: 21px; }
+.b-language-editor .b-body select { min-height: 48px; }
+.b-photo-editor label { font-size: .92rem; font-weight: 650; }
+.b-photo-editor .b-body label textarea {
+  display: block;
+  width: 100%;
+  margin-top: 7px;
+  padding: 10px 12px;
+  height: 47px;
+  min-height: 47px;
+  resize: vertical;
+  font-weight: 500;
+}
+.b-hide-meaning { display: flex; align-items: center; gap: 10px; cursor: pointer; font-weight: 650; }
+.b-review .b-body > strong { display: block; font-size: 1.35rem; line-height: 1.6; }
+.b-review .b-translation { padding: 15px; border-radius: 14px; }
+.b-body [role=menu] .b-row {
+  min-height: 70px;
+  border-radius: 0;
+  font-size: .9rem;
+  font-weight: 500;
+}
+.tc-dialog.b-surface > header button.tc-mini {
+  width: 31px;
+  min-width: 31px;
+  height: 32px;
+  min-height: 32px;
+  flex: none;
+}
+.b-body .b-account { padding: 18px; line-height: 1.6; margin-bottom: 12px; }
+@media (max-width: 525px) {
+  .b-board-picker .b-body a.b-row { min-height: 55px; padding-block: 9px; }
+}
+
+/* 서비스별 본문과 보조 목록의 배치는 공통 너비를 기준으로 접는다. */
+.b-chat-layout, .b-forums, .b-ledgers {
+  display: grid;
+  grid-template-columns: minmax(0,1.45fr) minmax(0,1fr);
+  align-items: start;
+  gap: var(--tc-gap);
+}
+.b-chat-layout { grid-template-columns: minmax(270px, .9fr) minmax(0, 1.4fr); align-items: stretch; }
+.b-chat-layout > *, .b-forums > *, .b-ledgers > * { min-width: 0; }
+.b-chat-layout .b-chat-rooms { align-content: start; padding: 16px; }
+.b-chat-rooms > section { gap: 3px; }
+.b-chat-rooms > section > a { box-shadow: none; border: none; padding: 12px; }
+.b-chat-rooms > section > a:hover { background: var(--tc-soft); }
+.b-room-intro {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  min-height: 360px;
+  gap: 18px;
+  text-align: center;
+  color: var(--tc-muted);
+}
+.b-room-intro svg { color: var(--tc-blue); }
+.b-friend-section { width: 100%; padding: 0; overflow-wrap: anywhere; }
+.b-friend-section > header { border-bottom: 1px solid var(--tc-ocean-border); }
+.b-friend-section > div { max-height: none; }
+.b-forums > .b-directory { grid-column: 2; grid-row: 1; }
+.b-forums > .b-directory:only-child { grid-column: 1 / -1; }
+.b-directory ul { flex-direction: column; }
+.b-directory ul a { border: 0; min-height: 64px; border-bottom: 1px solid var(--tc-ocean-border); border-radius: 0; }
+.b-directory > button { width: 100%; justify-content: space-between; }
+.b-post-search { display: block; padding: 14px 18px; }
+.b-post-search input {
+  background: var(--background);
+  color: var(--foreground);
+  border-radius: 12px;
+  padding: 10px 14px;
+  width: 100%;
+  border: 1px solid var(--tc-ocean-border);
+}
+.b-screen { color: var(--foreground); background: var(--background); accent-color: var(--tc-action); }
+.b-screen .b-screen-card { padding: var(--tc-pad); border-radius: 20px; }
+.b-screen .tc-screen-badge { background: var(--tc-soft); color: var(--tc-primary); }
+.b-screen details > summary { padding: 12px 16px; background: var(--tc-soft); border-radius: 12px; }
+.b-steps { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 10px; }
+.b-steps li { background: var(--tc-panel); border-radius: 14px; padding: 14px; font-weight: 700; }
+.b-edit-summary, .b-sample {
+  display: flex;
+  gap: 14px;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.b-edit-summary h2 { font-size: 1.1rem; font-weight: 750; }
+.b-edit-summary > div { flex: 1 1 250px; }
+.b-edit-summary p { font-size: .88rem; color: var(--tc-muted); margin-top: 6px; }
+.b-sample {
+  background: var(--background);
+  padding: 16px;
+  line-height: 1.7;
+  border: 1px solid var(--tc-ocean-border);
+  border-radius: 14px;
+  overflow-wrap: anywhere;
+}
+.b-message { padding: 9px 15px; color: var(--foreground); background: var(--tc-soft); border-radius: 14px 14px 14px 4px; }
+.b-admin-edit .b-body :is(section, article, form) {
+  border: 0;
+  padding: 0;
+  box-shadow: none;
+  background: var(--tc-panel);
+  color: var(--foreground);
+}
+.b-admin-edit .b-body .grid { grid-template-columns: minmax(0,1fr); gap: 14px; }
+.b-admin-edit .b-body :is(button, input, select, textarea, label, div) { min-width: 0; max-width: 100%; }
+.b-admin-edit .b-body input:not([type=checkbox],[type=radio],[type=file]) {
+  min-height: 47px;
+  background-color: var(--background);
+  border: 1px solid var(--tc-ocean-border);
+  border-radius: 11px;
+}
+.b-admin-edit .b-body :is(h2,h3) { font-size: 1rem; }
+.b-admin-edit .b-body :is(.flex,.grid) > * { min-width: 0; overflow-wrap: anywhere; }
+.b-settings-list a article { align-items: center; min-height: 70px; }
+.b-settings-list a article > svg { color: var(--tc-muted); }
+.b-support .tc-support-tabs { gap: 4px; }
+.b-support .tc-support-tabs > button { min-height: 34px; border-radius: 9px; }
+.b-support-editor .b-body textarea { height: 100px; min-height: 100px; }
+@media (max-width: 960px) {
+  .b-chat-layout, .b-forums, .b-ledgers { grid-template-columns: minmax(0,1fr); gap: 14px; }
+  .b-forums > .b-directory { grid-column: 1; }
+  .b-directory ul { flex-direction: row; }
+  .b-directory ul a { min-height: 40px; }
+  .b-room-intro { display: none; }
+}
+@media (max-width: 525px) {
+  .b-steps { font-size: .82rem; gap: 6px; }
+  .b-steps li { padding: 10px; }
+  .b-friend-section > header { padding: 14px; }
+  .b-body .tc-dialog-actions button { padding-inline: 11px; }
+}
+
+.b-ledger-totals h2 { font-size: 1.12rem; font-weight: 760; }
+.b-ledger-totals .b-row { border-bottom: 1px solid var(--tc-ocean-border); overflow-wrap: anywhere; }
+.b-ledger-totals .b-row strong { color: var(--tc-primary); font-variant-numeric: tabular-nums; text-align: end; }
+.b-study-top { display: grid; align-items: start; gap: 14px; }
+.b-study-top .tc-tabs { justify-self: end; min-width: 165px; }
+[data-testid=language-learning-dashboard] > section:not(.border-amber-200) {
+  background: var(--tc-panel);
+  border: 1px solid var(--tc-ocean-border);
+  border-radius: 20px;
+}
+[data-testid=language-learning-dashboard] h2 { font-size: 1.15rem; font-weight: 750; }
+.tc-options .b-body .b-row span.b-mark { flex: 0 0 20px; }
+.tc-options .b-body .b-row span.b-mark svg { width: 13px; height: 13px; padding: 0; }
+
+/* 스마트폰의 한 열에서도 이름과 활성 상태가 드러나도록 선택 행을 정렬한다. */
+.b-profile-grid, .b-webtoon.tc-split {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0,1fr));
+  align-items: start;
+  gap: var(--tc-gap);
+}
+.b-profile-grid > *, .b-webtoon > * { min-width: 0; }
+.b-profile-grid section, .b-account-page .b-auth-method {
+  border-radius: 20px;
+  padding: var(--tc-pad);
+  border: 1px solid var(--tc-ocean-border);
+  background: var(--tc-panel);
+}
+.b-profile-grid form textarea { min-height: 100px; height: 100px; resize: vertical; }
+.b-profile-grid form input { min-height: 47px; }
+.b-profile-grid form :is(input, textarea) { border-radius: 11px; }
+.b-general .b-row { justify-content: space-between; }
+.b-general .tc-tabs { width: max-content; max-width: 100%; }
+.b-general > [role=group] .tc-pick { display: flex; align-items: center; justify-content: space-evenly; gap: 12px; }
+.b-general > [role=group] .tc-pick > span { min-width: 0; flex: 1; margin: 0; }
+.b-general > [role=group] .tc-pick svg:not(.lucide) { height: 78px; }
+.b-cat-example { display: flex; align-items: center; justify-content: space-between; }
+.b-page-list { max-height: 36vh; overflow: auto; }
+.b-page-list .b-row { overflow-wrap: anywhere; border-bottom: 1px solid var(--tc-ocean-border); }
+.b-webtoon-language label {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding-block: 10px;
+  border-top: 1px solid var(--tc-ocean-border);
+}
+.b-webtoon-language select[data-b-choice] { width: auto; max-width: 60%; min-height: 37px; padding-block: 4px; }
+.b-webtoon > section:last-child > button[type=submit] { display: flex; margin-inline-start: auto; }
+.b-webtoon .tc-drop { min-height: 102px; margin-inline: 0; }
+.b-webtoon .tc-tabs { margin-bottom: 13px; }
+.b-novel #novel-platform { height: 37px; min-height: 37px; padding-block: 4px; }
+.b-novel .tc-panel:has(#novel-platform) { flex-flow: row wrap; gap: 12px; align-items: center; }
+.b-novel .tc-panel #novel-platform { width: auto; max-width: 100%; }
+.tc-document .tc-panel select { min-height: 37px; }
+.b-voice-start > button.tc-fill, .tc-document button.tc-fill { min-height: 41px; }
+.b-voice .b-line select[data-b-choice] { min-height: 37px; }
+.tc-top .tc-icon:has(.lucide-bell) { width: 42px; height: 42px; }
+.b-support .tc-support-tabs > button { padding-block: 4px; min-height: 34px; }
+.b-support .b-post-search { padding: 0 0 14px; }
+.b-settings .b-settings-list a article { min-height: 98px; }
+@media (max-width: 800px) {
+  .b-profile-grid, .b-webtoon.tc-split { grid-template-columns: minmax(0,1fr); gap: 14px; }
+  .b-general > [role=group] .tc-pick { flex-direction: column; }
+  .b-settings .b-settings-list a article { min-height: 80px; }
+}
+
+.b-group-dialog form > label, .b-group-dialog legend { font-size: .9rem; font-weight: 700; }
+.b-group-dialog form > label :is(input, textarea) {
+  display: block;
+  width: 100%;
+  min-height: 47px;
+  padding: 10px 13px;
+  margin-top: 6px;
+  background: var(--background);
+  border: 1px solid var(--tc-ocean-border);
+  border-radius: 11px;
+  resize: vertical;
+}
+.b-group-dialog fieldset label.b-row { min-height: 48px; cursor: pointer; }
+.b-group-dialog fieldset input { width: 21px; height: 21px; accent-color: var(--tc-blue); }
+.b-group-dialog .b-body { scroll-padding-bottom: 78px; }
+
+/* 언어와 상태는 짧은 선택 버튼으로, 입력 양식 안의 필드는 한 줄 너비로 구분한다. */
+.tc-app :is(.tc-photo, .tc-document, .b-webtoon, .b-novel-prefs, .b-voice, .b-novel) select[data-b-choice],
+.tc-app select[data-report-filter][data-b-choice] {
+  width: auto;
+  min-width: min(88px, 100%);
+  max-width: 100%;
+  min-height: 37px;
+  border-radius: 10px;
+  padding-block: 5px;
+  font-size: .92rem;
+  font-weight: 650;
+  line-height: 1.4;
+}
+.tc-app .b-webtoon-language select[data-b-choice] { max-width: 60%; }
+.tc-app .tc-photo label:has(> select[data-b-choice]) { flex-grow: 0; }
+.tc-app .b-novel-prefs label:has(> select) {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+}
+.tc-app .b-novel-prefs select[data-b-choice] { margin-top: 0; }
+.tc-dialog select[data-support-category][data-b-choice] { min-height: 48px; border-radius: 12px; }
+.tc-app .b-study-tabs > :is(a, button), .b-study-tabs > details > summary { border-radius: 9px; }
+.b-chat-layout .b-chat-rooms > label input { font-size: .9rem; font-weight: 500; }
+.b-sample a.b-open-chat {
+  display: inline-flex;
+  align-items: center;
+  color: var(--tc-primary);
+  font-size: .9rem;
+  font-weight: 600;
+  padding-inline: 8px;
+  border-radius: 11px;
+  min-height: 30px;
+}
+.b-sample a.b-open-chat:hover { background: var(--tc-soft); }
+.tc-app .b-sort { flex: 1 1 min(100%, 280px); max-width: 100%; }
+.tc-app .b-sort > a { flex: 1; }
+@media (max-width: 740px) {
+  .tc-app .b-sort { flex-basis: 100%; }
+  .tc-dialog.b-surface > header button.tc-mini { font-size: .86rem; }
+}
+
+/* 동작 버튼은 옆에 있는 파일 선택이나 거래 관리 버튼 높이로 늘어나지 않도록 한다. */
+.tc-app .tc-photo button.tc-btn.b-small,
+.tc-btn.b-small.b-transaction-add {
+  align-self: center;
+  flex: 0 0 auto;
+  width: fit-content;
+  min-height: 33px;
+  white-space: nowrap;
+}
+.tc-btn.b-small.b-transaction-add { min-width: 99px; }
+.tc-app [data-testid^="history-source-"] {
+  border-radius: 10px;
+  min-height: 37px;
+  font-size: .92rem;
+  font-weight: 650;
+  padding-block: 5px;
+}
+@media (max-width: 740px) {
+  .tc-app .tc-photo button.tc-btn.b-small { padding-inline: 11px; }
+  .tc-btn.b-small.b-transaction-add { min-width: 0; }
+}
+
+/* 프로필과 배경 모두 첫 화면에서 선택 가능하게 하고 선택한 원본은 넓게 보여 준다. */
+.b-image-slots .b-body article {
+  display: grid;
+  grid-template-columns: clamp(58px, 18vw, 88px) minmax(0, 1fr);
+  align-items: start;
+  gap: 12px;
+  border-radius: 0;
+  overflow: visible;
+}
+.b-image-slots .b-body article + article {
+  padding-top: 14px;
+  border-top: 1px solid var(--tc-ocean-border);
+}
+.b-image-slots article > div:first-child {
+  position: relative;
+  aspect-ratio: 1;
+  min-height: 0;
+  padding: 0;
+  border-radius: 13px;
+  background: var(--tc-soft);
+  color: var(--tc-primary);
+  overflow: hidden;
+}
+.b-image-slots article > div:first-child > :is(img, div) {
+  width: 100%;
+  height: 100%;
+  box-shadow: none;
+  border: 0;
+}
+.b-image-slots article > div:first-child svg { width: 55%; height: 55%; }
+.b-image-slots article:has(img[src^="blob:"]) > div:first-child { grid-column: 1 / -1; aspect-ratio: 3 / 1; }
+.b-image-slots article:has(img[src^="blob:"]) > div:last-child { grid-column: 1 / -1; }
+.b-image-slots article > div:first-child img[src^="blob:"] { object-fit: contain; border-radius: 0; }
+.b-image-slots article > div:last-child { padding: 0; }
+.b-image-slots article > div:last-child > div:first-child > p:first-child { display: none; }
+.b-image-slots article h3 { margin-top: 0; }
+.b-image-slots article h3 + p { margin-top: 3px; font-size: .84rem; line-height: 1.45; }
+.b-image-slots article > div:last-child > :is(p, div.flex) { margin-top: 7px; }
+.b-image-slots article label:has(input[type=file]) {
+  border-radius: 9px;
+  padding: 5px 11px;
+  min-height: 33px;
+  font-size: .845rem;
+  font-weight: 650;
+  background: var(--tc-soft);
+  color: var(--tc-primary);
+}
+.b-image-slots article label:focus-within { outline: 2px solid var(--tc-blue); }
+
+/* 동작 너비는 번역된 이름과 아이콘에 따라 늘어날 수 있다. */
+.b-social-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.tc-app .tc-document button.tc-fill > svg,
+.tc-app .b-voice-start button.tc-fill > svg { width: 19px; height: 19px; }
+.tc-app .b-voice .b-voice-start button.tc-fill { min-width: min(100%, 112px); }
+.tc-app .b-voice .b-line .tc-tabs > button { padding-inline: 16px; }
+.tc-notifications.tc-dialog > header button:has(.lucide-x) {
+  width: 31px;
+  min-width: 31px;
+  font-size: .9rem;
+}
+.tc-app [data-testid^="history-source-"] {
+  justify-self: center;
+  width: fit-content;
+  max-width: 100%;
+  min-width: min(75px, 100%);
+  overflow-wrap: anywhere;
+}
+.tc-app .tc-tabs.b-friend-tabs { gap: 4px; }
+@media (max-width: 740px) {
+  .tc-app .b-voice .b-line .tc-tabs > button { padding-inline: 7px; font-size: .81rem; }
+  .tc-app .b-voice .b-line .tc-tabs { max-width: 100%; flex-shrink: 1; }
+  .tc-app .b-voice .b-voice-start button.tc-fill { min-width: min(100%, 103px); padding-inline: 11px; }
+  .tc-app .b-social-actions > .tc-fill, .tc-app .b-compose { padding-inline: 9px; }
+  .tc-app .tc-tabs:is(.b-friend-tabs, .tc-support-tabs), .tc-app .b-voice .b-line .tc-tabs { gap: 3px; }
+  .tc-app .tc-btn.b-small, .tc-dialog .tc-btn.b-small,
+  .tc-auth .auth-actions .b-google { font-size: .86rem; }
+  .tc-app .tc-photo button.tc-btn.b-small, .tc-app .b-transaction-add.tc-btn.b-small {
+    padding-inline: 9px;
+  }
+  .tc-dialog.tc-editor[data-entry=manual] .tc-dialog-actions button { padding-inline: 11px; }
+  .tc-app [data-testid^="history-source-"] { min-width: min(61px, 100%); font-size: .845rem; }
+  .tc-auth[data-auth-tab] .auth-frame > .auth-cover:first-child > :first-child { min-width: 0; }
+}

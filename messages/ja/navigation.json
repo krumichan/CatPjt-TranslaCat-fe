@@ -1,6 +1,18 @@
 {
   "Navigation": {
     "panel": {
+      "restore": "初期値に戻す",
+      "pageOrder": "ページの選択と順序",
+      "filter": "このページを検索",
+      "editSettings": "設定を編集",
+      "noSent": "送信した申請はありません。",
+      "quick": "クイック開始",
+      "steps": "ステップ設定",
+      "configure": "翻訳設定",
+      "screen": "画面を選択",
+      "area": "範囲を指定",
+      "openChat": "チャットを開く",
+      "chooseRoom": "チャットルームを選択してください。",
       "group": "グループ作成",
       "open": "ルーム作成",
       "findRoom": "名前やトークを検索",
@@ -19,6 +31,8 @@
       "skills": "学習プロフィール",
       "openRooms": "オープンチャット",
       "invites": "招待",
+      "myFriends": "友だち",
+      "searchById": "ID検索",
       "searchFriend": "友だち検索",
       "received": "受信した申請",
       "sent": "送信した申請",

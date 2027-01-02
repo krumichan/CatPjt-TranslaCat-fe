@@ -25,7 +25,11 @@ for (const [locale, photo, boards] of [
             const card = page.getByTestId(`service-card-${key}`);
             await expect(menu).toHaveText(label);
             await expect(menu).toHaveAccessibleName(label);
-            await expect(card).toHaveText(label);
+            // 설명 문구와 제목을 구분하고 두 요소가 실제로 보이는지 확인한다.
+            await expect(card.locator("strong")).toHaveText(label);
+            await expect(card.locator("strong")).toBeVisible();
+            await expect(card.locator("small")).toHaveText(/\S/);
+            await expect(card.locator("small")).toBeVisible();
             await expect(card).toHaveAccessibleName(label);
             await expect(card).toHaveAttribute("href", /.+/);
             expect(await menu.getAttribute("href")).toBe(await card.getAttribute("href"));

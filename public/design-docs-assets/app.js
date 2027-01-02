@@ -426,6 +426,19 @@ const productionNotes = [{
         ja: '「どこにある？」と「その次は？」に答えていたら26枚になったよ。',
         en: '“Where is it?” and “What happens next?” took 26 drawings to answer.',
     },
+}, {
+    id: 'comment-review',
+    translations: { ja: 'comment-review-ja', en: 'comment-review-en' },
+    title: {
+        ko: '주석과 줄바꿈을 고친 파일이 1,295개라면 어떻게 검토할까?',
+        ja: 'コメントと改行を直したファイルが1,295件。どうレビューする？',
+        en: 'How do you review comments and line breaks across 1,295 files?',
+    },
+    summary: {
+        ko: '예전 메모에 있는 함수가 오늘은 같은 자리에 없을 수도 있잖아.',
+        ja: '昔のメモにある関数が今も同じ場所にあるとは限らないよね。',
+        en: 'Yesterday’s note may point to a function that has moved on.',
+    },
 }];
 const notesLabels = {
     ko: ['제작 노트', '전체 글', '만든 과정, 비용, 실험과 시행착오'],

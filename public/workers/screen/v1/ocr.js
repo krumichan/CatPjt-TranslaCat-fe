@@ -1,18 +1,46 @@
-// PP-OCRv6 small, horizontal Japanese game text. All pixels stay in this worker.
-import * as ort from './assets/ort.wasm.min.mjs';
-ort.env.wasm.wasmPaths=new URL('./assets/',self.location.href).href;
-ort.env.wasm.numThreads=crossOriginIsolated?2:1;
-ort.env.wasm.proxy=false;
-let detector,recognizer,vocab;
-const surface=new OffscreenCanvas(1,1);
-const ctx=surface.getContext("2d",{willReadFrequently:true,alpha:false});
-async function init(){
-  const create=n=>ort.InferenceSession.create('./assets/PP-OCRv6_'+n+'_small.onnx',{executionProviders:['wasm'],graphOptimizationLevel:'all'});
-  detector=await create('det');
-  recognizer=await create('rec');
-  vocab=await (await fetch('./assets/vocab.json')).json();
-  return true;
+// 일본어와 한국어는 같은 검출 결과를 사용한다. 픽셀은 해당 워커 밖으로 전송하지 않는다.
+import * as ort from "./assets/ort.wasm.min.mjs";
+import { chooseReading } from "./language.mjs";
+
+ort.env.wasm.wasmPaths = new URL("./assets/", self.location.href).href;
+ort.env.wasm.numThreads = crossOriginIsolated ? 2 : 1;
+ort.env.wasm.proxy = false;
+
+const assets = {
+    ja: ["PP-OCRv6_rec_small.onnx", "vocab.json"],
+    ko: ["korean_PP-OCRv5_rec_mobile.onnx", "ko-vocab.json"],
+};
+const surface = new OffscreenCanvas(1, 1);
+const ctx = surface.getContext("2d", { willReadFrequently: true, alpha: false });
+const cache = new Map();
+let detector;
+let recognizers;
+
+// 검출기와 문자 인식기 모두 같은 브라우저 WASM 런타임에서 실행한다.
+function create(file) {
+    return ort.InferenceSession.create("./assets/" + file, {
+        executionProviders: ["wasm"],
+        graphOptimizationLevel: "all",
+    });
 }
+
+// 자동 모드에서만 인식기를 두 개 준비한다. 언어를 바꾸면 호출자가 워커를 교체한다.
+async function init({ language = "auto" } = {}) {
+    if (!["ja", "ko", "auto"].includes(language)) throw Error("Invalid OCR language");
+    detector = await create("PP-OCRv6_det_small.onnx");
+    recognizers = [];
+    for (const lang of language === "auto" ? ["ja", "ko"] : [language]) {
+        const [file, dictionary] = assets[lang];
+        const response = await fetch("./assets/" + dictionary);
+        if (!response.ok) throw Error("Missing OCR characters");
+        const vocab = await response.json();
+        const model = await create(file);
+        recognizers.push({ lang, model, vocab });
+    }
+    return true;
+}
+
+// 검출기와 인식기에 공통인 BGR 정규화를 한 번만 적용한다.
 function tensor(image,x,y,w,h,width,height,padded=width){
   surface.width=width;surface.height=height;
   ctx.imageSmoothingQuality="high";ctx.drawImage(image,x,y,w,h,0,0,width,height);
@@ -25,12 +53,16 @@ function tensor(image,x,y,w,h,width,height,padded=width){
   }
   return new ort.Tensor('float32',data,[1,3,height,padded]);
 }
-async function infer(session,t){
+
+// 입력 텐서는 기본적으로 이 함수가 해제한다. 인식기 간에 공유하는 경우 호출자가 정리한다.
+async function infer(session,t,owned=true){
   try {
     const out=await session.run({[session.inputNames[0]]:t});
     return out[session.outputNames[0]];
-  }finally{t.dispose()}
+  }finally{if(owned)t.dispose()}
 }
+
+// 붙어 있는 검출 픽셀을 묶어 원본 영상의 글자 상자로 되돌린다.
 function boxes(probs,w,h,W,H){
   const mask=new Uint8Array(w*h),fifo=new Int32Array(w*h),out=[];
   for(let y=1;y<h;y++)for(let x=1,p=y*w+1;x<w;x++,p++)
@@ -57,22 +89,52 @@ function boxes(probs,w,h,W,H){
   }
   return out.sort((a,b)=>a.y-b.y||a.x-b.x)
 }
-async function recognize(im,b){
-  const width=Math.max(16,Math.min(1800,Math.ceil(48*b.w/b.h)));
-  const res=await infer(recognizer,tensor(im,b.x,b.y,b.w,b.h,width,48,Math.max(320,width)));
-  try{
-    const data=res.data,size=res.dims.at(-1);
-    let text='',prev=-1,total=0,count=0;
-    for(let start=0;start<data.length;start+=size){
-      let idx=0,max=data[start];
-      for(let i=1;i<size;i++)if(data[start+i]>max){idx=i;max=data[start+i]}
-      if(idx!==0&&idx!==prev){text+=vocab[idx]||'';total+=max;count++}
-      prev=idx
+
+// CTC 중복과 blank를 제거한다. 한국어 띄어쓰기는 원문대로 유지한다.
+function decode(output, vocab, lang) {
+    const data = output.data;
+    const size = output.dims.at(-1);
+    if (size !== vocab.length) throw Error("OCR character count mismatch: " + lang + " " + size);
+    let text = "", previous = -1, total = 0, count = 0;
+    for (let start = 0; start < data.length; start += size) {
+        let token = 0;
+        for (let i = 1; i < size; i++) {
+            if (data[start + i] > data[start + token]) token = i;
+        }
+        if (token !== 0 && token !== previous) {
+            text += vocab[token];
+            total += data[start + token];
+            count++;
+        }
+        previous = token;
     }
-    return {text:text.normalize('NFC').replace(/(?<=[ぁ-ヿ一-龯、。])\s+(?=[ぁ-ヿ一-龯、。])/gu,'').trim(),score:total/Math.max(1,count)}
-  }finally{res.dispose()}
+
+    text = text.normalize("NFC").trim();
+    if (lang === "ja") text = text.replace(/(?<=[ぁ-ヿ一-龯、。])\s+(?=[ぁ-ヿ一-龯、。])/gu, "");
+    return { text, score: total / Math.max(1, count) };
 }
-const cache=new Map();
+
+// 두 모델의 결과 텐서를 동시에 유지하지 않는다.
+async function recognize(im, box, full) {
+    const width = Math.max(16, Math.min(1800, Math.ceil(48 * box.w / box.h)));
+    const input = tensor(im, box.x, box.y, box.w, box.h, width, 48, Math.max(320, width));
+    const candidates = {};
+    try {
+        for (const { lang, model, vocab } of recognizers) {
+            const result = await infer(model, input, false);
+            try {
+                candidates[lang] = decode(result, vocab, lang);
+            } finally {
+                result.dispose();
+            }
+        }
+    } finally {
+        input.dispose();
+    }
+    return chooseReading(candidates, full);
+}
+
+// 글자 영역의 색과 모양이 같은 경우 언어 판정 결과까지 다시 사용한다.
 function signature(im,b){
   const nw=Math.max(16,Math.min(320,Math.round(b.w))),nh=16;
   surface.width=nw;surface.height=nh;
@@ -82,31 +144,42 @@ function signature(im,b){
   for(let i=0;i<d.length;i+=4){a=Math.imul(a^(d[i+1]>>2),16777619);c=Math.imul(c^(d[i]+d[i+2]),31)}
   return b.w+':'+b.h+':'+a+':'+c
 }
-async function scan({im,full,skip,test}){
-  const start=performance.now(),W=im.width,H=im.height;
-  const scale=(!full && W<710 && H<420)?Math.min(3,1120/W,770/H):Math.min(1,1920/Math.max(W,H));
-  const w=Math.max(32,Math.round(W*scale/32)*32),h=Math.max(32,Math.round(H*scale/32)*32);
-  const pred=await infer(detector,tensor(im,0,0,W,H,w,h));
-  const lines=boxes(pred.data,pred.dims[3],pred.dims[2],W,H);
-  pred.dispose();
-  let out=[];
-  for(const b of lines){
-    if(skip&&b.cx>=skip.x&&b.cx<=skip.x+skip.w&&b.cy>=skip.y&&b.cy<=skip.y+skip.h)continue;
-    const hash=test?null:signature(im,b);
-    let word=hash&&cache.get(hash);
-    if(!word){
-      word=await recognize(im,b);
-      if(hash){
-        cache.set(hash,word);
-        if(cache.size>400)cache.delete(cache.keys().next().value);
-      }
+
+// 지정 영역과 중복되는 글자는 전체 화면 인식에서 제외한다.
+async function scan({ im, full, skip }) {
+    const start = performance.now();
+    const W = im.width, H = im.height;
+    const scale = !full && W < 710 && H < 420 ? Math.min(3, 1120 / W, 770 / H) : Math.min(1, 1920 / Math.max(W, H));
+    const w = Math.max(32, Math.round(W * scale / 32) * 32);
+    const h = Math.max(32, Math.round(H * scale / 32) * 32);
+    const prediction = await infer(detector, tensor(im, 0, 0, W, H, w, h));
+    const lines = boxes(prediction.data, prediction.dims[3], prediction.dims[2], W, H);
+    prediction.dispose();
+
+    // 인식하지 못한 숫자·기호도 같은 화면에서 반복 추론하지 않는다.
+    const out = [];
+    for (const box of lines) {
+        if (skip && box.cx >= skip.x && box.cx <= skip.x + skip.w &&
+            box.cy >= skip.y && box.cy <= skip.y + skip.h) continue;
+        const hash = (full ? "full:" : "focus:") + signature(im, box);
+        if (!cache.has(hash)) {
+            cache.set(hash, await recognize(im, box, full));
+            if (cache.size > 400) cache.delete(cache.keys().next().value);
+        }
+        const word = cache.get(hash);
+        if (word) out.push({ ...box, ...word });
     }
-    if(word.score>=(full?.73:.60)&&/[ぁ-ヿ一-龯々〆㐀-䶿]/u.test(word.text))out.push({...b,...word})
-  }
-  return {lines:out,ms:performance.now()-start,w:W,h:H}
+    return { lines: out, ms: performance.now() - start, w: W, h: H };
 }
-self.onmessage=async ({data:{id,action,data}})=>{
- try{const value=action==='init'?await init():await scan(data);postMessage({id,value})}
- catch(e){postMessage({id,error:String(e.message||e)})}
- finally {data?.im?.close()}
+
+// 호출 성공 여부와 무관하게 전송받은 비트맵은 이곳에서 닫는다.
+self.onmessage = async ({ data: { id, action, data } }) => {
+    try {
+        const value = action === "init" ? await init(data) : await scan(data);
+        postMessage({ id, value });
+    } catch (error) {
+        postMessage({ id, error: String(error.message || error) });
+    } finally {
+        data?.im?.close();
+    }
 };

@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import type { Phrase } from "./engine";
+import type { Phrase, Token } from "./engine";
 import type { Message } from "./messages";
-import type { Region } from "./model";
+import type { Region, SourceLanguage } from "./model";
 import { Reader, type Source } from "./reader";
 
 // 사용자가 닫은 화면은 영상 트랙과 이미지 참조를 모두 제거한다.
@@ -17,7 +17,7 @@ function releaseSource(source: Source | null) {
 }
 
 /** 브라우저가 허용한 한 개의 화면 또는 정적 이미지를 소유한다. */
-export function useCapture(whole: boolean) {
+export function useCapture(whole: boolean, language: SourceLanguage) {
     const source = useRef<Source | null>(null);
     const reader = useRef<Reader | null>(null);
     const epoch = useRef(0);
@@ -111,7 +111,7 @@ export function useCapture(whole: boolean) {
                 setError("readError");
             });
             reader.current = current;
-            current.scan(null, whole);
+            current.scan(null, whole, language);
         } catch (reason) {
             if (ticket !== epoch.current) return;
             stop();
@@ -131,14 +131,33 @@ export function useCapture(whole: boolean) {
         setArea(region);
         setPaused(false);
         setWaiting(true);
-        reader.current?.scan(region, includeWhole);
+        reader.current?.scan(region, includeWhole, language);
     }
 
+    // 공유 권한을 다시 요청하지 않고 인식 언어만 교체한다. 정지한 화면은 사용자가 재개한다.
+    function switchLanguage(next: SourceLanguage) {
+        if (!reader.current) return;
+        setFocus([]);
+        setSurrounding([]);
+        setSession(s => s + 1);
+        setWaiting(!paused);
+        if (!paused) reader.current.scan(area, whole, next);
+    }
+
+    // 번역이 완료될 때에도 동일한 세션인 경우에만 사전에 접근한다.
+    const readJapanese = useCallback(async (line: string): Promise<Token[]> => {
+        const current = reader.current;
+        if (!current) return [];
+        const [tokens] = await current.readings([line]);
+        return current === reader.current ? tokens ?? [] : [];
+    }, []);
+
+    // 재개 시 화면과 설정의 현재 언어를 적용한다.
     function togglePause() {
-        if (paused) reader.current?.scan(area, whole);
+        if (paused) reader.current?.scan(area, whole, language);
         else reader.current?.pause();
         setPaused(!paused);
     }
 
-    return { type, phrases, source, session, paused, choosing, waiting, error, area, start, stop, crop, togglePause };
+    return { type, phrases, source, session, paused, choosing, waiting, error, area, start, stop, crop, togglePause, switchLanguage, readJapanese };
 }

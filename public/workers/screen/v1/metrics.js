@@ -4,26 +4,39 @@ function plain(text) {
     .replace(/<(end_of_turn|start_of_turn|eos|bos|\/s)>/g, '＜$1＞');
 }
 
-/** モデル別の入力を生成する。ベンチマークでは用語・口調の補正を渡さない。 */
-export function requestFor(id, {text, terms = [], tone = ''}) {
+/** 日韓どちらの方向でも本文を一度だけ渡し、翻訳先の文体指定のみを適用する。 */
+export function requestFor(id, { text, language = "ja", terms = [], tone = "" }) {
+  if (language !== "ja" && language !== "ko") throw Error("Unsupported source language");
+  const from = language === "ko" ? "Korean" : "Japanese";
+  const to = language === "ko" ? "Japanese" : "Korean";
   const source = plain(text);
-  const options = {temperature:0, top_k:1, max_tokens:Math.min(512, Math.max(96, [...source].length * 3))};
+  const useTone = language === "ja" && tone;
+  const options = {
+    temperature: 0, top_k: 1,
+    max_tokens: Math.min(512, Math.max(96, [...source].length * 3)),
+  };
 
-  // Anyder は chat template を通さず、末尾のコロン直後から生成する。
-  if (id === 'game') {
-    const style = tone ? 'Style: ' + tone + '\n' : '';
-    const glossary = terms.length ? 'Glossary:\n' + terms.map(([a,b]) => a + ' => ' + b).join('\n') + '\n\n' : '';
-    return {...options, top_p:1, repeat_penalty:1, frequency_penalty:0.30, repeat_last_n:16,
-      prompt:style + glossary + 'Translate this from Japanese to Korean:\nJapanese: ' + source + '\nKorean:',
-      stop:['<end_of_turn>', '<eos>', '</s>']};
+  // Anyder の翻訳先ラベル末尾には空白や改行を追加しない。
+  if (id === "game") {
+    const style = useTone ? "Style: " + tone + "\n" : "";
+    const glossary = terms.length
+      ? "Glossary:\n" + terms.map(([a, b]) => a + " => " + b).join("\n") + "\n\n"
+      : "";
+    return {
+      ...options, top_p: 1, repeat_penalty: 1, frequency_penalty: 0.30, repeat_last_n: 16,
+      prompt: style + glossary + `Translate this from ${from} to ${to}:\n${from}: ${source}\n${to}:`,
+      stop: ["<end_of_turn>", "<eos>", "</s>"],
+    };
   }
 
-  // Hy-MT3 は GGUF 内のテンプレートを利用し、独自の開始トークンを重ねない。
-  const hint = terms.length ? 'Use the following terminology:\n' +
-    terms.map(([a,b]) => a + ' = ' + b).join('\n') + '\n\n' : '';
-  const register = tone ? 'Use the Korean speech style ' + tone + '. ' : '';
-  const content = hint + register + 'Translate the following text into Korean. Output only the translation without any explanation:\n' + source;
-  return {...options, repeat_penalty:1.05, messages:[{role:'user',content}]};
+  // Hy-MT3 は GGUF のテンプレートを使い、出力言語だけを切り替える。
+  const hint = terms.length
+    ? "Use the following terminology:\n" + terms.map(([a, b]) => a + " = " + b).join("\n") + "\n\n"
+    : "";
+  const register = useTone ? "Use the Korean speech style " + tone + ". " : "";
+  const content = hint + register +
+    `Translate the following text into ${to}. Output only the translation without any explanation:\n${source}`;
+  return { ...options, repeat_penalty: 1.05, messages: [{ role: "user", content }] };
 }
 
 /** 既知のソフトウェア実装と識別不能な機器は、実機確認済みに含めない。 */

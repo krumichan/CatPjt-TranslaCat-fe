@@ -2,6 +2,12 @@ TranslaCat Screen Translation — browser components from KanaView Web 0.2
 ONNX Runtime Web 1.31.1 (WASM/SIMD), MIT. See onnxruntime.txt and onnx-third-party.txt.
 PP-OCRv6 small detector and recognizer (RapidOCR 3.10.1), Apache-2.0.
 See LICENSE and MODEL_LICENSES.md. vocab.json is derived from the recognition character metadata.
+Korean PP-OCRv5 mobile recognizer (PaddleOCR, RapidOCR ONNX), Apache-2.0.
+See LICENSE, MODEL_LICENSES.md and https://huggingface.co/PaddlePaddle/korean_PP-OCRv5_mobile_rec
+Release URL: https://www.modelscope.cn/models/RapidAI/RapidOCR/resolve/v3.10.0/onnx/PP-OCRv5/rec/korean_PP-OCRv5_rec_mobile.onnx
+Mirror: https://huggingface.co/pitapo/rapidocr/blob/main/onnx/PP-OCRv5/rec/korean_PP-OCRv5_rec_mobile_infer.onnx
+SHA-256: cd6e2ea50f6943ca7271eb8c56a877a5a90720b7047fe9c41a2e541a25773c9b
+ko-vocab.json uses the embedded character list with CTC blank and space added.
 Kuromoji.js 0.1.2 and dictionary data. See kuromoji.txt and kuromoji-notice.md.
 Wllama 4.1.0, MIT (wllama.txt), based on llama.cpp (llama-cpp.txt).
 The JS wrapper includes KanaView instrumentation for adapter preference, submissions,

@@ -1,6 +1,6 @@
 {
   "ServiceSelect": {
-    "screenTranslationDesc": "공유한 화면에서 일본어를 읽고 후리가나와 한국어 번역을 표시합니다.",
+    "screenTranslationDesc": "화면의 한국어와 일본어를 양방향으로 번역하고 후리가나를 표시합니다.",
     "boardsTitle": "게시판",
     "boardsDesc": "게시글을 읽고 댓글로 의견을 나눕니다.",
     "title": "전체 서비스",

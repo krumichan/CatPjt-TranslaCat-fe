@@ -1,19 +1,21 @@
-import type { Phrase, Zone } from "./engine";
+import { phraseKey, type Phrase, type Translation, type Zone } from "./engine";
 import type { Text } from "./messages";
-import type { Preferences } from "./model";
+import { translationTarget, type Preferences, type TargetLanguage } from "./model";
+import { JapaneseText } from "./JapaneseText";
 import { panel } from "./styles";
 
 const order: Zone[] = ["focus", "center", "chat", "quest", "other"];
 
 type Props = {
     phrases: Phrase[];
-    answers: Map<string, string>;
+    answers: Map<string, Translation>;
+    target: TargetLanguage;
     preferences: Preferences;
     text: Text;
 };
 
 /** 원문과 일치하는 토큰만 ruby로 표시한다. 번역 완료 전에도 읽을 수 있다. */
-export function ReadingBoard({ phrases, answers, preferences, text }: Props) {
+export function ReadingBoard({ phrases, answers, target, preferences, text }: Props) {
     return (
         <div className="grid items-start gap-4 xl:grid-cols-2" style={{ fontSize: preferences.fontSize }}>
             {order.map(zone => {
@@ -26,20 +28,31 @@ export function ReadingBoard({ phrases, answers, preferences, text }: Props) {
                             {text(zone)} <span className="ml-1 font-normal tabular-nums">{items.length}</span>
                         </summary>
                         <div className="mt-2 divide-y divide-slate-200 dark:divide-slate-700">
-                            {items.map(({ text: line, ruby }) => (
-                                <div key={line} className="py-3 [overflow-wrap:anywhere]">
-                                    <p lang="ja" className="leading-[2.1]">
-                                        {preferences.showRuby && ruby.map(([s]) => s).join("") === line
-                                            ? ruby.map(([word, reading], i) => reading
-                                                ? <ruby key={i}>{word}<rt className="text-[0.55em] text-teal-700 dark:text-teal-300">{reading}</rt></ruby>
-                                                : word)
-                                            : line}
-                                    </p>
-                                    {answers.has(line) && <p lang="ko" className="mt-1 text-[0.84em] font-semibold leading-relaxed text-blue-800 dark:text-amber-200">
-                                        {answers.get(line)}
-                                    </p>}
-                                </div>
-                            ))}
+                            {items.map(item => {
+                                const key = phraseKey(item);
+                                const destination = translationTarget(item.language, target);
+                                const translated = destination && answers.get(key);
+                                return (
+                                    <div key={key} className="py-3 [overflow-wrap:anywhere]">
+                                        <div className="mb-1 text-xs font-semibold text-slate-500 dark:text-slate-400">
+                                            {text(item.language)}
+                                            {translated && destination && " → " + text(destination)}
+                                        </div>
+                                        <p lang={item.language} className="leading-[2.1]">
+                                            {item.language === "ja"
+                                                ? <JapaneseText value={item} enabled={preferences.showRuby} />
+                                                : item.text}
+                                        </p>
+                                        {translated && destination && (
+                                            <p lang={destination} className="mt-1 text-[0.84em] font-semibold leading-[2] text-blue-800 dark:text-amber-200">
+                                                {destination === "ja"
+                                                    ? <JapaneseText value={translated} enabled={preferences.showRuby} />
+                                                    : translated.text}
+                                            </p>
+                                        )}
+                                    </div>
+                                );
+                            })}
                         </div>
                     </details>
                 );

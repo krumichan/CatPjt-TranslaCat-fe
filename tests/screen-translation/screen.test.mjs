@@ -3,9 +3,11 @@ import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 
-import { groupLines, hasGpuWork, LocalWorker, regionFrom, splitText } from "@/features/screen-translation/engine";
-import { defaults, parsePreferences } from "@/features/screen-translation/model";
+import { groupLines, hasGpuWork, LocalWorker, phraseKey, regionFrom, splitText } from "@/features/screen-translation/engine";
+import { defaults, parsePreferences, translationTarget } from "@/features/screen-translation/model";
 import { verifyBlock } from "@/features/screen-translation/storage";
+import { chooseReading } from "../../public/workers/screen/v1/language.mjs";
+import { requestFor } from "../../public/workers/screen/v1/metrics.js";
 import { APP_NAVIGATION_SECTIONS } from "@/components/navigation/app/appNavigationConfig";
 
 // 네 모드의 메뉴, 홈 설명, 설정 카드에 필요한 문구가 있는지 검사한다.
@@ -42,7 +44,7 @@ test("preferences exclude captured material and clamp invalid input", () => {
 // 영역 순서와 중복 제거를 검사한다.
 test("reverse drag is bounded and duplicate dialogue stays in its zone", () => {
     // 준비
-    const line = { x: 1, y: 4, h: 5, cx: 0.1, cy: 0.9, text: "今日も頑張ろう。" };
+    const line = { language: "ja", x: 1, y: 4, h: 5, cx: 0.1, cy: 0.9, text: "今日も頑張ろう。" };
 
     // 실행
     const box = regionFrom([1.5, 0.75], [0.25, -1]);
@@ -50,7 +52,7 @@ test("reverse drag is bounded and duplicate dialogue stays in its zone", () => {
 
     // 검증
     assert.deepEqual(box, { x: 0.25, y: 0, w: 0.75, h: 0.75 });
-    assert.deepEqual(lines, [{ text: line.text, zone: "focus" }]);
+    assert.deepEqual(lines, [{ text: line.text, zone: "focus", language: "ja" }]);
     assert.equal(groupLines([line], false)[0].zone, "chat");
 });
 
@@ -107,4 +109,63 @@ test("the model index covers the exact weights and rejects altered blocks", asyn
     for (const model of models) {
         assert.equal(index[model.id].length, Math.ceil(model.bytes / (32 * 1024 * 1024)));
     }
+});
+
+// 기존 설정에는 언어 항목이 없어도 자동 양방향 번역으로 시작한다.
+test("automatic defaults and a fixed output language survive preference restoration", () => {
+    // 준비·실행
+    const old = parsePreferences({ fontSize: 28 });
+    const saved = parsePreferences({ sourceLanguage: "auto", targetLanguage: "ko" });
+
+    // 검증
+    assert.equal(old.sourceLanguage, "auto");
+    assert.equal(translationTarget("ja", old.targetLanguage), "ko");
+    assert.equal(translationTarget("ko", old.targetLanguage), "ja");
+    assert.equal(translationTarget("ko", saved.targetLanguage), null);
+    assert.equal(translationTarget("ja", "ja"), null);
+    assert.equal(parsePreferences({ sourceLanguage: "ko" }).sourceLanguage, "ko");
+    assert.equal(parsePreferences({ sourceLanguage: "bad" }).sourceLanguage, "auto");
+});
+
+// 언어 판정에는 두 인식기의 확률과 해당 문자가 실제로 있는지를 함께 사용한다.
+test("line-level recognition handles Hangul, kana, kanji-only labels and neutral HUDs", () => {
+    const ja = { text: "冒険開始", score: 0.98 };
+    const ko = { text: "모험 시작", score: 0.97 };
+
+    assert.equal(chooseReading({ ja, ko: { ...ko, score: 0.62 } }, true).language, "ja");
+    assert.equal(chooseReading({ ja: { ...ja, score: 0.77 }, ko }, true).language, "ko");
+    assert.equal(chooseReading({ ko }, false).text, "모험 시작");
+    assert.equal(chooseReading({ ja: { text: "おはよう", score: 0.94 } }, true).language, "ja");
+    assert.equal(chooseReading({ ja: { text: "HP 100 / 100", score: 1 } }, true), null);
+    assert.equal(chooseReading({ ko: { text: "국", score: 0.2 } }, false), null);
+});
+
+// 서로 다른 언어의 줄이 하나로 합쳐지거나 같은 캐시를 공유하지 않는다.
+test("mixed dialogue keeps its language boundaries and Korean word spaces", () => {
+    const line = { language: "ko", x: 5, y: 0, h: 20, text: "아침에 마을 앞에서 기다리고" };
+    const lines = groupLines([line, { ...line, y: 22, text: "있을게요." },
+        { ...line, y: 44, language: "ja", text: "おはよう。" }], true);
+
+    assert.deepEqual(lines.map(item => item.language), ["ko", "ja"]);
+    assert.equal(lines[0].text, "아침에 마을 앞에서 기다리고 있을게요.");
+    assert.notEqual(phraseKey(line), phraseKey({ ...line, language: "ja" }));
+});
+
+// Anyder와 Hy-MT의 실제 출력 언어 규약이 양쪽으로 전환되어야 한다.
+test("all three local engines use the selected direction and avoid Korean tone on Japanese output", () => {
+    for (const id of ["basic", "game", "quality"]) {
+        const forward = requestFor(id, { text: "おはよう", language: "ja" });
+        const reverse = requestFor(id, { text: "안녕하세요", language: "ko", tone: "해요체" });
+
+        if (id === "game") {
+            assert.ok(forward.prompt.endsWith("Japanese: おはよう\nKorean:"));
+            assert.ok(reverse.prompt.endsWith("Korean: 안녕하세요\nJapanese:"));
+            assert.ok(!reverse.prompt.includes("해요체"));
+        } else {
+            assert.match(forward.messages[0].content, /into Korean/);
+            assert.match(reverse.messages[0].content, /into Japanese/);
+            assert.ok(!reverse.messages[0].content.includes("해요체"));
+        }
+    }
+    assert.throws(() => requestFor("basic", { language: "bad", text: "test" }));
 });

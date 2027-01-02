@@ -1,4 +1,4 @@
-import { WORKER_PATH, type Device, type Region } from "./model";
+import { WORKER_PATH, type Device, type Language, type Region } from "./model";
 
 type Pending = { finish: (result: unknown, error?: Error) => void };
 type Adapter = { vendor?: string; architecture?: string; description?: string; fallback?: boolean };
@@ -11,9 +11,15 @@ export type EngineState = {
 };
 export type Answer = EngineState & { answer: string; ms: number };
 export type Token = [string, string];
-export type Line = { text: string; cx: number; cy: number; x: number; y: number; h: number };
+export type Line = { language: Language; text: string; cx: number; cy: number; x: number; y: number; h: number };
 export type Zone = "focus" | "chat" | "quest" | "center" | "other";
-export type Phrase = { text: string; ruby: Token[]; zone: Zone };
+export type Translation = { text: string; ruby: Token[] };
+export type Phrase = Translation & { zone: Zone; language: Language };
+
+/** 같은 글자도 방향이 다르면 이전 결과와 합치지 않는다. */
+export function phraseKey(phrase: Pick<Phrase, "language" | "text">) {
+    return phrase.language + ":" + phrase.text;
+}
 
 /** 장치 감지와 실제 연산을 구분한다. 제출과 계산이 모두 관측된 요청만 인정한다. */
 export function hasGpuWork(state: EngineState) {
@@ -91,20 +97,23 @@ function zoneFor({ cx, cy }: Line): Zone {
 
 /** 인접한 대사 줄만 합치고 같은 구역에 반복된 문구는 한 번만 표시한다. */
 export function groupLines(lines: Line[], focus: boolean) {
-    const output: Array<Pick<Phrase, "zone" | "text">> = [];
+    const output: Array<Pick<Phrase, "zone" | "text" | "language">> = [];
     let previous: Line | undefined;
     for (const line of lines) {
         const zone = focus ? "focus" : zoneFor(line);
         const last = output.at(-1);
-        const continuation = previous && last?.zone === zone && (focus || zone === "center") &&
+        const adjacent = previous && last?.zone === zone && last.language === line.language &&
+            (focus || zone === "center") &&
             line.y > previous.y + previous.h * 0.44 && line.y < previous.y + previous.h * 1.84 &&
-            Math.abs(line.x - previous.x) < Math.max(line.h * 2, 30) &&
-            !/[。！？」…!?]$/u.test(previous.text) &&
+            Math.abs(line.x - previous.x) < Math.max(line.h * 2, 30);
+        const wrapped = previous && !/[。！？」…!?.]$/u.test(previous.text) &&
             (previous.text.length >= 13 || /[、のはにがるとをてでへも]$/u.test(previous.text));
 
-        if (continuation && last) last.text += line.text;
-        else if (!output.some(item => item.zone === zone && item.text === line.text)) {
-            output.push({ zone, text: line.text });
+        // 한국어 줄바꿈은 단어 경계를 보존하고, 인접한 다른 언어는 별도 번역 요청으로 남긴다.
+        if (last && adjacent && wrapped) {
+            last.text += (line.language === "ko" ? " " : "") + line.text;
+        } else if (!output.some(item => item.zone === zone && phraseKey(item) === phraseKey(line))) {
+            output.push({ zone, text: line.text, language: line.language });
         }
         previous = line;
     }

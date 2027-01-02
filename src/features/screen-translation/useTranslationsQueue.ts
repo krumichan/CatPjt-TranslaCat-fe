@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 
-import { hasGpuWork, LocalWorker, splitText, type Answer, type EngineState, type Phrase } from "./engine";
+import { hasGpuWork, LocalWorker, phraseKey, splitText, type Answer, type EngineState, type Phrase, type Token, type Translation } from "./engine";
 import type { Device } from "./model";
 
 export type LoadedModel = { file: File; device: Device; name: string };
@@ -9,9 +9,15 @@ type Status = "idle" | "loading" | "ready" | "gpu" | "cpu" | "unknown" | "failed
 type Report = { status: Status; ms?: number; layers?: string };
 
 /** 화면에서 사라진 대사는 건너뛰고 최신 지정 영역부터 순차 처리한다. */
-export function useTranslationsQueue(model: LoadedModel | null, phrases: Phrase[], session: number, paused: boolean) {
+export function useTranslationsQueue(
+    model: LoadedModel | null,
+    phrases: Phrase[],
+    session: number,
+    paused: boolean,
+    readJapanese: (text: string) => Promise<Token[]>,
+) {
     const [report, setReport] = useState<Report>({ status: "idle" });
-    const [answers, setAnswers] = useState<Map<string, string>>(new Map());
+    const [answers, setAnswers] = useState<Map<string, Translation>>(new Map());
     const [previousSession, setPreviousSession] = useState(session);
     if (previousSession !== session) {
         setPreviousSession(session);
@@ -19,7 +25,7 @@ export function useTranslationsQueue(model: LoadedModel | null, phrases: Phrase[
     }
     const runtime = useRef<{
         worker: LocalWorker;
-        cache: Map<string, string>;
+        cache: Map<string, Translation>;
         failures: Set<string>;
         active: boolean;
         ready: boolean;
@@ -33,7 +39,7 @@ export function useTranslationsQueue(model: LoadedModel | null, phrases: Phrase[
         if (!model) return;
         const worker = new LocalWorker("translator");
         const runtimeState = {
-            worker, cache: new Map<string, string>(), failures: new Set<string>(),
+            worker, cache: new Map<string, Translation>(), failures: new Set<string>(),
             active: false, ready: false, session: -1, queue: [] as Phrase[],
             pump: () => { void pump(); },
         };
@@ -44,25 +50,29 @@ export function useTranslationsQueue(model: LoadedModel | null, phrases: Phrase[
         async function pump() {
             if (!current() || !runtimeState.ready || runtimeState.active) return;
             const { session: epoch, queue, cache, failures } = runtimeState;
-            const next = queue.find(p => !cache.has(p.text) && !failures.has(p.text));
+            const next = queue.find(p => !cache.has(phraseKey(p)) && !failures.has(phraseKey(p)));
             if (!next) return;
+            const key = phraseKey(next);
             runtimeState.active = true;
             const relevant = () => current() && runtimeState.session === epoch &&
-                runtimeState.queue.some(p => p.text === next.text);
+                runtimeState.queue.some(p => phraseKey(p) === key);
             try {
                 const parts: string[] = [];
                 let total = 0;
                 let last: Answer | undefined;
                 for (const text of splitText(next.text)) {
                     if (!relevant()) return;
-                    last = await worker.call<Answer>("run", { text });
+                    last = await worker.call<Answer>("run", { text, language: next.language });
                     total += last.ms;
                     parts.push(last.answer);
                 }
 
                 // 번역이 늦게 도착해도 공유 종료·영역 변경 전의 내용은 복원하지 않는다.
                 if (!last || !relevant()) return;
-                cache.set(next.text, parts.join(" "));
+                const translated = parts.join(next.language === "ko" ? "" : " ");
+                const ruby = next.language === "ko" ? await readJapanese(translated) : [];
+                if (!relevant()) return;
+                cache.set(key, { text: translated, ruby });
                 if (cache.size > 500) cache.delete(cache.keys().next().value as string);
                 setAnswers(new Map(cache));
                 setReport({
@@ -71,7 +81,7 @@ export function useTranslationsQueue(model: LoadedModel | null, phrases: Phrase[
                 });
             } catch {
                 if (relevant()) {
-                    failures.add(next.text);
+                    failures.add(key);
                     setReport({ status: "failed" });
                 }
             } finally {
@@ -97,7 +107,7 @@ export function useTranslationsQueue(model: LoadedModel | null, phrases: Phrase[
             runtimeState.cache.clear();
             runtimeState.queue = [];
         };
-    }, [model]);
+    }, [model, readJapanese]);
 
     // 같은 모델을 유지한 채 공유 대상을 바꾸면 이전 원문의 참조도 비운다.
     useEffect(() => {
@@ -110,7 +120,7 @@ export function useTranslationsQueue(model: LoadedModel | null, phrases: Phrase[
         }
         state.queue = paused ? [] : phrases;
         for (const text of state.failures) {
-            if (!phrases.some(phrase => phrase.text === text)) state.failures.delete(text);
+            if (!phrases.some(phrase => phraseKey(phrase) === text)) state.failures.delete(text);
         }
         state.pump();
     }, [model, phrases, paused, session]);

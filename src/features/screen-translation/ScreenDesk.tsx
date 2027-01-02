@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useLocale } from "next-intl";
 import {
-    Crop, ImagePlus, LockKeyhole, Maximize2, Minimize2, Monitor, Pause, Play, Settings2, Square,
+    ArrowRight, Crop, ImagePlus, LockKeyhole, Maximize2, Minimize2, Monitor, Pause, Play, Settings2, Square,
 } from "lucide-react";
 
 import { CropDialog } from "./CropDialog";
 import { ModelPanel } from "./ModelPanel";
 import { ReadingBoard } from "./ReadingBoard";
 import { screenCopy } from "./messages";
-import { SCREEN_PATH, SCREEN_SETTINGS, WORKER_PATH } from "./model";
+import { SCREEN_PATH, SCREEN_SETTINGS, WORKER_PATH, translationTarget, type SourceLanguage, type TargetLanguage } from "./model";
 import type { Source } from "./reader";
 import { button, link, muted, panel, primary } from "./styles";
 import { useCapture } from "./useCapture";
@@ -31,8 +31,11 @@ export function ScreenDesk({ account, settings }: Props) {
     const [model, setModel] = useState<LoadedModel | null>(null);
     const library = useLibrary(account, load, settings, text);
     const { preferences, change, initialized } = library;
-    const capture = useCapture(preferences.whole);
-    const queue = useTranslationsQueue(model, capture.phrases, capture.session, capture.paused);
+    const { sourceLanguage, targetLanguage } = preferences;
+    const capture = useCapture(preferences.whole, sourceLanguage);
+    const target = sourceLanguage === "auto" ? targetLanguage : "opposite";
+    const eligible = capture.phrases.filter(phrase => translationTarget(phrase.language, target));
+    const queue = useTranslationsQueue(model, eligible, capture.session, capture.paused, capture.readJapanese);
     const container = useRef<HTMLDivElement>(null);
     const image = useRef<HTMLInputElement>(null);
     const [frame, setFrame] = useState<Source | null>(null);
@@ -75,6 +78,41 @@ export function ScreenDesk({ account, settings }: Props) {
         }
     }
 
+    // 자동 감지의 고정 번역 언어는 수동으로 원문을 바꾸더라도 별도로 유지한다.
+    const languageControls = (
+        <div className="space-y-2">
+            <div className="flex flex-wrap items-end gap-2">
+                <label className="grid gap-1 text-sm font-semibold">
+                    {text("sourceLanguage")}
+                    <select className={button} value={sourceLanguage} disabled={!initialized || capture.choosing}
+                        onChange={event => {
+                            const next = event.target.value as SourceLanguage;
+                            change({ sourceLanguage: next });
+                            capture.switchLanguage(next);
+                        }}>
+                        <option value="auto">{text("auto")}</option>
+                        <option value="ko">{text("ko")}</option>
+                        <option value="ja">{text("ja")}</option>
+                    </select>
+                </label>
+                <ArrowRight size={16} className="mb-3 text-teal-600" aria-hidden="true" />
+                <label className="grid gap-1 text-sm font-semibold">
+                    {text("targetLanguage")}
+                    <select className={button}
+                        value={sourceLanguage === "auto" ? targetLanguage : sourceLanguage === "ja" ? "ko" : "ja"}
+                        disabled={!initialized || sourceLanguage !== "auto"}
+                        onChange={event => change({ targetLanguage: event.target.value as TargetLanguage })}>
+                        <option value="opposite">{text("opposite")}</option>
+                        <option value="ko">{text("ko")}</option>
+                        <option value="ja">{text("ja")}</option>
+                    </select>
+                </label>
+            </div>
+            <p className={muted}>
+                {text(sourceLanguage !== "auto" ? "manualHint" : target === "opposite" ? "autoHint" : "fixedHint")}
+            </p>
+        </div>
+    );
     const display = (
         <div className="flex flex-wrap items-center gap-x-6 gap-y-3 text-sm font-semibold">
             <label className="flex items-center gap-2">
@@ -128,7 +166,7 @@ export function ScreenDesk({ account, settings }: Props) {
 
             {settings ? <>
                 {controls}
-                <section className={panel}>{display}</section>
+                <section className={panel + " space-y-4"}>{languageControls}{display}</section>
                 <a href={`/${locale}${SCREEN_PATH}`} className={primary + " self-start"}>{text("enter")}</a>
             </> : <>
                 {quick && !active && (
@@ -170,10 +208,10 @@ export function ScreenDesk({ account, settings }: Props) {
                             </button>
                             {capture.area && <button className={button} onClick={() => capture.crop(null)}>{text("remove")}</button>}
                         </> : <>
-                            <button className={primary} disabled={capture.choosing} onClick={() => void capture.start()}>
+                            <button className={primary} disabled={capture.choosing || !initialized} onClick={() => void capture.start()}>
                                 <Monitor size={18} />{text("open")}
                             </button>
-                            <button className={button} disabled={capture.choosing} onClick={() => image.current?.click()}>
+                            <button className={button} disabled={capture.choosing || !initialized} onClick={() => image.current?.click()}>
                                 <ImagePlus size={17} />{text("file")}
                             </button>
                             <input type="file" accept="image/*" ref={image} hidden onChange={event => {
@@ -183,6 +221,7 @@ export function ScreenDesk({ account, settings }: Props) {
                             }} />
                         </>}
                     </div>
+                    {languageControls}
                     {display}
                     <p role="status" className={status.status === "failed" ? "text-sm text-rose-600 dark:text-rose-300" : muted}>
                         {model && model.name + " · "}{text(status.status)}
@@ -195,8 +234,8 @@ export function ScreenDesk({ account, settings }: Props) {
                     <h2 className="font-bold">03 · {text("step3")}</h2>
                     <p className={muted}>{text("cropHint")}</p>
                 </section> : capture.phrases.length ? (
-                    <ReadingBoard phrases={capture.phrases} answers={queue.answers} preferences={preferences} text={text} />
-                ) : <p role="status" className={panel + " py-14 text-center"}>{text(capture.waiting ? "reading" : "empty")}</p>}
+                    <ReadingBoard phrases={capture.phrases} answers={queue.answers} target={target} preferences={preferences} text={text} />
+                ) : <p role="status" className={panel + " py-14 text-center"}>{text(capture.paused ? "paused" : capture.waiting ? "reading" : "empty")}</p>}
                 {frame && active && (
                     <CropDialog frame={frame} selection={capture.area} text={text} onClose={() => setFrame(null)}
                         onSelect={box => { setFrame(null); capture.crop(box); }} />

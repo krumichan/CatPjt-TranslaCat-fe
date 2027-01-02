@@ -1,6 +1,6 @@
 const labels = {
     title: ["화면 번역","画面翻訳","Screen translation"],
-    intro: ["일본어 화면을 읽고, 한자 위에 후리가나를 먼저 표시합니다.","日本語の画面を読み取り、漢字の上にふりがなを先に表示します。","Read Japanese text with furigana while the Korean translation loads."],
+    intro: ["한국어와 일본어를 문구별로 구분하고 일본어에는 후리가나를 표시합니다.","韓国語と日本語を行ごとに判別し、日本語にはふりがなを表示します。","Detect Korean and Japanese by line and show furigana for Japanese."],
     local: ["이 기기에서 처리","端末内で処理","On this device"],
     privacy: ["화면과 대사는 서버로 보내지 않으며 공유가 끝나면 지웁니다.","画面やテキストはサーバーに送信せず、共有終了時に消去します。","Screen content stays on this device and is cleared when sharing stops."],
     step1: ["번역 모델 선택","翻訳モデルを選ぶ","Choose a translation model"],
@@ -22,9 +22,9 @@ const labels = {
     quest: ["퀘스트 · 안내","クエスト・案内","Quests & guides"],
     center: ["화면 가운데","画面中央","Center"],
     other: ["기타 문구","その他","Other text"],
-    reading: ["일본어 인식과 사전을 준비하고 있습니다…","日本語認識と辞書を準備中…","Preparing Japanese recognition and dictionary…"],
-    empty: ["일본어가 보이면 이곳에 표시됩니다.","日本語を認識するとここに表示します。","Japanese text will appear here."],
-    startHint: ["모델 없이도 화면을 열면 원문과 후리가나를 볼 수 있어요.","モデルがなくても原文とふりがなを表示できます。","You can start without a model to see Japanese text and furigana."],
+    reading: ["화면에서 글자를 읽고 있습니다…","画面の文字を読み取り中…","Reading text on the screen…"],
+    empty: ["한국어나 일본어가 보이면 이곳에 표시됩니다.","韓国語または日本語を認識すると表示します。","Korean or Japanese text will appear here."],
+    startHint: ["모델 없이도 원문과 일본어 후리가나를 볼 수 있어요.","モデルなしでも原文と日本語のふりがなを表示できます。","Read the original text with Japanese furigana even without a model."],
     cropHint: ["공유를 시작한 뒤 대사 영역을 지정하면 해당 영역을 더 자주 읽습니다.","共有後に範囲を指定すると、その部分を優先して読み取ります。","Once sharing starts, select an area to read it more frequently."],
     readError: ["인식 준비에 실패했습니다. 최신 Chrome 또는 Edge에서 화면을 다시 열어 주세요.","認識に失敗しました。最新の Chrome または Edge で画面を開き直してください。","Recognition failed. Reopen the screen in a recent Chrome or Edge browser."],
     shareError: ["화면을 열 수 없습니다. 브라우저의 공유 권한을 확인하세요.","画面を開けません。ブラウザーの共有権限を確認してください。","Could not open the screen. Check browser sharing permissions."],
@@ -67,6 +67,16 @@ const labels = {
     restart: ["이전 설정으로 빠른 시작","前回の設定で開始","Quick start with saved settings"],
     returnHint: ["저장한 모델을 불러오며 화면 선택을 시작합니다.","保存済みモデルを読み込んで画面を選択します。","Load your saved model and choose a screen."],
     errorSession: ["로그인이 필요합니다.","ログインが必要です。","Sign in to continue."],
+    sourceLanguage: ["원문 언어","原文の言語","Source language"],
+    targetLanguage: ["번역 언어","翻訳先","Translate to"],
+    auto: ["자동 감지","自動判別","Auto-detect"],
+    opposite: ["반대 언어로","もう一方の言語","Other language"],
+    ko: ["한국어","韓国語","Korean"],
+    ja: ["일본어","日本語","Japanese"],
+    autoHint: ["한국어는 일본어로, 일본어는 한국어로 번역합니다.","韓国語は日本語に、日本語は韓国語に翻訳します。","Translate Korean into Japanese and Japanese into Korean."],
+    fixedHint: ["이미 번역 언어로 쓰인 문구는 원문만 표시합니다.","翻訳先と同じ言語の文は原文のみ表示します。","Lines already in the target language stay unchanged."],
+    manualHint: ["선택한 언어의 인식기만 사용합니다.","選択した言語の認識モデルだけを使用します。","Only the selected recognition model runs."],
+    paused: ["읽기를 일시 정지했습니다.","読み取りを一時停止しました。","Reading is paused."],
 } as const;
 
 export type Message = keyof typeof labels;

@@ -1,5 +1,5 @@
 import { groupLines, LocalWorker, type Line, type Phrase, type Token } from "./engine";
-import { WORKER_PATH, type Region } from "./model";
+import { WORKER_PATH, type Region, type SourceLanguage } from "./model";
 
 export type Source = HTMLVideoElement | ImageBitmap;
 
@@ -43,21 +43,37 @@ async function prepareDictionary(worker: LocalWorker, signal: AbortSignal) {
 /** 한 공유 세션 안에서 지정 영역과 전체 화면의 OCR을 따로 예약한다. */
 export class Reader {
     private readonly controller = new AbortController();
-    private readonly ruby = new LocalWorker("ruby");
-    private readonly ocr = [new LocalWorker("ocr")];
+    private ruby?: LocalWorker;
+    private dictionary?: Promise<void>;
+    private readonly ocr: LocalWorker[] = [];
     private readonly pending = new Set<ReturnType<typeof setTimeout>>();
     private generation = 0;
+    private language?: SourceLanguage;
+    private ready?: Promise<unknown>;
     private secondary?: Promise<unknown>;
-    private readonly ready = Promise.all([
-        this.ocr[0].call("init"),
-        prepareDictionary(this.ruby, this.controller.signal),
-    ]);
 
     constructor(
         private readonly source: Source,
         private readonly update: (focus: boolean, items: Phrase[]) => void,
         private readonly onError: () => void,
     ) {}
+
+    /** 일본어 원문과 번역문은 한 세션의 로컬 Kuromoji 사전을 공유한다. */
+    async readings(lines: string[]): Promise<Token[][]> {
+        if (!lines.length || this.controller.signal.aborted) return [];
+        try {
+            // 한국어만 읽을 때는 일본어 문장이 생길 때까지 사전을 요청하지 않는다.
+            if (!this.ruby) {
+                this.ruby = new LocalWorker("ruby");
+                this.dictionary = prepareDictionary(this.ruby, this.controller.signal);
+            }
+            await this.dictionary;
+            return await this.ruby.call<Token[][]>("read", lines);
+        } catch {
+            // 사전을 사용할 수 없어도 표시 가능한 원문과 번역문을 유지한다.
+            return lines.map(line => [[line, ""]]);
+        }
+    }
 
     /** 새 영역의 결과에 이전 캡처가 섞이지 않도록 예약과 현재 세대를 무효화한다. */
     pause() {
@@ -67,12 +83,23 @@ export class Reader {
     }
 
     /** 지정 영역이 없을 때는 전체 화면을, 둘 다 사용할 때만 두 번째 워커를 준비한다. */
-    scan(region: Region | null, whole: boolean) {
+    scan(region: Region | null, whole: boolean, language: SourceLanguage) {
         this.pause();
         const current = this.generation;
+
+        // 언어별 인식기와 캐시를 함께 교체하고 공유 트랙과 일본어 사전은 그대로 둔다.
+        if (!this.ready || this.language !== language) {
+            for (const worker of this.ocr) worker.close();
+            this.ocr.length = 0;
+            this.secondary = undefined;
+            this.language = language;
+            this.ocr.push(new LocalWorker("ocr"));
+            this.ready = this.ocr[0].call("init", { language });
+        }
+
         if (region && whole && !this.secondary) {
             this.ocr[1] = new LocalWorker("ocr");
-            this.secondary = this.ocr[1].call("init");
+            this.secondary = this.ocr[1].call("init", { language });
         } else if ((!region || !whole) && this.secondary) {
             this.ocr.pop()?.close();
             this.secondary = undefined;
@@ -126,10 +153,15 @@ export class Reader {
             const lines = groupLines(result.lines, !!region);
             const key = JSON.stringify(lines);
             if (key === previous) return;
-            const tokens = await this.ruby.call<Token[][]>("read", lines.map(item => item.text));
+            const japanese = lines.filter(line => line.language === "ja");
+            const tokens = await this.readings(japanese.map(line => line.text));
             if (!active()) return;
             previous = key;
-            this.update(!!region, lines.map((item, i) => ({ ...item, ruby: tokens[i] })));
+            let tokenIndex = 0;
+            this.update(!!region, lines.map(item => ({
+                ...item,
+                ruby: item.language === "ja" ? tokens[tokenIndex++] ?? [] : [],
+            })));
         };
 
         // 고정 이미지는 한 번만 처리한다. 동영상은 인식 시간을 뺀 만큼만 기다린다.
@@ -155,7 +187,7 @@ export class Reader {
     close() {
         this.pause();
         this.controller.abort();
-        this.ruby.close();
+        this.ruby?.close();
         for (const worker of this.ocr) worker.close();
     }
 }

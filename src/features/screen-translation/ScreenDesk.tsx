@@ -10,6 +10,7 @@ import { AdminModelPanel } from "./AdminModelPanel";
 import type { ServerSelection } from "./serverTranslator";
 import { AreaAiPanel } from "./AreaAiPanel";
 import { useAreaAi } from "./useAreaAi";
+import { RegionsDialog } from "./RegionsDialog";
 import { CropDialog } from "./CropDialog";
 import { ModelPanel } from "./ModelPanel";
 import { ReadingBoard } from "./ReadingBoard";
@@ -52,28 +53,40 @@ export function ScreenDesk({ account, login, admin, settings }: Props) {
 
     // 서버의 시범 공개 범위와 맞춰 일반 회원의 패널 및 사용량 조회를 함께 끈다.
     const areaAiAvailable = areaAiEnabled && !!login && (admin || !areaAiAdminOnly);
+    const [editing, setEditing] = useState(false);
+    const rules = capture.rules;
+    const adminServer = adminCpuAvailable && admin && !!login;
+    const aiAreas = rules?.filter(a => a.mode === "ai");
+    const cpuAreas = rules?.filter(a => a.mode === "server");
+    const aiSelected = areaAiAvailable && (rules ? !!aiAreas?.length : !!capture.area);
     const ai = useAreaAi({
         login, session: capture.session,
-        selected: areaAiAvailable && !!capture.area,
+        selected: aiSelected,
         settings: areaAiAvailable && settings,
-        paused: capture.paused || !!frame, focus: capture.focus, target, readJapanese: capture.readJapanese, text,
+        paused: capture.paused || !!frame || editing,
+        focus: rules ? capture.phrases.filter(p => p.rule?.mode === "ai") : capture.focus,
+        target, readJapanese: capture.readJapanese, text,
     });
 
     // 선택 영역의 AI 요청과 나머지 기기·서버 번역은 큐와 응답을 공유하지 않는다.
-    const eligible = capture.phrases.filter(phrase =>
-        (!ai.enabled || phrase.zone !== "focus") && translationTarget(phrase.language, target));
+    const eligible = capture.phrases.filter(phrase => translationTarget(phrase.language, target));
     const active = !!capture.type;
-    const allowServer = adminCpuAvailable && admin && !!login && active &&
-        !(ai.enabled && !preferences.whole);
-    const scope = [capture.session, target, ai.enabled, preferences.whole].join(":");
-    const description = ai.enabled ? "serverOutside" : capture.area && !preferences.whole ? "serverArea" : "serverAll";
+    const allowServer = adminServer && active && (rules ? !!cpuAreas?.length : !(ai.enabled && !preferences.whole));
+    const scope = [capture.session, target, rules ? "custom" : ai.enabled, preferences.whole].join(":");
+    const description = rules ? "serverArea" : ai.enabled ? "serverOutside"
+        : capture.area && !preferences.whole ? "serverArea" : "serverAll";
 
-    // 승인 범위가 달라진 첫 렌더부터 서버 큐를 분리하고 기존 기기 모델로 돌아간다.
+    // 새 배치에서는 서버와 AI의 승인을 각각 다시 받는다. 대기 중인 문구를 기기로 우회하지 않는다.
     const current = allowServer && server?.scope === scope && server.login === login ? server : null;
     if (server && !current) setServer(null);
     const execution = current ?? model;
-    const queue = useTranslationsQueue(execution, eligible, capture.session,
-        capture.paused || (!!current && !!frame), capture.readJapanese);
+    const local = rules ? eligible.filter(p => p.rule?.mode === "local")
+        : eligible.filter(p => !ai.enabled || p.zone !== "focus");
+    const queue = useTranslationsQueue(rules ? model : execution, local, capture.session,
+        capture.paused || editing || (!!current && !!frame), capture.readJapanese);
+    const remote = useTranslationsQueue(rules ? current : null,
+        rules ? eligible.filter(p => p.rule?.mode === "server") : [], capture.session,
+        capture.paused || editing, capture.readJapanese);
     const container = useRef<HTMLDivElement>(null);
     const image = useRef<HTMLInputElement>(null);
     const nav = useTranslations("Navigation.panel");
@@ -83,7 +96,7 @@ export function ScreenDesk({ account, login, admin, settings }: Props) {
     const [tab, setTab] = useState<"model" | "display" | "ai">("model");
     const immersive = useSyncExternalStore(subscribe, fullscreenEnabled, () => false);
     const quick = !model && library.isolated && library.saved.includes(preferences.model);
-    const status = queue.report;
+    const status = rules && current ? remote.report : queue.report;
     const failed = status.status === "failed" ||
         (status.status.startsWith("server") && status.status !== "serverReady");
 
@@ -91,7 +104,7 @@ export function ScreenDesk({ account, login, admin, settings }: Props) {
 
     // 로드 대상을 바꾼 같은 렌더에서 이전 번역을 지운다.
     function load(next: LoadedModel | null) {
-        setServer(null);
+        if (!rules) setServer(null);
         queue.reset(next);
         setModel(next);
         if (next) options.current?.close();
@@ -143,6 +156,7 @@ export function ScreenDesk({ account, login, admin, settings }: Props) {
 
     // 영역 선택 도중 브라우저에서 공유가 끝나면 정지 영상도 버린다.
     if (!active && frame) setFrame(null);
+    if (!active && editing) setEditing(false);
 
     // 전체 화면 사용을 거절해도 공유 중인 원문과 번역을 보존한다.
     async function toggleFullscreen() {
@@ -260,10 +274,14 @@ export function ScreenDesk({ account, login, admin, settings }: Props) {
                             <span className="hidden xl:inline">{text(capture.paused ? "resume" : "pause")}</span>
                         </button>
                     )}
-                    <button className={primary + " min-h-9! px-3! text-sm"} onClick={() => setFrame(capture.source.current)}
+                    <button data-areas="" className={rules ? primary : appearance} aria-pressed={!!rules}
+                        onClick={() => setEditing(true)}>{text("custom")}{rules && " · " + rules.length}</button>
+                    {rules ? <button data-auto="" className={appearance} onClick={() => capture.crop(null)}>
+                        {text("automatic")}
+                    </button> : <button className={primary + " min-h-9! px-3! text-sm"} onClick={() => setFrame(capture.source.current)}
                         title={text("step3")} aria-label={text("step3")}>
                         <Crop size={16} /><span className="hidden md:inline">{text("step3")}</span>
-                    </button>
+                    </button>}
                     {capture.area && <button className={appearance} onClick={() => capture.crop(null)}>{text("remove")}</button>}
 
                     <button data-engine="" className={appearance + (idle || failed ? " text-amber-800! dark:text-amber-200!" : "")}
@@ -276,7 +294,7 @@ export function ScreenDesk({ account, login, admin, settings }: Props) {
                             <Server size={15} />{text("serverChoice")}
                         </button>
                     )}
-                    {areaAiAvailable && capture.area && (
+                    {aiSelected && (
                         <button className={ai.enabled ? primary : appearance} onClick={() => show("ai")} aria-pressed={ai.enabled}>
                             {text("aiTitle")}
                         </button>
@@ -296,7 +314,8 @@ export function ScreenDesk({ account, login, admin, settings }: Props) {
                 )}
 
                 {capture.phrases.length ? (
-                    <ReadingBoard key={capture.session} phrases={capture.phrases} answers={queue.answers}
+                    <ReadingBoard key={capture.session} phrases={capture.phrases} rules={rules}
+                        answers={queue.answers} serverAnswers={current && rules ? remote.answers : undefined}
                         areaAnswers={ai.enabled ? ai.answers : undefined} target={target} preferences={preferences} text={text} />
                 ) : <p role="status" className={panel + " grid min-h-0 flex-1 place-items-center text-center"}>
                     {text(capture.paused ? "paused" : capture.waiting ? "reading" : "empty")}
@@ -318,10 +337,14 @@ export function ScreenDesk({ account, login, admin, settings }: Props) {
                         {display}
                         <p className={muted}>{text("fitHint")}</p>
                         <p className={muted}>{text("dragAdjust")}</p>
-                    </> : tab === "ai" && areaAiAvailable && capture.area ? (
-                        <AreaAiPanel ai={ai} settings={false} paused={capture.paused} text={text} />
+                    </> : tab === "ai" && aiSelected ? (
+                        <>
+                            {aiAreas && <p className="font-bold">{aiAreas.map(a => a.name).join(" · ")}</p>}
+                            <AreaAiPanel ai={ai} settings={false} paused={capture.paused} text={text} />
+                        </>
                     ) : <>
                         {idle && <p className={muted}>{text("engineHint")}</p>}
+                        {allowServer && cpuAreas && <p className="font-bold">{cpuAreas.map(a => a.name).join(" · ")}</p>}
                         {allowServer && (
                             <AdminModelPanel current={current} scope={scope} login={login} description={description}
                                 blocked={capture.paused || !!frame || library.progress !== null || status.status === "loading"}
@@ -336,6 +359,11 @@ export function ScreenDesk({ account, login, admin, settings }: Props) {
                     </>}
                     {privacy}
                 </dialog>
+                {editing && capture.source.current && (
+                    <RegionsDialog frame={capture.source.current} initial={rules} account={account}
+                        server={adminServer} ai={areaAiAvailable} text={text} onClose={() => setEditing(false)}
+                        onApply={next => { setEditing(false); capture.crop(null, false, next); }} />
+                )}
                 {frame && (
                     <CropDialog frame={frame} selection={capture.area} text={text} onClose={() => setFrame(null)}
                         onSelect={box => { setFrame(null); capture.crop(box); }} />
@@ -437,6 +465,7 @@ export function ScreenDesk({ account, login, admin, settings }: Props) {
                 <section className={panel}>
                     <h2 className="font-bold">03 · {text("step3")}</h2>
                     <p className={muted}>{text("cropHint")}</p>
+                    <p className={muted}>{text("customIntro")}</p>
                 </section>
             </>}
             {privacy}

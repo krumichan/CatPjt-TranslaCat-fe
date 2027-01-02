@@ -1,3 +1,4 @@
+import type { Rule } from "./regions";
 import { useLayoutEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { phraseKey, type Phrase, type Translation, type Zone } from "./engine";
@@ -11,6 +12,8 @@ const order: Zone[] = ["focus", "center", "chat", "quest", "other"];
 type Props = {
     phrases: Phrase[];
     answers: Map<string, Translation>;
+    rules?: Rule[] | null;
+    serverAnswers?: Map<string, Translation>;
     areaAnswers?: Map<string, Translation>;
     target: TargetLanguage;
     preferences: Preferences;
@@ -48,11 +51,12 @@ function fit(view: HTMLDivElement, flow: HTMLDivElement, preferred: number, coun
 }
 
 /** 원문과 번역문을 한 쌍으로 유지하고 영역 순서대로 화면 높이에 맞는 열을 채운다. */
-export function ReadingBoard({ phrases, answers, areaAnswers, target, preferences, text }: Props) {
+export function ReadingBoard({ phrases, answers, areaAnswers, serverAnswers, rules, target, preferences, text }: Props) {
     const view = useRef<HTMLDivElement>(null);
     const flow = useRef<HTMLDivElement>(null);
     const [pages, setPages] = useState(1);
     const [page, setPage] = useState(0);
+    const groups: (Zone | Rule)[] = rules ?? order;
     const visible = Math.min(page, pages - 1);
 
     // 영상과 모델을 다시 시작하지 않고 글꼴 로딩, 창 크기, 인식·번역 결과 변화만 반영한다.
@@ -79,7 +83,7 @@ export function ReadingBoard({ phrases, answers, areaAnswers, target, preference
             observer.disconnect();
             document.fonts.removeEventListener("loadingdone", measure);
         };
-    }, [phrases, answers, areaAnswers, target, preferences.fontSize, preferences.showRuby, text]);
+    }, [phrases, answers, areaAnswers, serverAnswers, rules, target, preferences.fontSize, preferences.showRuby, text]);
 
     return (
         <div data-reading-board="" className="relative min-h-0 min-w-0 flex-1 overflow-hidden rounded-2xl border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900">
@@ -87,33 +91,39 @@ export function ReadingBoard({ phrases, answers, areaAnswers, target, preference
                 <div ref={flow} data-reading-flow="" className="h-full w-full [overflow-wrap:anywhere]"
                     style={{ columnGap: gap, columnFill: "balance", columnRule: "1px solid var(--tc-ocean-border)",
                         transform: `translateX(calc(${-visible * 100}% - ${visible * gap}px))` }}>
-                    {order.map(zone => {
-                        const items = phrases.filter(item => item.zone === zone);
+                    {groups.map(group => {
+                        const rule = typeof group === "string" ? null : group;
+                        const zone = typeof group === "string" ? group : "focus";
+                        const items = phrases.filter(item => rule ? item.rule?.id === rule.id : item.zone === zone);
                         if (!items.length) return null;
-                        const ai = zone === "focus" && areaAnswers;
-                        const results = ai || answers;
+                        const ai = (rule ? rule.mode === "ai" : zone === "focus") && areaAnswers;
+                        const results = !rule ? ai || answers : rule.mode === "ai" ? areaAnswers
+                            : rule.mode === "server" ? serverAnswers : rule.mode === "local" ? answers : undefined;
+                        const size = rule?.font ? `max(14px, ${rule.font / preferences.fontSize}em)` : undefined;
 
                         return (
-                            <section key={zone} data-zone={zone}>
+                            <section key={rule?.id ?? zone} data-zone={rule?.id ?? zone} style={{ fontSize: size }}>
                                 <h2 className="mb-1 flex break-after-avoid items-center gap-2 rounded-lg bg-teal-50 px-2 py-1 text-sm font-bold text-teal-800 dark:bg-teal-950 dark:text-teal-200">
-                                    {text(zone)}{ai && " · AI"}
+                                    {rule?.name ?? text(zone)}{ai && " · AI"}
+                                    {rule?.mode === "server" && serverAnswers && " · CPU"}
+                                    {rule && rule.mode !== "ruby" && !results && " · " + text("customSaved")}
                                     <span className="text-xs font-normal tabular-nums">{items.length}</span>
                                 </h2>
                                 {items.map(item => {
                                     const key = phraseKey(item);
                                     const destination = translationTarget(item.language, target);
-                                    const translated = destination && results.get(key);
+                                    const translated = destination && results?.get(key);
                                     return (
                                         <div data-reading-pair="" key={key}
                                             className="break-inside-avoid border-b border-slate-100 px-1 py-[0.23em] last:border-0 dark:border-slate-800">
-                                            <p lang={item.language} className="leading-[1.7]">
+                                            {(!translated || rule?.original !== false) && <p lang={item.language} className="leading-[1.7]">
                                                 <span title={text(item.language)} className="mr-2 inline-block align-middle text-[0.55em] font-semibold tracking-wide text-slate-500 dark:text-slate-400">
                                                     {item.language.toUpperCase()}
                                                 </span>
                                                 {item.language === "ja"
                                                     ? <JapaneseText value={item} enabled={preferences.showRuby} />
                                                     : item.text}
-                                            </p>
+                                            </p>}
                                             {translated && destination && (
                                                 <p lang={destination} data-translation="" className="text-[0.94em] font-bold leading-[1.66] text-blue-800 dark:text-amber-200">
                                                     {destination === "ja"

@@ -1,3 +1,4 @@
+import { activeRules, type Rule } from "./regions";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import type { Phrase, Token } from "./engine";
@@ -30,7 +31,12 @@ export function useCapture(whole: boolean, language: SourceLanguage) {
     const [error, setError] = useState<Message | null>(null);
     const [focus, setFocus] = useState<Phrase[]>([]);
     const [surrounding, setSurrounding] = useState<Phrase[]>([]);
-    const phrases = [...focus, ...surrounding];
+    const [rules, setRules] = useState<Rule[] | null>(null);
+    const [byArea, setByArea] = useState<Record<number, Phrase[]>>({});
+
+    // 청크가 도착하는 순서와 무관하게 지정한 우선순위로 번역한다.
+    const phrases = rules ? activeRules(rules).flatMap(rule =>
+        (byArea[rule.id] ?? []).map(item => ({ ...item, rule }))) : [...focus, ...surrounding];
 
     // 권한 요청이 진행 중이어도 이전 세대에서 돌아온 화면을 무효화한다.
     const dispose = useCallback(() => {
@@ -44,10 +50,12 @@ export function useCapture(whole: boolean, language: SourceLanguage) {
     // 페이지 이동과 뒤로 가기 캐시 진입에서도 캡처와 모델의 화면 문맥을 끝낸다.
     const stop = useCallback(() => {
         dispose();
+        setByArea({});
         setFocus([]);
         setSurrounding([]);
         setSession(s => s + 1);
         setArea(null);
+        setRules(null);
         setType(null);
         setChoosing(false);
         setWaiting(false);
@@ -112,9 +120,10 @@ export function useCapture(whole: boolean, language: SourceLanguage) {
             if (ticket !== epoch.current) return;
             setType(file ? "image" : "stream");
             setWaiting(true);
-            const current = new Reader(next, (isFocus, lines) => {
+            const current = new Reader(next, (isFocus, lines, id) => {
                 if (ticket !== epoch.current) return;
-                (isFocus ? setFocus : setSurrounding)(lines);
+                if (id !== undefined) setByArea(old => ({ ...old, [id]: lines }));
+                else (isFocus ? setFocus : setSurrounding)(lines);
                 setWaiting(false);
             }, () => {
                 if (ticket !== epoch.current) return;
@@ -135,24 +144,26 @@ export function useCapture(whole: boolean, language: SourceLanguage) {
     }
 
     // 영역 변경 시 이전 문구는 지우되, 같은 화면의 모델은 계속 사용한다.
-    function crop(region: Region | null, includeWhole = whole) {
+    function crop(region: Region | null, includeWhole = whole, next: Rule[] | null = null) {
+        setRules(next);
+        setByArea({});
         setFocus([]);
         setSurrounding([]);
         setSession(s => s + 1);
         setArea(region);
-        setPaused(false);
-        setWaiting(true);
-        reader.current?.scan(region, includeWhole, language);
+        setWaiting(!paused && (!next || activeRules(next).length > 0));
+        if (!paused) reader.current?.scan(region, includeWhole, language, next);
     }
 
     // 공유 권한을 다시 요청하지 않고 인식 언어만 교체한다. 정지한 화면은 사용자가 재개한다.
     function switchLanguage(next: SourceLanguage) {
         if (!reader.current) return;
+        setByArea({});
         setFocus([]);
         setSurrounding([]);
         setSession(s => s + 1);
-        setWaiting(!paused);
-        if (!paused) reader.current.scan(area, whole, next);
+        setWaiting(!paused && (!rules || activeRules(rules).length > 0));
+        if (!paused) reader.current.scan(area, whole, next, rules);
     }
 
     // 번역이 완료될 때에도 동일한 세션인 경우에만 사전에 접근한다.
@@ -165,10 +176,10 @@ export function useCapture(whole: boolean, language: SourceLanguage) {
 
     // 재개 시 화면과 설정의 현재 언어를 적용한다.
     function togglePause() {
-        if (paused) reader.current?.scan(area, whole, language);
+        if (paused) reader.current?.scan(area, whole, language, rules);
         else reader.current?.pause();
         setPaused(!paused);
     }
 
-    return { type, phrases, focus, source, session, paused, choosing, waiting, error, area, start, stop, crop, togglePause, switchLanguage, readJapanese };
+    return { type, rules, phrases, focus, source, session, paused, choosing, waiting, error, area, start, stop, crop, togglePause, switchLanguage, readJapanese };
 }

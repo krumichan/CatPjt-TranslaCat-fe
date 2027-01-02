@@ -26,10 +26,18 @@ function message(error: unknown): Message {
     return "aiError";
 }
 
+// 영역·언어·원문이 그대로라면 새로 만든 화면 표시 객체도 같은 전송 대상으로 본다.
+function sameInput(previous: Phrase[], next: Phrase[]) {
+    return previous.length === next.length && previous.every((item, i) =>
+        item.rule?.id === next[i].rule?.id && item.rule?.mode === next[i].rule?.mode &&
+        item.zone === next[i].zone && item.language === next[i].language && item.text === next[i].text);
+}
+
 /** 승인한 공유 세션과 선택 영역에 한해 바뀐 원문을 순차 번역한다. 동의와 원문은 저장하지 않는다. */
 export function useAreaAi({ login, session, selected, settings, paused, focus, target, readJapanese, text }: Options) {
-    const scope = session + ":" + target;
+    const scope = JSON.stringify([login, selected, session, target]);
     const [previous, setPrevious] = useState(scope);
+    const [selectedLines, setSelectedLines] = useState(focus);
     const [approval, setApproval] = useState<AbortController | null>(null);
     const [answers, setAnswers] = useState<Map<string, Translation>>(new Map());
     const [usage, setUsage] = useState<Usage | null>(null);
@@ -40,6 +48,11 @@ export function useAreaAi({ login, session, selected, settings, paused, focus, t
     const visible = selected || settings;
     const exhausted = usage && !usage.unlimited &&
         (usage.remaining <= 0 || usage.attempts >= usage.requestLimit);
+
+    // 채팅 등 다른 영역만 바뀔 때 AI의 450ms 대기 시간을 처음부터 다시 세지 않는다.
+    if (scope !== previous || !sameInput(selectedLines, focus)) {
+        setSelectedLines(focus);
+    }
 
     // 공유 대상·영역·언어가 바뀌면 같은 화면 크기여도 동의와 이전 응답을 이어 쓰지 않는다.
     if (scope !== previous) {
@@ -75,7 +88,7 @@ export function useAreaAi({ login, session, selected, settings, paused, focus, t
             if (signal.aborted) return;
             try {
                 // 관리자도 요청 한 건의 4,000자 및 12개 구간 제한은 유지한다.
-                const batch = nextBatch(focus, target, answers, usage.unlimited ? 4000 : usage.remaining);
+                const batch = nextBatch(selectedLines, target, answers, usage.unlimited ? 4000 : usage.remaining);
                 if (!batch) return;
                 if (!usage.unlimited && usage.attempts >= usage.requestLimit) throw Error("aiLimit");
                 setPending(true);
@@ -104,7 +117,7 @@ export function useAreaAi({ login, session, selected, settings, paused, focus, t
             }
         }, 450);
         return () => clearTimeout(timer);
-    }, [approval, selected, paused, pending, issue, usage, focus, target, answers, login, readJapanese]);
+    }, [approval, selected, paused, pending, issue, usage, selectedLines, target, answers, login, readJapanese]);
 
     // 잔액 갱신은 전송을 재개하지 않는다. 오류 후 다시 켤 때도 명시적으로 동의를 받는다.
     function reload() {

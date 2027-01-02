@@ -1,3 +1,4 @@
+import type { Rule } from "./regions";
 import { WORKER_PATH, type Device, type Language, type Region } from "./model";
 
 type Pending = { finish: (result: unknown, error?: Error) => void };
@@ -14,11 +15,11 @@ export type Token = [string, string];
 export type Line = { language: Language; text: string; cx: number; cy: number; x: number; y: number; h: number; score?: number };
 export type Zone = "focus" | "chat" | "quest" | "center" | "other";
 export type Translation = { text: string; ruby: Token[] };
-export type Phrase = Translation & { zone: Zone; language: Language };
+export type Phrase = Translation & { zone: Zone; language: Language; rule?: Rule };
 
-/** 같은 글자도 방향이 다르면 이전 결과와 합치지 않는다. */
-export function phraseKey(phrase: Pick<Phrase, "language" | "text">) {
-    return phrase.language + ":" + phrase.text;
+/** 같은 글자도 영역이나 방향이 다르면 이전 결과와 합치지 않는다. */
+export function phraseKey(phrase: Pick<Phrase, "language" | "text" | "rule">) {
+    return (phrase.rule ? phrase.rule.id + ":" : "") + phrase.language + ":" + phrase.text;
 }
 
 /** 장치 감지와 실제 연산을 구분한다. 제출과 계산이 모두 관측된 요청만 인정한다. */

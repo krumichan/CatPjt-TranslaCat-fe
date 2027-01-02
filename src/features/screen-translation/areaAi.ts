@@ -47,6 +47,8 @@ export function nextBatch(
 
     // 한 문구의 모든 조각을 같은 요청에 포함한다. 한도에 걸린 문구를 몰래 잘라 보내지 않는다.
     for (const item of focus) {
+        // 사용자 정의 영역에서는 명시적으로 AI에 배정된 문장만 허용한다.
+        if (item.rule && item.rule.mode !== "ai") continue;
         if (item.zone !== "focus" || !translationTarget(item.language, target) || !item.text.trim()) continue;
         const key = phraseKey(item);
         if (answers.has(key) || seen.has(key) || (source && source !== item.language)) continue;

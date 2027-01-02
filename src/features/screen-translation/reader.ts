@@ -1,3 +1,4 @@
+import { activeRules, intervals, type Rule } from "./regions";
 import { CaptionStability, changedPixels } from "./captionStability";
 import { groupLines, LocalWorker, type Line, type Phrase, type Token } from "./engine";
 import { WORKER_PATH, type Region, type SourceLanguage } from "./model";
@@ -49,7 +50,7 @@ export class Reader {
 
     constructor(
         private readonly source: Source,
-        private readonly update: (focus: boolean, items: Phrase[]) => void,
+        private readonly update: (focus: boolean, items: Phrase[], id?: number) => void,
         private readonly onError: () => void,
     ) {}
 
@@ -78,9 +79,11 @@ export class Reader {
     }
 
     /** 지정 영역이 없을 때는 전체 화면을, 둘 다 사용할 때만 두 번째 워커를 준비한다. */
-    scan(region: Region | null, whole: boolean, language: SourceLanguage) {
+    scan(region: Region | null, whole: boolean, language: SourceLanguage, rules: Rule[] | null = null) {
         this.pause();
         const current = this.generation;
+        const custom = rules && activeRules(rules);
+        if (custom && !custom.length) return;
 
         // 언어별 인식기와 캐시를 함께 교체하고 공유 트랙과 일본어 사전은 그대로 둔다.
         if (!this.ready || this.language !== language) {
@@ -100,6 +103,12 @@ export class Reader {
             this.secondary = undefined;
         }
 
+        // 사용자 정의 영역은 한 워커만 순차 사용하고 전체 화면 경로는 예약하지 않는다.
+        if (custom) {
+            this.custom(current, custom, this.ocr[0], this.ready);
+            return;
+        }
+
         // 준비 직후 일시 정지되거나 공유가 종료된 경우 스캔을 재개하지 않는다.
         if (region) this.lane(current, region, null, this.ocr[0], this.ready);
         if (!region || whole) {
@@ -108,14 +117,8 @@ export class Reader {
         }
     }
 
-    // 한 경로에서는 읽기 작업이 끝난 다음에만 다음 프레임을 예약한다.
-    private lane(
-        current: number,
-        region: Region | null,
-        skip: Region | null,
-        worker: LocalWorker,
-        ready: Promise<unknown>,
-    ) {
+    // 각 영역의 픽셀과 글자 안정화 상태를 다른 영역과 공유하지 않는다.
+    private makeRead(current: number, region: Region | null, skip: Region | null, worker: LocalWorker, id?: number) {
         const canvas = document.createElement("canvas");
         canvas.width = 208;
         canvas.height = 56;
@@ -124,10 +127,9 @@ export class Reader {
         let previous = "";
         const stability = region && this.source instanceof HTMLVideoElement ? new CaptionStability() : null;
         const active = () => current === this.generation && !this.controller.signal.aborted;
-        const fail = () => { if (active()) this.onError(); };
 
         // OCR에 실제로 필요한 픽셀만 전달하고, 이전 영상에서 온 비트맵은 즉시 닫는다.
-        const read = async () => {
+        return async () => {
             const [width, height] = dimensions(this.source);
             if (!width || !height) return;
             const box = region ?? { x: 0, y: 0, w: 1, h: 1 };
@@ -148,7 +150,9 @@ export class Reader {
             }
 
             // 문구가 같으면 후리가나와 번역을 다시 요청하지 않는다.
-            const result = await worker.call<{ lines: Line[] }>("read", { im, full: !region, skip, generation: current }, [im]);
+            // 같은 그림이 있어도 서로 다른 영역의 OCR 캐시를 공유하지 않는다.
+            const generation = id === undefined ? current : current + ":" + id;
+            const result = await worker.call<{ lines: Line[] }>("read", { im, full: !region, skip, generation }, [im]);
             if (!active()) return;
             if (stability && !stability.accept(result.lines)) return;
             const lines = groupLines(result.lines, !!region);
@@ -162,8 +166,54 @@ export class Reader {
             this.update(!!region, lines.map(item => ({
                 ...item,
                 ruby: item.language === "ja" ? tokens[tokenIndex++] ?? [] : [],
-            })));
+            })), id);
         };
+    }
+
+    // 가장 오래 기다린 검사부터 실행한다. 첫 순회에는 느린 영역도 한 번씩 읽는다.
+    private custom(current: number, rules: Rule[], worker: LocalWorker, ready: Promise<unknown>) {
+        const jobs = rules.map(rule => ({
+            read: this.makeRead(current, rule, null, worker, rule.id),
+            period: intervals[rule.priority],
+            due: -Infinity,
+        }));
+        const active = () => current === this.generation && !this.controller.signal.aborted;
+
+        // 완료 뒤에만 다음 작업을 예약해 느린 OCR에서도 요청이 쌓이지 않게 한다.
+        const tick = async () => {
+            if (!active()) return;
+            const job = jobs[0];
+            await job.read();
+            if (!active()) return;
+            if (this.source instanceof HTMLVideoElement) {
+                job.due = performance.now() + job.period;
+                jobs.sort((a, b) => a.due - b.due);
+            } else {
+                jobs.shift();
+            }
+
+            if (!jobs.length) return;
+            const timer = setTimeout(() => {
+                this.pending.delete(timer);
+                void tick().catch(fail);
+            }, Math.max(0, jobs[0].due - performance.now()));
+            this.pending.add(timer);
+        };
+        const fail = () => { if (active()) this.onError(); };
+        void ready.then(tick).catch(fail);
+    }
+
+    // 한 경로에서는 읽기 작업이 끝난 다음에만 다음 프레임을 예약한다.
+    private lane(
+        current: number,
+        region: Region | null,
+        skip: Region | null,
+        worker: LocalWorker,
+        ready: Promise<unknown>,
+    ) {
+        const active = () => current === this.generation && !this.controller.signal.aborted;
+        const fail = () => { if (active()) this.onError(); };
+        const read = this.makeRead(current, region, skip, worker);
 
         // 고정 이미지는 한 번만 처리한다. 동영상은 인식 시간을 뺀 만큼만 기다린다.
         const tick = async () => {

@@ -155,6 +155,7 @@ function technologyMenu(project, label, active, lessonId, flowId) {
 // 製品ごとのソース索引を持たない記事は、目次とサイドバーで同じ一覧を使う。
 const productionNotes = [{
     id: 'podcast',
+    tags: ['macmini', 'tts', 'japanese', 'ai'],
     translations: { ja: 'podcast-ja', en: 'podcast-en' },
     title: {
         ko: '두 목소리로 일본어 팟캐스트 만들기',
@@ -168,6 +169,7 @@ const productionNotes = [{
     },
 }, {
     id: 'deployment-strategy',
+    tags: ['deployment', 'recovery', 'architecture'],
     translations: { ja: 'deployment-strategy-ja', en: 'deployment-strategy-en' },
     title: {
         ko: 'TranslaCat의 배포 전략을 다시 잡다',
@@ -181,6 +183,7 @@ const productionNotes = [{
     },
 }, {
     id: 'architecture-guide',
+    tags: ['architecture', 'ai', 'learning'],
     translations: { ja: 'architecture-guide-ja', en: 'architecture-guide-en' },
     title: {
         ko: 'TranslaCat 아키텍처 가이드',
@@ -194,6 +197,7 @@ const productionNotes = [{
     },
 }, {
     id: 'receipt-math',
+    tags: ['ocr', 'ai'],
     translations: { ja: 'receipt-math-ja', en: 'receipt-math-en' },
     title: {
         ko: '1,188엔을 썼는데 가계부에는 왜 108엔만 찍혔을까?',
@@ -207,6 +211,7 @@ const productionNotes = [{
     },
 }, {
     id: 'novel-word-tap',
+    tags: ['japanese', 'learning', 'ux'],
     translations: { ja: 'novel-word-tap-ja', en: 'novel-word-tap-en' },
     title: {
         ko: '‘振’ 한 글자를 눌렀는데 ‘振り返る’가 뜨는 이유',
@@ -220,6 +225,7 @@ const productionNotes = [{
     },
 }, {
     id: 'voice-missing-twelve',
+    tags: ['audio', 'quality', 'performance'],
     translations: { ja: 'voice-missing-twelve-ja', en: 'voice-missing-twelve-en' },
     title: {
         ko: '첫 번역은 약 4초 빨라졌는데 ‘12명’이 사라졌다',
@@ -233,6 +239,7 @@ const productionNotes = [{
     },
 }, {
     id: 'menu-ocr',
+    tags: ['ocr', 'japanese', 'quality'],
     translations: { ja: 'menu-ocr-ja', en: 'menu-ocr-en' },
     title: {
         ko: '일본 식당 메뉴판에서 글자는 더 읽었는데 풋콩은 사라졌다',
@@ -246,6 +253,7 @@ const productionNotes = [{
     },
 }, {
     id: 'game-dialogue',
+    tags: ['quality', 'japanese'],
     translations: { ja: 'game-dialogue-ja', en: 'game-dialogue-en' },
     title: {
         ko: '‘실력에 자신이 있다면’이 왜 ‘기억이 나면’으로 번역됐을까?',
@@ -259,6 +267,7 @@ const productionNotes = [{
     },
 }, {
     id: 'webtoon-sounds',
+    tags: ['ocr', 'performance', 'quality'],
     translations: { ja: 'webtoon-sounds-ja', en: 'webtoon-sounds-en' },
     title: {
         ko: '말풍선 밖의 효과음을 읽으려면 몇 초가 더 필요할까?',
@@ -272,6 +281,7 @@ const productionNotes = [{
     },
 }, {
     id: 'spreadsheet-meaning',
+    tags: ['quality', 'testing'],
     translations: { ja: 'spreadsheet-meaning-ja', en: 'spreadsheet-meaning-en' },
     title: {
         ko: '엑셀 수식 200개가 멀쩡해도 번역 검수는 끝나지 않는다',
@@ -285,6 +295,7 @@ const productionNotes = [{
     },
 }, {
     id: 'furigana-review',
+    tags: ['japanese', 'learning', 'ux'],
     translations: { ja: 'furigana-review-ja', en: 'furigana-review-en' },
     title: {
         ko: '풀 때는 힌트였던 후리가나가 복습할 땐 왜 자동으로 뜰까?',
@@ -298,6 +309,7 @@ const productionNotes = [{
     },
 }, {
     id: 'clickable-guides',
+    tags: ['ux', 'mobile', 'documentation'],
     translations: { ja: 'clickable-guides-ja', en: 'clickable-guides-en' },
     title: {
         ko: '사용 설명서 속 버튼을 직접 누르게 만들었다',
@@ -311,6 +323,7 @@ const productionNotes = [{
     },
 }, {
     id: 'design-details',
+    tags: ['ux', 'mobile', 'testing'],
     translations: { ja: 'design-details-ja', en: 'design-details-en' },
     title: {
         ko: '시안과 똑같이 만들었다고 생각했는데 버튼이 달랐다',
@@ -324,6 +337,7 @@ const productionNotes = [{
     },
 }, {
     id: 'shared-listening-audio',
+    tags: ['tts', 'audio', 'learning', 'storage'],
     translations: { ja: 'shared-listening-audio-ja', en: 'shared-listening-audio-en' },
     title: {
         ko: '듣기 문제 세 개가 음성 파일 하나를 쓴다면, 하나를 지울 때는?',
@@ -337,6 +351,7 @@ const productionNotes = [{
     },
 }, {
     id: 'ffmpeg-timing',
+    tags: ['audio', 'performance', 'macmini'],
     translations: { ja: 'ffmpeg-timing-ja', en: 'ffmpeg-timing-en' },
     title: {
         ko: '음성 변환을 33번 돌리고도 설정을 그대로 둔 이유',
@@ -350,6 +365,7 @@ const productionNotes = [{
     },
 }, {
     id: 'queue-reconnect',
+    tags: ['macmini', 'testing', 'recovery'],
     translations: { ja: 'queue-reconnect-ja', en: 'queue-reconnect-en' },
     title: {
         ko: '연결이 끊겼는데 왜 ‘다시 실행’을 안 눌렀을까?',
@@ -363,6 +379,7 @@ const productionNotes = [{
     },
 }, {
     id: 'drive-space',
+    tags: ['storage', 'recovery'],
     translations: { ja: 'drive-space-ja', en: 'drive-space-en' },
     title: {
         ko: '파일을 다시 채웠는데 개발 드라이브에 200GB가 더 남았다',
@@ -376,6 +393,7 @@ const productionNotes = [{
     },
 }, {
     id: 'android-paths',
+    tags: ['build', 'mobile'],
     translations: { ja: 'android-paths-ja', en: 'android-paths-en' },
     title: {
         ko: '안드로이드 앱을 빌드하려고 폴더 주소부터 줄였다',
@@ -389,6 +407,7 @@ const productionNotes = [{
     },
 }, {
     id: 'project-cleanup',
+    tags: ['storage', 'documentation', 'codex'],
     translations: { ja: 'project-cleanup-ja', en: 'project-cleanup-en' },
     title: {
         ko: '폴더를 싹 정리했는데 왜 여유 공간은 그대로일까?',
@@ -402,6 +421,7 @@ const productionNotes = [{
     },
 }, {
     id: 'open-issues',
+    tags: ['testing', 'workflow', 'reviews'],
     translations: { ja: 'open-issues-ja', en: 'open-issues-en' },
     title: {
         ko: '테스트 52개가 통과했는데 왜 이슈는 열어 뒀을까?',
@@ -415,6 +435,7 @@ const productionNotes = [{
     },
 }, {
     id: 'readme-diagrams',
+    tags: ['documentation', 'architecture'],
     translations: { ja: 'readme-diagrams-ja', en: 'readme-diagrams-en' },
     title: {
         ko: '저장소 13곳에 왜 그림을 두 장씩 넣었을까?',
@@ -428,6 +449,7 @@ const productionNotes = [{
     },
 }, {
     id: 'comment-review',
+    tags: ['reviews', 'documentation'],
     translations: { ja: 'comment-review-ja', en: 'comment-review-en' },
     title: {
         ko: '주석과 줄바꿈을 고친 파일이 1,295개라면 어떻게 검토할까?',
@@ -441,6 +463,7 @@ const productionNotes = [{
     },
 }, {
     id: 'english-switch',
+    tags: ['localization', 'learning', 'ai'],
     translations: { ja: 'english-switch-ja', en: 'english-switch-en' },
     title: {
         ko: '영어 버튼 하나 더 넣는데 왜 저장소 네 곳을 열었을까?',
@@ -454,6 +477,7 @@ const productionNotes = [{
     },
 }, {
     id: 'jar-order',
+    tags: ['build', 'testing'],
     translations: { ja: 'jar-order-ja', en: 'jar-order-en' },
     title: {
         ko: '2,355개 항목이 똑같은데 왜 파일 지문은 달랐을까?',
@@ -467,6 +491,7 @@ const productionNotes = [{
     },
 }, {
     id: 'startup-warning',
+    tags: ['docker', 'build', 'deployment'],
     translations: { ja: 'startup-warning-ja', en: 'startup-warning-en' },
     title: {
         ko: '빌드 경고를 따라갔다가 데이터베이스에서 답을 찾았다',
@@ -480,6 +505,7 @@ const productionNotes = [{
     },
 }, {
     id: 'server-cleanup',
+    tags: ['storage', 'docker', 'recovery'],
     translations: { ja: 'server-cleanup-ja', en: 'server-cleanup-en' },
     title: {
         ko: '서버를 한 번도 끄지 않고 7.89GB를 비운 날',
@@ -493,6 +519,7 @@ const productionNotes = [{
     },
 }, {
     id: 'notes-by-numbers',
+    tags: ['localization', 'testing', 'deployment'],
     translations: { ja: 'notes-by-numbers-ja', en: 'notes-by-numbers-en' },
     title: {
         ko: '열두 편을 올렸는데 왜 파일은 46개, 화면은 90개였을까?',
@@ -506,6 +533,7 @@ const productionNotes = [{
     },
 }, {
     id: 'codex-chat-roles',
+    tags: ['codex', 'workflow', 'deployment'],
     translations: { ja: 'codex-chat-roles-ja', en: 'codex-chat-roles-en' },
     title: {
         ko: '혼자 개발하는데 왜 총괄이랑 배포 담당이 따로 있을까?',
@@ -518,6 +546,42 @@ const productionNotes = [{
         en: 'I followed a short handoff between two Codex chats on the night I published twelve notes.',
     },
 }];
+// URL には言語に依存しないキーを使い、表示名だけを言語に合わせる。
+const noteTagLabels = {
+    ko: ['태그로 찾기', '이 태그로 등록된 글이 없어. 다른 태그를 골라 봐.'],
+    ja: ['タグで探す', 'このタグの記事はありません。ほかのタグを選んでね。'],
+    en: ['Browse tags', 'No notes use this tag. Try another one.'],
+};
+
+// 件数は全分類を横断して集計し、同数ならこの定義順を維持する。
+const noteTags = [
+    { key: 'ai', label: { ko: 'AI', ja: 'AI', en: 'AI' } },
+    { key: 'ocr', label: { ko: 'OCR', ja: 'OCR', en: 'OCR' } },
+    { key: 'japanese', label: { ko: '일본어', ja: '日本語', en: 'Japanese' } },
+    { key: 'localization', label: { ko: '다국어', ja: '多言語', en: 'Localization' } },
+    { key: 'audio', label: { ko: '음성', ja: '音声', en: 'Audio' } },
+    { key: 'tts', label: { ko: '음성 합성', ja: '音声合成', en: 'Text to speech' } },
+    { key: 'quality', label: { ko: '번역 품질', ja: '翻訳品質', en: 'Translation quality' } },
+    { key: 'learning', label: { ko: '언어 학습', ja: '語学学習', en: 'Language learning' } },
+    { key: 'ux', label: { ko: '사용 경험', ja: '使い心地', en: 'UX' } },
+    { key: 'performance', label: { ko: '성능 측정', ja: '性能測定', en: 'Performance' } },
+    { key: 'macmini', label: { ko: '맥미니', ja: 'Mac mini', en: 'Mac mini' } },
+    { key: 'docker', label: { ko: 'Docker', ja: 'Docker', en: 'Docker' } },
+    { key: 'codex', label: { ko: 'Codex', ja: 'Codex', en: 'Codex' } },
+    { key: 'architecture', label: { ko: '아키텍처', ja: 'アーキテクチャ', en: 'Architecture' } },
+    { key: 'deployment', label: { ko: '배포', ja: 'デプロイ', en: 'Deployment' } },
+    { key: 'storage', label: { ko: '저장 공간', ja: 'ストレージ', en: 'Storage' } },
+    { key: 'build', label: { ko: '빌드', ja: 'ビルド', en: 'Builds' } },
+    { key: 'testing', label: { ko: '테스트', ja: 'テスト', en: 'Testing' } },
+    { key: 'documentation', label: { ko: '문서화', ja: 'ドキュメント', en: 'Documentation' } },
+    { key: 'recovery', label: { ko: '복구', ja: '復旧', en: 'Recovery' } },
+    { key: 'workflow', label: { ko: '작업 방식', ja: '作業の進め方', en: 'Workflow' } },
+    { key: 'mobile', label: { ko: '모바일', ja: 'モバイル', en: 'Mobile' } },
+    { key: 'reviews', label: { ko: '코드 리뷰', ja: 'コードレビュー', en: 'Code review' } },
+].map(tag => ({
+    ...tag, items: productionNotes.filter(note => note.tags?.includes(tag.key)),
+})).filter(tag => tag.items.length).sort((a, b) => b.items.length - a.items.length);
+
 const notesLabels = {
     ko: ['제작 노트', '전체 글', '만든 과정, 비용, 실험과 시행착오'],
     ja: ['制作ノート', '記事一覧', '制作の過程、費用、実験と試行錯誤'],
@@ -642,7 +706,8 @@ function notesMenu(active, section) {
 
     return `<details data-notes data-original${isIndex || current.group ? ' open' : ''}>` +
         `<summary>${escapeHtml(label)}</summary>` +
-        link('notes', all + ' (' + productionNotes.length + ')', isIndex && !section) + groups + '</details>';
+        link('notes', all + ' (' + productionNotes.length + ')', isIndex && !section) +
+        link('notes/tag', noteTagLabels[lang][0], selected === 'tag') + groups + '</details>';
 }
 
 // 記事から親分類と小分類の双方に戻れるようにする。
@@ -651,6 +716,54 @@ function noteTrail(id, lang) {
     const parents = [group, topic].filter(Boolean)
         .map(entry => link('notes/' + entry.key, entry.label[lang]));
     return [link('notes', notesLabels[lang][0]), ...parents].join(' / ');
+}
+
+// 記事と一覧で同じタグ URL を使用する。タグ索引だけに記事数を付ける。
+function noteTagLink(tag, selected, showCount = false) {
+    const name = escapeHtml(tag.label[designI18n.language]);
+    const count = showCount ? ` <span>(${tag.items.length})</span>` : '';
+    const current = tag === selected ? ' aria-current="page"' : '';
+    return `<a class="note-tag" href="#notes/tag/${tag.key}"${current}>#${name}${count}</a>`;
+}
+
+// 記事ごとに設定した順番を保ち、未登録のタグへのリンクは作らない。
+function noteTagRow(note, selected) {
+    const links = (note.tags ?? []).map(key => noteTags.find(tag => tag.key === key))
+        .filter(Boolean).map(tag => noteTagLink(tag, selected));
+    return links.length ? `<div class="note-tags" data-original>${links.join('')}</div>` : '';
+}
+
+// 記事リンクとタグリンクを兄弟要素にして、それぞれをキーボードで操作できるようにする。
+function noteCards(items, selected) {
+    const lang = designI18n.language;
+    const cards = items.map(note =>
+        `<div class="note-tile"><a class="card" href="#${note.id}">` +
+        `<strong>${escapeHtml(note.title[lang])}</strong><span>${escapeHtml(note.summary[lang])}</span></a>` +
+        noteTagRow(note, selected) + '</div>'
+    ).join('');
+    return `<div class="cards note-cards" data-original>${cards}</div>`;
+}
+
+// タグ索引とタグ別の一覧を表示する。不明なキーは出力せず、索引に戻れるようにする。
+function noteTagIndex(key) {
+    const lang = designI18n.language;
+    const [label, all] = notesLabels[lang];
+    const [browse, missing] = noteTagLabels[lang];
+    const tag = noteTags.find(entry => entry.key === key);
+    const trail = ' / ' + link('notes', label) + (tag ? ' / ' + link('notes/tag', browse) : '');
+
+    // 一つのタグを選択した場合も、元の掲載順と各記事の分類を維持する。
+    if (tag) {
+        const reset = link('notes', all + ' (' + productionNotes.length + ')');
+        return heading('#' + noteLabel(tag), trail) +
+            `<div data-original class="note-options">${reset}${link('notes/tag', browse)}</div>` +
+            noteCards(tag.items, tag);
+    }
+
+    const message = key ? `<p>${escapeHtml(missing)}</p>` : '';
+    const links = noteTags.map(entry => noteTagLink(entry, null, true)).join('');
+    return heading(browse, trail) + `<div data-original>${message}` +
+        `<div class="note-tags note-directory">${links}</div></div>`;
 }
 
 // 小さい画面でもサイドバーを開かずに分類を切り替えられるようにする。
@@ -662,20 +775,17 @@ function notesIndex(section) {
 
     // 全体と選択中の親分類に属するリンクを別々の行にまとめる。
     const choices = [link('notes', all + ' (' + productionNotes.length + ')', !group),
+        link('notes/tag', noteTagLabels[lang][0]),
         ...noteSections.map(entry => link('notes/' + entry.key, noteLabel(entry), entry === group && !topic))];
     const topics = group?.topics.map(entry => link('notes/' + entry.key, noteLabel(entry), entry === topic));
     const filters = [choices, topics].filter(Boolean).map(row =>
-        `<div style="display:flex;flex-wrap:wrap;gap:.5rem 1rem;margin-bottom:1rem">${row.join('')}</div>`
+        `<div class="note-options">${row.join('')}</div>`
     ).join('');
 
     // 本文を先読みせず、選択された記事の見出しと要約だけを表示する。
-    const cards = items.map(note =>
-        `<a class="card" href="#${note.id}"><strong>${escapeHtml(note.title[lang])}</strong>` +
-        `<span>${escapeHtml(note.summary[lang])}</span></a>`
-    ).join('');
     const title = topic ?? group;
     return heading(title ? noteLabel(title) : label) +
-        `<div data-original data-note-filters>${filters}</div><div class="cards" data-original>${cards}</div>`;
+        `<div data-original data-note-filters>${filters}</div>${noteCards(items)}`;
 }
 
 function navigation(activeProduct, active, focus, location, rest) {
@@ -905,6 +1015,7 @@ async function render() {
     let html;
     let location;
     let selectedTechnologyFlow;
+    let currentNote;
     try {
         if (technologyRoute || Object.hasOwn(products, project)) {
             // 技術メニューには既存の言語別バンドルが持つ見出しを使う。
@@ -912,10 +1023,12 @@ async function render() {
         }
         if(project==='search') html=searchFunctions(section??'',Number(part)||1);
         else if(!project||project==='home') html=home();
+        else if (project === 'notes' && section === 'tag' && !rest.length) html = noteTagIndex(part);
         else if (project === 'notes' && !part) html = notesIndex(section);
         else if (!section && productionNotes.some(note => note.id === project)) {
             // URL は共通のまま、一覧に登録した翻訳がある場合だけ本文を切り替える。
             const note = productionNotes.find(entry => entry.id === project);
+            currentNote = note;
             const articleId = note.translations?.[locale] ?? note.id;
             await loadScript(articleId + '.js');
             const back = noteTrail(project, locale);
@@ -975,6 +1088,12 @@ async function render() {
     flowClicks.abort();
     flowClicks = new AbortController();
     main.innerHTML=html;
+
+    // 本文ファイルは変更せず、表示中の記事の見出し直後にタグを置く。
+    if (currentNote) {
+        main.querySelector('article h1')?.insertAdjacentHTML('afterend', noteTagRow(currentNote));
+    }
+
     if(section==='detail'&&!pages[`${project}/detail/${part}`]) {
         const features=Object.entries(contracts.featureDesigns[project]??{});
         for(const heading of main.querySelectorAll('h2')) {

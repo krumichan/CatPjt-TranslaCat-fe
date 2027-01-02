@@ -6,7 +6,9 @@
     "repo": "tencent/Hy-MT3-1.8B-GGUF",
     "file": "Hy-MT3-1.8B-Q4_K_M.gguf",
     "size": 1.35,
-    "sha256": "bae6e591103654ff43ef0de7d1492f6e6df1f955505f6bb2cc52e86fc399a942"
+    "sha256": "bae6e591103654ff43ef0de7d1492f6e6df1f955505f6bb2cc52e86fc399a942",
+    "bytes": 1348432160,
+    "revision": "02969629feae5b30a9c084179517a5de188f8862"
   },
   {
     "id": "game",
@@ -15,7 +17,9 @@
     "repo": "sappho192/anyder-e2b-v0.1",
     "file": "anyder-e2b-v0.1.Q5_K_M.gguf",
     "size": 3.01,
-    "sha256": "85c827ba8e36d4c7a2be12ce37d63084031af6232b69a8d84fe52cf26874cc31"
+    "sha256": "85c827ba8e36d4c7a2be12ce37d63084031af6232b69a8d84fe52cf26874cc31",
+    "bytes": 3011133152,
+    "revision": "24ec37ec90c891086b796034b5b01aff43a823bc"
   },
   {
     "id": "quality",
@@ -24,6 +28,8 @@
     "repo": "tencent/Hy-MT3-7B-GGUF",
     "file": "Hy-MT3-7B-Q4_K_M.gguf",
     "size": 5.15,
-    "sha256": "e08a5098918c6615e1a84fbe714637237bfdc832e17761bdde4bb65878eb17c9"
+    "sha256": "e08a5098918c6615e1a84fbe714637237bfdc832e17761bdde4bb65878eb17c9",
+    "bytes": 5145531232,
+    "revision": "4447cb3fa166b0a9b7219fe942a7fa979ac46423"
   }
 ]

@@ -5,7 +5,7 @@ import { test } from "node:test";
 
 import { groupLines, hasGpuWork, LocalWorker, phraseKey, regionFrom, splitText } from "@/features/screen-translation/engine";
 import { defaults, parsePreferences, translationTarget } from "@/features/screen-translation/model";
-import { verifyBlock } from "@/features/screen-translation/storage";
+import { verifyBlock } from "../../public/workers/screen/v1/download.mjs";
 import { chooseReading } from "../../public/workers/screen/v1/language.mjs";
 import { requestFor } from "../../public/workers/screen/v1/metrics.js";
 import { APP_NAVIGATION_SECTIONS } from "@/components/navigation/app/appNavigationConfig";

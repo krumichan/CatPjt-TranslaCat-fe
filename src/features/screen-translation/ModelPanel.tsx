@@ -2,7 +2,7 @@ import { useRef } from "react";
 import { Check, Download, FolderOpen, HardDrive, Trash2 } from "lucide-react";
 
 import type { Text } from "./messages";
-import { models, modelUrl } from "./storage";
+import { models, officialUrl } from "./storage";
 import { button, link, muted, panel, primary } from "./styles";
 import type { useLibrary } from "./useLibrary";
 
@@ -14,6 +14,11 @@ type Props = {
     text: Text;
 };
 
+// 작은 저장 조각은 MB로, 모델 전체는 배포 안내와 같은 십진 GB로 표시한다.
+function sizeLabel(bytes: number) {
+    return bytes >= 1e9 ? (bytes / 1e9).toFixed(2) + " GB" : Math.ceil(bytes / 1e6) + " MB";
+}
+
 /** 모델은 사용자가 선택한 시점에만 읽는다. 설정에서는 저장과 삭제만 수행한다. */
 export function ModelPanel({ library, settings, loaded, release, text }: Props) {
     const picker = useRef<HTMLInputElement>(null);
@@ -21,8 +26,13 @@ export function ModelPanel({ library, settings, loaded, release, text }: Props) 
     const busy = progress !== null;
     const locked = busy || !initialized;
     const available = saved.includes(model.id);
+    const current = library.items[model.id]?.current ?? 0;
+    const previous = library.items[model.id]?.previous ?? 0;
+    const action = available ? "use" : current ? "continueDownload" : previous ? "update" : "install";
+    const remaining = Math.max(0, model.bytes - current);
+    const short = library.free !== undefined && library.free < remaining;
     const canUse = !locked && (settings || isolated);
-    const official = `https://huggingface.co/${model.repo}`;
+    const official = `https://huggingface.co/${model.repo}/tree/${model.revision}`;
 
     return (
         <section className={panel}>
@@ -52,16 +62,31 @@ export function ModelPanel({ library, settings, loaded, release, text }: Props) 
                         <span className={muted}>
                             {item.size.toFixed(2)} GB · {item.id === "game" ? "Q5_K_M" : "Q4_K_M"}
                             {saved.includes(item.id) && " · " + text("done")}
+                            {!!library.items[item.id]?.current && !saved.includes(item.id) && " · " + text("partial")}
                         </span>
                     </button>
                 ))}
             </div>
+            {initialized && <div className={muted + " mt-3 flex flex-wrap gap-x-4 gap-y-1"}>
+                <span title={model.sha256}>SHA-256 · {model.sha256.slice(0, 10)}</span>
+                {library.free !== undefined && <span>{text("free")} {sizeLabel(library.free)}</span>}
+                {!busy && !available && <>
+                    {current > 0 && <span>{text("partial")} {sizeLabel(current)}</span>}
+                    <span className={short ? "text-amber-700 dark:text-amber-300" : ""}>
+                        {text("remaining")} {sizeLabel(remaining)}
+                    </span>
+                </>}
+                {busy && library.downloading && <span>{text("checkpoint")}</span>}
+            </div>}
             <div className="mt-4 flex flex-wrap items-center gap-2">
-                {busy ? (
+                {busy && library.removing ? <span role="status" className={muted}>{text("removing")}</span> : busy ? (
                     <>
-                        <span role="status" className={muted}>{text(library.checking ? "verify" : "pending")} {progress}%</span>
-                        <progress className="max-w-44 flex-1 accent-teal-600" max={100} value={progress} />
-                        <button className={button} onClick={library.cancel}>{text("cancel")}</button>
+                        <span role="status" className={muted}>
+                            {text(library.transfer?.checking ? "verify" : "pending")} {progress}%
+                            {library.downloading && " · " + sizeLabel(library.transfer?.bytes ?? 0) + " / " + sizeLabel(model.bytes)}
+                        </span>
+                        <progress aria-label={model.name} className="max-w-44 flex-1 accent-teal-600" max={100} value={progress} />
+                        <button className={button} onClick={library.cancel}>{text(library.downloading ? "pauseDownload" : "cancel")}</button>
                     </>
                 ) : (
                     <>
@@ -69,7 +94,7 @@ export function ModelPanel({ library, settings, loaded, release, text }: Props) 
                             : (!settings || !available) && (
                                 <button disabled={!canUse} className={primary}
                                     onClick={() => void library.run(available ? "open" : "download")}>
-                                    {!available && <Download size={16} />}{text(available ? "use" : "install")}
+                                    {!available && <Download size={16} />}{text(action)}
                                 </button>
                             )}
                         {!settings && <>
@@ -82,14 +107,22 @@ export function ModelPanel({ library, settings, loaded, release, text }: Props) 
                                 <FolderOpen size={16} />{text("localFile")}
                             </button>
                         </>}
-                        {available && <button className={button} onClick={() => void library.run("remove")}>
+                        {available && (settings || library.error === "invalid") && (
+                            <button disabled={!canUse} className={button} onClick={() => void library.run("download")}>
+                                {text("repair")}
+                            </button>
+                        )}
+                        {previous > 0 && <button className={button} onClick={() => void library.run("previous")}>
+                            <Trash2 size={15} />{text("deleteOld")} · {sizeLabel(previous)}
+                        </button>}
+                        {current > 0 && <button className={button} onClick={() => void library.run("remove")}>
                             <Trash2 size={15} />{text("delete")}
                         </button>}
                     </>
                 )}
                 <a className={link + " sm:ml-auto"} href={official} target="_blank" rel="noreferrer">{text("terms")}</a>
                 <a className={link} target="_blank" rel="noreferrer"
-                    href={modelUrl(model).startsWith(official + "/") ? modelUrl(model) : official + "/resolve/main/" + model.file}>
+                    href={officialUrl(model)}>
                     {text("source")}
                 </a>
             </div>

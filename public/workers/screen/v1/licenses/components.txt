@@ -12,7 +12,21 @@ Kuromoji.js 0.1.2 and dictionary data. See kuromoji.txt and kuromoji-notice.md.
 Wllama 4.1.0, MIT (wllama.txt), based on llama.cpp (llama-cpp.txt).
 The JS wrapper includes KanaView instrumentation for adapter preference, submissions,
 dispatch counts and GPU buffer requests. The WASM is unmodified.
-Translation weights are not distributed in this application.
-https://huggingface.co/tencent/Hy-MT3-1.8B-GGUF
-https://huggingface.co/tencent/Hy-MT3-7B-GGUF
-https://huggingface.co/sappho192/anyder-e2b-v0.1
+
+Translation weights are optional downloads and are not bundled with the application.
+The original GGUF files are unmodified. Their model cards specify Apache-2.0.
+The Apache License 2.0 text is included in LICENSE in this directory.
+https://www.apache.org/licenses/LICENSE-2.0
+
+Tencent Hy-MT3. Copyright (C) 2026 Tencent. All rights reserved.
+Hy-MT3-1.8B-Q4_K_M.gguf
+https://huggingface.co/tencent/Hy-MT3-1.8B-GGUF/blob/02969629feae5b30a9c084179517a5de188f8862/LICENSE.txt
+SHA-256: bae6e591103654ff43ef0de7d1492f6e6df1f955505f6bb2cc52e86fc399a942
+Hy-MT3-7B-Q4_K_M.gguf
+https://huggingface.co/tencent/Hy-MT3-7B-GGUF/blob/4447cb3fa166b0a9b7219fe942a7fa979ac46423/LICENSE.txt
+SHA-256: e08a5098918c6615e1a84fbe714637237bfdc832e17761bdde4bb65878eb17c9
+
+Anyder E2B v0.1 by sappho192, based on google/gemma-4-E2B.
+anyder-e2b-v0.1.Q5_K_M.gguf
+https://huggingface.co/sappho192/anyder-e2b-v0.1/blob/24ec37ec90c891086b796034b5b01aff43a823bc/README.md
+SHA-256: 85c827ba8e36d4c7a2be12ce37d63084031af6232b69a8d84fe52cf26874cc31

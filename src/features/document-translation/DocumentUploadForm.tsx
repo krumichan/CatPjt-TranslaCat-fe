@@ -1,8 +1,9 @@
 "use client";
 
-import { FileText, UploadCloud } from "lucide-react";
+import { FileText, Info, Languages } from "lucide-react";
 import { useEffect, useId, useRef, useState, type DragEvent, type FormEvent } from "react";
 
+import { Mascot } from "@/components/service-select/Mascot";
 import { useRouter } from "@/navigation";
 import {
     createDocumentJob,
@@ -114,18 +115,17 @@ export function DocumentUploadForm({ loginSessionId, copy }: Props) {
     }
 
     return (
-        <form className={DOCUMENT_PANEL + " space-y-6"} onSubmit={(event) => void submit(event)}>
-            <DocumentSteps copy={copy} stage="upload" blocked={!!error} />
-            <fieldset disabled={uploading} className="min-w-0 space-y-6">
+        <form className="tc-split tc-document" onSubmit={(event) => void submit(event)}>
+            <fieldset disabled={uploading} className={DOCUMENT_PANEL + " space-y-4"}>
                 <div>
-                    <p className="mb-2 text-sm font-semibold">{copy.file}</p>
+                    <p className="sr-only">{copy.file}</p>
                     <label
                         htmlFor={inputId}
                         onDragOver={(event) => event.preventDefault()}
                         onDrop={handleDrop}
-                        className="flex min-h-44 cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-blue-300 bg-[var(--tc-soft)] px-4 py-5 text-center font-semibold text-blue-800 hover:bg-blue-50 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-blue-600 dark:border-blue-800 dark:bg-blue-950/50 dark:text-blue-200"
+                        className="tc-drop cursor-pointer"
                     >
-                        <UploadCloud className="size-6" aria-hidden="true" />
+                        <Mascot scene="document" className="h-24 w-36" />
                         {copy.chooseFile}
                         <input
                             id={inputId}
@@ -138,7 +138,7 @@ export function DocumentUploadForm({ loginSessionId, copy }: Props) {
                                 event.currentTarget.value = "";
                             }}
                         />
-                        <span id={inputId + "-limit"} className="text-xs font-normal text-slate-600 dark:text-slate-300">{copy.fileLimit}</span>
+
                     </label>
                     {file && (
                         <div className="mt-3 flex items-center gap-3 text-sm" role="status">
@@ -154,8 +154,8 @@ export function DocumentUploadForm({ loginSessionId, copy }: Props) {
                         </div>
                     )}
                 </div>
-                <div className="grid gap-4 sm:grid-cols-2">
-                    <label className="space-y-2 text-sm font-semibold">
+                <div className="tc-language-rows">
+                    <label className="grid items-center gap-2 text-sm font-semibold sm:grid-cols-[1fr_minmax(0,60%)]">
                         <span>{copy.sourceLanguage}</span>
                         <select className={FIELD_CLASS} value={source} onChange={(event) => {
                             changeSelection();
@@ -167,7 +167,7 @@ export function DocumentUploadForm({ loginSessionId, copy }: Props) {
                             ))}
                         </select>
                     </label>
-                    <label className="space-y-2 text-sm font-semibold">
+                    <label className="grid items-center gap-2 text-sm font-semibold sm:grid-cols-[1fr_minmax(0,60%)]">
                         <span>{copy.targetLanguage}</span>
                         <select className={FIELD_CLASS} value={target} onChange={(event) => {
                             changeSelection();
@@ -180,22 +180,46 @@ export function DocumentUploadForm({ loginSessionId, copy }: Props) {
                         </select>
                     </label>
                 </div>
-            </fieldset>
-            {(error || sameLanguage) && (
-                <p role="alert" className="text-sm font-medium text-red-700 dark:text-red-300">
-                    {documentErrorMessage(copy, error ?? "INVALID_LANGUAGE_PAIR")}
+                <p id={inputId + "-limit"} className="tc-note">
+                    <Info size={16} aria-hidden />
+                    {copy.fileLimit}
                 </p>
-            )}
-            {retryAt !== undefined && <p className="text-sm text-slate-600 dark:text-slate-300">{copy.retryLater}</p>}
-            <div className="flex justify-end">
-                <button
-                    type="submit"
-                    disabled={!file || !target || sameLanguage || uploading || retryAt !== undefined}
-                    className={DOCUMENT_PRIMARY_BUTTON + " w-full"}
-                >
-                    {uploading ? copy.uploading : copy.start}
-                </button>
-            </div>
+            </fieldset>
+
+            <section className={DOCUMENT_PANEL + " space-y-4"}>
+                <div className="flex items-center justify-between gap-2">
+                    <h2 className="text-lg font-bold">{copy.stage}</h2>
+                    <span className="rounded-lg bg-[var(--tc-soft)] px-2 py-1 text-xs font-semibold text-[var(--tc-primary)]">
+                        {copy.steps.upload}
+                    </span>
+                </div>
+                <DocumentSteps copy={copy} stage="upload" blocked={!!error} />
+                <dl className="divide-y divide-[var(--tc-ocean-border)]">
+                    {[copy.segmentProgress, copy.elapsed].map((name) => (
+                        <div key={name} className="flex items-center justify-between gap-3 py-3 font-semibold">
+                            <dt>{name}</dt>
+                            <dd>—</dd>
+                        </div>
+                    ))}
+                </dl>
+                <p className="tc-note"><Info size={16} aria-hidden />{copy.description}</p>
+                {(error || sameLanguage) && (
+                    <p role="alert" className="text-sm font-medium text-red-700 dark:text-red-300">
+                        {documentErrorMessage(copy, error ?? "INVALID_LANGUAGE_PAIR")}
+                    </p>
+                )}
+                {retryAt !== undefined && <p className="text-sm text-slate-600 dark:text-slate-300">{copy.retryLater}</p>}
+                <div className="flex justify-end">
+                    <button
+                        type="submit"
+                        disabled={!file || !target || sameLanguage || uploading || retryAt !== undefined}
+                        className={DOCUMENT_PRIMARY_BUTTON}
+                    >
+                        <Languages aria-hidden size={17} />
+                        {uploading ? copy.uploading : copy.start}
+                    </button>
+                </div>
+            </section>
         </form>
     );
 }

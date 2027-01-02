@@ -60,7 +60,7 @@ export function VoiceSessionSetup({ controller }: VoiceSessionSetupProps) {
                 </div>
             )}
 
-            <div className="grid gap-3 md:grid-cols-3" role="radiogroup" aria-label={t("setup.modeLabel")}>
+            <div className="grid gap-2" role="radiogroup" aria-label={t("setup.modeLabel")}>
                 {MODES.map(({ value, icon: Icon }) => {
                     const selected = setup.mode === value;
                     return (
@@ -72,7 +72,7 @@ export function VoiceSessionSetup({ controller }: VoiceSessionSetupProps) {
                             onClick={() => controller.updateSetup("mode", value)}
                             disabled={!supports(value) || controller.isBusy || controller.phase === "STREAMING"}
                             className={cn(
-                                "rounded-2xl border p-3 text-left transition disabled:cursor-not-allowed disabled:bg-slate-500/10",
+                                "tc-pick rounded-2xl border p-3 text-left transition disabled:cursor-not-allowed disabled:bg-slate-500/10",
                                 selected
                                     ? "border-[var(--tc-service-voice)] bg-orange-50 dark:bg-orange-950/30"
                                     : "border-zinc-200 hover:border-zinc-400 dark:border-zinc-800",
@@ -219,7 +219,7 @@ export function VoiceSessionSetup({ controller }: VoiceSessionSetupProps) {
 
             <div className="mt-6 flex justify-end">
                 {controller.phase === "PREPARING" && (
-                    <button type="button" onClick={() => void controller.reset()} className="mr-3 rounded-2xl border border-zinc-300 px-6 py-3 font-semibold dark:border-zinc-700">
+                    <button type="button" onClick={() => void controller.reset()} className="tc-btn mr-3">
                         {t("action.cancel")}
                     </button>
                 )}
@@ -227,7 +227,7 @@ export function VoiceSessionSetup({ controller }: VoiceSessionSetupProps) {
                     type="button"
                     onClick={() => void controller.start()}
                     disabled={!supports(setup.mode) || !controller.canStart || controller.isBusy}
-                    className="w-full rounded-xl bg-[#a84f2d] px-6 sm:w-auto py-3 font-semibold text-white transition hover:bg-[#8f4225] disabled:cursor-not-allowed disabled:opacity-50"
+                    className="tc-btn tc-fill"
                 >
                     {controller.phase === "PREPARING"
                         ? t("action.preparing")

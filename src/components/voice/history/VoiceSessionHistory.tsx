@@ -14,7 +14,7 @@ export function VoiceSessionHistory({ controller }: VoiceSessionHistoryProps) {
     const t = useTranslations("Voice");
 
     return (
-        <section className="rounded-3xl border border-zinc-200 bg-zinc-50/60 p-6 dark:border-zinc-800 dark:bg-zinc-900/20">
+        <section className="tc-panel">
             <div className="mb-5 flex items-center justify-between gap-3">
                 <div>
                     <div className="flex items-center gap-1">

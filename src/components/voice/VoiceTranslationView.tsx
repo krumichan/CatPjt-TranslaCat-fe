@@ -33,12 +33,14 @@ export function VoiceTranslationView({ controller }: VoiceTranslationViewProps) 
 
             {/* 終了時に設定を再表示しても最終議事録と直前の発話が画面下に押し出されないようにする。 */}
             <VoiceLiveSessionPanel controller={controller.live} />
-            {(!controller.live.session || controller.live.session.status === "FAILED" || controller.live.phase === "PREPARING" || controller.live.phase === "COMPLETED") &&
-                controller.live.phase !== "COMPLETING" && (
-                    <VoiceSessionSetup controller={controller.live} />
-                )}
+            <div className="tc-split">
+                {(!controller.live.session || controller.live.session.status === "FAILED" || controller.live.phase === "PREPARING" || controller.live.phase === "COMPLETED") &&
+                    controller.live.phase !== "COMPLETING" && (
+                        <VoiceSessionSetup controller={controller.live} />
+                    )}
 
-            <VoiceSessionHistory controller={controller.history} />
+                <VoiceSessionHistory controller={controller.history} />
+            </div>
         </div>
     );
 }

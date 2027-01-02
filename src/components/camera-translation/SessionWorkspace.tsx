@@ -15,8 +15,8 @@ import { useStillCamera } from "@/features/camera-translation/useStillCamera";
 import { Link } from "@/navigation";
 
 const panel = "tc-panel rounded-[18px] border border-[var(--tc-ocean-border)] bg-[var(--tc-panel)] p-4 sm:p-6";
-const button = "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold disabled:opacity-50 dark:border-slate-600";
-const action = "inline-flex min-h-11 items-center justify-center rounded-xl bg-[#147568] px-4 py-2 text-sm font-semibold text-white hover:bg-[#0d6358] disabled:opacity-50";
+const button = "tc-btn";
+const action = "tc-btn tc-fill";
 
 /** 로그인 계정이 바뀌면 미리보기와 편집 상태도 함께 폐기한다. */
 export function SessionWorkspace({ sessionId }: { sessionId: string }) {
@@ -109,7 +109,7 @@ export function SessionWorkspace({ sessionId }: { sessionId: string }) {
                 </Link>
             </ServiceHeading>
 
-            <div className="mx-auto max-w-5xl space-y-4"
+            <div className="tc-split tc-photo"
                 onDragOver={event => event.preventDefault()}
                 onDrop={event => {
                     event.preventDefault();
@@ -151,7 +151,7 @@ export function SessionWorkspace({ sessionId }: { sessionId: string }) {
                         )}
                     </div>
                     {!flow.photo && cameraStatus === "closed" && (
-                        <div className="rounded-2xl border-2 border-dashed border-[var(--tc-ocean-border)] bg-[var(--tc-soft)] px-4 py-10 text-center">
+                        <div className="tc-drop rounded-2xl border-2 border-dashed border-[var(--tc-ocean-border)] bg-[var(--tc-soft)] px-4 py-10 text-center">
                             <ImagePlus className="mx-auto mb-2 size-10 text-[var(--tc-mint)]" aria-hidden="true" />
                             <p className="text-sm font-semibold">{copy.hint}</p>
                             <span className="text-xs">JPEG · PNG · WebP · {copy.fileLimit}</span>
@@ -181,119 +181,124 @@ export function SessionWorkspace({ sessionId }: { sessionId: string }) {
                     )}
                     {inputError && <p role="alert">{inputError}</p>}
                     {cameraError && <p role="alert" className="text-sm text-red-600 dark:text-red-300">{copy.captureError}</p>}
-                    <div className="flex flex-wrap items-end gap-3">
-                        <label className="flex grow flex-col gap-1 text-sm font-medium">
-                            {copy.language}
-                            <select
-                                className="min-h-11 rounded-xl border border-slate-300 bg-transparent px-2 dark:border-slate-600"
-                                value={flow.pair.sourceLanguage}
-                                disabled={busy}
-                                onChange={(event) => {
-                                    const pair = CAMERA_LANGUAGE_PAIRS.find(
-                                        ({ sourceLanguage }) => sourceLanguage === event.currentTarget.value,
-                                    );
-                                    if (pair) flow.choosePair(pair);
-                                }}
-                            >
-                                {CAMERA_LANGUAGE_PAIRS.map(({ sourceLanguage, targetLanguage }) => (
-                                    <option key={sourceLanguage} value={sourceLanguage}>
-                                        {languages.of(sourceLanguage)} → {languages.of(targetLanguage)}
-                                    </option>
-                                ))}
-                            </select>
-                        </label>
-                        <button type="button" className={button} disabled={!flow.photo || busy}
-                            onClick={() => { closeCamera(); void flow.recognize(); }}>
-                            {copy.readText}
-                        </button>
-                        <button type="button" className={action} disabled={!flow.photo || busy}
-                            onClick={() => { closeCamera(); void flow.recognize(true); }}>
-                            {copy.translateImage}
-                        </button>
-                        {busy && flow.busy !== "save" && (
-                            <button className={button} type="button" onClick={flow.cancel}>{copy.stop}</button>
-                        )}
-                    </div>
-                    {flow.busy && <p role="status" className="text-sm">{progress[flow.busy]}</p>}
-                    {flow.message && <p role="alert" className="text-sm text-red-600 dark:text-red-300">{flow.message}</p>}
                 </section>
 
-                <section hidden={!flow.segments} className={`${panel} space-y-4`} aria-label={copy.recognized}>
-                    <h2 className="text-lg font-bold">{copy.recognized}</h2>
-                    {flow.segments?.length === 0 && <p role="status">{copy.noText}</p>}
-                    {!!flow.segments?.length && (
-                        <>
-                            <div className="flex flex-wrap items-center justify-between gap-2">
-                                <p className="text-sm text-slate-600 dark:text-slate-300">{copy.selection}</p>
-                                <button type="button" className={button} onClick={() => setEditing(!editing)} disabled={busy}>
-                                    {editing ? copy.done : copy.edit}
-                                </button>
-                                <button type="button" className={action} disabled={!flow.canTranslate || busy}
-                                    onClick={() => void flow.translate()}>
-                                    {copy.translate}
-                                </button>
-                            </div>
-                            <ul className="max-h-[32rem] space-y-3 overflow-y-auto">
-                                {flow.segments.map((segment) => {
-                                    const result = flow.photo.translations.get(segment.id);
-                                    const suggestion = flow.photo.suggestion;
-                                    const canFocus = planFocus(flow.photo, segment.polygon) !== null;
-                                    return (
-                                        <li key={segment.id} className="space-y-2 rounded-xl border border-slate-200 p-3 dark:border-slate-700">
-                                            <label className="flex items-start gap-2 text-sm">
-                                                <input type="checkbox" className="mt-1 size-4"
-                                                    checked={flow.photo.selected.includes(segment.id)}
-                                                    disabled={busy}
-                                                    onChange={(event) => flow.setSelected(segment.id, event.currentTarget.checked)} />
-                                                <span className="break-words">{segment.text}</span>
-                                            </label>
-                                            {editing && (
-                                                <div className="grid gap-2 sm:grid-cols-2">
-                                                    {canFocus && (
-                                                        <div className="flex flex-wrap items-center gap-2 sm:col-span-2">
-                                                            <button type="button" className={button}
-                                                                disabled={busy || suggestion?.id === segment.id}
-                                                                onClick={() => void flow.reread(segment)}>
-                                                                {copy.focus}
+                <div className="grid gap-4">
+                    <section className={panel}>
+                        <div className="flex flex-wrap items-end gap-3">
+                            <label className="flex grow flex-col gap-1 text-sm font-medium">
+                                {copy.language}
+                                <select
+                                    className="min-h-11 rounded-xl border border-slate-300 bg-transparent px-2 dark:border-slate-600"
+                                    value={flow.pair.sourceLanguage}
+                                    disabled={busy}
+                                    onChange={(event) => {
+                                        const pair = CAMERA_LANGUAGE_PAIRS.find(
+                                            ({ sourceLanguage }) => sourceLanguage === event.currentTarget.value,
+                                        );
+                                        if (pair) flow.choosePair(pair);
+                                    }}
+                                >
+                                    {CAMERA_LANGUAGE_PAIRS.map(({ sourceLanguage, targetLanguage }) => (
+                                        <option key={sourceLanguage} value={sourceLanguage}>
+                                            {languages.of(sourceLanguage)} → {languages.of(targetLanguage)}
+                                        </option>
+                                    ))}
+                                </select>
+                            </label>
+                            <button type="button" className={button} disabled={!flow.photo || busy}
+                                onClick={() => { closeCamera(); void flow.recognize(); }}>
+                                {copy.readText}
+                            </button>
+                            <button type="button" className={action} disabled={!flow.photo || busy}
+                                onClick={() => { closeCamera(); void flow.recognize(true); }}>
+                                {copy.translateImage}
+                            </button>
+                            {busy && flow.busy !== "save" && (
+                                <button className={button} type="button" onClick={flow.cancel}>{copy.stop}</button>
+                            )}
+                        </div>
+                        {flow.busy && <p role="status" className="text-sm">{progress[flow.busy]}</p>}
+                        {flow.message && <p role="alert" className="text-sm text-red-600 dark:text-red-300">{flow.message}</p>}
+                    </section>
+
+                    <section hidden={!flow.segments} className={`${panel} space-y-4`} aria-label={copy.recognized}>
+                        <h2 className="text-lg font-bold">{copy.recognized}</h2>
+                        {flow.segments?.length === 0 && <p role="status">{copy.noText}</p>}
+                        {!!flow.segments?.length && (
+                            <>
+                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                    <p className="text-sm text-slate-600 dark:text-slate-300">{copy.selection}</p>
+                                    <button type="button" className={button} onClick={() => setEditing(!editing)} disabled={busy}>
+                                        {editing ? copy.done : copy.edit}
+                                    </button>
+                                    <button type="button" className={action} disabled={!flow.canTranslate || busy}
+                                        onClick={() => void flow.translate()}>
+                                        {copy.translate}
+                                    </button>
+                                </div>
+                                <ul className="max-h-[32rem] space-y-3 overflow-y-auto">
+                                    {flow.segments.map((segment) => {
+                                        const result = flow.photo.translations.get(segment.id);
+                                        const suggestion = flow.photo.suggestion;
+                                        const canFocus = planFocus(flow.photo, segment.polygon) !== null;
+                                        return (
+                                            <li key={segment.id} className="space-y-2 rounded-xl border border-slate-200 p-3 dark:border-slate-700">
+                                                <label className="flex items-start gap-2 text-sm">
+                                                    <input type="checkbox" className="mt-1 size-4"
+                                                        checked={flow.photo.selected.includes(segment.id)}
+                                                        disabled={busy}
+                                                        onChange={(event) => flow.setSelected(segment.id, event.currentTarget.checked)} />
+                                                    <span className="break-words">{segment.text}</span>
+                                                </label>
+                                                {editing && (
+                                                    <div className="grid gap-2 sm:grid-cols-2">
+                                                        {canFocus && (
+                                                            <div className="flex flex-wrap items-center gap-2 sm:col-span-2">
+                                                                <button type="button" className={button}
+                                                                    disabled={busy || suggestion?.id === segment.id}
+                                                                    onClick={() => void flow.reread(segment)}>
+                                                                    {copy.focus}
+                                                                </button>
+                                                                {suggestion?.id === segment.id && (
+                                                                    <>
+                                                                        <span className="break-all">{suggestion.text}</span>
+                                                                        <button type="button" className={button} disabled={busy}
+                                                                            onClick={() => flow.edit(segment.id, true, suggestion.text)}>
+                                                                            {copy.apply}
+                                                                        </button>
+                                                                    </>
+                                                                )}
+                                                            </div>
+                                                        )}
+                                                        <textarea className="rounded-lg border bg-transparent p-2"
+                                                            aria-label={copy.original} disabled={busy} value={segment.text}
+                                                            onChange={event => flow.edit(segment.id, true, event.target.value)} />
+                                                        <textarea className="rounded-lg border bg-transparent p-2"
+                                                            aria-label={copy.translated} disabled={busy} value={result?.text ?? ""}
+                                                            onChange={event => flow.edit(segment.id, false, event.target.value)} />
+                                                    </div>
+                                                )}
+                                                {result && (
+                                                    <div className="space-y-2 pl-6 text-sm" aria-label={copy.translated}>
+                                                        <p className="break-words">{result.text || copy.translationFailed}</p>
+                                                        {result.text && ([...segment.text].length > 200 || [...result.text].length > 500)
+                                                            ? <p>{copy.wordLimit}</p> : result.text?.trim() && segment.text.trim() && (
+                                                            <button type="button" className={button} disabled={busy || result.saved}
+                                                                onClick={() => void flow.save(segment)}>
+                                                                {result.saved ? copy.saved : copy.save}
                                                             </button>
-                                                            {suggestion?.id === segment.id && (
-                                                                <>
-                                                                    <span className="break-all">{suggestion.text}</span>
-                                                                    <button type="button" className={button} disabled={busy}
-                                                                        onClick={() => flow.edit(segment.id, true, suggestion.text)}>
-                                                                        {copy.apply}
-                                                                    </button>
-                                                                </>
-                                                            )}
-                                                        </div>
-                                                    )}
-                                                    <textarea className="rounded-lg border bg-transparent p-2"
-                                                        aria-label={copy.original} disabled={busy} value={segment.text}
-                                                        onChange={event => flow.edit(segment.id, true, event.target.value)} />
-                                                    <textarea className="rounded-lg border bg-transparent p-2"
-                                                        aria-label={copy.translated} disabled={busy} value={result?.text ?? ""}
-                                                        onChange={event => flow.edit(segment.id, false, event.target.value)} />
-                                                </div>
-                                            )}
-                                            {result && (
-                                                <div className="space-y-2 pl-6 text-sm" aria-label={copy.translated}>
-                                                    <p className="break-words">{result.text || copy.translationFailed}</p>
-                                                    {result.text && ([...segment.text].length > 200 || [...result.text].length > 500)
-                                                        ? <p>{copy.wordLimit}</p> : result.text?.trim() && segment.text.trim() && (
-                                                        <button type="button" className={button} disabled={busy || result.saved}
-                                                            onClick={() => void flow.save(segment)}>
-                                                            {result.saved ? copy.saved : copy.save}
-                                                        </button>
-                                                    )}
-                                                </div>
-                                            )}
-                                        </li>
-                                    );
-                                })}
-                            </ul>
-                        </>
-                    )}
-                </section>
+                                                        )}
+                                                    </div>
+                                                )}
+                                            </li>
+                                        );
+                                    })}
+                                </ul>
+                            </>
+                        )}
+                    </section>
+                </div>
             </div>
         </main>
     );

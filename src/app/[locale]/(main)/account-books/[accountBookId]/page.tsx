@@ -132,32 +132,34 @@ export default function AccountBookDetailPage() {
                             </nav>
 
                             {/* パネル切替時にも編集中の値、選択月と取得済みデータを保持する。 */}
-                            <AccountBookDetailSummarySmartSection
-                                active={active}
-                                accountBookId={accountBookId}
-                                selectedMonth={selectedMonth}
-                                fallbackCurrencyCode={currencyCode}
-                            />
-
-                            <div hidden={active !== "fixed"} className="b-book-section">
-                                <AccountBookFixedCostSmartSection
+                            <div className={active === "transactions" ? "b-ledger-columns" : undefined}>
+                                <AccountBookDetailSummarySmartSection
+                                    active={active}
                                     accountBookId={accountBookId}
                                     selectedMonth={selectedMonth}
-                                    currencyCode={currencyCode}
+                                    fallbackCurrencyCode={currencyCode}
                                 />
-                            </div>
 
-                            <div hidden={active !== "transactions" && !isCreateTransactionModalOpen} className="b-book-section">
-                                <AccountBookTransactionSmartSection
-                                    accountBookId={accountBookId}
-                                    selectedMonth={selectedMonth}
-                                    currencyCode={currencyCode}
-                                    isCreateModalOpen={isCreateTransactionModalOpen}
-                                    onCloseCreateModal={() =>
-                                        setIsCreateTransactionModalOpen(false)
-                                    }
-                                    onChangeSelectedMonth={setSelectedMonth}
-                                />
+                                <div hidden={active !== "fixed"} className="b-book-section">
+                                    <AccountBookFixedCostSmartSection
+                                        accountBookId={accountBookId}
+                                        selectedMonth={selectedMonth}
+                                        currencyCode={currencyCode}
+                                    />
+                                </div>
+
+                                <div hidden={active !== "transactions" && !isCreateTransactionModalOpen} className="b-book-section b-transactions">
+                                    <AccountBookTransactionSmartSection
+                                        accountBookId={accountBookId}
+                                        selectedMonth={selectedMonth}
+                                        currencyCode={currencyCode}
+                                        isCreateModalOpen={isCreateTransactionModalOpen}
+                                        onCloseCreateModal={() =>
+                                            setIsCreateTransactionModalOpen(false)
+                                        }
+                                        onChangeSelectedMonth={setSelectedMonth}
+                                    />
+                                </div>
                             </div>
                         </>
                     )}

@@ -51,7 +51,7 @@ export default function AccountBookDetailSummarySmartSection({
 
     return (
         <>
-            <div hidden={active !== "transactions" && active !== "charts"} className={active === "charts" ? "b-chart-view" : undefined}>
+            <div hidden={active !== "transactions" && active !== "charts"} className={active === "charts" ? "b-chart-view" : "b-ledger-summary"}>
                 {accountBookSummaryQueryError && (
                     <div className="mb-4 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-600 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300">
                         {t("summaryCards.messages.loadFailed")}
@@ -82,7 +82,7 @@ export default function AccountBookDetailSummarySmartSection({
                     />
                 </div>
 
-                <div className="mt-6 mb-6 grid gap-6 lg:grid-cols-2">
+                <div className="b-ledger-ranking mt-6 mb-6 grid gap-6 lg:grid-cols-2">
                     <ExpenseRankingChart
                         key={`category-${accountBookId}-${selectedMonth}`}
                         accountBookId={accountBookId}

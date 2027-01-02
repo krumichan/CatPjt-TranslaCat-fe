@@ -93,7 +93,7 @@ export default function AccountBookExpenseGoalCard({
 
     return (
         <>
-            <div className="mb-6 rounded-2xl border border-slate-200 bg-white/95 p-3 sm:p-5 shadow-[0_12px_30px_rgba(15,23,42,0.12)] backdrop-blur-md dark:border-white/10 dark:bg-zinc-800/80 dark:shadow-xl">
+            <div className="b-ledger-goal mb-6 rounded-2xl border border-slate-200 bg-white/95 p-3 sm:p-5 shadow-[0_12px_30px_rgba(15,23,42,0.12)] backdrop-blur-md dark:border-white/10 dark:bg-zinc-800/80 dark:shadow-xl">
                 <div className="mb-4 flex flex-wrap items-start justify-between gap-4">
                     <div>
                         <div className="flex items-center gap-1">

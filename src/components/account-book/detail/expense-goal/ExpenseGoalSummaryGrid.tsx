@@ -25,7 +25,7 @@ export default function ExpenseGoalSummaryGrid({
 }: ExpenseGoalSummaryGridProps) {
     const formatAmount = useAmountFormatter();
     return (
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div className="b-ledger-totals grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div className="rounded-xl bg-slate-50 p-3 dark:bg-black/20">
                 <p className="text-xs font-semibold text-slate-500 dark:text-slate-400">
                     {currentExpenseLabel}

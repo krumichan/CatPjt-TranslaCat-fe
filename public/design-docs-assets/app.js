@@ -322,6 +322,19 @@ const productionNotes = [{
         ja: 'ボタンを426件比べて、そろえる寸法と内容に合わせる寸法を考えたよ。',
         en: 'After 426 button comparisons, I had a better idea of which dimensions should stay flexible.',
     },
+}, {
+    id: 'shared-listening-audio',
+    translations: { ja: 'shared-listening-audio-ja', en: 'shared-listening-audio-en' },
+    title: {
+        ko: '듣기 문제 세 개가 음성 파일 하나를 쓴다면, 하나를 지울 때는?',
+        ja: 'リスニング3問で音声ファイルが一つ。1問消したらどうなる？',
+        en: 'Three listening exercises share one audio file. What if I delete one?',
+    },
+    summary: {
+        ko: '한 번 합성한 목소리를 다시 쓰는 과정에서 삭제 버튼이 더 어려웠던 이유야.',
+        ja: '一度作った音声を使い回す仕組みで、削除のほうが難しかった理由。',
+        en: 'Reusing a recording was the easy part. Then I had to decide what deleting an exercise should do.',
+    },
 }];
 const notesLabels = {
     ko: ['제작 노트', '전체 글', '만든 과정, 비용, 실험과 시행착오'],

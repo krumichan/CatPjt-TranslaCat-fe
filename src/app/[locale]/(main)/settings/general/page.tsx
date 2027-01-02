@@ -4,7 +4,7 @@ import { ArrowDown, ArrowLeft, ArrowUp, Check } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 
-import { artwork, shortcuts, swapShortcuts, type HomePreferences } from "@/components/service-select/homeModel";
+import { artwork, decodeHome, shortcuts, swapShortcuts, type HomePreferences } from "@/components/service-select/homeModel";
 import { Mascot } from "@/components/service-select/Mascot";
 import { ServiceArt } from "@/components/service-select/ServiceArt";
 import { useHome } from "@/components/service-select/useHome";
@@ -27,27 +27,32 @@ export default function HomeSettingsPage() {
     );
 
     return (
-        <div className="mx-auto max-w-3xl px-5 pt-22 pb-12">
+        <div className="tc-workspace b-general">
             <Link href="/" className="inline-flex items-center gap-2 py-2 text-sm">
                 <ArrowLeft size={16} /> {t("home")}
             </Link>
-            <h1 className="my-3 text-2xl font-extrabold">{t("prefs")}</h1>
+            <header className="b-edit-summary">
+                <h1 className="my-3 text-2xl font-extrabold">{t("prefs")}</h1>
+                <button type="button" className="tc-btn b-small" disabled={!key}
+                    onClick={() => apply({ ...decodeHome(null), motion: true, recent: prefs.recent })}>
+                    {t("panel.restore")}
+                </button>
+            </header>
             <p className="mb-5 text-sm text-slate-600 dark:text-slate-300">{t("device")}</p>
             {failed && <p role="alert">{t("unavailable")}</p>}
             <fieldset className="tc-panel mb-6">
                 <legend className="mb-2 font-semibold">{t("catStyle")}</legend>
-                <div className="grid grid-cols-2 gap-3">
+                <div className="tc-tabs">
                     {(["white", "ink"] as const).map((mascot) => (
                         <button key={mascot} type="button" disabled={!key}
-                            aria-pressed={prefs.mascot === mascot} onClick={() => apply({ mascot })}
-                            className="tc-pick rounded-2xl border-2 border-slate-300 px-2 py-3 aria-pressed:border-sky-600 aria-pressed:bg-sky-500/10">
-                            <Mascot scene="settings" variant={mascot} className="h-20 w-full" />
-                            <span className="flex items-center justify-center gap-1">
-                                {prefs.mascot === mascot && <Check size={16} />}
-                                {t(mascot === "white" ? "catWhite" : "catInk")}
-                            </span>
+                            aria-pressed={prefs.mascot === mascot} onClick={() => apply({ mascot })}>
+                            {t(mascot === "white" ? "catWhite" : "catInk")}
                         </button>
                     ))}
+                </div>
+                <div className="b-cat-example">
+                    <Mascot scene="settings" variant={prefs.mascot} className="h-20 w-24" />
+                    <Link className="tc-btn tc-fill" href="/">{t("home")}</Link>
                 </div>
                 <label className="b-row mt-3">
                     {t("panel.animate")}

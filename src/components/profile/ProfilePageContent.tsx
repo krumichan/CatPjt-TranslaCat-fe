@@ -34,7 +34,7 @@ export default function ProfilePageContent() {
 
     // プロフィールが揃った場合にだけ編集フォームを作り、画像更新も取得元の状態へ反映する。
     return (
-        <main className="space-y-6 pt-24">
+        <main className="tc-workspace b-profile-page space-y-6">
             <SettingsSubPageHeader
                 eyebrow={t("eyebrow")}
                 title={t("title")}
@@ -57,8 +57,7 @@ export default function ProfilePageContent() {
 
             {!isLoading && !loadErrorCode && profile && (
                 <>
-                    <div className="grid gap-6 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
-                        <ProfileInfoCard profile={profile} />
+                    <div className="b-profile-grid">
 
                         <ProfileEditForm
                             form={form}
@@ -72,12 +71,11 @@ export default function ProfilePageContent() {
                             onReset={resetForm}
                             onSave={saveProfile}
                         />
+                        <aside className="grid min-w-0 gap-4">
+                            <ProfileInfoCard profile={profile} />
+                            <ProfileImageSettings profile={profile} onProfileChange={applyImageProfileUpdate} />
+                        </aside>
                     </div>
-
-                    <ProfileImageSettings
-                        profile={profile}
-                        onProfileChange={applyImageProfileUpdate}
-                    />
                 </>
             )}
         </main>

@@ -31,8 +31,9 @@
 .row { margin: 18px 0 8px; justify-content: space-between; min-height: 42px; }
 .row h2 { font-size: clamp(1.05rem, 2.1cqw, 1.3rem); font-weight: 780; letter-spacing: -.03em; }
 .row a {
-    min-height: 42px;
-    border-radius: 10px;
+    min-height: 30px;
+    padding-inline: 5px;
+    border-radius: 11px;
     color: var(--tc-primary);
     font-size: .875rem;
     font-weight: 650;
@@ -168,4 +169,15 @@
 @container (max-width: 685px) {
     .station { width: 53%; max-width: 204px; }
     .feature .action { margin-top: 6px; }
+}
+
+.banner > button {
+    inset-block-start: 50%;
+    translate: 0 -50%;
+    width: 123px;
+    height: 123px;
+    border-radius: 30px;
+}
+@media (max-width: 740px) {
+    .banner > button { width: 85px; height: 85px; }
 }

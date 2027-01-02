@@ -15,9 +15,9 @@ export function AuthPageFrame({ title, description, children, tab }: {
 
     return (
         <main data-auth-tab={tab} className="tc-auth grid min-h-dvh place-items-center px-4 py-8">
-            <div className="mx-auto grid w-full max-w-md gap-x-5 lg:max-w-4xl lg:grid-cols-2">
+            <div className="auth-frame">
                 {/* 인증 화면도 앱 헤더와 같은 고양이 워드마크를 사용합니다. */}
-                <div className="relative mb-4 flex items-center justify-center gap-2 overflow-hidden rounded-3xl border border-[var(--tc-ocean-border)] bg-[url(/images/integrated-b/coast.svg)] bg-size-[auto_65%] bg-bottom-right bg-no-repeat py-5 lg:mb-0 lg:flex-col lg:gap-6">
+                <div className="auth-cover">
                     <BrandWordmark alt="TranslaCat" className="w-[min(55vw,220px)]" priority />
                     <MascotPlayer scene="welcome" interactive className="size-16 shrink-0 lg:size-64"
                         playLabel={navigation("playCat")} stopLabel={navigation("stopCat")} />

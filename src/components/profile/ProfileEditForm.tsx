@@ -137,7 +137,7 @@ export default function ProfileEditForm({
                         id="bio"
                         value={form.bio}
                         maxLength={200}
-                        rows={5}
+                        rows={4}
                         onChange={(event) =>
                             onChange("bio", event.target.value)
                         }
@@ -166,15 +166,15 @@ export default function ProfileEditForm({
                     </div>
                 )}
 
-                <div className="flex flex-col gap-3 sm:flex-row sm:justify-end">
+                <div className="tc-dialog-actions">
                     <button
                         type="button"
                         onClick={onReset}
                         disabled={isSaving || !hasChanges}
-                        className="inline-flex items-center justify-center gap-2 rounded-2xl border border-slate-200 px-5 py-3 text-sm font-black text-slate-500 transition hover:border-orange-300 hover:text-orange-500 disabled:cursor-not-allowed disabled:opacity-50 dark:border-white/10 dark:text-slate-300 dark:hover:border-orange-400/60 dark:hover:text-orange-200"
+                        className="tc-btn"
                     >
                         <RotateCcw
-                            className="h-4 w-4"
+                            size={19}
                             aria-hidden="true"
                         />
                         {t("actions.cancel")}
@@ -183,10 +183,10 @@ export default function ProfileEditForm({
                     <button
                         type="submit"
                         disabled={isSaving || !hasChanges}
-                        className="inline-flex items-center justify-center gap-2 rounded-2xl bg-orange-500 px-5 py-3 text-sm font-black text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-orange-600 disabled:cursor-not-allowed disabled:opacity-60 dark:bg-orange-400 dark:text-slate-950 dark:hover:bg-orange-300"
+                        className="tc-btn tc-fill"
                     >
                         <Save
-                            className="h-4 w-4"
+                            size={19}
                             aria-hidden="true"
                         />
                         {isSaving

@@ -6,7 +6,7 @@ import styles from "./mascot.module.css";
 
 // 시안에 정의된 서비스별 풍경만 바꾸고 캐릭터 선택과 재생은 공유한다.
 const landscapes: Record<string, string> = {
-    "tm-sound": "sky", "tm-speak": "sky", "tm-pals": "sky", "t-market": "mint", "tm-user": "sky", "tm-paper": "pink", "tm-toon": "pink",
+    "tc-listening": "sky", "tm-sound": "sky", "tm-speak": "sky", "tm-pals": "sky", "t-market": "mint", "tm-user": "sky", "tm-paper": "pink", "tm-toon": "pink",
     "tm-post": "pink", "tc-money": "mint", "tm-cards": "mint", "t-night": "dusk",
 };
 

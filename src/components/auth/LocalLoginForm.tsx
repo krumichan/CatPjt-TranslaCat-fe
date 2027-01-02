@@ -1,12 +1,15 @@
 "use client";
 
+import { Check } from "lucide-react";
+import GoogleLoginButton from "./GoogleLoginButton";
+
 import { useState, type FormEvent } from "react";
 import { signIn } from "next-auth/react";
 import { useLocale, useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 
 import { Link, useRouter } from "@/navigation";
-import { AuthErrorMessage, AuthField, authButtonClass } from "@/components/auth/AuthFormParts";
+import { AuthErrorMessage, AuthField } from "@/components/auth/AuthFormParts";
 
 export default function LocalLoginForm() {
     const t = useTranslations("Auth");
@@ -81,9 +84,13 @@ export default function LocalLoginForm() {
                 onChange={(e) => setPassword(e.target.value)}
                 disabled={busy}
             />
-            <button type="submit" className={`${authButtonClass} w-full`} disabled={busy}>
-                {busy ? t("working") : t("login")}
-            </button>
+            <div className="auth-actions">
+                <GoogleLoginButton label={t("googleLogin")} />
+                <button type="submit" className="tc-btn tc-fill" disabled={busy}>
+                    <Check size={16} aria-hidden />
+                    {busy ? t("working") : t("login")}
+                </button>
+            </div>
             <p className="text-center text-sm text-slate-500">
                 {t("noAccount")}{" "}
                 <Link

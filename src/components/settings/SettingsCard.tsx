@@ -46,10 +46,7 @@ export default function SettingsCard({ card }: SettingsCardProps) {
                         )}
 
                         <span
-                            className={`rounded-full px-2 py-1 text-[11px] font-bold ${isEnabled
-                                    ? "bg-emerald-50 text-emerald-600 dark:bg-emerald-500/10 dark:text-emerald-300"
-                                    : "bg-slate-200 text-slate-500 dark:bg-white/10 dark:text-slate-400"
-                                }`}
+                            className={isEnabled ? "sr-only" : "text-xs text-[var(--tc-muted)]"}
                         >
                             {t(card.statusKey)}
                         </span>

@@ -1,5 +1,5 @@
 import { signIn } from "next-auth/react";
-import Image from "next/image";
+import { UserRound } from "lucide-react";
 import { useLocale } from "next-intl";
 import { useState } from "react";
 
@@ -24,14 +24,6 @@ export default function GoogleLoginButton({ label }: { label: string }) {
         }
     };
 
-    const buttonStyle = `
-        h-12 w-12 bg-white border border-gray-300 rounded-full
-        inline-flex items-center justify-center shadow-sm hover:bg-gray-50
-        text-black transition-colors duration-200
-        focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500
-        disabled:cursor-wait disabled:opacity-60
-    `;
-
     return (
         <div className="flex flex-col items-center gap-3">
             <button
@@ -39,14 +31,10 @@ export default function GoogleLoginButton({ label }: { label: string }) {
                 disabled={busy}
                 onClick={() => void login()}
                 aria-label={label}
-                className={buttonStyle}
+                className="tc-btn b-google"
             >
-                <Image
-                    src="https://authjs.dev/img/providers/google.svg"
-                    alt=""
-                    width={20}
-                    height={20}
-                />
+                <UserRound size={16} aria-hidden />
+                {label}
             </button>
             <AuthErrorMessage code={error} />
         </div>

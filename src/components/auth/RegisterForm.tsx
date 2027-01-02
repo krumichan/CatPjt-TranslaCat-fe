@@ -1,5 +1,6 @@
 "use client";
 
+import { Check } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { useTranslations } from "next-intl";
 
@@ -134,10 +135,10 @@ export default function RegisterForm() {
             <AuthErrorMessage code={error} />
             <button
                 type="submit"
-                className={`${authButtonClass} w-full`}
+                className={`${authButtonClass} b-signup`}
                 disabled={busy || !verification.verified}
             >
-                {busy ? t("working") : t("createAccount")}
+                <Check size={19} aria-hidden /> {busy ? t("working") : t("createAccount")}
             </button>
             <p className="text-center text-sm text-slate-500">
                 {t("hasAccount")}{" "}

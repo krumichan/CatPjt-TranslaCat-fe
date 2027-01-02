@@ -1,5 +1,7 @@
 "use client";
 
+import { useState } from "react";
+import { Surface } from "@/components/common/Surface";
 import { useTranslations } from "next-intl";
 
 import { GuideHelpLink } from "@/components/common/GuideHelpLink";
@@ -17,6 +19,8 @@ export default function ProfileImageSettings({
     profile,
     onProfileChange,
 }: ProfileImageSettingsProps) {
+    const [editing, setEditing] = useState(false);
+    const nav = useTranslations("Navigation.panel");
     const t = useTranslations("Social.profilePage.image");
 
     // 選択と通信の状態を画像の種類ごとに作り、一方のプレビューや処理中表示をもう一方と共有しない。
@@ -29,6 +33,8 @@ export default function ProfileImageSettings({
         kind: "background",
         onProfileChange,
     });
+
+    const busy = profileSlot.isUploading || profileSlot.isDeleting || backgroundSlot.isUploading || backgroundSlot.isDeleting;
 
     return (
         <section className="rounded-4xl border border-slate-200 bg-white/90 p-6 shadow-sm dark:border-white/10 dark:bg-slate-950/70">
@@ -47,18 +53,24 @@ export default function ProfileImageSettings({
                 </p>
             </div>
 
-            <div className="mt-6 grid gap-5 xl:grid-cols-2">
-                <ProfileImageSlotCard
-                    kind="profile"
-                    currentUrl={profile.profileImageUrl}
-                    slot={profileSlot}
-                />
-                <ProfileImageSlotCard
-                    kind="background"
-                    currentUrl={profile.profileBackgroundImageUrl}
-                    slot={backgroundSlot}
-                />
-            </div>
+            <button type="button" className="tc-btn mt-4" onClick={() => setEditing(true)}>
+                {nav("images")}
+            </button>
+            {editing && <Surface title={nav("images")} className="b-admin-edit b-image-slots" busy={busy}
+                onDismiss={() => { if (!busy) setEditing(false); }}>
+                <div className="grid gap-4">
+                    <ProfileImageSlotCard
+                        kind="profile"
+                        currentUrl={profile.profileImageUrl}
+                        slot={profileSlot}
+                    />
+                    <ProfileImageSlotCard
+                        kind="background"
+                        currentUrl={profile.profileBackgroundImageUrl}
+                        slot={backgroundSlot}
+                    />
+                </div>
+            </Surface>}
         </section>
     );
 }

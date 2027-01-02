@@ -1,6 +1,6 @@
 "use client";
 
-import { BookMarked, Camera, ListOrdered, Mic, SlidersHorizontal } from "lucide-react";
+import { BookMarked, Camera, ListOrdered, Mic, Monitor, SlidersHorizontal } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
 import { SCREEN_PATH } from "@/features/screen-translation/model";
@@ -26,9 +26,11 @@ export function ServiceSelectPage() {
     const focus = prefs.mode === "translate";
     const featured = (["cameraTranslation", "voice"] as const)
         .flatMap((id) => items.filter((item) => item.key === id));
-    // 공개된 번역 서비스로만 연결한다. 비공개 화면으로 가는 모형 링크는 만들지 않는다.
-    const cards = focus ? featured : items.filter((item) =>
-        item.key === "cameraTranslation" || item.key === "wordbook",
+    // 영역 캡처는 별도 문서로 이동해야 브라우저 격리 정책이 적용된다.
+    const resume = items.some((item) => item.key === "screenTranslation")
+        ? "screenTranslation" : "cameraTranslation";
+    const cards = focus ? featured : [resume, "wordbook"].flatMap((key) =>
+        items.filter((item) => item.key === key),
     );
     const visible = order.filter((id) => !focus || !featured.some((item) => item.key === id));
     const primary = visible.flatMap((id) => items.filter((item) => item.key === id));
@@ -66,24 +68,28 @@ export function ServiceSelectPage() {
             </div>
             <div className={styles.features}>
                 {!focus && <ContinueCard key={key} enabled={Boolean(key)} />}
-                {cards.map(({ key: id, href }) => (
-                    <Link
-                        key={id}
-                        href={href}
-                        className={styles.feature}
-                        data-testid={focus ? `service-card-${id}` : undefined}
-                        data-service={id}
-                    >
-                        <span className={styles.caption}>{id === "wordbook" ? t("hints.wordbook") : t(id === "voice" ? "conversation" : "photos")}</span>
-                        <strong>{t(id)}</strong>
-                        <span className={styles.action}>
-                                {id === "wordbook" ? <BookMarked size={16} /> :
-                                    id === "voice" ? <Mic size={16} /> : <Camera size={16} />}
-                                {service("start")}
-                            </span>
-                        <ServiceArt name={`tc-${artwork[id]}`} className={styles.featureArt} />
-                    </Link>
-                ))}
+                {cards.map(({ key: id, href }) => {
+                    const isolated = href === SCREEN_PATH;
+                    const Destination = isolated ? "a" : Link;
+                    return (
+                        <Destination
+                            key={id}
+                            href={isolated ? `/${locale}${href}` : href}
+                            className={styles.feature}
+                            data-testid={focus ? `service-card-${id}` : undefined}
+                            data-service={id}
+                        >
+                            <span className={styles.caption}>{isolated ? t("hints.screenTranslation") : id === "wordbook" ? t("hints.wordbook") : t(id === "voice" ? "conversation" : "photos")}</span>
+                            <strong>{t(id)}</strong>
+                            <span className={styles.action}>
+                                    {id === "wordbook" ? <BookMarked size={16} /> :
+                                        isolated ? <Monitor size={16} /> : id === "voice" ? <Mic size={16} /> : <Camera size={16} />}
+                                    {service("start")}
+                                </span>
+                            <ServiceArt name={`tc-${artwork[id]}`} className={styles.featureArt} />
+                        </Destination>
+                    );
+                })}
             </div>
 
             <section>

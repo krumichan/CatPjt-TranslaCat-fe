@@ -20,7 +20,7 @@ import { validPassword } from "@/lib/authPolicy";
 import { identityErrorCode, identityRequest } from "@/services/identityClient";
 import type { AccountAuthentication, GoogleAccountPurpose } from "@/types/auth";
 
-const cardClass = "space-y-5 rounded-3xl border border-slate-200 bg-white p-6 dark:border-white/10 dark:bg-slate-900";
+const cardClass = "tc-panel b-auth-method space-y-4";
 
 /** 로그인 수단과 서버의 재인증 상태를 표시하고 Google 연결·재인증과 비밀번호 추가를 시작한다.
  * 인증에 실패하면 해당 단계의 오류를 표시하고 만료된 증명은 다시 받을 수 있게 한다.
@@ -129,7 +129,7 @@ export default function AccountAuthenticationSettings() {
     };
 
     return (
-        <div className="mx-auto max-w-3xl space-y-6 px-4 pb-12 pt-24 sm:px-6">
+        <div className="tc-workspace b-account-page space-y-4">
             <SettingsSubPageHeader
                 guideTopic="settings/account-login"
                 eyebrow="Account"

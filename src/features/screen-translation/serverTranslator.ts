@@ -13,8 +13,8 @@ export type ServerSelection = {
 type Ticket = { generation: string; model: string };
 type Result = { requestId: string; translatedText: string };
 
-// 현재 로그인 세션만 사용하며 네트워크 오류나 모델 전환에 대해 자동 재시도하지 않는다.
-async function send<T>(
+/** 현재 로그인 세션의 고정된 CPU 작업 하나만 요청한다. 실패한 명령은 재전송하지 않는다. */
+export async function sendCpuCommand<T>(
     client: typeof apiClient,
     action: "load" | "translations" | "unload",
     body: object,
@@ -27,7 +27,10 @@ async function send<T>(
         body: JSON.stringify(body), signal,
     }, login);
     if (response.status === 401 || response.status === 403) throw Error("serverDenied");
-    if (action === "unload" && response.status === 204) return null;
+    if (action === "unload") {
+        if (response.status === 204) return null;
+        if (response.ok) throw Error("serverFailed");
+    }
 
     // 서버 내부 오류 원문이나 요청 본문을 화면에 노출하지 않는다.
     const data = await response.json().catch(() => null);
@@ -60,7 +63,7 @@ export class ServerTranslator {
         this.task.signal.throwIfAborted();
 
         const { server, login } = this.selection;
-        const result = await send<Ticket>(this.client, "load", { model: server }, login,
+        const result = await sendCpuCommand<Ticket>(this.client, "load", { model: server }, login,
             AbortSignal.any([this.task.signal, AbortSignal.timeout(95_000)]));
         if (typeof result?.generation !== "string" || !result.generation || result.model !== server) throw Error("serverFailed");
         this.generation = result.generation;
@@ -77,7 +80,7 @@ export class ServerTranslator {
         if (!this.generation) throw Error("serverChanged");
         const requestId = crypto.randomUUID();
         const started = performance.now();
-        const result = await send<Result>(this.client, "translations", {
+        const result = await sendCpuCommand<Result>(this.client, "translations", {
             generation: this.generation, requestId, sourceLanguage, text,
         }, this.selection.login, AbortSignal.any([this.task.signal, AbortSignal.timeout(135_000)]));
 
@@ -92,7 +95,7 @@ export class ServerTranslator {
         const generation = this.generation;
         this.generation = undefined;
         if (generation) {
-            ServerTranslator.releasing = send(this.client, "unload", { generation },
+            ServerTranslator.releasing = sendCpuCommand(this.client, "unload", { generation },
                 this.selection.login, AbortSignal.timeout(8_000)).catch(() => undefined);
         }
     }

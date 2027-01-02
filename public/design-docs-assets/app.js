@@ -439,6 +439,19 @@ const productionNotes = [{
         ja: '昔のメモにある関数が今も同じ場所にあるとは限らないよね。',
         en: 'Yesterday’s note may point to a function that has moved on.',
     },
+}, {
+    id: 'english-switch',
+    translations: { ja: 'english-switch-ja', en: 'english-switch-en' },
+    title: {
+        ko: '영어 버튼 하나 더 넣는데 왜 저장소 네 곳을 열었을까?',
+        ja: '英語ボタンを一つ増やすのに、なぜ四つのリポジトリを開いたの？',
+        en: 'Why did one English button take four repositories?',
+    },
+    summary: {
+        ko: 'English를 누른 다음 화면을 닫았다가 다시 여는 순간까지 따라가 봤어.',
+        ja: 'Englishを選んで画面を閉じ、もう一度開くところまで考えたよ。',
+        en: 'I followed the language choice past the moment you close the page.',
+    },
 }];
 const notesLabels = {
     ko: ['제작 노트', '전체 글', '만든 과정, 비용, 실험과 시행착오'],

@@ -1,3 +1,5 @@
+import Link from "next/link";
+import { formatAmount } from "@/utils/account-book/formatAmount";
 import { useTranslations } from "next-intl";
 import { AccountBook, AccountBookCategoryGroup } from "@/types/accountBook";
 import AccountBookCategorySection from "@/components/account-book/AccountBookCategorySection";
@@ -43,6 +45,7 @@ export default function AccountBooksContentSection({
             {categories.length === 0 ? (
                 <EmptyAccountBookList />
             ) : (
+                <div className="b-ledgers">
                 <section className="flex flex-col gap-6">
                     {categories.map((category) => (
                         <AccountBookCategorySection
@@ -54,6 +57,17 @@ export default function AccountBooksContentSection({
                         />
                     ))}
                 </section>
+                <aside className="tc-panel b-ledger-totals">
+                    <h2>{t("item.expense")}</h2>
+                    {/* 통화가 다른 가계부를 합산하지 않고 응답에 있는 장부별 원 금액만 쓴다. */}
+                    {categories.flatMap((category) => category.accountBooks).map((book) => (
+                        <Link key={book.id} href={`/account-books/${book.id}`} className="b-row">
+                            <span>{book.name}</span>
+                            <strong>{formatAmount(book.expenseAmount, book.currencyCode, book.currencyDecimalPlaces)}</strong>
+                        </Link>
+                    ))}
+                </aside>
+                </div>
             )}
         </>
     );

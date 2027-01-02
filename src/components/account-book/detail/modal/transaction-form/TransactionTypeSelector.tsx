@@ -1,3 +1,4 @@
+import { selectClassName } from "./constants";
 import { useTranslations } from "next-intl";
 import { TransactionType } from "@/types/accountBook";
 
@@ -7,7 +8,7 @@ type TransactionTypeSelectorProps = {
     disabled?: boolean;
 };
 
-/** 支出・収入の選択状態を表示する。変更禁止時は両方の操作を無効にする。 */
+/** 支出・収入の選択状態を表示する。換算済みの明細では選択を無効にする。 */
 export default function TransactionTypeSelector({
     type,
     onChange,
@@ -16,36 +17,18 @@ export default function TransactionTypeSelector({
     const t = useTranslations("AccountBook.detail.transactionModal");
 
     return (
-        <div>
-            <label className="mb-2 block text-sm font-semibold text-slate-700 dark:text-slate-200">
-                {t("fields.type")} <span className="text-orange-500">*</span>
-            </label>
-
-            <div className="grid grid-cols-2 gap-2">
-                <button
-                    type="button"
-                    disabled={disabled}
-                    onClick={() => onChange("EXPENSE")}
-                    className={`rounded-xl px-4 py-3 text-sm font-semibold transition ${type === "EXPENSE"
-                            ? "bg-red-500 text-white shadow-[0_10px_20px_rgba(239,68,68,0.25)]"
-                            : "border border-slate-200 bg-slate-50 text-slate-500 hover:border-red-300 hover:bg-red-50 dark:border-white/10 dark:bg-black/30 dark:text-slate-300"
-                        }`}
-                >
-                    {t("type.expense")}
-                </button>
-
-                <button
-                    type="button"
-                    disabled={disabled}
-                    onClick={() => onChange("INCOME")}
-                    className={`rounded-xl px-4 py-3 text-sm font-semibold transition ${type === "INCOME"
-                            ? "bg-blue-500 text-white shadow-[0_10px_20px_rgba(59,130,246,0.25)]"
-                            : "border border-slate-200 bg-slate-50 text-slate-500 hover:border-blue-300 hover:bg-blue-50 dark:border-white/10 dark:bg-black/30 dark:text-slate-300"
-                        }`}
-                >
-                    {t("type.income")}
-                </button>
-            </div>
-        </div>
+        <label className="block text-sm font-semibold">
+            <span className="mb-2 block">{t("fields.type")} <span aria-hidden>*</span></span>
+            <select
+                className={selectClassName}
+                aria-label={t("fields.type")}
+                value={type}
+                disabled={disabled}
+                onChange={event => onChange(event.target.value === "INCOME" ? "INCOME" : "EXPENSE")}
+            >
+                <option value="EXPENSE">{t("type.expense")}</option>
+                <option value="INCOME">{t("type.income")}</option>
+            </select>
+        </label>
     );
 }

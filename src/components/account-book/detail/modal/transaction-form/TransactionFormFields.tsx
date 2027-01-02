@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Choice } from "@/components/common/Choice";
 import { useTranslations } from "next-intl";
 import { CurrencyCode, TransactionType } from "@/types/accountBook";
@@ -12,6 +13,7 @@ import TransactionCategoryField from "./TransactionCategoryField";
 import type { CategoryOptionsStatus } from "@/types/accountBookReceiptReview";
 
 type TransactionFormFieldsProps = {
+    typeControl?: ReactNode;
     currencyCode: CurrencyCode;
     type: TransactionType;
     conversionLocked?: boolean;
@@ -43,6 +45,7 @@ type TransactionFormFieldsProps = {
  * 確定済みの換算情報を持つ取引では、換算に関わる入力を編集できない状態で表示する。
  */
 export default function TransactionFormFields({
+    typeControl,
     currencyCode,
     type,
     conversionLocked,
@@ -74,126 +77,75 @@ export default function TransactionFormFields({
 
     return (
         <>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <div>
-                    <label
-                        htmlFor="transaction-title"
-                        className="mb-2 block text-sm font-semibold text-slate-700 dark:text-slate-200"
-                    >
-                        {t("fields.title")}
-                        {" "}
-                        <span className="text-orange-500">*</span>
-                    </label>
-                    <input
-                        id="transaction-title"
-                        value={title}
-                        onChange={(event) => onTitleChange(event.target.value)}
-                        placeholder={t("placeholders.title")}
-                        className={inputClassName}
-                    />
-                </div>
-
-                <div>
-                    <label
-                        htmlFor="transaction-party"
-                        className="mb-2 block text-sm font-semibold text-slate-700 dark:text-slate-200"
-                    >
-                        {t(type === "INCOME" ? "fields.incomeSource" : "fields.storeName")}
-                    </label>
-                    <Choice
-                        id="transaction-party"
-                        value={storeName}
-                        onChange={(event) =>
-                            onStoreNameChange(event.target.value)
-                        }
-                        className={selectClassName}
-                    >
-                        <option value="">
-                            {t("options.storeNotSet")}
-                        </option>
-
-                        {storeName && storeName !== DIRECT_INPUT_VALUE && !storeNames.includes(storeName) && (
-                            <option value={storeName}>{storeName} · {t("options.savedValue")}</option>
-                        )}
-
-                        {storeNames.map((store) => (
-                            <option
-                                key={store}
-                                value={store}
-                            >
-                                {store}
-                            </option>
-                        ))}
-
-                        <option value={DIRECT_INPUT_VALUE}>
-                            {t("options.directInput")}
-                        </option>
-                    </Choice>
-
-                    {isDirectStoreInput && (
-                        <input
-                            value={directStoreName}
-                            onChange={(event) =>
-                                onDirectStoreNameChange(event.target.value)
-                            }
-                            placeholder={t("placeholders.directStoreName")}
-                            className={`${inputClassName} mt-3`}
-                        />
-                    )}
-                </div>
+            <div>
+                <label
+                    htmlFor="transaction-title"
+                    className="mb-2 block text-sm font-semibold text-slate-700 dark:text-slate-200"
+                >
+                    {t("fields.title")}
+                    {" "}
+                    <span className="text-orange-500">*</span>
+                </label>
+                <input
+                    id="transaction-title"
+                    value={title}
+                    onChange={(event) => onTitleChange(event.target.value)}
+                    placeholder={t("placeholders.title")}
+                    className={inputClassName}
+                />
             </div>
 
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <TransactionCategoryField
-                    id="transaction-category"
-                    value={categoryName}
-                    directValue={directCategoryName}
-                    categoryNames={categoryNames}
-                    status={categoryOptionsStatus}
-                    error={(isDirectCategoryInput ? directCategoryName : categoryName).trim()
-                        ? null : t("validation.categoryRequired")}
-                    onChange={onCategoryNameChange}
-                    onDirectChange={onDirectCategoryNameChange}
-                    onRetry={onRetryCategories}
+            {typeControl}
+
+            <div>
+                <label
+                    htmlFor="transaction-amount"
+                    className="mb-2 block text-sm font-semibold text-slate-700 dark:text-slate-200"
+                >
+                    {t("fields.amount")}
+                    {" "}
+                    <span className="text-orange-500">*</span>
+                </label>
+                <input
+                    id="transaction-amount"
+                    value={amount}
+                    disabled={conversionLocked}
+                    onChange={(event) => onAmountChange(event.target.value)}
+                    type="number"
+                    min="0"
+                    step="any"
+                    inputMode="decimal"
+                    placeholder="0"
+                    className={inputClassName}
                 />
 
-                <div>
-                    <label
-                        htmlFor="transaction-amount"
-                        className="mb-2 block text-sm font-semibold text-slate-700 dark:text-slate-200"
-                    >
-                        {t("fields.amount")}
-                        {" "}
-                        <span className="text-orange-500">*</span>
-                    </label>
-                    <input
-                        id="transaction-amount"
-                        value={amount}
-                        disabled={conversionLocked}
-                        onChange={(event) => onAmountChange(event.target.value)}
-                        type="number"
-                        min="0"
-                        step="any"
-                        inputMode="decimal"
-                        placeholder="0"
-                        className={inputClassName}
-                    />
-
-                    {isPositiveDecimal(amount) && (
-                        <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
-                            {t(
-                                "fields.displayAmount",
-                                {
-                                    amount: formatAmount(
-                                        amount,
-                                        currencyCode
-                                    ),
-                                }
-                            )}
-                        </p>
-                    )}
-                </div>
+                {isPositiveDecimal(amount) && (
+                    <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
+                        {t(
+                            "fields.displayAmount",
+                            {
+                                amount: formatAmount(
+                                    amount,
+                                    currencyCode
+                                ),
+                            }
+                        )}
+                    </p>
+                )}
             </div>
+
+            <TransactionCategoryField
+                id="transaction-category"
+                value={categoryName}
+                directValue={directCategoryName}
+                categoryNames={categoryNames}
+                status={categoryOptionsStatus}
+                error={(isDirectCategoryInput ? directCategoryName : categoryName).trim()
+                    ? null : t("validation.categoryRequired")}
+                onChange={onCategoryNameChange}
+                onDirectChange={onDirectCategoryNameChange}
+                onRetry={onRetryCategories}
+            />
 
             <div>
                 <label
@@ -214,6 +166,55 @@ export default function TransactionFormFields({
                     type="date"
                     className={inputClassName}
                 />
+            </div>
+
+            <div>
+                <label
+                    htmlFor="transaction-party"
+                    className="mb-2 block text-sm font-semibold text-slate-700 dark:text-slate-200"
+                >
+                    {t(type === "INCOME" ? "fields.incomeSource" : "fields.storeName")}
+                </label>
+                <Choice
+                    id="transaction-party"
+                    value={storeName}
+                    onChange={(event) =>
+                        onStoreNameChange(event.target.value)
+                    }
+                    className={selectClassName}
+                >
+                    <option value="">
+                        {t("options.storeNotSet")}
+                    </option>
+
+                    {storeName && storeName !== DIRECT_INPUT_VALUE && !storeNames.includes(storeName) && (
+                        <option value={storeName}>{storeName} · {t("options.savedValue")}</option>
+                    )}
+
+                    {storeNames.map((store) => (
+                        <option
+                            key={store}
+                            value={store}
+                        >
+                            {store}
+                        </option>
+                    ))}
+
+                    <option value={DIRECT_INPUT_VALUE}>
+                        {t("options.directInput")}
+                    </option>
+                </Choice>
+
+                {isDirectStoreInput && (
+                    <input
+                        value={directStoreName}
+                        onChange={(event) =>
+                            onDirectStoreNameChange(event.target.value)
+                        }
+                        placeholder={t("placeholders.directStoreName")}
+                        className={`${inputClassName} mt-3`}
+                    />
+                )}
             </div>
 
             <div>

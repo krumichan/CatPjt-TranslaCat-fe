@@ -64,15 +64,15 @@ export default function AccountBookDetailHeader({
                     )}
                 </div>
 
-                <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+                <div className="flex min-w-0 flex-wrap items-center justify-end gap-2">
                     {actionSlot}
 
                     <button
                         type="button"
                         onClick={onClickCreateTransaction}
-                        className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#c2410c] px-4 py-2 text-sm font-bold text-white transition-colors hover:bg-orange-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-700 dark:bg-[#fdba74] dark:text-[#10182b] dark:hover:bg-orange-200"
+                        className="tc-btn tc-fill b-small b-transaction-add"
                     >
-                        <Plus size={18} />
+                        <Plus size={16} aria-hidden />
                         {t("createTransaction")}
                     </button>
 
@@ -80,9 +80,9 @@ export default function AccountBookDetailHeader({
                         <button
                             type="button"
                             onClick={onClickManageMembers}
-                            className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-600 shadow-sm transition hover:border-orange-300 hover:text-orange-500 dark:border-white/10 dark:bg-white/5 dark:text-slate-300 dark:hover:border-orange-500/40 dark:hover:text-orange-300"
+                            className="tc-btn b-small"
                         >
-                            <Users size={18} />
+                            <Users size={16} aria-hidden />
                             {t("manageMembers")}
                         </button>
                     )}

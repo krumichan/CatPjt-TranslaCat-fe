@@ -30,12 +30,6 @@ export default function ManualTransactionForm({
             className="space-y-5 overflow-y-auto"
             aria-busy={form.isAnalyzingReceipt}
         >
-            <TransactionTypeSelector
-                type={form.type}
-                onChange={form.setType}
-                disabled={conversionLocked}
-            />
-
             {conversionLocked && (
                 <p className="rounded-xl bg-amber-50 p-3 text-xs text-amber-800 dark:bg-amber-500/10 dark:text-amber-300">
                     {t("receipt.review.conversionLocked")}
@@ -43,6 +37,13 @@ export default function ManualTransactionForm({
             )}
 
             <TransactionFormFields
+                typeControl={
+                    <TransactionTypeSelector
+                        type={form.type}
+                        onChange={form.setType}
+                        disabled={conversionLocked}
+                    />
+                }
                 currencyCode={currencyCode}
                 type={form.type}
                 conversionLocked={conversionLocked}

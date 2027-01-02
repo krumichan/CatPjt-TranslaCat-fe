@@ -49,6 +49,12 @@ export default function HomeSettingsPage() {
                         </button>
                     ))}
                 </div>
+                <label className="b-row mt-3">
+                    {t("panel.animate")}
+                    <input className="b-toggle" type="checkbox" role="switch" disabled={!key}
+                        checked={prefs.motion !== false}
+                        onChange={(event) => apply({ motion: event.target.checked })} />
+                </label>
             </fieldset>
             <div role="group" aria-label={t("chooseHome")} className="grid grid-cols-2 gap-3">
                 {(["resume", "translate"] as const).map((mode) => (

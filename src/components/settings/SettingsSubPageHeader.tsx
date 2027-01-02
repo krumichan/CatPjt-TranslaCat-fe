@@ -23,7 +23,7 @@ export default function SettingsSubPageHeader({
             <SettingsBackButton variant={backVariant} />
             <ServiceHeading title={title} description={description}
                 art={guideTopic?.includes("admin") ? "tm-admin" : "tm-user"}>
-                <span className="text-xs font-bold">{eyebrow}</span>
+                <span className="sr-only">{eyebrow}</span>
                 {guideTopic && <GuideHelpLink topic={guideTopic} variant="text" />}
             </ServiceHeading>
         </section>

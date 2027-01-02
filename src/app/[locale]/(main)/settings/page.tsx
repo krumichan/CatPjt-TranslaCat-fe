@@ -23,6 +23,7 @@ export default function SettingsPage() {
         <div className="tc-workspace flex flex-col gap-4">
             <SettingsHeader />
 
+            <div className="b-settings">
             <AccountInfoCard
                 name={session?.user?.name}
                 email={session?.user?.email}
@@ -30,6 +31,7 @@ export default function SettingsPage() {
             />
 
             <SettingsCardGrid cards={visibleCards} />
+            </div>
         </div>
     );
 }

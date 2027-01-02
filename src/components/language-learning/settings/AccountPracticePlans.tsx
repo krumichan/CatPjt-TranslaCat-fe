@@ -1,5 +1,6 @@
 "use client";
 
+import { ask } from "@/components/common/PromptHost";
 import { useEffect, useRef, useState } from "react";
 import { ArrowLeft, FilePenLine, Plus, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -91,8 +92,8 @@ export function AccountPracticePlans({ owner, view }: { owner?: string; view: Le
     }
 
     /** 準備済みの問題を保つことを伝えたうえで、選択したプランだけを削除する。 */
-    function remove(plan: PracticePlan) {
-        if (!window.confirm(t("confirmDelete", { name: plan.name }))) return;
+    async function remove(plan: PracticePlan) {
+        if (!await ask(t("confirmDelete", { name: plan.name }))) return;
         void mutatePlan(() => autoPracticeService.deletePlan(plan.id), draft?.id === plan.id);
     }
 

@@ -1,5 +1,6 @@
 "use client";
 
+import { ask } from "@/components/common/PromptHost";
 import { useMemo, useState } from "react";
 import { useSession } from "next-auth/react";
 import { ClipboardCopy, Link2, LoaderCircle, Upload } from "lucide-react";
@@ -66,15 +67,15 @@ export function WebAiPlanIntegration({
         if (!ready) return;
         // 같은 연결을 상단 복사와 공유한다. 기존 키 교체는 사용자에게 효과를 알린 뒤 수행한다.
         if (connection) {
-            if (!window.confirm(t("rotateConfirm"))) return;
+            if (!await ask(t("rotateConfirm"))) return;
             await transfer.rotate();
         }
         await transfer.prepare();
         setNotice("promptPrepared");
     });
 
-    const revokeConnection = () => {
-        if (!window.confirm(t("revokeConfirm"))) return;
+    const revokeConnection = async () => {
+        if (!await ask(t("revokeConfirm"))) return;
         void perform(async () => {
             await transfer.revoke();
             setNotice("connectionRevoked");

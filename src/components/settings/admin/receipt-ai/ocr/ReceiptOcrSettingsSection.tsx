@@ -1,3 +1,4 @@
+import { Choice } from "@/components/common/Choice";
 import { Save } from "lucide-react";
 import { useTranslations } from "next-intl";
 
@@ -71,7 +72,7 @@ export default function ReceiptOcrSettingsSection({
                                     {setting.currencyCode}
                                 </p>
 
-                                <select
+                                <Choice
                                     aria-label={`${setting.currencyCode} ${t("columns.language")}`}
                                     value={setting.ocrLanguage}
                                     disabled={savingId !== null}
@@ -90,7 +91,7 @@ export default function ReceiptOcrSettingsSection({
                                             {t(option.labelKey)}
                                         </option>
                                     ))}
-                                </select>
+                                </Choice>
 
                                 <label className="inline-flex items-center gap-2 text-sm font-semibold text-slate-600 dark:text-slate-300">
                                     <input

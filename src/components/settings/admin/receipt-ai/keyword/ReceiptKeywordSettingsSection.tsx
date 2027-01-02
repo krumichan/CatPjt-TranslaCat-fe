@@ -1,3 +1,4 @@
+import { Choice } from "@/components/common/Choice";
 import { SyntheticEvent } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -106,7 +107,7 @@ export default function ReceiptKeywordSettingsSection({
                     className="rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm uppercase text-slate-800 outline-none transition focus:border-orange-400 focus:ring-2 focus:ring-orange-200 dark:border-white/10 dark:bg-black/30 dark:text-white dark:focus:ring-orange-500/20"
                 />
 
-                <select
+                <Choice
                     value={ocrLanguage}
                     onChange={(event) =>
                         onOcrLanguageChange(event.target.value)
@@ -118,7 +119,7 @@ export default function ReceiptKeywordSettingsSection({
                             {t(`ocrLanguages.${language}`)}
                         </option>
                     ))}
-                </select>
+                </Choice>
 
                 <button
                     type="submit"

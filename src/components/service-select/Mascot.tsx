@@ -12,6 +12,6 @@ export function Mascot({ scene, className, variant, interactive = false }: Masco
 
     return (
         <MascotPlayer scene={scene} className={className} variant={variant ?? prefs.mascot}
-            interactive={interactive} playLabel={t("playCat")} stopLabel={t("stopCat")} />
+            interactive={interactive && prefs.motion !== false} playLabel={t("playCat")} stopLabel={t("stopCat")} />
     );
 }

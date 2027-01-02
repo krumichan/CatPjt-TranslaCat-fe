@@ -5,9 +5,10 @@ type SettingsCardGridProps = {
     cards: SettingCard[];
 };
 
+/** 현재 권한에 허용된 설정을 한 열 목록으로 표시한다. */
 export default function SettingsCardGrid({ cards }: SettingsCardGridProps) {
     return (
-        <section className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+        <section className="tc-panel b-settings-list">
             {cards.map((card) => (
                 <SettingsCard key={card.href} card={card} />
             ))}

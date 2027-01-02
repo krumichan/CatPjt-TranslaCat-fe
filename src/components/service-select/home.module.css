@@ -82,7 +82,11 @@
 
 .recent {
     display: flex;
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    scrollbar-width: thin;
+    scroll-padding-inline: 12px;
     align-items: center;
     margin-top: var(--tc-gap);
     padding: 10px var(--tc-pad);
@@ -93,6 +97,16 @@
 }
 .recent a { color: var(--tc-muted); font-size: .9rem; font-weight: 650; border: 0; box-shadow: none; }
 .recent h2 { font-weight: 730; }
+.recent > * { flex: none; white-space: nowrap; }
+.recent a { min-height: 40px; gap: 7px; scroll-margin-inline: 6px; }
+.recent a:focus-visible { outline-offset: -2px; }
+
+@container (max-width: 740px) {
+    .recent { margin-top: 10px; padding: 3px 9px; border-radius: 15px; }
+    .recent h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .recent a { font-size: .8125rem; gap: 3px; min-height: 44px; }
+    .recent a > span[aria-hidden] { width: 25px; height: 25px; }
+}
 .recent a:hover { color: var(--tc-primary); }
 
 @media (hover: hover) {

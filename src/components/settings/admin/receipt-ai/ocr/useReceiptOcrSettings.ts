@@ -1,3 +1,4 @@
+import { inform } from "@/components/common/PromptHost";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 
@@ -59,7 +60,7 @@ export function useReceiptOcrSettings() {
             }, false);
         } catch (error) {
             console.error(error);
-            window.alert(t("messages.updateFailed"));
+            inform(t("messages.updateFailed"));
         } finally {
             setSavingId(null);
         }

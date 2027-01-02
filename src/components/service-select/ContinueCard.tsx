@@ -42,6 +42,9 @@ export function ContinueCard({ enabled }: { enabled: boolean }) {
                 {t("languageLearning")} · {t("listening")}
             </span>
             <strong>{t("listen")}</strong>
+            {resume?.total != null && resume.total > 0 && (
+                <progress className="b-progress" aria-label={t("resume")} value={resume.completed} max={resume.total} />
+            )}
             <span className={styles.action}><Headphones aria-hidden size={16} />
                 {resume?.left != null ? t("left", { count: resume.left }) : t(resume ? "resume" : "study")}
             </span>

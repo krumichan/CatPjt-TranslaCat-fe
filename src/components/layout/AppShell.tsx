@@ -1,11 +1,11 @@
 "use client";
 
+import { MobileDock } from "@/components/service-select/MobileDock";
 import {
     useCallback,
     useState,
 } from "react";
 
-import { MobileDock } from "@/components/service-select/MobileDock";
 import { useServiceHistory } from "@/components/service-select/useHome";
 import Header from "@/components/layout/Header";
 import { AppMobileNavigationDrawer } from "@/components/navigation/app/AppMobileNavigationDrawer";
@@ -114,10 +114,9 @@ export default function AppShell({
                     }
                 >
                     {children}
+                    {!isMobileNavigationOpen && <MobileDock />}
                 </div>
             </main>
-
-            {!isMobileNavigationOpen && <MobileDock />}
 
             {/* 소설 하단 바만 일반 흐름에 넣어 안전 영역과 확대된 조작부 높이까지 본문에서 제외한다. */}
             <div

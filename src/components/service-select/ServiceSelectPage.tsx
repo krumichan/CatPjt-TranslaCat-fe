@@ -41,7 +41,20 @@ export function ServiceSelectPage() {
                 <Mascot scene="home" interactive className={catStyles.corner} />
             </div>
 
-            <div className={styles.row}>
+            {/* 최근 항목이 없으면 빈 제목과 여백도 남기지 않는다. */}
+            {recent.length > 0 && (
+                <section data-testid="recent-services" aria-label={t("recentServices")} className={styles.recent}>
+                    <h2>{t("recentServices")}</h2>
+                    {recent.map(({ key: id, href }) => (
+                        <Link key={id} href={href}>
+                            <ServiceArt name={`tc-${artwork[id]}`} className="size-8 shrink-0" />
+                            {t(id)}
+                        </Link>
+                    ))}
+                </section>
+            )}
+
+            <div className={styles.row} data-testid="home-feature-heading">
                 <h2>{focus ? t("focus") : t("resume")}</h2>
                 <Link href="/settings/general"><SlidersHorizontal aria-hidden size={16} />{t("prefs")}</Link>
             </div>
@@ -95,20 +108,12 @@ export function ServiceSelectPage() {
                         <ServiceArt name="tm-guide" />
                         <span><strong>{service("guideLink")}</strong><small>{t("hints.guide")}</small></span>
                     </Link>
+                    <Link href="/settings" data-service="settings" className="tc-service-accent tc-service-card">
+                        <ServiceArt name="tm-user" />
+                        <span><strong>{t("settings")}</strong><small>{t("prefs")}</small></span>
+                    </Link>
                 </div>
             </section>
-
-            {recent.length > 0 && (
-                <section className={styles.recent}>
-                    <h2>{t("recentServices")}</h2>
-                    {recent.map(({ key: id, href }) => (
-                        <Link key={id} href={href}>
-                            <ServiceArt name={`tc-${artwork[id]}`} className="size-9 shrink-0" />
-                            {t(id)}
-                        </Link>
-                    ))}
-                </section>
-            )}
         </div>
     );
 }

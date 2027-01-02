@@ -1,5 +1,6 @@
 "use client";
 
+import { inform } from "@/components/common/PromptHost";
 import { useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 
@@ -118,7 +119,7 @@ export function useNotificationCenter() {
         const succeeded = await chatNotification.markChatRoomAsRead(item);
 
         if (!succeeded) {
-            window.alert(t("chat.markReadFailed"));
+            inform(t("chat.markReadFailed"));
         }
     };
 
@@ -128,7 +129,7 @@ export function useNotificationCenter() {
         const succeeded = await chatNotification.markActivityAsRead(item);
 
         if (!succeeded) {
-            window.alert(t("activity.markReadFailed"));
+            inform(t("activity.markReadFailed"));
         }
 
         return succeeded;
@@ -146,7 +147,7 @@ export function useNotificationCenter() {
         const succeeded = results.every(Boolean);
 
         if (!succeeded) {
-            window.alert(t("activity.markAllReadFailed"));
+            inform(t("activity.markAllReadFailed"));
         }
 
         return succeeded;
@@ -178,7 +179,7 @@ export function useNotificationCenter() {
             );
         } catch (error) {
             console.error(error);
-            window.alert(t("messages.acceptFailed"));
+            inform(t("messages.acceptFailed"));
         } finally {
             setProcessingAccountBookInvitationId(null);
         }
@@ -210,7 +211,7 @@ export function useNotificationCenter() {
             );
         } catch (error) {
             console.error(error);
-            window.alert(t("messages.rejectFailed"));
+            inform(t("messages.rejectFailed"));
         } finally {
             setProcessingAccountBookInvitationId(null);
         }
@@ -243,7 +244,7 @@ export function useNotificationCenter() {
             );
         } catch (error) {
             console.error(error);
-            window.alert(t("messages.acceptFriendRequestFailed"));
+            inform(t("messages.acceptFriendRequestFailed"));
         } finally {
             setProcessingFriendRequestId(null);
             setProcessingFriendRequestAction(null);
@@ -277,7 +278,7 @@ export function useNotificationCenter() {
             );
         } catch (error) {
             console.error(error);
-            window.alert(t("messages.rejectFriendRequestFailed"));
+            inform(t("messages.rejectFriendRequestFailed"));
         } finally {
             setProcessingFriendRequestId(null);
             setProcessingFriendRequestAction(null);
@@ -312,7 +313,7 @@ export function useNotificationCenter() {
             );
         } catch (error) {
             console.error(error);
-            window.alert(t("messages.cancelFriendRequestFailed"));
+            inform(t("messages.cancelFriendRequestFailed"));
         } finally {
             setProcessingFriendRequestId(null);
             setProcessingFriendRequestAction(null);

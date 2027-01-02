@@ -1,3 +1,4 @@
+import { Choice } from "@/components/common/Choice";
 import { useLanguageOptions } from "@/hooks/useLanguageOptions";
 
 type ChatLanguageSelectFieldProps = {
@@ -19,7 +20,7 @@ export default function ChatLanguageSelectField({
             <span className="text-sm font-bold text-slate-700 dark:text-slate-200">
                 {label}
             </span>
-            <select
+            <Choice
                 value={value}
                 onChange={(event) => onChange(event.target.value)}
                 className="
@@ -38,7 +39,7 @@ export default function ChatLanguageSelectField({
                         {language.label}
                     </option>
                 ))}
-            </select>
+            </Choice>
         </label>
     );
 }

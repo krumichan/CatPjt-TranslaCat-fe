@@ -1,5 +1,6 @@
 "use client";
 
+import { ask } from "@/components/common/PromptHost";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
     ArrowLeft,
@@ -320,7 +321,7 @@ export function WebAiScheduleSettingsPage({ workspace }: { workspace: LearningPl
     };
 
     const remove = async (schedule: WebAiSchedule) => {
-        if (!owner || working || !window.confirm(t("confirmDelete", { name: schedule.name }))) return;
+        if (!owner || working || !await ask(t("confirmDelete", { name: schedule.name }))) return;
         setBusy(true);
         try {
             if (schedules.some((plan) => plan.id === schedule.id)) {

@@ -66,6 +66,7 @@ function isPathActive(pathname: string, href: string) {
 /** 현재 학습 경로에 맞춰 선택된 메뉴를 표시한다. 오늘 학습의 하위 경로와 개별 탭의 선택 상태를 함께 계산한다. */
 export function LanguageLearningTabNavigation() {
     const pathname = usePathname();
+    const nav = useTranslations("Navigation");
     const t = useTranslations("LanguageLearning.navigation");
 
     // 개별 링크를 그리기 전 현재 경로가 오늘 학습 묶음에 속하는지 확인한다.
@@ -104,8 +105,8 @@ export function LanguageLearningTabNavigation() {
                 )}
             >
                 <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span className="whitespace-nowrap sm:hidden">{t(`mobile.${item.key}`)}</span>
-                <span className="hidden whitespace-nowrap sm:inline">{t(item.key)}</span>
+                <span className="whitespace-nowrap sm:hidden">{item.key === "settings" ? nav("settings") : t(`mobile.${item.key}`)}</span>
+                <span className="hidden whitespace-nowrap sm:inline">{item.key === "settings" ? nav("settings") : t(item.key)}</span>
             </Link>
         );
     };
@@ -119,7 +120,7 @@ export function LanguageLearningTabNavigation() {
                 "dark:border-slate-800 dark:bg-slate-900",
             )}
         >
-            <div className="grid grid-cols-4 gap-1 sm:gap-1.5">
+            <div className="b-study-tabs">
                 {renderPrimaryLink(dashboard)}
 
                 {/* 모바일 메뉴는 nav 전체 너비를 기준으로 펼쳐 좁은 화면에서도 잘리지 않게 한다. */}
@@ -192,6 +193,9 @@ export function LanguageLearningTabNavigation() {
                 </details>
 
                 {renderPrimaryLink(history)}
+                <Link href="/language-learning/profile" className="b-skill" aria-label={nav("panel.skills")}>
+                    {nav("panel.skills")}
+                </Link>
                 {renderPrimaryLink(settings)}
             </div>
         </nav>

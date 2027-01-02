@@ -7,5 +7,5 @@ import RegisterForm from "@/components/auth/RegisterForm";
 
 export default function RegisterPage() {
     const t = useTranslations("Auth");
-    return <AuthPageFrame title={t("registerTitle")} description={t("registerDescription")}><RegisterForm /></AuthPageFrame>;
+    return <AuthPageFrame tab="register" title={t("registerTitle")} description={t("registerDescription")}><RegisterForm /></AuthPageFrame>;
 }

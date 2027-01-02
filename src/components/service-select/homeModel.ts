@@ -10,6 +10,7 @@ export type Shortcut = typeof shortcuts[number];
 export type HomeMode = "resume" | "translate";
 
 export interface HomePreferences {
+    motion?: boolean;
     mascot: "white" | "ink";
     mode: HomeMode;
     order: Shortcut[];
@@ -47,6 +48,7 @@ export function decodeHome(raw: string | null): HomePreferences {
 
         // 이전 버전에서 선택하지 못한 신규 서비스도 기본 순서대로 추가한다.
         return {
+            motion: value?.motion !== false,
             mascot: value?.mascot === "ink" ? "ink" : "white",
             mode: value?.mode === "translate" ? "translate" : "resume",
             order: [...new Set([...saved, ...shortcuts].filter(
@@ -75,5 +77,8 @@ export function resumableListening(value: ListeningActiveSession | undefined, no
     const left = session.targetItemCount == null ? null : session.targetItemCount - session.completedItemCount;
     if (!(expiry > now) || (left !== null && !(left > 0))) return null;
 
-    return { href: `/language-learning/listening/session/${session.sessionId}`, expiry, left };
+    return {
+        href: `/language-learning/listening/session/${session.sessionId}`,
+        expiry, left, completed: session.completedItemCount, total: session.targetItemCount,
+    };
 }

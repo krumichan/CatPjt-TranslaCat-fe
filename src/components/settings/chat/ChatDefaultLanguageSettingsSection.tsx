@@ -1,12 +1,17 @@
 "use client";
 
+import { useState } from "react";
+import { Surface } from "@/components/common/Surface";
 import { RotateCw } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import ChatDefaultLanguageSettingsForm from "@/components/settings/chat/ChatDefaultLanguageSettingsForm";
 import { useChatDefaultLanguageSettings } from "@/hooks/chat/useChatDefaultLanguageSettings";
 
+/** 기본 언어를 표시하고 편집을 열었을 때만 기존 저장 폼을 마운트한다. */
 export default function ChatDefaultLanguageSettingsSection() {
+    const [editing, setEditing] = useState(false);
+    const nav = useTranslations("Navigation");
     const t = useTranslations("Settings.chatPage.defaultLanguage");
     const {
         settings,
@@ -66,7 +71,13 @@ export default function ChatDefaultLanguageSettingsSection() {
 
             {!isLoading && settings && (
                 <div className="mt-6">
-                    <ChatDefaultLanguageSettingsForm
+                    <div className="b-row">
+                        <strong>{settings.originalLanguageCode} → {settings.translationLanguageCode}</strong>
+                        <button type="button" className="tc-btn" onClick={() => setEditing(true)}>{nav("panel.modify")}</button>
+                    </div>
+                    {editing && (
+                        <Surface title={t("title")} onDismiss={() => { if (!isSaving) setEditing(false); }}>
+                            <ChatDefaultLanguageSettingsForm
                         key={[
                             settings.originalLanguageCode,
                             settings.translationLanguageCode,
@@ -76,7 +87,13 @@ export default function ChatDefaultLanguageSettingsSection() {
                         settings={settings}
                         isSaving={isSaving}
                         onSave={saveSettings}
-                    />
+                            />
+                            <div aria-live="polite">
+                                {isSaved && <p>{t("saved")}</p>}
+                                {saveErrorCode && <p role="alert">{t("saveFailed")}</p>}
+                            </div>
+                        </Surface>
+                    )}
                 </div>
             )}
 

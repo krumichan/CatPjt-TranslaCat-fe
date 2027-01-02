@@ -1,3 +1,4 @@
+import { inform } from "@/components/common/PromptHost";
 import { SyntheticEvent, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 
@@ -79,7 +80,7 @@ export function useReceiptKeywordSettings() {
             setCurrencyCode("");
         } catch (error) {
             console.error(error);
-            window.alert(t("messages.createFailed"));
+            inform(t("messages.createFailed"));
         } finally {
             setIsCreating(false);
         }
@@ -116,7 +117,7 @@ export function useReceiptKeywordSettings() {
             }, false);
         } catch (error) {
             console.error(error);
-            window.alert(t("messages.updateFailed"));
+            inform(t("messages.updateFailed"));
         } finally {
             setProcessingId(null);
         }
@@ -164,7 +165,7 @@ export function useReceiptKeywordSettings() {
             setDeleteTargetKeyword(null);
         } catch (error) {
             console.error(error);
-            window.alert(t("messages.deleteFailed"));
+            inform(t("messages.deleteFailed"));
         } finally {
             setProcessingId(null);
         }

@@ -491,6 +491,19 @@ const productionNotes = [{
         ja: '片づけリストの先頭には、残すものを書いたよ。',
         en: 'The first things on my cleanup list were the ones I wanted to keep.',
     },
+}, {
+    id: 'notes-by-numbers',
+    translations: { ja: 'notes-by-numbers-ja', en: 'notes-by-numbers-en' },
+    title: {
+        ko: '열두 편을 올렸는데 왜 파일은 46개, 화면은 90개였을까?',
+        ja: '12本公開したのに、どうして46ファイルで90画面？',
+        en: 'How did twelve stories turn into 46 files and 90 views?',
+    },
+    summary: {
+        ko: '이 글 바로 앞 묶음의 제작 노트를 공개하던 날, 숫자 세 개를 맞춰 봤어.',
+        ja: '一つ前の制作ノートを公開した日の数字を解いてみよう。',
+        en: 'Three numbers from the previous batch of production notes finally add up.',
+    },
 }];
 const notesLabels = {
     ko: ['제작 노트', '전체 글', '만든 과정, 비용, 실험과 시행착오'],

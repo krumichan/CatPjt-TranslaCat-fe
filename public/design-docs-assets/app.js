@@ -400,6 +400,19 @@ const productionNotes = [{
         ja: '文書57件と約2GBの検証資料の引っ越し先を追ってみたよ。',
         en: 'Following 57 documents and about 2GB of test material to their new homes.',
     },
+}, {
+    id: 'open-issues',
+    translations: { ja: 'open-issues-ja', en: 'open-issues-en' },
+    title: {
+        ko: '테스트 52개가 통과했는데 왜 이슈는 열어 뒀을까?',
+        ja: 'テストが52件通っても、なぜイシューを開けておいたの？',
+        en: 'Why leave the issues open after 52 tests passed?',
+    },
+    summary: {
+        ko: '코드가 준비된 날에도 GitHub에서 닫지 않은 일감 세 개가 있었어.',
+        ja: 'コードができた日、GitHubにはまだ三つのイシューが残っていた。',
+        en: 'Three GitHub issues stayed open the day the code was ready for review.',
+    },
 }];
 const notesLabels = {
     ko: ['제작 노트', '전체 글', '만든 과정, 비용, 실험과 시행착오'],

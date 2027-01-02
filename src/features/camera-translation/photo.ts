@@ -1,6 +1,9 @@
 const MAX_EDGE = 3_072;
 const MAX_BYTES = 8 * 1_024 * 1_024;
 
+// 파일 선택 입력은 제외하고 이 모듈이 직접 만든 촬영 프레임만 재사용한다.
+const captured = new WeakSet<Blob>();
+
 export type CameraPhoto = { blob: Blob; width: number; height: number };
 
 /** 원본 메타데이터를 보내지 않고 BE가 받는 크기와 포맷으로 픽셀을 인코딩한다. */
@@ -13,8 +16,9 @@ async function encodePhoto(
 ): Promise<CameraPhoto> {
     if (width < 1 || height < 1) throw new Error("INVALID_IMAGE");
 
-    // 내보낼 이미지의 가장 긴 변을 서버의 제한에 맞춘다.
-    const scale = Math.min(1, MAX_EDGE / Math.max(width, height));
+    // 먼저 원래 크기로 그리고 서버의 변 길이 제한만 맞춘다.
+    const edge = Math.max(width, height);
+    const scale = Math.min(1, MAX_EDGE / edge);
     const canvas = document.createElement("canvas");
     canvas.width = Math.max(1, Math.round(width * scale));
     canvas.height = Math.max(1, Math.round(height * scale));
@@ -25,10 +29,67 @@ async function encodePhoto(
     context.drawImage(source, 0, top, width, height, 0, 0, canvas.width, canvas.height);
 
     // 스크린샷 글자가 흐려지지 않도록 용량이 허용되면 PNG를 유지한다.
-    const png = preferPng ? await serializeCanvas(canvas, "image/png") : null;
+    const output = preferPng && edge <= 640 ? prepareSmallText(canvas, context) : canvas;
+    const png = preferPng ? await serializeCanvas(output, "image/png") : null;
     const blob = png && png.size <= MAX_BYTES ? png : await serializeCanvas(canvas, "image/jpeg");
     if (!blob?.size || blob.size > MAX_BYTES) throw new Error("INVALID_IMAGE");
-    return { blob, width: canvas.width, height: canvas.height };
+    const encoded = blob === png ? output : canvas;
+    return { blob, width: encoded.width, height: encoded.height };
+}
+
+/** 작은 안내문에서 밝은 바탕 위로 분리된 글자 행의 높이를 추정한다. 배경과 행을 구별하기 어려우면 원본을 유지한다. */
+function prepareSmallText(canvas: HTMLCanvasElement, context: CanvasRenderingContext2D) {
+    const { width, height } = canvas;
+    const image = context.getImageData(0, 0, width, height);
+    const pixels = image.data;
+    let white = 0;
+    let start = -1;
+    const bands: number[] = [];
+
+    // 한 행에서 충분한 밝은 여백이 남은 경우만 센다. 넓은 색 띠는 제외한다.
+    for (let y = 0; y <= height; y++) {
+        let dark = 0;
+        let bright = 0;
+        if (y < height) {
+            for (let i = y * width * 4; i < (y + 1) * width * 4; i += 4) {
+                const low = Math.min(pixels[i], pixels[i + 1], pixels[i + 2]);
+                const high = Math.max(pixels[i], pixels[i + 1], pixels[i + 2]);
+                if (low >= 224 && high - low < 24) bright++;
+                if (high + low < 380) dark++;
+            }
+        }
+        white += bright;
+        if (bright >= width * 0.55 && dark >= 3) {
+            if (start < 0) start = y;
+        } else if (start >= 0) {
+            if (y - start >= 5) bands.push(y - start);
+            start = -1;
+        }
+    }
+    if (white < width * height * 0.68 || bands.length < 3) return canvas;
+    const typical = bands.sort((a, b) => a - b)[Math.floor(bands.length / 2)];
+    if (typical < 10 || typical > 20) return canvas;
+
+    // 가는 작은 획은 원래 좌표에서 대비만 높인다. 원본 표시와 저장용 파일은 수정하지 않는다.
+    if (typical < 13) {
+        for (let i = 0; i < pixels.length; i += 4) {
+            const low = Math.min(pixels[i], pixels[i + 1], pixels[i + 2]);
+            const high = Math.max(pixels[i], pixels[i + 1], pixels[i + 2]);
+            const value = 2 * Math.floor((low + high) / 2) - 170;
+            pixels[i] = pixels[i + 1] = pixels[i + 2] = value;
+        }
+        context.putImageData(image, 0, 0);
+        return canvas;
+    }
+
+    // 획이 분리된 중간 크기 글자만 확대한다. 인식 결과는 조각 크기로 원본에 역투영한다.
+    const large = document.createElement("canvas");
+    large.width = width * 2;
+    large.height = height * 2;
+    const target = large.getContext("2d");
+    if (!target) return canvas;
+    target.drawImage(canvas, 0, 0, large.width, large.height);
+    return large;
 }
 
 /** 캔버스 픽셀을 OCR의 파일 입력에 사용할 Blob으로 바꾼다. */
@@ -53,8 +114,15 @@ export async function prepareCameraFile(file: File): Promise<CameraPhoto> {
 }
 
 /** 사용자가 촬영 버튼을 누른 프레임 하나를 가져온다. */
-export function captureCameraPhoto(video: HTMLVideoElement): Promise<CameraPhoto> {
-    return encodePhoto(video, video.videoWidth, video.videoHeight, false);
+export async function captureCameraPhoto(video: HTMLVideoElement): Promise<CameraPhoto> {
+    const frame = await encodePhoto(video, video.videoWidth, video.videoHeight, false);
+    captured.add(frame.blob);
+    return frame;
+}
+
+/** 이미 메타데이터를 제거한 촬영본은 작은 글자 확대가 필요할 때만 다시 그린다. */
+export function isPreparedFrame(photo: CameraPhoto) {
+    return captured.has(photo.blob) && Math.max(photo.width, photo.height) > 640;
 }
 
 /** 경계 양쪽에 겹침을 두고 잘라낸다. 이미지 자체는 서버에 바로 전송하지 않는다. */

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { createPortal } from "react-dom";
 import { useTranslations } from "next-intl";
 
 import { AppSelect } from "@/components/common/AppSelect";
@@ -39,11 +40,14 @@ export function ListeningEvaluationReportModal({
         if (ok) setSubmitted(true);
     };
 
-    return (
-        <div className="tc-backdrop fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" role="presentation" onMouseDown={(event) => {
+    // 結果パネルの transform とスクロール範囲の外で表示する。
+    if (typeof document === "undefined") return null;
+
+    return createPortal(
+        <div className="tc-backdrop fixed inset-0 z-1200 flex items-center justify-center bg-black/50 p-4" role="presentation" onMouseDown={(event) => {
             if (event.currentTarget === event.target) onClose();
         }}>
-            <section role="dialog" aria-modal="true" aria-labelledby="listening-report-title" className="tc-dialog overflow-y-auto w-full max-w-lg rounded-3xl bg-white p-6 shadow-2xl dark:bg-slate-900">
+            <section role="dialog" aria-modal="true" aria-labelledby="listening-report-title" className="tc-dialog b-report overflow-y-auto w-full max-w-lg rounded-3xl bg-white p-6 shadow-2xl dark:bg-slate-900">
                 <h2 id="listening-report-title" className="text-xl font-black text-slate-900 dark:text-white">{t("title")}</h2>
                 {submitted ? (
                     <div className="mt-5">
@@ -70,12 +74,13 @@ export function ListeningEvaluationReportModal({
                         </label>
                         {controller.errorCode && <p role="alert" className="text-sm font-bold text-rose-600">{t("failed")}</p>}
                         <div className="flex justify-end gap-2">
-                            <button type="button" onClick={onClose} className="rounded-xl px-4 py-2.5 text-sm font-black text-slate-500">{t("cancel")}</button>
+                            <button type="button" onClick={onClose} className="tc-btn">{t("cancel")}</button>
                             <button type="button" onClick={() => void submit()} disabled={controller.busyKey !== null} className="tc-btn tc-fill">{t("submit")}</button>
                         </div>
                     </div>
                 )}
             </section>
-        </div>
+        </div>,
+        document.body,
     );
 }

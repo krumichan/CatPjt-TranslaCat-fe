@@ -56,7 +56,7 @@ export function Browse({ catalog, section, entries, history, bookmark, bookmarke
 
     return (
         <>
-            <nav className="tc-tabs" aria-label={t("format")}>
+            <nav className="tc-tabs b-listen-tabs" aria-label={t("format")}>
                 {tabs.map((key) => <button key={key} aria-current={section === key ? "page" : undefined} onClick={() => browse(key)}>
                     {t(key)}
                 </button>)}

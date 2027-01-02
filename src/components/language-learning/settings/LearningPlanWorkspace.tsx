@@ -40,14 +40,11 @@ export function LearningPlanWorkspace({ initialMode = "web" }: { initialMode?: P
 
     const navigation = (
         <div className="space-y-3">
-            <div className="grid max-w-md grid-cols-2 gap-1.5 rounded-xl bg-slate-100 p-1 dark:bg-[#102135]"
+            <div className="tc-tabs max-w-md"
                 role="group" aria-label={t("method")}>
                 {(["web", "translacat"] as const).map((item) => (
                     <button key={item} type="button" aria-pressed={mode === item} onClick={() => select(item, false)}
-                        className={`min-h-11 rounded-lg px-2 text-sm font-bold transition focus-visible:outline-2
-                            focus-visible:outline-blue-500 ${mode === item
-                                ? "bg-blue-600 text-white"
-                                : "text-slate-600 hover:bg-white dark:text-slate-300 dark:hover:bg-white/5"}`}>
+                        className="focus-visible:outline-2 focus-visible:outline-blue-500">
                         {t(item)}
                     </button>
                 ))}

@@ -57,14 +57,14 @@ export function SpeakingEvaluationResult({
 
     return (
         <div className="space-y-6" data-testid="speaking-evaluation-result">
-            <section className="rounded-3xl bg-gradient-to-br from-blue-600 to-indigo-700 p-6 text-white shadow-sm">
-                <p className="text-xs font-black uppercase tracking-[0.14em] text-blue-100">{t("overall")}</p>
+            <section className="b-study-score rounded-2xl border p-5">
+                <p className="text-xs font-black uppercase tracking-[0.14em] text-[var(--tc-muted)]">{t("overall")}</p>
                 <div className="mt-2 flex items-end gap-3">
                     <strong className="text-5xl font-black">{evaluation.overallScore === null ? "—" : Math.round(evaluation.overallScore)}</strong>
-                    <span className="pb-1 text-sm font-bold text-blue-100">/ 100</span>
+                    <span className="pb-1 text-sm font-bold text-[var(--tc-muted)]">/ 100</span>
                 </div>
                 {evaluation.evaluationConfidence !== null && (
-                    <p className="mt-2 text-xs text-blue-100">{t("confidence", { value: Math.round(evaluation.evaluationConfidence * 100) })}</p>
+                    <p className="mt-2 text-xs text-[var(--tc-muted)]">{t("confidence", { value: Math.round(evaluation.evaluationConfidence * 100) })}</p>
                 )}
             </section>
 

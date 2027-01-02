@@ -23,7 +23,7 @@ export function LanguageLearningPageLayout({
     guideTopic,
 }: LanguageLearningPageLayoutProps) {
     return (
-        <main className={`min-h-screen bg-slate-50 px-4 pb-12 pt-24 dark:bg-slate-950 sm:px-6 lg:px-8 ${compactOnMobile ? "pb-28 pt-[76px] xl:pb-12 xl:pt-24" : ""}`}>
+        <main className={`b-study-shell min-h-screen bg-slate-50 px-4 pb-12 pt-24 dark:bg-slate-950 sm:px-6 lg:px-8 ${compactOnMobile ? "pb-28 pt-[76px] xl:pb-12 xl:pt-24" : ""}`}>
             <div className="mx-auto flex w-full max-w-7xl flex-col gap-6">
                 <div className={compactOnMobile ? "hidden xl:block" : ""}>
                     <LanguageLearningHero

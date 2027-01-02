@@ -181,10 +181,11 @@ const productionNotes = [{
     },
 }, {
     id: 'architecture-guide',
+    translations: { ja: 'architecture-guide-ja', en: 'architecture-guide-en' },
     title: {
         ko: 'TranslaCat 아키텍처 가이드',
-        ja: 'TranslaCatアーキテクチャガイド（韓国語）',
-        en: 'TranslaCat architecture guide (Korean)',
+        ja: 'TranslaCatアーキテクチャガイド',
+        en: 'TranslaCat architecture guide',
     },
     summary: {
         ko: 'Content의 번역 요청과 언어 학습 예시로 살펴보는 서비스 경계, 내부 모듈과 공용 기술',

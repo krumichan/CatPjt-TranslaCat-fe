@@ -244,6 +244,19 @@ const productionNotes = [{
         ja: '198文字を採点したあと、料理を一品ずつ見直してみたよ。',
         en: 'After scoring 198 characters, I went back and checked the dishes one by one.',
     },
+}, {
+    id: 'game-dialogue',
+    translations: { ja: 'game-dialogue-ja', en: 'game-dialogue-en' },
+    title: {
+        ko: '‘실력에 자신이 있다면’이 왜 ‘기억이 나면’으로 번역됐을까?',
+        ja: '「腕に覚えがある」がなぜ「覚えていたら」になったのか',
+        en: 'How did “confident in your skills” turn into “if you remember”?',
+    },
+    summary: {
+        ko: '게임 대사 두 줄로 관용구와 인물의 말투를 따로 점검해 봤어.',
+        ja: 'ゲームの台詞を二つ並べて、慣用句の意味と登場人物の口調を別々に確かめたよ。',
+        en: 'Two lines of game dialogue helped me check meaning and character voice separately.',
+    },
 }];
 const notesLabels = {
     ko: ['제작 노트', '전체 글', '만든 과정, 비용, 실험과 시행착오'],

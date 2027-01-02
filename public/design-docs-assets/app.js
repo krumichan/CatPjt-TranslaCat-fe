@@ -478,6 +478,19 @@ const productionNotes = [{
         ja: 'サーバーが起動しなかった日の記録を「どこまで進んだ？」から読み直したよ。',
         en: 'I reread an old startup failure with one question in mind. How far did it get?',
     },
+}, {
+    id: 'server-cleanup',
+    translations: { ja: 'server-cleanup-ja', en: 'server-cleanup-en' },
+    title: {
+        ko: '서버를 한 번도 끄지 않고 7.89GB를 비운 날',
+        ja: 'サーバーを止めずに7.89GB空けた日',
+        en: 'How I freed 7.89GB without stopping a server',
+    },
+    summary: {
+        ko: '정리 목록 맨 위에 쓴 건 꼭 남겨야 할 것들이었어.',
+        ja: '片づけリストの先頭には、残すものを書いたよ。',
+        en: 'The first things on my cleanup list were the ones I wanted to keep.',
+    },
 }];
 const notesLabels = {
     ko: ['제작 노트', '전체 글', '만든 과정, 비용, 실험과 시행착오'],

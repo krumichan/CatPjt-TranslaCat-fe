@@ -283,6 +283,19 @@ const productionNotes = [{
         ja: '繰り返し出てくる文を並べたら、原文にない指示が2か所見つかったよ。',
         en: 'Lining up repeated phrases revealed two instructions the source never gave.',
     },
+}, {
+    id: 'furigana-review',
+    translations: { ja: 'furigana-review-ja', en: 'furigana-review-en' },
+    title: {
+        ko: '풀 때는 힌트였던 후리가나가 복습할 땐 왜 자동으로 뜰까?',
+        ja: '解くときはヒントだったふりがなが、復習では自動で出る理由',
+        en: 'Why furigana costs points during a quiz and appears automatically in review',
+    },
+    summary: {
+        ko: '같은 독해 문제를 제출하기 전과 후에 다르게 보여준 이유야.',
+        ja: '同じ読解問題でも、解答の提出前と提出後で見せ方を変えたよ。',
+        en: 'The same Japanese passage serves two different purposes on either side of the Submit button.',
+    },
 }];
 const notesLabels = {
     ko: ['제작 노트', '전체 글', '만든 과정, 비용, 실험과 시행착오'],

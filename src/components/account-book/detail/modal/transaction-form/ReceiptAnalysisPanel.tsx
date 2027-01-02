@@ -1,3 +1,4 @@
+import { Choice } from "@/components/common/Choice";
 import { useReceiptAnalysisPanel } from "@/hooks/account-book/detail/receipt/useReceiptAnalysisPanel";
 import { RECEIPT_PHOTO_LIMIT } from "@/hooks/account-book/detail/receipt/useReceiptWorkflow";
 import type { ReceiptQueueItem } from "@/types/accountBookReceiptReview";
@@ -119,7 +120,7 @@ export default function ReceiptAnalysisPanel({
                     <span className="mb-2 block text-sm font-semibold text-slate-700 dark:text-slate-200">
                         {t("receipt.analysisMode")}
                     </span>
-                    <select
+                    <Choice
                         value={receiptAnalysisMode}
                         disabled={disabled || isAnalyzingReceipt}
                         onChange={(event) => onAnalysisModeChange(event.target.value as ReceiptAnalysisMode)}
@@ -137,7 +138,7 @@ export default function ReceiptAnalysisPanel({
                         <option value="OCR_ONLY">
                             {t("receipt.analysisModes.ocrOnly")}
                         </option>
-                    </select>
+                    </Choice>
                 </label>
                 <label className="mt-4 block">
                     <span className="mb-2 block text-sm font-semibold text-slate-700 dark:text-slate-200">

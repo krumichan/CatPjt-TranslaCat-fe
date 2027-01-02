@@ -35,10 +35,12 @@ export function ChatHubPage({
             <div className="flex min-w-0 flex-col gap-4">
                 <ChatHubHeader friends={activeTab === "friends"} />
 
+                <div className="b-hub-switch">
                 <ChatHubTabs
                     activeTab={activeTab}
                     onTabChange={handleTabChange}
                 />
+                </div>
 
                 <section
                     id={getChatHubTabPanelId(activeTab)}

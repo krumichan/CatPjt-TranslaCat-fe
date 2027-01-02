@@ -1,3 +1,4 @@
+import { Choice } from "@/components/common/Choice";
 import { Search } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { TransactionFilterType } from "@/types/accountBook";
@@ -70,7 +71,7 @@ export default function TransactionFilterPanel({
                     ))}
                 </div>
 
-                <select
+                <Choice
                     value={selectedMonth}
                     onChange={(event) => onChangeSelectedMonth(event.target.value)}
                     className="min-w-0 max-w-full rounded-xl border border-slate-300 bg-slate-50 px-4 py-3 text-sm text-gray-800 outline-none transition focus:border-orange-400 focus:bg-white focus:ring-2 focus:ring-orange-200 dark:border-white/10 dark:bg-black/30 dark:text-white dark:focus:bg-black/40 dark:focus:ring-orange-500/20 [&>option]:bg-white [&>option]:text-gray-800 dark:[&>option]:bg-zinc-900 dark:[&>option]:text-white"
@@ -82,7 +83,7 @@ export default function TransactionFilterPanel({
                             {option.label}
                         </option>
                     ))}
-                </select>
+                </Choice>
             </div>
         </div>
     );

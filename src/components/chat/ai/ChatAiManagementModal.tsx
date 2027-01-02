@@ -1,5 +1,6 @@
 "use client";
 
+import { Choice } from "@/components/common/Choice";
 import { ChatAiAvatar } from "@/components/chat/ai/ChatAiAvatar";
 import { ChatAiImagePicker } from "@/components/chat/ai/ChatAiImagePicker";
 import { ChatAiPolicyNotice } from "@/components/chat/ai/ChatAiPolicyNotice";
@@ -174,7 +175,7 @@ export function ChatAiManagementModal({
                                     <div className="mt-4 grid gap-4 md:grid-cols-2">
                                         <label className="text-sm font-bold text-slate-700 dark:text-slate-200">
                                             {t("policy.disclosure")}
-                                            <select
+                                            <Choice
                                                 data-testid="chat-ai-disclosure-select"
                                                 value={setting.disclosureType}
                                                 disabled={!canManage}
@@ -187,12 +188,12 @@ export function ChatAiManagementModal({
                                             >
                                                 <option value="PUBLIC">{t("policy.disclosureOptions.PUBLIC")}</option>
                                                 <option value="PRIVATE">{t("policy.disclosureOptions.PRIVATE")}</option>
-                                            </select>
+                                            </Choice>
                                         </label>
 
                                         <label className="text-sm font-bold text-slate-700 dark:text-slate-200">
                                             {t("policy.mentionPermission")}
-                                            <select
+                                            <Choice
                                                 data-testid="chat-ai-mention-permission-select"
                                                 value={setting.mentionPermission}
                                                 disabled={!canManage}
@@ -205,7 +206,7 @@ export function ChatAiManagementModal({
                                             >
                                                 <option value="ALL_MEMBERS">{t("policy.mentionOptions.ALL_MEMBERS")}</option>
                                                 <option value="OWNER_ADMIN_ONLY">{t("policy.mentionOptions.OWNER_ADMIN_ONLY")}</option>
-                                            </select>
+                                            </Choice>
                                         </label>
                                     </div>
 
@@ -288,7 +289,7 @@ export function ChatAiManagementModal({
                                                 />
                                                 <label className="text-sm font-bold text-slate-700 dark:text-slate-200">
                                                     {t("editor.language")}
-                                                    <select
+                                                    <Choice
                                                         data-testid="chat-ai-language-select"
                                                         value={form.originalLanguageCode}
                                                         onChange={(event) => updateFormField("originalLanguageCode", event.target.value)}
@@ -300,7 +301,7 @@ export function ChatAiManagementModal({
                                                                 {option.label}
                                                             </option>
                                                         ))}
-                                                    </select>
+                                                    </Choice>
                                                 </label>
                                             </div>
 

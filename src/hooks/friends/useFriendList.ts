@@ -80,14 +80,14 @@ function filterFriends(friends: Friend[], keyword: string): Friend[] {
  * 友だち・ブロックの取得結果から表示と招待候補を作り、削除・ブロック・チャット開始の操作と状態を公開する。
  * 選択中の候補はグループ作成画面へセッションストレージ経由で渡す。
  */
-export function useFriendList(): UseFriendListResult {
+export function useFriendList(startInGroupMode = false): UseFriendListResult {
     const router = useRouter();
 
     const [searchKeyword, setSearchKeyword] = useState("");
     const [selectedFriendUserIds, setSelectedFriendUserIds] = useState<
         number[]
     >([]);
-    const [isGroupSelectionMode, setIsGroupSelectionMode] = useState(false);
+    const [isGroupSelectionMode, setIsGroupSelectionMode] = useState(startInGroupMode);
     const [startingChatFriendUserId, setStartingChatFriendUserId] =
         useState<number | null>(null);
     const [deletingFriendUserId, setDeletingFriendUserId] =

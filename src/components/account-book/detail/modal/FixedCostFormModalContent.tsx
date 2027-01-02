@@ -1,5 +1,6 @@
 "use client";
 
+import { Choice } from "@/components/common/Choice";
 import type { FixedCostFormModalProps } from "@/components/account-book/detail/modal/FixedCostFormModal.types";
 import {
     DIRECT_INPUT_VALUE,
@@ -205,7 +206,7 @@ export function FixedCostFormModalContent({
                                 {t("fields.storeName")}
                             </label>
 
-                            <select
+                            <Choice
                                 value={storeName}
                                 onChange={(event) =>
                                     setStoreName(event.target.value)
@@ -228,7 +229,7 @@ export function FixedCostFormModalContent({
                                 <option value={DIRECT_INPUT_VALUE}>
                                     {t("options.directInput")}
                                 </option>
-                            </select>
+                            </Choice>
 
                             {isDirectStoreInput && (
                                 <input
@@ -250,7 +251,7 @@ export function FixedCostFormModalContent({
                                 <span className="text-orange-500">*</span>
                             </label>
 
-                            <select
+                            <Choice
                                 value={selectedCategory}
                                 onChange={(event) =>
                                     setCategory(event.target.value)
@@ -269,7 +270,7 @@ export function FixedCostFormModalContent({
                                 <option value={DIRECT_INPUT_VALUE}>
                                     {t("options.directInput")}
                                 </option>
-                            </select>
+                            </Choice>
 
                             {isDirectCategoryInput && (
                                 <input

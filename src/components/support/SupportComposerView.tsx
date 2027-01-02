@@ -1,8 +1,8 @@
 "use client";
 
+import { Choice } from "@/components/common/Choice";
 import { useTranslations } from "next-intl";
 
-import { GuideHelpLink } from "@/components/common/GuideHelpLink";
 import { SupportRecipientPicker } from "@/components/support/SupportRecipientPicker";
 import { supportInput, supportLabel, supportPrimaryButton, supportSecondaryButton } from "@/components/support/supportStyles";
 import { SUPPORT_CATEGORIES } from "@/features/support/supportModel";
@@ -33,13 +33,9 @@ export function SupportComposerView({ controller, composer }: { controller: Supp
                     void controller.submitDraft(draft);
                 }
             }}
-            className="space-y-6"
+            className="space-y-3"
         >
             <div>
-                <div className="flex flex-wrap items-center gap-1">
-                    <h2 className="text-xl font-bold text-slate-900 dark:text-white">{t(isEditing ? "notices.editTitle" : `${tab}.composeTitle`)}</h2>
-                    <GuideHelpLink topic={`support/${tab}`} />
-                </div>
                 <p className="mt-2 text-sm leading-6 text-slate-500 dark:text-slate-400">{t(`${tab}.composeDescription`)}</p>
             </div>
 
@@ -53,7 +49,7 @@ export function SupportComposerView({ controller, composer }: { controller: Supp
             {tab === "inquiries" && (
                 <label className={supportLabel}>
                     {t("form.category")}
-                    <select
+                    <Choice
                         value={draft.category}
                         onChange={(event) => updateDraft("category", event.target.value as SupportCategory)}
                         disabled={isBusy}
@@ -62,7 +58,7 @@ export function SupportComposerView({ controller, composer }: { controller: Supp
                         {SUPPORT_CATEGORIES.map((category) => (
                             <option key={category} value={category}>{t(`category.${category}`)}</option>
                         ))}
-                    </select>
+                    </Choice>
                 </label>
             )}
 
@@ -86,7 +82,7 @@ export function SupportComposerView({ controller, composer }: { controller: Supp
                     onChange={(event) => updateDraft("content", event.target.value)}
                     required
                     maxLength={10000}
-                    rows={10}
+                    rows={5}
                     disabled={isBusy}
                     className={`${supportInput} resize-y leading-7`}
                     placeholder={t("form.contentPlaceholder")}

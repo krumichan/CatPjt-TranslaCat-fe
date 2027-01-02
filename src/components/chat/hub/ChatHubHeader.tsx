@@ -15,44 +15,46 @@ export function ChatHubHeader({ friends = false }: { friends?: boolean } = {}) {
     const invitationSummary = useOpenChatInvitationSummary();
 
     return (
-        <section className="space-y-3">
+        <section className="space-y-3 b-chat-head">
             <ServiceHeading art={friends ? "tm-pals" : "tm-speak"}
                 title={friends ? nav("friendsTab") : t("title")} description={friends ? undefined : t("description")}>
                 <GuideHelpLink topic="chat" variant="text" />
             </ServiceHeading>
-            <div>
-                <div className="flex shrink-0 flex-wrap gap-2">
-                    <Link
-                        href="/chat/open/invitations"
-                        data-testid="open-chat-invitation-inbox-link"
-                        className="inline-flex items-center justify-center gap-2 rounded-2xl border border-indigo-200 bg-white px-4 py-3 text-sm font-black text-indigo-700 transition hover:bg-indigo-50 dark:border-indigo-400/30 dark:bg-slate-900 dark:text-indigo-200"
-                    >
-                        <Mail className="h-4 w-4" aria-hidden="true" />
-                        {t("openInvitationInbox.label")}
-                        {invitationSummary.unreadCount > 0 && (
-                            <span className="rounded-full bg-indigo-500 px-2 py-0.5 text-xs text-white" aria-label={t("openInvitationInbox.unread", { count: invitationSummary.unreadCount })}>
-                                {invitationSummary.unreadCount}
-                            </span>
-                        )}
-                    </Link>
-                    <Link
-                        href="/chat/open"
-                        data-testid="open-chat-explore-link"
-                        className="inline-flex items-center justify-center gap-2 rounded-2xl border border-indigo-200 bg-indigo-50 px-4 py-3 text-sm font-black text-indigo-600 transition hover:border-indigo-300 hover:bg-indigo-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 dark:border-indigo-400/30 dark:bg-indigo-500/10 dark:text-indigo-200 dark:hover:bg-indigo-500/20 dark:focus-visible:ring-offset-slate-900"
-                    >
-                        <Globe2 className="h-4 w-4" aria-hidden="true" />
-                        {t("openChatExplore.label")}
-                    </Link>
-                    <Link
-                        href="/chat/open/new"
-                        data-testid="open-chat-create-link"
-                        className="inline-flex items-center justify-center gap-2 rounded-2xl bg-indigo-500 px-4 py-3 text-sm font-black text-white shadow-sm transition hover:bg-indigo-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 dark:bg-indigo-400 dark:text-slate-950 dark:hover:bg-indigo-300 dark:focus-visible:ring-offset-slate-900"
-                    >
-                        <Plus className="h-4 w-4" aria-hidden="true" />
-                        {t("openChatCreate.label")}
-                    </Link>
-                </div>
-            </div>
+            {!friends && (
+                <>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                        <strong>{nav("chat")}</strong>
+                        <div className="b-chat-actions flex flex-wrap items-center gap-2">
+                            <Link href="/chat?tab=friends" className="tc-btn">{nav("friendsTab")}</Link>
+                            <Link href="/chat?tab=friends&select=group" className="tc-btn">{nav("panel.group")}</Link>
+                            <Link href="/chat/open/new" data-testid="open-chat-create-link" className="tc-btn tc-fill"
+                                aria-label={t("openChatCreate.label")}>
+                                <Plus className="h-4 w-4" aria-hidden="true" />
+                                {nav("panel.open")}
+                            </Link>
+                        </div>
+                    </div>
+                    <nav className="tc-tabs" aria-label={nav("chat")}>
+                        <Link href="/chat" aria-current="page">{nav("panel.rooms")}</Link>
+                        <Link href="/chat/open" data-testid="open-chat-explore-link"
+                            aria-label={t("openChatExplore.label")}>
+                            <Globe2 className="h-4 w-4" aria-hidden="true" />
+                            {nav("panel.openRooms")}
+                        </Link>
+                        <Link href="/chat/open/invitations" data-testid="open-chat-invitation-inbox-link"
+                            aria-label={t("openInvitationInbox.label")}>
+                            <Mail className="h-4 w-4" aria-hidden="true" />
+                            {nav("panel.invites")}
+                            {invitationSummary.unreadCount > 0 && (
+                                <span className="rounded-full bg-indigo-500 px-2 py-0.5 text-xs text-white"
+                                    aria-label={t("openInvitationInbox.unread", { count: invitationSummary.unreadCount })}>
+                                    {invitationSummary.unreadCount}
+                                </span>
+                            )}
+                        </Link>
+                    </nav>
+                </>
+            )}
         </section>
     );
 }

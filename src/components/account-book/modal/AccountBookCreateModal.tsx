@@ -1,7 +1,7 @@
+import { Choice } from "@/components/common/Choice";
 import { useMemo, useRef, useState } from "react";
 import type { SyntheticEvent } from "react";
-import { createPortal } from "react-dom";
-import { X } from "lucide-react";
+import { Surface } from "@/components/common/Surface";
 import { useTranslations } from "next-intl";
 import {
     CreateAccountBookFormValues,
@@ -153,129 +153,100 @@ export default function AccountBookCreateModal({
         (currency) => currency.code === effectiveCurrencyCode
     );
 
-    return createPortal(
-        <div className="tc-backdrop fixed inset-0 z-9999 flex items-start justify-center overflow-y-auto bg-black/40 px-3 py-8 backdrop-blur-sm">
-            <div className="tc-dialog overflow-y-auto w-full max-w-xl rounded-3xl border border-white/70 bg-white p-4 sm:p-6 shadow-2xl dark:border-white/10 dark:bg-slate-950 sm:p-8">
-                <div className="mb-6 flex items-start justify-between gap-4">
-                    <div>
-                        <p className="mb-2 text-sm font-semibold uppercase tracking-[0.2em] text-orange-500">
-                            {t("eyebrow")}
-                        </p>
-                        <div className="flex flex-wrap items-center gap-1">
-                            <h2 className="text-2xl font-black text-slate-900 dark:text-white">
-                                {t("title")}
-                            </h2>
-                            <GuideHelpLink topic="account-books/create" />
-                        </div>
-                        <p className="mt-2 text-sm leading-6 text-slate-500 dark:text-slate-400">
-                            {t("description")}
-                        </p>
-                    </div>
+    return (
+        <Surface title={t("title")} onDismiss={handleClose} busy={isSubmitting}
+            help={<GuideHelpLink topic="account-books/create" />} className="b-book-create">
+            <form onSubmit={handleSubmit} className="flex flex-col gap-3">
+                <AccountBookBasicFields
+                    translationKey="AccountBook.createModal"
+                    name={name}
+                    description={description}
+                    categoryOptions={categoryOptions}
+                    categorySelectValue={effectiveSelectedCategoryName}
+                    isDirectInput={isDirectInput}
+                    newCategoryName={newCategoryName}
+                    onChangeName={setName}
+                    onChangeDescription={setDescription}
+                    onChangeCategorySelectValue={setSelectedCategoryName}
+                    onChangeNewCategoryName={setNewCategoryName}
+                />
 
+                <label className="block">
+                    <span className="mb-2 block text-sm font-bold text-slate-700 dark:text-slate-200">
+                        {t("fields.currency")}
+                        <span className="text-orange-500">*</span>
+                    </span>
+                    <Choice
+                        value={effectiveCurrencyCode}
+                        onChange={(event) =>
+                            setCurrencyCode(event.target.value)
+                        }
+                        disabled={isCurrencyLoading || currencies.length === 0 || isSubmitting}
+                        className="
+                            w-full rounded-xl border border-slate-300 bg-slate-50 px-4 py-3 text-sm text-gray-800
+                            outline-none transition
+                            focus:border-orange-400 focus:bg-white focus:ring-2 focus:ring-orange-200
+                            dark:border-white/10 dark:dark:bg-black/30 dark:text-white
+                            dark:focus:dark:bg-black/30 dark:focus:ring-orange-500/20
+                            dark:scheme-dark
+                            [&>option]:bg-white [&>option]:text-gray-800
+                            dark:[&>option]:bg-zinc-900 dark:[&>option]:text-white
+                        "
+                    >
+                        {currencies.map((currency) => (
+                            <option key={currency.code} value={currency.code}>
+                                {currency.code} - {currency.name}
+                                {currency.symbol ? ` (${currency.symbol})` : ""}
+                            </option>
+                        ))}
+                    </Choice>
+                </label>
+
+                <label className="block">
+                    <span className="mb-2 block text-sm font-bold text-slate-700 dark:text-slate-200">
+                        {t("fields.goalAmount")}
+                    </span>
+                    <div className="flex overflow-hidden rounded-xl border border-slate-300 bg-slate-50 focus-within:border-orange-400 focus-within:bg-white focus-within:ring-2 focus-within:ring-orange-200 dark:border-white/10 dark:bg-black/30 dark:focus-within:bg-black/40 dark:focus-within:ring-orange-500/20">
+                        <span className="inline-flex shrink-0 items-center whitespace-nowrap border-r border-slate-200 px-4 text-sm font-bold text-slate-500 dark:border-white/10 dark:text-slate-300">
+                            {selectedCurrency?.symbol ?? effectiveCurrencyCode}
+                        </span>
+                        <input
+                            value={formatDecimalInput(expenseGoalAmount)}
+                            onChange={(event) => {
+                                setExpenseGoalAmount(event.target.value.replaceAll(",", ""));
+                            }}
+                            disabled={isSubmitting}
+                            type="text"
+                            inputMode="decimal"
+                            placeholder={t("placeholders.goalAmount")}
+                            className="min-w-0 w-full bg-transparent px-4 py-3 text-sm text-gray-800 outline-none placeholder:text-slate-400 disabled:cursor-not-allowed disabled:opacity-60 dark:text-white dark:placeholder:text-gray-500"
+                        />
+                    </div>
+                    <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                        {t("helps.goalAmount")}
+                    </p>
+                </label>
+
+                <div className="flex flex-wrap justify-end gap-3 pt-2">
                     <button
                         type="button"
                         onClick={handleClose}
                         disabled={isSubmitting}
-                        className="inline-flex h-10 w-10 items-center justify-center rounded-xl text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 disabled:cursor-not-allowed disabled:opacity-50 dark:hover:bg-white/10 dark:hover:text-white"
-                        aria-label={t("actions.close")}
+                        className="tc-btn"
                     >
-                        <X className="h-5 w-5" />
+                        {t("actions.cancel")}
+                    </button>
+
+                    <button
+                        type="submit"
+                        disabled={isSubmitDisabled}
+                        aria-busy={isSubmitting}
+                        className="tc-btn tc-fill"
+                    >
+                        {isSubmitting ? t("actions.submitting") : t("actions.submit")}
                     </button>
                 </div>
-
-                <form onSubmit={handleSubmit} className="flex flex-col gap-5">
-                    <AccountBookBasicFields
-                        translationKey="AccountBook.createModal"
-                        name={name}
-                        description={description}
-                        categoryOptions={categoryOptions}
-                        categorySelectValue={effectiveSelectedCategoryName}
-                        isDirectInput={isDirectInput}
-                        newCategoryName={newCategoryName}
-                        onChangeName={setName}
-                        onChangeDescription={setDescription}
-                        onChangeCategorySelectValue={setSelectedCategoryName}
-                        onChangeNewCategoryName={setNewCategoryName}
-                    />
-
-                    <label className="block">
-                        <span className="mb-2 block text-sm font-bold text-slate-700 dark:text-slate-200">
-                            {t("fields.currency")}
-                            <span className="text-orange-500">*</span>
-                        </span>
-                        <select
-                            value={effectiveCurrencyCode}
-                            onChange={(event) =>
-                                setCurrencyCode(event.target.value)
-                            }
-                            disabled={isCurrencyLoading || currencies.length === 0 || isSubmitting}
-                            className="
-                                w-full rounded-xl border border-slate-300 bg-slate-50 px-4 py-3 text-sm text-gray-800
-                                outline-none transition
-                                focus:border-orange-400 focus:bg-white focus:ring-2 focus:ring-orange-200
-                                dark:border-white/10 dark:dark:bg-black/30 dark:text-white
-                                dark:focus:dark:bg-black/30 dark:focus:ring-orange-500/20
-                                dark:scheme-dark
-                                [&>option]:bg-white [&>option]:text-gray-800
-                                dark:[&>option]:bg-zinc-900 dark:[&>option]:text-white
-                            "
-                        >
-                            {currencies.map((currency) => (
-                                <option key={currency.code} value={currency.code}>
-                                    {currency.code} - {currency.name}
-                                    {currency.symbol ? ` (${currency.symbol})` : ""}
-                                </option>
-                            ))}
-                        </select>
-                    </label>
-
-                    <label className="block">
-                        <span className="mb-2 block text-sm font-bold text-slate-700 dark:text-slate-200">
-                            {t("fields.goalAmount")}
-                        </span>
-                        <div className="flex overflow-hidden rounded-xl border border-slate-300 bg-slate-50 focus-within:border-orange-400 focus-within:bg-white focus-within:ring-2 focus-within:ring-orange-200 dark:border-white/10 dark:bg-black/30 dark:focus-within:bg-black/40 dark:focus-within:ring-orange-500/20">
-                            <span className="inline-flex items-center border-r border-slate-200 px-4 text-sm font-bold text-slate-500 dark:border-white/10 dark:text-slate-300">
-                                {selectedCurrency?.symbol ?? effectiveCurrencyCode}
-                            </span>
-                            <input
-                                value={formatDecimalInput(expenseGoalAmount)}
-                                onChange={(event) => {
-                                    setExpenseGoalAmount(event.target.value.replaceAll(",", ""));
-                                }}
-                                disabled={isSubmitting}
-                                type="text"
-                                inputMode="decimal"
-                                placeholder={t("placeholders.goalAmount")}
-                                className="min-w-0 w-full bg-transparent px-4 py-3 text-sm text-gray-800 outline-none placeholder:text-slate-400 disabled:cursor-not-allowed disabled:opacity-60 dark:text-white dark:placeholder:text-gray-500"
-                            />
-                        </div>
-                        <p className="mt-2 text-xs text-slate-400 dark:text-slate-500">
-                            {t("helps.goalAmount")}
-                        </p>
-                    </label>
-
-                    <div className="flex flex-wrap justify-end gap-3 pt-2">
-                        <button
-                            type="button"
-                            onClick={handleClose}
-                            disabled={isSubmitting}
-                            className="tc-btn"
-                        >
-                            {t("actions.cancel")}
-                        </button>
-
-                        <button
-                            type="submit"
-                            disabled={isSubmitDisabled}
-                            aria-busy={isSubmitting}
-                            className="tc-btn tc-fill"
-                        >
-                            {isSubmitting ? t("actions.submitting") : t("actions.submit")}
-                        </button>
-                    </div>
-                </form>
-            </div>
-        </div>,
-        document.body
+            </form>
+        </Surface>
     );
 }

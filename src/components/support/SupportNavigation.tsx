@@ -12,8 +12,8 @@ export function SupportNavigation({ controller }: { controller: SupportControlle
 
     // 관리자 화면에서도 같은 탭 키를 유지하고, 관리자 전용 설명이 있는 항목의 표시명만 바꾼다.
     const sections = [
-        { key: "inquiries" as const, label: isAdmin ? t("inquiries.adminTitle") : t("inquiries.title"), icon: MessagesSquare },
         { key: "notices" as const, label: t("notices.title"), icon: Megaphone },
+        { key: "inquiries" as const, label: isAdmin ? t("inquiries.adminTitle") : t("inquiries.title"), icon: MessagesSquare },
         { key: "messages" as const, label: isAdmin ? t("messages.adminTitle") : t("messages.title"), icon: Inbox },
     ];
 

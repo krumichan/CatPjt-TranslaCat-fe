@@ -1,5 +1,6 @@
 "use client";
 
+import { Surface } from "@/components/common/Surface";
 import {
     AlertCircle,
     ArrowLeft,
@@ -39,7 +40,9 @@ export default function FriendGroupChatCreatePageContent() {
             groupCreate.selectedFriends.length === 0);
 
     return (
-        <main className="mx-auto max-w-5xl space-y-8 px-4 py-10 pt-24 sm:px-6 lg:px-8">
+        <Surface title={t("title")} className="b-room-create"
+            onDismiss={() => { if (!groupCreate.isCreating) groupCreate.backToFriendList(); }}>
+            <main className="space-y-4">
             <section className="rounded-3xl border border-slate-200 bg-white/90 p-6 shadow-sm dark:border-white/10 dark:bg-zinc-900/80">
                 <button
                     type="button"
@@ -248,6 +251,7 @@ export default function FriendGroupChatCreatePageContent() {
                     </section>
                 </form>
             )}
-        </main>
+            </main>
+        </Surface>
     );
 }

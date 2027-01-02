@@ -1,6 +1,8 @@
 "use client";
 
-import { ChevronRight, ClipboardList, MessagesSquare, ShieldCheck } from "lucide-react";
+import { useState } from "react";
+import { Surface } from "@/components/common/Surface";
+import { ChevronDown, ChevronRight, ClipboardList, MessagesSquare, ShieldCheck } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { cn } from "@/lib/utils";
@@ -16,6 +18,7 @@ export function BoardDirectory({ forums, group }: {
     group: BoardTopicType;
 }) {
     const t = useTranslations("Board");
+    const [open, setOpen] = useState(false);
     const label = { MEMBER: t("groups.MEMBER"), ANONYMOUS: t("groups.ANONYMOUS") };
 
     // 서버가 현재 관리자 세션에 반환한 기본 게시판만 최상단에 표시한다.
@@ -60,17 +63,31 @@ export function BoardDirectory({ forums, group }: {
                     </Link>
                 )}
             </nav>
+            <button type="button" className="tc-btn" aria-haspopup="dialog" onClick={() => setOpen(true)}>
+                {t("categoriesFor", { group: label[group] })}<ChevronDown size={16} aria-hidden />
+            </button>
+            {open && (
+                <Surface title={t("boardGroups")} onDismiss={() => setOpen(false)} className="tc-options">
+                    {categories.map((forum) => (
+                        <Link key={forum.id} href={boardPath(forum.id)} className="b-row"
+                            onClick={() => setOpen(false)}>
+                            {forum.name ?? (forum.type === "MEMBER" ? t("generalForum") : t(forum.type))}
+                            <ChevronRight size={16} aria-hidden />
+                        </Link>
+                    ))}
+                </Surface>
+            )}
             <section aria-labelledby="board-categories-heading">
                 <h2 id="board-categories-heading" className="sr-only">
                     {t("categoriesFor", { group: label[group] })}
                 </h2>
-                <ul className="grid gap-2 sm:grid-cols-2">
+                <ul className="flex flex-wrap gap-2">
                     {categories.map((forum) => (
                         <li key={forum.id} className="min-w-0">
                             <Link
                                 href={boardPath(forum.id)}
                                 className={cn(
-                                    "group flex min-h-14 items-center justify-between gap-3 rounded-xl border px-4 py-3",
+                                    "group flex min-h-10 items-center justify-between gap-1 rounded-xl border px-3 py-2",
                                     "border-slate-200 bg-white font-medium text-slate-800 hover:border-violet-400",
                                     "dark:border-white/10 dark:bg-slate-900 dark:text-slate-100",
                                 )}

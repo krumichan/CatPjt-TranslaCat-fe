@@ -1,3 +1,4 @@
+import { Choice } from "@/components/common/Choice";
 import { useTranslations } from "next-intl";
 
 export const DIRECT_INPUT_VALUE = "__DIRECT_INPUT__";
@@ -54,7 +55,7 @@ export default function AccountBookBasicFields({
                     {t("fields.category")}
                     <span className="text-orange-500">*</span>
                 </span>
-                <select
+                <Choice
                     value={categorySelectValue}
                     onChange={(event) =>
                         onChangeCategorySelectValue(event.target.value)
@@ -69,7 +70,7 @@ export default function AccountBookBasicFields({
                     <option value={DIRECT_INPUT_VALUE}>
                         {t("fields.directInput")}
                     </option>
-                </select>
+                </Choice>
 
                 {isDirectInput && (
                     <input

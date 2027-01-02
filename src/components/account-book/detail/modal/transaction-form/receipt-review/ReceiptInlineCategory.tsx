@@ -1,3 +1,4 @@
+import { Choice } from "@/components/common/Choice";
 import { useEffect, useRef, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -29,7 +30,7 @@ export default function ReceiptInlineCategory({ item, index, review, controller,
         );
 
     return (
-        <select ref={selectRef} value={item.categoryName} disabled={disabled} aria-label={label}
+        <Choice ref={selectRef} value={item.categoryName} disabled={disabled} aria-label={label}
             onBlur={() => setEditing(false)}
             onKeyDown={(event) => {
                 if (event.key === "Escape") {
@@ -53,6 +54,6 @@ export default function ReceiptInlineCategory({ item, index, review, controller,
                     {option.name} · {t(`receipt.review.categorySources.${option.source.toLowerCase()}`)}
                 </option>
             ))}
-        </select>
+        </Choice>
     );
 }

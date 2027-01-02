@@ -1,3 +1,4 @@
+import { Choice } from "@/components/common/Choice";
 import { useId } from "react";
 import { useTranslations } from "next-intl";
 import type { SpendingAnalysisInputs } from "@/utils/account-book/spendingAnalysis";
@@ -29,14 +30,14 @@ export default function SpendingAnalysisPeriodControls({ inputs, valid, onChange
                     className="min-w-0 max-w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-base text-slate-900 dark:border-white/10 dark:bg-zinc-950 dark:text-white" />
             </label>}
             {inputs.periodType === "QUARTERLY" && <label className="flex flex-col gap-1 text-xs text-slate-500 dark:text-slate-400">{t("quarterLabel")}
-                <select value={inputs.quarterValue} onChange={event => onChange({ quarterValue: event.target.value })} className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-base dark:border-white/10 dark:bg-zinc-950 dark:text-white">
+                <Choice value={inputs.quarterValue} onChange={event => onChange({ quarterValue: event.target.value })} className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-base dark:border-white/10 dark:bg-zinc-950 dark:text-white">
                     {[1, 2, 3, 4].map(value => <option key={value} value={value}>{t("quarterOption", { number: value })}</option>)}
-                </select>
+                </Choice>
             </label>}
             {inputs.periodType === "HALF_YEARLY" && <label className="flex flex-col gap-1 text-xs text-slate-500 dark:text-slate-400">{t("halfLabel")}
-                <select value={inputs.halfValue} onChange={event => onChange({ halfValue: event.target.value })} className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-base dark:border-white/10 dark:bg-zinc-950 dark:text-white">
+                <Choice value={inputs.halfValue} onChange={event => onChange({ halfValue: event.target.value })} className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-base dark:border-white/10 dark:bg-zinc-950 dark:text-white">
                     <option value="1">{t("firstHalf")}</option><option value="2">{t("secondHalf")}</option>
-                </select>
+                </Choice>
             </label>}
             {inputs.periodType === "CUSTOM" && <div className="grid w-full min-w-0 gap-3 sm:grid-cols-2">
                 <label className="flex min-w-0 flex-col gap-1 text-xs text-slate-500 dark:text-slate-400">{t("startLabel")}

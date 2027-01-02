@@ -1,3 +1,4 @@
+import { Choice } from "@/components/common/Choice";
 import { useTranslations } from "next-intl";
 import { CurrencyCode, TransactionType } from "@/types/accountBook";
 import { useAmountFormatter } from "@/components/account-book/AccountBookCurrencyProvider";
@@ -99,7 +100,7 @@ export default function TransactionFormFields({
                     >
                         {t(type === "INCOME" ? "fields.incomeSource" : "fields.storeName")}
                     </label>
-                    <select
+                    <Choice
                         id="transaction-party"
                         value={storeName}
                         onChange={(event) =>
@@ -127,7 +128,7 @@ export default function TransactionFormFields({
                         <option value={DIRECT_INPUT_VALUE}>
                             {t("options.directInput")}
                         </option>
-                    </select>
+                    </Choice>
 
                     {isDirectStoreInput && (
                         <input

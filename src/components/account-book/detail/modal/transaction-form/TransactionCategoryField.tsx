@@ -1,3 +1,4 @@
+import { Choice } from "@/components/common/Choice";
 import { useTranslations } from "next-intl";
 import { DIRECT_INPUT_VALUE, inputClassName, selectClassName } from "./constants";
 import TransactionField from "./TransactionField";
@@ -52,7 +53,7 @@ export default function TransactionCategoryField({
             required
             error={error}
         >
-            <select
+            <Choice
                 id={id}
                 value={value}
                 disabled={disabled || status === "loading"}
@@ -78,7 +79,7 @@ export default function TransactionCategoryField({
                 <option value={DIRECT_INPUT_VALUE}>
                     {t("options.directInput")}
                 </option>
-            </select>
+            </Choice>
             {isDirect && (
                 <input
                     id={`${id}-direct`}

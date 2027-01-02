@@ -1,3 +1,4 @@
+import { inform } from "@/components/common/PromptHost";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -49,7 +50,7 @@ export function useAccountBookLeave({
             router.refresh();
         } catch (error) {
             console.error(error);
-            window.alert(t("messages.leaveFailed"));
+            inform(t("messages.leaveFailed"));
         } finally {
             setIsLeaving(false);
         }

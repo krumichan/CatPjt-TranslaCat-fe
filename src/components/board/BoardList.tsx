@@ -1,3 +1,4 @@
+import { Surface } from "@/components/common/Surface";
 import { useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight, ClipboardList, Languages, LockKeyhole, PencilLine } from "lucide-react";
 import { useFormatter, useTranslations } from "next-intl";
@@ -79,7 +80,7 @@ export function BoardList({ forum, locale, login, api, sort }: {
                 </div>
             </div>
             {composing && (
-                <div className="px-4 py-4 sm:px-5">
+                <Surface title={t("newPost")} onDismiss={() => setComposing(false)}>
                     <BoardComposer
                         board={forum.type}
                         api={api}
@@ -92,7 +93,7 @@ export function BoardList({ forum, locale, login, api, sort }: {
                             router.push(boardPath(forum.id, "LATEST", created.id));
                         }}
                     />
-                </div>
+                </Surface>
             )}
             {error ? (
                 <p role="alert" className={cn(boardErrorStyle, "m-4 sm:mx-5")}>{t(boardError(error))}</p>

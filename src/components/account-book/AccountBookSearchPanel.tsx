@@ -1,3 +1,4 @@
+import { Choice } from "@/components/common/Choice";
 import { Search, WalletCards } from "lucide-react";
 import { useTranslations } from "next-intl";
 
@@ -35,7 +36,7 @@ export default function AccountBookSearchPanel({
                 />
             </div>
 
-            <select
+            <Choice
                 value={selectedCategory}
                 onChange={(event) => onChangeCategory(event.target.value)}
                 className="
@@ -55,7 +56,7 @@ export default function AccountBookSearchPanel({
                         {category}
                     </option>
                 ))}
-            </select>
+            </Choice>
 
             <div className="inline-flex items-center justify-center gap-2 rounded-xl bg-orange-50 px-4 py-3 text-sm font-semibold text-orange-600 dark:bg-orange-500/10 dark:text-orange-300">
                 <WalletCards className="h-4 w-4" />

@@ -55,8 +55,11 @@ export function BoardSmartPage() {
     const showingForum = forumId !== null || legacyBoard !== null || legacyCategory !== null || post !== null;
     const legacyForum = forums?.find(({ id, type }) => id === legacyCategory && type === legacyType);
     const selectedId = forumId ?? location?.id ?? legacyForum?.id ?? legacyType;
-    const forum = forums?.find(({ id }) => id === selectedId);
     const group = BOARD_TOPIC_TYPES.find((type) => type === params.get("group")) ?? "MEMBER";
+    // 직접 주소의 접근 판정은 그대로 두고 분류에서는 서버가 반환한 기본 게시판만 미리 연다.
+    const forum = showingForum
+        ? forums?.find(({ id }) => id === selectedId)
+        : forums?.find(({ id, type }) => id === group && type === group);
     const sort: BoardSort = params.get("sort") === "POPULAR" ? "POPULAR" : "LATEST";
 
     // 학습 모드의 게시글은 기존과 동일하게 한국어로 번역해 표시한다.
@@ -86,18 +89,21 @@ export function BoardSmartPage() {
                 <p role="status">{t("loading")}</p>
             ) : !authenticated || !login || !forums ? (
                 <p className="rounded-xl border border-slate-200 p-6 dark:border-white/10">{t("loginRequired")}</p>
-            ) : !showingForum ? (
-                <BoardDirectory forums={forums} group={group} />
-            ) : !forum ? (
+            ) : showingForum && !forum ? (
                 <p role="alert" className={boardErrorStyle}>{t("accessError")}</p>
             ) : (
-                // 게시판을 전환하면 현재 글·댓글·잠금 해제 캐시를 분리한다.
-                <SWRConfig
-                    key={`${login}:${forum.id}:${post ?? ""}:${language}:${sort}`}
-                    value={{ provider: () => new Map() }}
-                >
-                    <BoardWorkspace forum={forum} post={post} language={language} login={login} sort={sort} />
-                </SWRConfig>
+                <>
+                    {!showingForum && <BoardDirectory forums={forums} group={group} />}
+                    {forum && (
+                        // 게시판을 전환하면 현재 글·댓글·잠금 해제 캐시를 분리한다.
+                        <SWRConfig
+                            key={`${login}:${forum.id}:${post ?? ""}:${language}:${sort}`}
+                            value={{ provider: () => new Map() }}
+                        >
+                            <BoardWorkspace embedded={!showingForum} forum={forum} post={post} language={language} login={login} sort={sort} />
+                        </SWRConfig>
+                    )}
+                </>
             )}
         </div>
     );

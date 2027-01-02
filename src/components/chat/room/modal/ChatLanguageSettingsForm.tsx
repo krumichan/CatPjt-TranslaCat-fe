@@ -1,5 +1,6 @@
 "use client";
 
+import { Choice } from "@/components/common/Choice";
 import { useTranslations } from "next-intl";
 
 import { useLanguageOptions } from "@/hooks/useLanguageOptions";
@@ -77,7 +78,7 @@ export function ChatLanguageSettingsForm({
                     <span className="text-sm font-medium text-slate-700 dark:text-slate-200">
                         {t("originalLanguage")}
                     </span>
-                    <select
+                    <Choice
                         value={form.originalLanguageCode}
                         onChange={(event) =>
                             setOriginalLanguageCode(event.target.value)
@@ -89,14 +90,14 @@ export function ChatLanguageSettingsForm({
                                 {language.label}
                             </option>
                         ))}
-                    </select>
+                    </Choice>
                 </label>
 
                 <label className="block">
                     <span className="text-sm font-medium text-slate-700 dark:text-slate-200">
                         {t("translationLanguage")}
                     </span>
-                    <select
+                    <Choice
                         value={form.translationLanguageCode}
                         onChange={(event) =>
                             setTranslationLanguageCode(event.target.value)
@@ -108,7 +109,7 @@ export function ChatLanguageSettingsForm({
                                 {language.label}
                             </option>
                         ))}
-                    </select>
+                    </Choice>
                 </label>
 
                 <div className="space-y-3 rounded-xl bg-slate-50 p-4 dark:bg-slate-950">

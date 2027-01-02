@@ -1,3 +1,8 @@
+"use client";
+
+import { useState } from "react";
+import { RequestList } from "@/components/notification/RequestList";
+import { Surface } from "@/components/common/Surface";
 import { ServiceHeading } from "@/components/service-select/ServiceHeading";
 import { Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -25,11 +30,19 @@ export default function AccountBooksHeroSection({
     onOpenCreateModal,
 }: AccountBooksHeroSectionProps) {
     const t = useTranslations("AccountBook");
+    const nav = useTranslations("Navigation.panel");
+    const [inbox, setInbox] = useState(false);
 
     return (
         <section className="flex flex-col gap-4">
             <ServiceHeading art="tc-money" title={t("title")} description={t("description")}>
                 <GuideHelpLink topic="account-books" variant="text" />
+                <button type="button" className="tc-btn" onClick={() => setInbox(true)}>{nav("invites")}</button>
+                {inbox && (
+                    <Surface title={nav("invites")} onDismiss={() => setInbox(false)}>
+                        <RequestList kind="books" />
+                    </Surface>
+                )}
                 <button
                     type="button"
                     onClick={onOpenCreateModal}

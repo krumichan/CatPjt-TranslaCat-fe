@@ -1,3 +1,4 @@
+import { Choice } from "@/components/common/Choice";
 import { useTranslations } from "next-intl";
 import { editReceiptPayment, type ReceiptReviewItem } from "@/utils/account-book/receiptReview";
 import { receiptFieldId } from "@/utils/account-book/receiptReviewPresentation";
@@ -35,13 +36,13 @@ export default function ReceiptReviewPaymentFields({ item, error, onChange }: Pr
                     <div key={index} className="grid min-w-0 grid-cols-1 gap-2 rounded-lg border border-slate-200 p-2 sm:grid-cols-2 dark:border-white/10">
                         <label htmlFor={`${id}-type`} className="min-w-0 text-xs text-slate-600 dark:text-slate-300">
                             {t("paymentTypeLabel", { index: index + 1 })}
-                            <select id={`${id}-type`} value={payment.paymentType} className={`${inputClassName} mt-1`}
+                            <Choice id={`${id}-type`} value={payment.paymentType} className={`${inputClassName} mt-1`}
                                 aria-describedby={`${baseId}-hint`}
                                 onChange={(event) => onChange(editReceiptPayment(item, index, payment.amount, event.target.value as ReceiptPaymentType))}>
                                 {paymentTypes.map(type => <option key={type} value={type}>
                                     {t(type === "OTHER_PAID" ? "otherPaidWithPrepayment" : `paymentTypes.${type}`)}
                                 </option>)}
-                            </select>
+                            </Choice>
                         </label>
                         <label htmlFor={id} className="min-w-0 text-xs text-slate-600 dark:text-slate-300">
                             {t("paymentAmountLabel", { index: index + 1 })} ({item.originalCurrencyCode})

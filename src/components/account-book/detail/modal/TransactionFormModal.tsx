@@ -83,6 +83,7 @@ export default function TransactionFormModal(props: TransactionFormModalProps) {
 
             <div
                 id="transaction-form-dialog"
+                data-receipt={showReceipt}
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby="transaction-form-title"

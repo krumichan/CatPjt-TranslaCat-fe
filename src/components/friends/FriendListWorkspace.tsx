@@ -1,5 +1,9 @@
 "use client";
 
+import { useSearchParams } from "next/navigation";
+import { useState } from "react";
+import { useTranslations } from "next-intl";
+import { RequestList } from "@/components/notification/RequestList";
 import FriendListContentSection from "@/components/friends/FriendListContentSection";
 import FriendListPageModals from "@/components/friends/FriendListPageModals";
 import FriendListToolbar from "@/components/friends/FriendListToolbar";
@@ -10,7 +14,11 @@ import { useFriendProfilePreview } from "@/hooks/friends/useFriendProfilePreview
 
 /** 친구 목록과 검색·모달·선택 상태를 연결한다. 프로필과 목록에서 실행하는 채팅·삭제·차단이 같은 목록 상태를 공유하도록 구성한다. */
 export default function FriendListWorkspace() {
-    const friendList = useFriendList();
+    // 채팅의 그룹 만들기에서 들어왔을 때만 기존 친구 선택 모드로 시작한다.
+    const params = useSearchParams();
+    const friendList = useFriendList(params.get("select") === "group");
+    const nav = useTranslations("Navigation");
+    const [section, setSection] = useState<"list" | "received" | "sent">("list");
 
     // 목록의 채팅 시작 상태를 프로필에서도 공유해 같은 대상에 중복 요청하지 않도록 한다.
     const profilePreview = useFriendProfilePreview({
@@ -40,7 +48,15 @@ export default function FriendListWorkspace() {
 
     return (
         <>
-            <div className="flex w-full flex-col gap-8">
+            <nav className="tc-tabs mb-4" aria-label={nav("friendsTab")}>
+                <button type="button" aria-pressed={section === "list"} onClick={() => setSection("list")}>{nav("friendsTab")}</button>
+                <button type="button" aria-pressed={section === "received"} onClick={() => setSection("received")}>{nav("panel.received")}</button>
+                <button type="button" aria-pressed={section === "sent"} onClick={() => setSection("sent")}>{nav("panel.sent")}</button>
+                <button type="button" aria-haspopup="dialog" onClick={modals.openFriendSearchModal}>{nav("panel.searchFriend")}</button>
+                <button type="button" aria-haspopup="dialog" onClick={modals.openBlockListModal}>{nav("panel.blocked")}</button>
+            </nav>
+            {section !== "list" && <RequestList key={section} kind={section} />}
+            <div className={section === "list" ? "flex w-full flex-col gap-4" : "hidden"}>
                 <FriendListToolbar
                     totalCount={
                         friendList.visibleFriends.length

@@ -1,6 +1,8 @@
 "use client";
 
-import { AlertCircle, Loader2 } from "lucide-react";
+import { useState } from "react";
+import { resolveChatRoomDisplay } from "@/utils/chatRoomDisplay";
+import { AlertCircle, Loader2, Search } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { ChatRoomEmptyState } from "@/components/chat/list/ChatRoomEmptyState";
@@ -16,6 +18,8 @@ export function ChatRoomListContent({
     onStartFriendChat,
 }: ChatRoomListContentProps) {
     const t = useTranslations("ChatRoomList");
+    const nav = useTranslations("Navigation.panel");
+    const [search, setSearch] = useState("");
     const { rooms, isLoading, loadErrorCode, reload } =
         useChatRooms();
 
@@ -74,5 +78,25 @@ export function ChatRoomListContent({
         );
     }
 
-    return <ChatRoomList rooms={rooms} />;
+    // 画面で使う表示名だけを検索し、メッセージ本文の取得や外部送信は行わない。
+    const query = search.trim().toLocaleLowerCase();
+    const results = query ? rooms.filter((room) => {
+        const display = resolveChatRoomDisplay(room, {
+            friendDirectTitle: t("friend.directTitle"),
+            untitledTitle: t("untitledRoom"),
+        });
+
+        return display.title.toLocaleLowerCase().includes(query);
+    }) : rooms;
+
+    return (
+        <div className="tc-panel b-chat-rooms">
+            <label>
+                <Search size={18} aria-hidden />
+                <input type="search" value={search} aria-label={nav("findRoom")}
+                    placeholder={nav("findRoom")} onChange={(event) => setSearch(event.target.value)} />
+            </label>
+            {results.length ? <ChatRoomList rooms={results} /> : <p role="status">{nav("noRoom")}</p>}
+        </div>
+    );
 }

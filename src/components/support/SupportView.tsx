@@ -1,5 +1,6 @@
 "use client";
 
+import { Surface } from "@/components/common/Surface";
 import { ArrowLeft, LoaderCircle, RefreshCw } from "lucide-react";
 import { useTranslations } from "next-intl";
 
@@ -27,7 +28,7 @@ export function SupportView({ controller }: { controller: SupportController }) {
                 <GuideHelpLink topic="support" variant="text" />
             </ServiceHeading>
 
-            <div className="flex min-h-[min(60dvh,620px)] flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm md:flex-row dark:border-white/10 dark:bg-slate-900">
+            <div className="b-support flex min-h-[min(60dvh,620px)] flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-sm md:flex-row dark:border-white/10 dark:bg-slate-900">
                 <SupportNavigation controller={controller} />
 
                 <section
@@ -79,7 +80,12 @@ export function SupportView({ controller }: { controller: SupportController }) {
                             </button>
                         </div>
                     ) : isComposing ? (
-                        <SupportComposerSmart key={controller.scope} controller={controller} />
+                        <Surface title={t(controller.isEditing ? "notices.editTitle" : `${tab}.composeTitle`)}
+                            className="b-support-editor" busy={controller.isBusy}
+                            help={<GuideHelpLink topic={`support/${tab}`} />}
+                            onDismiss={() => { if (!controller.isBusy) controller.navigate(tab); }}>
+                            <SupportComposerSmart key={controller.scope} controller={controller} />
+                        </Surface>
                     ) : detail && id ? (
                         "status" in detail ? (
                             <SupportInquiryDetail key={detail.id} inquiry={detail} controller={controller} />

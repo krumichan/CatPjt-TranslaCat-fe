@@ -1,3 +1,4 @@
+import { Choice } from "@/components/common/Choice";
 import { useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { useReceiptCurrencyOptions } from "@/hooks/account-book/detail/receipt/useReceiptCurrencyOptions";
@@ -42,7 +43,7 @@ export default function ReceiptCurrencyField({ item, validation, onChange }: Pro
 
     return (
         <TransactionField id={id} label={t("receipt.review.originalCurrency")} required error={error}>
-            <select
+            <Choice
                 id={id}
                 value={directInput ? DIRECT_INPUT_VALUE : item.originalCurrencyCode}
                 required
@@ -66,7 +67,7 @@ export default function ReceiptCurrencyField({ item, validation, onChange }: Pro
                     </option>
                 ))}
                 <option value={DIRECT_INPUT_VALUE}>{t("options.directInput")}</option>
-            </select>
+            </Choice>
             {/* 후보 조회 실패나 목록에 없는 통화도 입력할 수 있다. 확정은 기존 서버 환산으로 검증한다. */}
             {directInput && (
                 <input

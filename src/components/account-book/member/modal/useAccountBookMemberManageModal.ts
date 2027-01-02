@@ -1,3 +1,4 @@
+import { inform } from "@/components/common/PromptHost";
 import { SyntheticEvent, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 
@@ -129,7 +130,7 @@ export function useAccountBookMemberManageModal({
             );
         } catch (error) {
             console.error(error);
-            window.alert(t("messages.inviteFailed"));
+            inform(t("messages.inviteFailed"));
         } finally {
             isInvitingRef.current = false;
             setIsInviting(false);
@@ -166,7 +167,7 @@ export function useAccountBookMemberManageModal({
             );
         } catch (error) {
             console.error(error);
-            window.alert(t("messages.cancelInvitationFailed"));
+            inform(t("messages.cancelInvitationFailed"));
         } finally {
             setCancelingInvitationId(null);
         }
@@ -203,7 +204,7 @@ export function useAccountBookMemberManageModal({
             await mutateMembers((currentData) => currentData, true);
         } catch (error) {
             console.error(error);
-            window.alert(t("messages.removeFailed"));
+            inform(t("messages.removeFailed"));
             throw error;
         } finally {
             setIsRemoving(false);

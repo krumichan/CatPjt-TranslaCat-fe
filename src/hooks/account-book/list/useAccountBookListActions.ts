@@ -1,3 +1,4 @@
+import { inform } from "@/components/common/PromptHost";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import {
@@ -82,7 +83,7 @@ export function useAccountBookListActions({
             await revalidateAccountBookList();
         } catch (error) {
             console.error(error);
-            window.alert(t("messages.createFailed"));
+            inform(t("messages.createFailed"));
             throw error;
         }
     };
@@ -105,7 +106,7 @@ export function useAccountBookListActions({
             });
         } catch (error) {
             console.error(error);
-            window.alert(t("messages.loadMonthlyGoalFailed"));
+            inform(t("messages.loadMonthlyGoalFailed"));
             openEditModal({
                 ...accountBook,
                 expenseGoalAmount: null,
@@ -172,7 +173,7 @@ export function useAccountBookListActions({
             await revalidateAccountBookList();
         } catch (error) {
             console.error(error);
-            window.alert(t("messages.updateFailed"));
+            inform(t("messages.updateFailed"));
             throw error;
         }
     };
@@ -213,7 +214,7 @@ export function useAccountBookListActions({
             await revalidateAccountBookList();
         } catch (error) {
             console.error(error);
-            window.alert(t("messages.deleteFailed"));
+            inform(t("messages.deleteFailed"));
         } finally {
             setIsDeleting(false);
         }

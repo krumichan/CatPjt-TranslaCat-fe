@@ -1,5 +1,6 @@
 "use client";
 
+import { Choice } from "@/components/common/Choice";
 import { ChevronLeft, ChevronRight, Plus, Search } from "lucide-react";
 import { useTranslations } from "next-intl";
 
@@ -62,7 +63,7 @@ export function SupportList({ controller }: { controller: SupportController }) {
                         });
                     }}
                 >
-                    <select
+                    <Choice
                         value={status ?? ""}
                         aria-label={t("inquiries.statusFilter")}
                         onChange={(event) => navigate(tab, { status: event.target.value, search })}
@@ -72,7 +73,7 @@ export function SupportList({ controller }: { controller: SupportController }) {
                         <option value="WAITING">{t("status.WAITING")}</option>
                         <option value="ANSWERED">{t("status.ANSWERED")}</option>
                         <option value="CLOSED">{t("status.CLOSED")}</option>
-                    </select>
+                    </Choice>
 
                     <input
                         name="search"

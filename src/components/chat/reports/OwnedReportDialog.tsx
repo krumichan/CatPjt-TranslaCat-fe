@@ -1,3 +1,4 @@
+import { Choice } from "@/components/common/Choice";
 import { useLocale } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import { REPORT_REASONS, createReportRequest, type ReportReason, type ReportRequest, type ReportTarget } from "@/features/chat-reports/model";
@@ -81,7 +82,7 @@ export function OwnedReportDialog({ owner, target, onClose }: { owner: string; t
             <p className="mt-3 break-words text-sm font-bold">{target.targetType === "MESSAGE" ? copy.message : copy.member} · {target.displayName}</p>
             <p className="mt-2 text-sm text-slate-500 dark:text-slate-300">{copy.notice}</p>
             {!success && <div className="mt-5 space-y-4">
-                <label className="block text-sm font-bold">{copy.reason}<select value={reason} disabled={busy || attempted} onChange={event => setReason(event.target.value as ReportReason)} className="mt-2 block min-h-12 w-full rounded-xl border border-slate-300 bg-white p-3 dark:border-slate-600 dark:bg-slate-800">{REPORT_REASONS.map(value => <option key={value} value={value}>{copy.reasons[value]}</option>)}</select></label>
+                <label className="block text-sm font-bold">{copy.reason}<Choice value={reason} disabled={busy || attempted} onChange={event => setReason(event.target.value as ReportReason)} className="mt-2 block min-h-12 w-full rounded-xl border border-slate-300 bg-white p-3 dark:border-slate-600 dark:bg-slate-800">{REPORT_REASONS.map(value => <option key={value} value={value}>{copy.reasons[value]}</option>)}</Choice></label>
                 <label className="block text-sm font-bold">{copy.detail}<textarea value={detail} disabled={busy || attempted} maxLength={2000} rows={4} onChange={event => setDetail(event.target.value)} className="mt-2 block w-full resize-y rounded-xl border border-slate-300 bg-white p-3 dark:border-slate-600 dark:bg-slate-800" /><span className="text-xs font-normal text-slate-500">{detail.length}/2000</span></label>
                 <label className="flex items-start gap-3 text-sm leading-6"><input type="checkbox" checked={agreed} disabled={busy} onChange={event => setAgreed(event.target.checked)} className="mt-1 size-5 shrink-0" />{copy.consent}</label>
                 <button type="button" disabled={!agreed || busy} onClick={() => void submit()} className="tc-btn tc-fill w-full">{busy ? copy.sending : attempted ? copy.resend : copy.send}</button>

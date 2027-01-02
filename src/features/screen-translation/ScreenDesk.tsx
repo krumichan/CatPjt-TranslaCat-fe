@@ -4,6 +4,8 @@ import {
     ArrowRight, Crop, ImagePlus, LockKeyhole, Maximize2, Minimize2, Monitor, Pause, Play, Settings2, Square,
 } from "lucide-react";
 
+import { AdminModelPanel } from "./AdminModelPanel";
+import type { ServerSelection } from "./serverTranslator";
 import { AreaAiPanel } from "./AreaAiPanel";
 import { useAreaAi } from "./useAreaAi";
 import { CropDialog } from "./CropDialog";
@@ -24,14 +26,16 @@ const fullscreenEnabled = () => Boolean(document.fullscreenEnabled);
 interface Props {
     account: string;
     login: string;
+    admin: boolean;
     settings: boolean;
 }
 
 /** 독립적인 읽기와 번역 작업을 같은 계정의 세션 안에서 연결한다. */
-export function ScreenDesk({ account, login, settings }: Props) {
+export function ScreenDesk({ account, login, admin, settings }: Props) {
     const locale = useLocale();
     const text = screenCopy(locale);
     const [model, setModel] = useState<LoadedModel | null>(null);
+    const [server, setServer] = useState<ServerSelection | null>(null);
     const library = useLibrary(account, load, settings, text);
     const { preferences, change, initialized } = library;
     const { sourceLanguage, targetLanguage } = preferences;
@@ -43,20 +47,34 @@ export function ScreenDesk({ account, login, settings }: Props) {
         paused: capture.paused || !!frame, focus: capture.focus, target, readJapanese: capture.readJapanese, text,
     });
 
-    // 선택 영역의 AI 요청과 다른 영역의 기기 번역은 큐와 응답을 공유하지 않는다.
+    // 선택 영역의 AI 요청과 나머지 기기·서버 번역은 큐와 응답을 공유하지 않는다.
     const eligible = capture.phrases.filter(phrase =>
         (!ai.enabled || phrase.zone !== "focus") && translationTarget(phrase.language, target));
-    const queue = useTranslationsQueue(model, eligible, capture.session, capture.paused, capture.readJapanese);
+    const active = !!capture.type;
+    const allowServer = admin && !!login && active && !(ai.enabled && !preferences.whole);
+    const scope = [capture.session, target, ai.enabled, preferences.whole].join(":");
+    const description = ai.enabled ? "serverOutside" : capture.area && !preferences.whole ? "serverArea" : "serverAll";
+
+    // 승인 범위가 달라진 첫 렌더부터 서버 큐를 분리하고 기존 기기 모델로 돌아간다.
+    const current = allowServer && server?.scope === scope && server.login === login ? server : null;
+    if (server && !current) setServer(null);
+    const execution = current ?? model;
+    const queue = useTranslationsQueue(execution, eligible, capture.session,
+        capture.paused || (!!current && !!frame), capture.readJapanese);
     const container = useRef<HTMLDivElement>(null);
     const image = useRef<HTMLInputElement>(null);
     const [full, setFull] = useState(false);
     const immersive = useSyncExternalStore(subscribe, fullscreenEnabled, () => false);
-    const active = !!capture.type;
     const quick = !model && library.isolated && library.saved.includes(preferences.model);
     const status = queue.report;
+    const failed = status.status === "failed" ||
+        (status.status.startsWith("server") && status.status !== "serverReady");
+
+    const serverLabel = failed ? "serverStopped" : ai.enabled ? "serverBoth" : "serverReady";
 
     // 로드 대상을 바꾼 같은 렌더에서 이전 번역을 지운다.
     function load(next: LoadedModel | null) {
+        setServer(null);
         queue.reset(next);
         setModel(next);
     }
@@ -64,6 +82,7 @@ export function ScreenDesk({ account, login, settings }: Props) {
     useEffect(() => {
         const sync = () => setFull(document.fullscreenElement === container.current);
         const hide = () => {
+            setServer(null);
             setModel(null);
             setFrame(null);
         };
@@ -161,7 +180,8 @@ export function ScreenDesk({ account, login, settings }: Props) {
                 </div>
                 <div className="flex flex-wrap items-center gap-3">
                     <span className="flex items-center gap-2 rounded-full bg-teal-100 px-3 py-1.5 text-xs font-bold text-teal-900 dark:bg-teal-900 dark:text-teal-100">
-                        {!ai.enabled && <LockKeyhole size={13} />}{text(ai.enabled ? "aiLive" : "local")}
+                        {!ai.enabled && !current && <LockKeyhole size={13} />}
+                        {text(current ? serverLabel : ai.enabled ? "aiLive" : "local")}
                     </span>
                     {!active && <a className={link + " flex items-center gap-1"} href={`/${locale}${settings ? "/settings" : SCREEN_SETTINGS}`}>
                         <Settings2 size={16} />{text(settings ? "back" : "settings")}
@@ -193,7 +213,7 @@ export function ScreenDesk({ account, login, settings }: Props) {
                 {active ? (
                     <details>
                         <summary className="cursor-pointer text-sm font-bold">
-                            {model?.name ?? text("idle")} · {text("change")}
+                            {execution?.name ?? text("idle")} · {text("change")}
                             {library.progress !== null && ` · ${library.progress}%`}
                         </summary>
                         <div className="mt-3">{controls}</div>
@@ -234,13 +254,16 @@ export function ScreenDesk({ account, login, settings }: Props) {
                     </div>
                     {languageControls}
                     {display}
-                    <p role="status" className={status.status === "failed" ? "text-sm text-rose-600 dark:text-rose-300" : muted}>
-                        {model && model.name + " · "}{text(status.status)}
+                    <p role="status" className={failed ? "text-sm text-rose-600 dark:text-rose-300" : muted}>
+                        {execution && execution.name + " · "}{text(status.status)}
                         {status.layers && ` · ${status.layers}`}
                         {status.ms !== undefined && ` · ${status.ms} ms`}
                     </p>
                     {capture.error && <p role="alert" className="text-sm text-rose-600 dark:text-rose-300">{text(capture.error)}</p>}
                 </section>
+                {allowServer && <AdminModelPanel current={current} scope={scope} login={login} description={description}
+                    blocked={capture.paused || !!frame || library.progress !== null || status.status === "loading"}
+                    change={setServer} text={text} />}
                 {capture.area && <AreaAiPanel ai={ai} settings={false} paused={capture.paused} text={text} />}
                 {!active ? <section className={panel}>
                     <h2 className="font-bold">03 · {text("step3")}</h2>
@@ -255,7 +278,7 @@ export function ScreenDesk({ account, login, settings }: Props) {
                 )}
             </>}
             <footer className={muted + " flex flex-wrap justify-between gap-3"}>
-                {text("privacy")}
+                {text(admin ? "serverPrivacy" : "privacy")}
                 <a className={link} target="_blank" rel="noreferrer" href={`${WORKER_PATH}/licenses/components.txt`}>
                     {text("notices")}
                 </a>

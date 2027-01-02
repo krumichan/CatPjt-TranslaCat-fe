@@ -1,16 +1,27 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+
+import { apiClient } from "@/lib/apiClient";
 
 import { hasGpuWork, LocalWorker, phraseKey, splitText, type Answer, type EngineState, type Phrase, type Token, type Translation } from "./engine";
 import type { Device } from "./model";
+import { ServerTranslator, type ServerSelection } from "./serverTranslator";
 
 export type LoadedModel = { file: File; device: Device; name: string };
 
-type Status = "idle" | "loading" | "ready" | "gpu" | "cpu" | "unknown" | "failed";
+type ServerStatus = "serverReady" | "serverFailed" | "serverDenied" | "serverBusy" | "serverChanged";
+type Status = ServerStatus | "idle" | "loading" | "ready" | "gpu" | "cpu" | "unknown" | "failed";
 type Report = { status: Status; ms?: number; layers?: string };
+
+// 실패한 서버 큐는 명시적으로 다시 선택할 때까지 원문을 전송하지 않는다.
+function serverError(reason: unknown): ServerStatus {
+    const code = reason instanceof Error ? reason.message : "";
+    if (code === "serverBusy" || code === "serverChanged" || code === "serverDenied") return code;
+    return "serverFailed";
+}
 
 /** 화면에서 사라진 대사는 건너뛰고 최신 지정 영역부터 순차 처리한다. */
 export function useTranslationsQueue(
-    model: LoadedModel | null,
+    model: LoadedModel | ServerSelection | null,
     phrases: Phrase[],
     session: number,
     paused: boolean,
@@ -19,12 +30,17 @@ export function useTranslationsQueue(
     const [report, setReport] = useState<Report>({ status: "idle" });
     const [answers, setAnswers] = useState<Map<string, Translation>>(new Map());
     const [previousSession, setPreviousSession] = useState(session);
+    const [previousModel, setPreviousModel] = useState(model);
+    if (previousModel !== model) {
+        setPreviousModel(model);
+        setReport({ status: model ? "loading" : "idle" });
+        setAnswers(new Map());
+    }
     if (previousSession !== session) {
         setPreviousSession(session);
         setAnswers(new Map());
     }
     const runtime = useRef<{
-        worker: LocalWorker;
         cache: Map<string, Translation>;
         failures: Set<string>;
         active: boolean;
@@ -35,11 +51,11 @@ export function useTranslationsQueue(
     } | null>(null);
 
     // 모델 교체와 페이지 이탈 시 이전 워커와 결과 캐시를 모두 해제한다.
-    useEffect(() => {
+    useLayoutEffect(() => {
         if (!model) return;
-        const worker = new LocalWorker("translator");
+        const worker = "server" in model ? new ServerTranslator(model, apiClient) : new LocalWorker("translator");
         const runtimeState = {
-            worker, cache: new Map<string, Translation>(), failures: new Set<string>(),
+            cache: new Map<string, Translation>(), failures: new Set<string>(),
             active: false, ready: false, session: -1, queue: [] as Phrase[],
             pump: () => { void pump(); },
         };
@@ -62,7 +78,9 @@ export function useTranslationsQueue(
                 let last: Answer | undefined;
                 for (const text of splitText(next.text)) {
                     if (!relevant()) return;
-                    last = await worker.call<Answer>("run", { text, language: next.language });
+                    last = worker instanceof ServerTranslator
+                        ? await worker.run(text, next.language)
+                        : await worker.call<Answer>("run", { text, language: next.language });
                     total += last.ms;
                     parts.push(last.answer);
                 }
@@ -76,11 +94,16 @@ export function useTranslationsQueue(
                 if (cache.size > 500) cache.delete(cache.keys().next().value as string);
                 setAnswers(new Map(cache));
                 setReport({
-                    status: last.mode === "cpu" ? "cpu" : hasGpuWork(last) ? "gpu" : "unknown",
+                    status: worker instanceof ServerTranslator ? "serverReady"
+                        : last.mode === "cpu" ? "cpu" : hasGpuWork(last) ? "gpu" : "unknown",
                     ms: Math.round(total), layers: last.layers,
                 });
-            } catch {
-                if (relevant()) {
+            } catch (reason) {
+                if (current() && worker instanceof ServerTranslator) {
+                    runtimeState.ready = false;
+                    worker.close();
+                    setReport({ status: serverError(reason) });
+                } else if (relevant()) {
                     failures.add(key);
                     setReport({ status: "failed" });
                 }
@@ -91,15 +114,17 @@ export function useTranslationsQueue(
         }
 
         // 초기화 중에도 OCR과 후리가나는 독립적으로 계속 표시한다.
-        void worker.call<EngineState>("load", { file: model.file, device: model.device }).then(state => {
+        const prepare = worker instanceof ServerTranslator ? worker.load()
+            : worker.call<EngineState>("load", model);
+        void prepare.then(state => {
             if (!current()) return;
             runtimeState.ready = true;
             setReport({ status: "ready", layers: state.layers });
             runtimeState.pump();
-        }).catch(() => {
+        }).catch(reason => {
             if (!current()) return;
             worker.close();
-            setReport({ status: "failed" });
+            setReport({ status: worker instanceof ServerTranslator ? serverError(reason) : "failed" });
         });
         return () => {
             runtime.current = null;

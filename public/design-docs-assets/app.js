@@ -218,6 +218,19 @@ const productionNotes = [{
         ja: '小説で言葉を調べ、朗読に戻り、後日単語帳から元の一文を開くまで。',
         en: 'From a single character to a dictionary entry, then back to the sentence where you found it.',
     },
+}, {
+    id: 'voice-missing-twelve',
+    translations: { ja: 'voice-missing-twelve-ja', en: 'voice-missing-twelve-en' },
+    title: {
+        ko: '첫 번역은 약 4초 빨라졌는데 ‘12명’이 사라졌다',
+        ja: '最初の訳は約4秒速くなったのに「12人」が消えた',
+        en: 'The first translation came nearly four seconds sooner. Where did the 12 people go?',
+    },
+    summary: {
+        ko: '실시간 번역에서 처음 뜬 자막과 끝까지 남은 정보를 따로 비교한 이유야.',
+        ja: 'リアルタイム翻訳で、最初に見えた字幕と最後まで残った情報を別々に比べた話。',
+        en: 'Why I timed the first subtitle and checked which details survived to the end.',
+    },
 }];
 const notesLabels = {
     ko: ['제작 노트', '전체 글', '만든 과정, 비용, 실험과 시행착오'],

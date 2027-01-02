@@ -278,7 +278,7 @@ export function ChatRoomMenuDrawer({
                         </div>
                     )}
 
-                    <section className="b-room-overview" aria-label={t("menu.roomInfo")}>
+                    <section className={room.roomType === "OPEN" ? "b-room-overview b-room-open" : "b-room-overview"} aria-label={t("menu.roomInfo")}>
                         <dl className="b-room-card">
                             <dt className="sr-only">
                                 {t("menu.fields.name")}
@@ -346,7 +346,7 @@ export function ChatRoomMenuDrawer({
                                 type="button"
                                 data-testid="chat-room-invite-button"
                                 onClick={onOpenInvitation}
-                                className="b-room-row"
+                                className="b-room-row b-invite-row"
                             >
                                 <UserPlus size={18} aria-hidden="true" />
                                 {t("invitation.open")}

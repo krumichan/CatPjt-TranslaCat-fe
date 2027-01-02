@@ -7,7 +7,7 @@ import { AdminSpeakingSettingsSection } from "@/components/language-learning/adm
 import type { AdminLanguageLearningSettingFormController } from "@/hooks/language-learning/useAdminLanguageLearningSettingForm";
 import type { LanguageLearningAdminSetting } from "@/types/language-learning/setting";
 
-const NUMBER_FIELDS: Array<{
+export const NUMBER_FIELDS: Array<{
     key: keyof Pick<
         LanguageLearningAdminSetting,
         | "defaultDailySentenceCount"

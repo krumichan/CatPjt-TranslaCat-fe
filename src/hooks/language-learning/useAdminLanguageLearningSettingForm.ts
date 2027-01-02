@@ -144,6 +144,8 @@ export function useAdminLanguageLearningSettingForm() {
     }, [query]);
 
     return {
+        // 一覧ではダイアログの未保存の入力と取得済み設定を区別する。
+        persisted: query.data,
         form,
         isLoading: query.isLoading,
         loadError: query.isError,

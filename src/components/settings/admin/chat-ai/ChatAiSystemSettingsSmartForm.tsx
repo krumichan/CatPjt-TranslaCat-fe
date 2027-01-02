@@ -8,19 +8,21 @@ import { Surface } from "@/components/common/Surface";
 import { ChatAiSystemSettingsForm } from "@/components/settings/admin/chat-ai/ChatAiSystemSettingsForm";
 import { useChatAiSystemSettingsForm } from "@/components/settings/admin/chat-ai/useChatAiSystemSettingsForm";
 
+/** 저장된 값만 요약하고 기존 편집창에서 검증과 저장을 처리한다. */
 export function ChatAiSystemSettingsSmartForm() {
     const controller = useChatAiSystemSettingsForm();
 
+    const saved = controller.persisted;
     const [editing, setEditing] = useState(false);
     const nav = useTranslations("Navigation.panel");
     const t = useTranslations("Settings.chatAiPage");
 
     // 편집창을 닫아도 기존 조회 결과와 저장 상태는 상위 컨트롤러에 남는다.
     return (
-        <section className="tc-panel b-edit-summary">
+        <section className="tc-panel b-edit-summary b-settings-list">
             <div>
                 <h2>{t("title")}</h2>
-                <p>{t("description")}</p>
+                {!saved && <p>{t("description")}</p>}
             </div>
             <button
                 type="button"
@@ -32,6 +34,22 @@ export function ChatAiSystemSettingsSmartForm() {
             >
                 <PenLine size={17} aria-hidden="true" />
             </button>
+            {saved && (
+                <dl className="b-setting-values">
+                    {controller.fields.map(({ key, labelKey }) => (
+                            <div key={key}>
+                                <dt>{t(`fields.${labelKey}.label`)}</dt>
+                                <dd>{saved[key]}</dd>
+                            </div>
+                        ))}
+                    <div>
+                        <dt>{t("fields.responseDelayEnabled.label")}</dt>
+                        <dd>{nav(saved.responseDelayEnabled ? "active" : "inactive")}</dd>
+                    </div>
+                    <div><dt>{t("fields.revivalStart.label")}</dt><dd>{saved.revivalAllowedStartTime}</dd></div>
+                    <div><dt>{t("fields.revivalEnd.label")}</dt><dd>{saved.revivalAllowedEndTime}</dd></div>
+                </dl>
+            )}
             {editing && (
                 <Surface title={t("title")} className="b-admin-edit" busy={controller.isSaving}
                     onDismiss={() => { if (!controller.isSaving) setEditing(false); }}>

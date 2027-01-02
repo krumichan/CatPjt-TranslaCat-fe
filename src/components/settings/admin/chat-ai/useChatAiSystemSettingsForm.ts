@@ -156,6 +156,8 @@ export function useChatAiSystemSettingsForm() {
     }, [form, isSaving, isValid, query]);
 
     return {
+        // 一覧ではダイアログの未保存の入力と取得済み設定を区別する。
+        persisted: query.data,
         form,
         fields: CHAT_AI_SYSTEM_NUMBER_FIELDS,
         isLoading: query.isLoading,

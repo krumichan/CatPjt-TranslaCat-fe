@@ -1,5 +1,6 @@
 "use client";
 
+import { Link } from "@/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import SettingsSubPageHeader from "@/components/settings/SettingsSubPageHeader";
 import { AppSelect } from "@/components/common/AppSelect";
@@ -11,6 +12,7 @@ import { useNovelPreferences } from "@/hooks/novel/useNovelPreferences";
 /** 현재 계정의 소설 번역 언어·정렬·낭독 보이스를 브라우저 설정에 저장한다. 저장값을 읽기 전에는 편집 입력을 표시하지 않는다. */
 export default function NovelSettingsPage() {
     const locale = useLocale();
+    const nav = useTranslations("Navigation");
     const t = useTranslations("Settings");
     const preferences = useNovelPreferences(undefined, undefined, true);
     const { voiceCatalog } = preferences;
@@ -29,8 +31,12 @@ export default function NovelSettingsPage() {
 
     return <main className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 pt-24 pb-10 sm:px-6 lg:px-8">
         <SettingsSubPageHeader eyebrow={t("eyebrow")} title={t("novel.title")} description={description} />
+        <nav className="tc-dialog-actions">
+            <Link className="tc-btn b-small" href="/settings">{nav("settings")}</Link>
+            <Link className="tc-btn tc-fill" href="/novel">{nav("platform")}</Link>
+        </nav>
         {preferences.ready && <section aria-label={t("novel.title")}
-            className="grid gap-5 rounded-3xl border border-slate-200 bg-white/90 p-6 shadow-sm sm:grid-cols-2 lg:grid-cols-3 dark:border-white/10 dark:bg-zinc-900/80">
+            className="b-novel-prefs grid gap-5 rounded-3xl border border-slate-200 bg-white/90 p-6 shadow-sm sm:grid-cols-2 lg:grid-cols-3 dark:border-white/10 dark:bg-zinc-900/80">
             <NovelTranslationLanguageSelect
                 locale={locale}
                 value={preferences.targetLanguage}

@@ -97,7 +97,7 @@ export default function PlatformSelectPage() {
     };
 
     return (
-        <div ref={topRef} className="tc-workspace flex min-h-screen flex-col gap-4">
+        <div ref={topRef} className="tc-workspace b-novel flex min-h-screen flex-col gap-4">
             <ServiceHeading art="t-night" title={t('title')} description={t('subTitle')} />
             <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(220px,1fr)]">
                 <section className="tc-panel flex min-w-0 flex-col gap-4 p-5">
@@ -115,7 +115,7 @@ export default function PlatformSelectPage() {
                         ))}
                     </Choice>
                     {session?.user?.role === "ADMIN" && (
-                        <Link href="/settings/novel" className="tc-btn self-start">{navigation("settings")}</Link>
+                        <Link href="/settings/novel" className="tc-btn b-small self-start">{navigation("settings")}</Link>
                     )}
                 </section>
                 {session?.user?.role === "ADMIN" && (

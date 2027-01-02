@@ -148,7 +148,17 @@ export function LanguageLearningDashboardView({
 
     return (
         <div className="space-y-6" data-testid="language-learning-dashboard">
-            <PreparedPracticePanel />
+            <div className="b-study-top">
+                <PreparedPracticePanel />
+                <div className="tc-tabs" role="group" aria-label={t("trendPeriod")}>
+                    {(["7d", "30d"] as const).map((id) => (
+                        <button key={id} type="button" aria-pressed={period === id}
+                            onClick={() => onPeriodChange(id)}>
+                            {id.toUpperCase()}
+                        </button>
+                    ))}
+                </div>
+            </div>
             {recheckRecommended && (
                 <section className="flex flex-col gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-5 py-4 sm:flex-row sm:items-center sm:justify-between dark:border-amber-400/20 dark:bg-amber-500/10">
                     <div>

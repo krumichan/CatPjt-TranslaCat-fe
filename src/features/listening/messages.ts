@@ -1,4 +1,6 @@
 const labels = {
+    "intro":["좋아하는 회차를 골라 듣고, 기억하고 싶은 문장을 모아 보세요.","好きな回を聴いて、覚えたい表現を集めましょう。","Choose an episode and save the lines you want to remember."],
+    "allLevels":["전체 난이도","すべてのレベル","All levels"],
     "discover":["추천","おすすめ","For you"],
     "history":["듣기 기록","再生履歴","History"],
     "noHistory":["이 기기에서 들은 회차가 여기에 표시돼요.","この端末で聞いた回がここに表示されます。","Episodes played on this device appear here."],

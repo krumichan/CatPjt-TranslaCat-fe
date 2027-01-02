@@ -7,7 +7,7 @@
     --accent: var(--tc-indigo);
     color: var(--ink);
     width: min(1120px, 100%);
-    padding: 80px clamp(14px, 2vw, 26px) 100px;
+    padding: 75px clamp(14px, 2vw, 26px) 100px;
     margin: 0 auto;
 }
 
@@ -96,7 +96,7 @@
 .row strong { display: block; font-size: 16px; margin-top: 4px; }
 @media (max-width: 800px) {
     .layout { grid-template-columns: minmax(0, 1fr); }
-    .page { padding: 94px 14px 100px; }
+    .page { padding: 72px 12px 100px; }
     .body { padding: 16px; }
     .tabs { flex-wrap: nowrap; overflow: auto; white-space: nowrap; }
     .transport button { padding: 8px; }
@@ -109,21 +109,12 @@
 .page button { min-height: 44px; }
 .page button:focus-visible, .page summary:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
 .page .heading, .voice, .mini { display: flex; gap: 8px; align-items: center; justify-content: space-between; }
-.page .heading button, .hero button, .hero > span, .scrub, .timeline {
+.page .heading button, .scrub, .timeline {
     display: inline-flex;
     align-items: center;
     gap: 7px;
 }
 .page .heading button { color: var(--accent); padding: 8px; }
-.libraryTitle { display: flex; gap: 10px; align-items: center; min-width: 0; }
-.page .libraryTitle h1 { font-size: clamp(19px, 4.8vw, 36px); line-height: 1.2; text-wrap: balance; }
-.page .heading .headphones {
-    width: clamp(48px, 13vw, 96px);
-    aspect-ratio: 1;
-    padding: 0;
-    flex-shrink: 0;
-    display: block;
-}
 .switcher { display: flex; gap: 4px 18px; flex-wrap: wrap; margin: 10px 0 20px; border-bottom: 1px solid var(--line); }
 .switcher button, .switcher button[aria-current="true"] {
     background: transparent;
@@ -133,25 +124,89 @@
     border-radius: 0;
 }
 .switcher button[aria-current="true"] { color: var(--accent); border-color: currentColor; }
-.hero {
-    padding: 30px;
-    color: #fff;
-    background: linear-gradient(90deg,#181c42f7,#242349cf 36%,transparent 74%),
-        url("/images/listening-evening.svg") right center / cover;
-    border-radius: 20px;
+.catalog {
+    display: grid;
+    grid-template-columns: minmax(0, 1.45fr) minmax(320px, 1fr);
+    align-items: start;
+    gap: 18px;
+    margin-block: 18px;
 }
-.hero > span { color: #ebe6ff; font-size: 14px; font-weight: 650; }
-.hero h2 { max-width: 63%; margin: 12px 0 4px; font-size: clamp(22px,3cqw,32px); line-height: 1.35; }
-.hero p { color: #ede9ff; max-width: 62%; }
-.hero button, .hero button:hover { background: #ffdea9; color: #2f2036; padding: 10px 20px; border-radius: 30px; }
-.hero button:hover { background: #ffedca; }
+.feature, .queue {
+    background: var(--paper);
+    border: 1px solid var(--line);
+    border-radius: 20px;
+    padding: var(--tc-pad);
+    min-width: 0;
+}
+.feature { display: grid; grid-template-columns: minmax(0, 1fr); }
+.cover {
+    aspect-ratio: 16 / 9;
+    background:
+        url("/images/integrated-b/station.svg") center / cover no-repeat,
+        linear-gradient(180deg, #b8ddf4, #f8fcff 68%);
+    padding: 12px;
+    border-radius: 14px;
+}
+.cover span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: .82rem;
+    color: white;
+    background: #132338df;
+    padding: 5px 9px;
+    border-radius: 9px;
+}
+.caption { display: flex; gap: 8px; flex-wrap: wrap; justify-content: space-between; align-items: center; }
+.caption h2 { flex: 1 1 140px; }
+.feature p { font-size: .86rem; color: var(--quiet); }
+.feature .caption button { min-height: 33px; border-radius: 9px; padding: 5px 11px; font-size: .845rem; }
+.page .feature > button {
+    margin-top: 14px;
+    font-size: .9rem;
+    gap: 7px;
+    min-height: 41px;
+    padding: 6px 14px;
+    border-radius: 11px;
+    background: var(--tc-action);
+    color: white;
+    justify-self: end;
+}
+@media (max-width: 740px) {
+    .page .feature > button { font-size: .86rem; padding-inline: 11px; }
+    .feature .caption button { font-size: .86rem; padding-inline: 9px; }
+}
+.page .feature > button:hover { background: #1b5091; }
+.queue > select { float: right; max-width: 60%; margin-block: 4px; }
+.queue .shelf:first-of-type { margin-top: 0; }
+.queue .rows { border: 0; }
+.queue .rows button { padding: 12px 0; gap: 10px; }
+.queue .rows .art { width: 64px; }
+.queue .rows .art span { display: none; }
+.queue .rows button > svg { width: 18px; color: var(--quiet); }
+.page > header + nav { margin-top: 18px; }
+.page > header[data-landscape] button { padding: 0; }
+@media (max-width: 600px) {
+    .page > header[data-landscape] {
+        min-height: 134px;
+        padding-right: 42%;
+        padding-block: 15px;
+        gap: 4px;
+    }
+    .page > header[data-landscape] h1 { font-size: 1.5rem; }
+    .page > header[data-landscape] > div { line-height: 1.45; }
+}
+@container (max-width: 740px) {
+    .catalog { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+    .feature, .queue { padding: 12px; border-radius: 16px; }
+}
 .timeline, .scrub { width: 100%; display: flex; font-variant-numeric: tabular-nums; font-size: 12px; }
 .timeline { max-width: min(330px,60%); margin: 16px 0; }
 .timeline progress, .scrub input { flex: 1; min-width: 0; width: 100%; }
 .timeline progress { appearance: none; border: none; height: 5px; border-radius: 6px; overflow: hidden; background: #ffffff42; }
 .timeline progress::-webkit-progress-bar { background: #ffffff42; }
-.timeline progress::-webkit-progress-value { background: #ffdfb3; }
-.timeline progress::-moz-progress-bar { background: #ffdfb3; }
+.timeline progress::-webkit-progress-value { background: var(--tc-action); }
+.timeline progress::-moz-progress-bar { background: var(--tc-action); }
 .shelf { margin-top: 22px; }
 .shelf .heading { min-height: 46px; margin-bottom: 6px; }
 .shelf h2 small { font-variant-numeric: tabular-nums; margin-left: 4px; }
@@ -218,14 +273,6 @@
     .mini { bottom: calc(72px + env(safe-area-inset-bottom)); }
 }
 @container (max-width: 560px) {
-    .hero {
-        background: linear-gradient(0deg,#1d2046 26%,#242248bc 56%,transparent 88%),
-            url("/images/listening-evening.svg") right top / auto 182px no-repeat #202349;
-        padding: 105px 18px 18px;
-    }
-    .hero h2, .hero p, .timeline { max-width: 100%; }
-    .hero h2 { margin-top: 6px; }
-    .hero p { font-size: 14px; }
     .switcher { gap: 0 10px; justify-content: space-between; }
     .switcher button { font-size: 13px; padding-inline: 0; }
     .tiles { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }

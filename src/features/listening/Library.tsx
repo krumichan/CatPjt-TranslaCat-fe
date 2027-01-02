@@ -3,8 +3,8 @@
 import { Choice } from "@/components/common/Choice";
 import { ask } from "@/components/common/PromptHost";
 import { useCallback, useState } from "react";
-import { ArrowLeft, Bookmark, History } from "lucide-react";
-import { Mascot } from "@/components/service-select/Mascot";
+import { ArrowLeft, Bookmark } from "lucide-react";
+import { ServiceHeading } from "@/components/service-select/ServiceHeading";
 
 import type { Broadcast } from "./broadcast";
 import type { Copy } from "./messages";
@@ -60,15 +60,16 @@ export function Library({ admin, scope, session, readingSession, t }: Props) {
     }
 
     // 탐색 중 다른 탭을 열어도 연속 재생 순서는 처음 선택한 목록을 따른다.
-    function choose(entry: Entry) {
+    function choose(entry: Entry, featured = false) {
         const group = (isPrivate(entry.episode) ? fish : standard).episodes;
         // 보관한 회차는 끝까지 재생하고 저장한 문장은 같은 종류의 문장끼리만 복습한다.
-        const single = personal && !entry.whole;
-        const list = personal
+        const fromCollection = personal && !featured;
+        const single = fromCollection && !entry.whole;
+        const list = fromCollection
             ? entries.filter((row) => row.whole === entry.whole)
             : byLevel(group, category(entry.episode), level).map((item) => ({ episode: item, line: 0 }));
         const index = list.findIndex((item) => item.episode.audio === entry.episode.audio
-            && (!personal || item.line === entry.line));
+            && (!fromCollection || item.line === entry.line));
         const queue = index < 0 ? [] : list.slice(index + 1);
         const audio = playing?.audio ?? new Audio();
         setPlaying((prev) => ({ ...entry, audio, key: (prev?.key ?? 0) + 1, single, queue }));
@@ -87,17 +88,14 @@ export function Library({ admin, scope, session, readingSession, t }: Props) {
 
     return (
         <main className={styles.page}>
-            <header className={styles.heading}>
-                {full ? <button onClick={() => browse(section)}><ArrowLeft size={18} />{t("back")}</button>
-                    : <div className={styles.libraryTitle}>
-                        <Mascot scene="listening" interactive className={styles.headphones} />
-                        <h1>{t("title")}</h1>
-                    </div>}
-                <button onClick={() => browse(full ? "saved" : "history")}>
-                    {full ? <Bookmark size={17} /> : <History size={17} />}
-                    {t(full ? "saved" : "history")}
-                </button>
-            </header>
+            {full ? (
+                <header className={styles.heading}>
+                    <button onClick={() => browse(section)}><ArrowLeft size={18} />{t("back")}</button>
+                    <button onClick={() => browse("saved")}><Bookmark size={17} />{t("saved")}</button>
+                </header>
+            ) : (
+                <ServiceHeading title={t("title")} description={t("intro")} art="tc-listening" />
+            )}
             {[standard, fish].map((source, i) => source.failed && (
                 <div role="alert" key={i}>
                     {t(catalog.length ? "editionError" : "failure")}
@@ -113,6 +111,7 @@ export function Library({ admin, scope, session, readingSession, t }: Props) {
                 <Browse catalog={catalog} t={t} section={section} browse={browse}
                     level={level} levels={levels}
                     setLevel={(value) => setFilters((prev) => ({ ...prev, [section]: value }))}
+                    bookmarked={records.bookmarks} bookmark={records.bookmark}
                     entries={entries} history={records.history} choose={choose} />
                 {personal && (records.bookmarks.length > 0 || saved.length > 0 || rewind.length > 0) &&
                     <button disabled={records.busy} onClick={async () => {

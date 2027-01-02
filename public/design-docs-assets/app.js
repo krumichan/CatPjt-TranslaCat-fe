@@ -511,24 +511,158 @@ const notesLabels = {
     en: ['Production notes', 'All notes', 'How we built it, what it cost, and what we learned'],
 };
 
-// 記事の直リンクからも一覧を開き、現在の項目だけを選択する。
-function notesMenu(active) {
-    const lang = designI18n.language;
-    const [label, all] = notesLabels[lang];
-    const current = active === 'notes' || productionNotes.some(note => note.id === active);
-    const articles = productionNotes.map(note => link(note.id, note.title[lang], note.id === active)).join('');
-    return `<details data-notes data-original${current ? ' open' : ''}><summary>${escapeHtml(label)}</summary>` +
-        link('notes', all, active === 'notes') + articles + '</details>';
+// 記事の URL と掲載順は productionNotes に残し、分類だけをここで管理する。
+const noteGroups = [
+    {
+        key: 'translation', label: { ko: '번역과 인식', ja: '翻訳と認識', en: 'Translation and recognition' },
+        topics: [
+            {
+                key: 'images', label: { ko: '사진과 이미지', ja: '写真と画像', en: 'Photos and images' },
+                ids: ['receipt-math', 'menu-ocr', 'webtoon-sounds'],
+            },
+            {
+                key: 'words', label: { ko: '말과 글', ja: '話し言葉と書き言葉', en: 'Speech and text' },
+                ids: ['voice-missing-twelve', 'game-dialogue', 'spreadsheet-meaning'],
+            },
+        ],
+    },
+    {
+        key: 'learning', label: { ko: '읽기와 듣기', ja: '読む・聞く', en: 'Reading and listening' },
+        topics: [
+            {
+                key: 'reading', label: { ko: '읽기와 단어', ja: '読書と単語', en: 'Reading and vocabulary' },
+                ids: ['novel-word-tap', 'furigana-review'],
+            },
+            {
+                key: 'listening', label: { ko: '듣기와 음성 제작', ja: 'リスニングと音声制作', en: 'Listening and audio production' },
+                ids: ['podcast', 'shared-listening-audio'],
+            },
+        ],
+    },
+    {
+        key: 'experience', label: { ko: '화면과 사용 경험', ja: '画面と使い心地', en: 'User experience' },
+        topics: [
+            {
+                key: 'design', label: { ko: '디자인과 안내', ja: 'デザインとガイド', en: 'Design and guides' },
+                ids: ['clickable-guides', 'design-details'],
+            },
+            {
+                key: 'languages', label: { ko: '다국어 지원', ja: '多言語対応', en: 'Localization' },
+                ids: ['english-switch'],
+            },
+        ],
+    },
+    {
+        key: 'engineering', label: { ko: '기술과 운영', ja: '技術と運用', en: 'Engineering and operations' },
+        topics: [
+            {
+                key: 'architecture', label: { ko: '설계와 성능', ja: '設計と性能', en: 'Architecture and performance' },
+                ids: ['architecture-guide', 'ffmpeg-timing'],
+            },
+            {
+                key: 'releases', label: { ko: '배포와 복구', ja: 'デプロイと復旧', en: 'Deployment and recovery' },
+                ids: ['deployment-strategy', 'startup-warning', 'server-cleanup'],
+            },
+        ],
+    },
+    {
+        key: 'workshop', label: { ko: '개발 작업실', ja: '開発の舞台裏', en: 'Developer workshop' },
+        topics: [
+            {
+                key: 'workspace', label: { ko: '개발 환경', ja: '開発環境', en: 'Development environment' },
+                ids: ['drive-space', 'android-paths', 'project-cleanup'],
+            },
+            {
+                key: 'checks', label: { ko: '빌드와 검증', ja: 'ビルドと検証', en: 'Builds and testing' },
+                ids: ['queue-reconnect', 'jar-order', 'notes-by-numbers'],
+            },
+            {
+                key: 'teamwork', label: { ko: '협업과 기록', ja: '共同作業と記録', en: 'Collaboration and documentation' },
+                ids: ['open-issues', 'readme-diagrams', 'comment-review'],
+            },
+        ],
+    },
+];
+
+// 空の分類は非表示にする。各一覧では全記事と同じ掲載順を保つ。
+const noteSections = noteGroups.map(group => {
+    const topics = group.topics.map(topic => ({
+        ...topic, items: productionNotes.filter(note => topic.ids.includes(note.id)),
+    })).filter(topic => topic.items.length);
+    const items = productionNotes.filter(note => topics.some(topic => topic.items.includes(note)));
+    return { ...group, topics, items };
+}).filter(group => group.items.length);
+
+// 分類ページと記事の直リンクから同じ親子関係を復元する。
+function noteLocation(key) {
+    const group = noteSections.find(entry => entry.key === key ||
+        entry.topics.some(topic => topic.key === key || topic.ids.includes(key)));
+    const topic = group?.topics.find(entry => entry.key === key || entry.ids.includes(key));
+    return { group, topic };
 }
 
-// 記事本文は一覧では読み込まず、見出しと要約だけを表示する。
-function notesIndex() {
+// 目次・絞り込み・サイドバーで同じ件数を表示する。
+function noteLabel(section) {
+    return section.label[designI18n.language] + ' (' + section.items.length + ')';
+}
+
+// 現在の記事を含む二階層だけを展開する。全記事と各分類にも直接移動できる。
+function notesMenu(active, section) {
     const lang = designI18n.language;
-    const cards = productionNotes.map(note =>
+    const [label, all] = notesLabels[lang];
+    const isIndex = active === 'notes';
+    const current = noteLocation(isIndex ? section : active);
+    const selected = isIndex ? section : null;
+
+    // 見出しは開閉用にし、一覧へのリンクと記事へのリンクを分ける。
+    const groups = noteSections.map(group => {
+        const topics = group.topics.map(topic => {
+            const articles = topic.items.map(note => link(note.id, note.title[lang], note.id === active)).join('');
+            return `<details data-topic="${topic.key}"${current.topic === topic ? ' open' : ''}>` +
+                `<summary>${escapeHtml(noteLabel(topic))}</summary>` +
+                link('notes/' + topic.key, all, selected === topic.key) + articles + '</details>';
+        }).join('');
+        return `<details data-group="${group.key}"${current.group === group ? ' open' : ''}>` +
+            `<summary>${escapeHtml(noteLabel(group))}</summary>` +
+            link('notes/' + group.key, all, selected === group.key) + topics + '</details>';
+    }).join('');
+
+    return `<details data-notes data-original${isIndex || current.group ? ' open' : ''}>` +
+        `<summary>${escapeHtml(label)}</summary>` +
+        link('notes', all + ' (' + productionNotes.length + ')', isIndex && !section) + groups + '</details>';
+}
+
+// 記事から親分類と小分類の双方に戻れるようにする。
+function noteTrail(id, lang) {
+    const { group, topic } = noteLocation(id);
+    const parents = [group, topic].filter(Boolean)
+        .map(entry => link('notes/' + entry.key, entry.label[lang]));
+    return [link('notes', notesLabels[lang][0]), ...parents].join(' / ');
+}
+
+// 小さい画面でもサイドバーを開かずに分類を切り替えられるようにする。
+function notesIndex(section) {
+    const lang = designI18n.language;
+    const [label, all] = notesLabels[lang];
+    const { group, topic } = noteLocation(section);
+    const items = topic?.items ?? group?.items ?? productionNotes;
+
+    // 全体と選択中の親分類に属するリンクを別々の行にまとめる。
+    const choices = [link('notes', all + ' (' + productionNotes.length + ')', !group),
+        ...noteSections.map(entry => link('notes/' + entry.key, noteLabel(entry), entry === group && !topic))];
+    const topics = group?.topics.map(entry => link('notes/' + entry.key, noteLabel(entry), entry === topic));
+    const filters = [choices, topics].filter(Boolean).map(row =>
+        `<div style="display:flex;flex-wrap:wrap;gap:.5rem 1rem;margin-bottom:1rem">${row.join('')}</div>`
+    ).join('');
+
+    // 本文を先読みせず、選択された記事の見出しと要約だけを表示する。
+    const cards = items.map(note =>
         `<a class="card" href="#${note.id}"><strong>${escapeHtml(note.title[lang])}</strong>` +
         `<span>${escapeHtml(note.summary[lang])}</span></a>`
     ).join('');
-    return heading(notesLabels[lang][0]) + `<div class="cards" data-original>${cards}</div>`;
+    const title = topic ?? group;
+    return heading(title ? noteLabel(title) : label) +
+        `<div data-original data-note-filters>${filters}</div><div class="cards" data-original>${cards}</div>`;
 }
 
 function navigation(activeProduct, active, focus, location, rest) {
@@ -544,7 +678,7 @@ function navigation(activeProduct, active, focus, location, rest) {
         const legacyApi=current&&active==='api'&&focus!=='op'?apiMenu(id,true,focus,rest):'';
         const indexes=Object.entries(categories).filter(([kind])=>id!=='translacat'||kind!=='network');
         return `<details${current?' open':''}><summary>${escapeHtml(name)}</summary>${link(id,'기본설계',current&&!active)}${technologyMenu(id,technologyLabel,current&&active==='technology',focus,rest[0]==='flow'?rest[1]:null)}${systemNav(id,current,active,focus,rest)}${legacyFunctions}${legacyApi}<details${current&&categories[active]?' open':''}><summary>설계 색인</summary>${indexes.map(([kind,title])=>link(id+'/'+kind,title,current&&active===kind)).join('')}</details></details>`;
-    }).join('') + notesMenu(activeProduct)
+    }).join('') + notesMenu(activeProduct, active)
         + link('standard','작성과 검수 기준',activeProduct==='standard') + link('scope','설계 검토 범위',activeProduct==='scope') + link('verification','실행 검증',activeProduct==='verification');
 }
 
@@ -765,13 +899,13 @@ async function render() {
         }
         if(project==='search') html=searchFunctions(section??'',Number(part)||1);
         else if(!project||project==='home') html=home();
-        else if (project === 'notes' && !section) html = notesIndex();
+        else if (project === 'notes' && !part) html = notesIndex(section);
         else if (!section && productionNotes.some(note => note.id === project)) {
             // URL は共通のまま、一覧に登録した翻訳がある場合だけ本文を切り替える。
             const note = productionNotes.find(entry => entry.id === project);
             const articleId = note.translations?.[locale] ?? note.id;
             await loadScript(articleId + '.js');
-            const back = link('notes', notesLabels[locale][0]);
+            const back = noteTrail(project, locale);
             html = `<div class="trail">${link('home','문서 홈')} / ${back}</div>` + pages[articleId];
         }
         else if(technologyRoute) {

@@ -1,0 +1,87 @@
+/* 포털과 화면 안의 대화상자가 동일한 배경과 표면을 쓴다. 클릭 차단과 닫기 동작은 컴포넌트가 담당한다. */
+.tc-backdrop, .tc-shade, dialog::backdrop {
+  background: #08192d65;
+  backdrop-filter: blur(3px);
+}
+.tc-backdrop, .tc-modal-root { padding: 3.5dvh 3vw; }
+.tc-dialog, dialog[open] {
+  width: min(468px, 94vw);
+  max-width: 100%;
+  max-height: 93dvh;
+  border: 1px solid var(--tc-ocean-border);
+  border-radius: 22px;
+  background: var(--tc-panel);
+  color: var(--foreground);
+  box-shadow: 0 18px 76px #0a213641;
+  overscroll-behavior: contain;
+  letter-spacing: -.018em;
+  overflow-wrap: anywhere;
+}
+.tc-dialog.tc-wide { width: min(660px, 94vw); }
+.tc-dialog.tc-editor { width: min(1024px, 94vw); }
+.tc-dialog.tc-options { width: min(432px, 100%); }
+.tc-dialog > header {
+  flex: none;
+  padding: 14px 0;
+  margin-inline: 23px;
+  margin-bottom: 0;
+  background: transparent;
+  min-height: 64px;
+  border-bottom: 1px solid var(--tc-ocean-border);
+}
+.tc-dialog :is(h2, h3):first-child, .tc-dialog > header h2 {
+  color: var(--foreground);
+  font-size: 1.2rem;
+  line-height: 1.4;
+  font-weight: 760;
+  letter-spacing: -.035em;
+}
+.tc-dialog > header + :is(div, section, form):where(.p-4, .p-5, .p-6, .border-t, .tc-dialog-body) {
+  padding: 16px 23px 22px;
+  border-top: 0;
+  overscroll-behavior: contain;
+}
+.tc-dialog :where(header, footer, div).border-t { border-color: var(--tc-ocean-border); }
+.tc-dialog > header button:has(> .lucide-x:only-child),
+.tc-dialog button:has(> .lucide-x:only-child).rounded-full {
+  background: transparent;
+  border: none;
+  border-radius: 8px;
+  padding: 0;
+  color: var(--tc-weak);
+  width: 32px;
+  height: 32px;
+  min-height: 32px;
+  display: inline-grid;
+  place-items: center;
+}
+.tc-dialog button:has(> .lucide-x:only-child):hover { color: var(--tc-primary); background: var(--tc-soft); }
+.tc-dialog :where(.bg-slate-50, .bg-zinc-50, .bg-gray-50):not(button, input, select, textarea) {
+  background-color: var(--background);
+  border-color: var(--tc-ocean-border);
+}
+.tc-dialog-actions { display: flex; justify-content: end; flex-wrap: wrap; gap: 9px; }
+[role="menu"]:is(.border, .shadow-lg, .shadow-xl, .shadow-2xl) {
+  background: var(--tc-panel);
+  border: 1px solid var(--tc-ocean-border);
+  border-radius: 16px;
+  color: var(--foreground);
+  box-shadow: 0 12px 42px #0a213624;
+  padding: 6px;
+}
+[role="menu"] [role^="menuitem"] { border-radius: 11px; font-weight: 580; }
+[role="menu"] [role^="menuitem"]:is(:hover, :focus-visible, [aria-checked="true"]) {
+  background-color: var(--tc-soft);
+  color: var(--tc-primary);
+}
+@media (max-width: 740px) {
+  .tc-dialog > header { margin-inline: 16px; min-height: 55px; padding-block: 11px; }
+  .tc-dialog > header + :is(div, section, form):where(.p-4, .p-5, .p-6, .border-t, .tc-dialog-body) {
+    padding: 14px 16px 18px;
+  }
+}
+
+.tc-notifications.tc-dialog > header { padding-block: 0; border-bottom: 0; }
+.tc-notifications.tc-dialog > header + div { border-top: 0; }
+.tc-notifications .tc-tabs > button { padding-inline: 8px; }
+.tc-notifications .tc-tabs > button[aria-pressed="true"] { transition: none; }

@@ -90,10 +90,7 @@ export default function ConfirmModal({
     const overlayLayerClassName =
         layer === "nested" ? "z-[1400]" : "z-50";
 
-    const confirmButtonClassName =
-        variant === "danger"
-            ? "bg-red-500 hover:bg-red-600 shadow-[0_10px_20px_rgba(239,68,68,0.25)]"
-            : "bg-orange-500 hover:bg-orange-600 shadow-[0_10px_20px_rgba(249,115,22,0.28)]";
+    const confirmButtonClassName = variant === "danger" ? "tc-danger" : "tc-fill";
 
     const handleConfirm = async () => {
         if (isLoading) {
@@ -121,14 +118,14 @@ export default function ConfirmModal({
     // 本文を document.body に置き、呼び出し元の積層コンテキストから切り離す。
     return createPortal(
         <div
-            className={`fixed inset-0 ${overlayLayerClassName} flex items-center justify-center bg-slate-900/50 px-4 py-6 backdrop-blur-sm dark:bg-black/60`}
+            className={`tc-backdrop fixed inset-0 ${overlayLayerClassName} flex items-center justify-center bg-slate-900/50 px-4 py-6 backdrop-blur-sm dark:bg-black/60`}
             role="presentation"
             onClick={handleBackdropClick}
         >
             <section
                 role="dialog"
                 aria-modal="true"
-                className="max-h-[calc(100dvh-3rem)] w-full max-w-lg overflow-y-auto rounded-[22px] border border-[var(--tc-ocean-border)] bg-[var(--tc-panel)] text-[var(--foreground)] shadow-xl"
+                className="tc-dialog max-h-[calc(100dvh-3rem)] w-full max-w-lg overflow-y-auto rounded-[22px] border border-[var(--tc-ocean-border)] bg-[var(--tc-panel)] text-[var(--foreground)] shadow-xl"
                 onMouseDown={(event) => event.stopPropagation()}
                 onClick={(event) => event.stopPropagation()}
             >
@@ -179,7 +176,7 @@ export default function ConfirmModal({
                     </div>
                 </header>
 
-                <div className="space-y-4 border-t border-slate-200 p-5 dark:border-white/10">
+                <div className="tc-dialog-body space-y-4">
                     {isHelpOpen && hasHelp && (
                         <div className="rounded-2xl border border-orange-200 bg-orange-50 px-4 py-3 text-sm font-bold leading-6 text-orange-700 dark:border-orange-400/30 dark:bg-orange-500/10 dark:text-orange-200">
                             {helpMessage}
@@ -188,12 +185,12 @@ export default function ConfirmModal({
 
                     {children && <div>{children}</div>}
 
-                    <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+                    <div className="tc-dialog-actions">
                         <button
                             type="button"
                             onClick={onClose}
                             disabled={isLoading}
-                            className="rounded-2xl bg-slate-100 px-5 py-3 text-sm font-black text-slate-600 transition hover:bg-slate-200 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-white/10 dark:text-slate-200 dark:hover:bg-white/15"
+                            className="tc-btn"
                         >
                             {cancelLabel ?? t("cancel")}
                         </button>
@@ -202,7 +199,7 @@ export default function ConfirmModal({
                             type="button"
                             onClick={handleConfirm}
                             disabled={isLoading}
-                            className={`rounded-2xl px-5 py-3 text-sm font-black text-white transition disabled:cursor-not-allowed disabled:bg-slate-300 dark:disabled:bg-slate-700 ${confirmButtonClassName}`}
+                            className={`tc-btn ${confirmButtonClassName}`}
                         >
                             {isLoading ? t("processing") : confirmLabel ?? t("confirm")}
                         </button>

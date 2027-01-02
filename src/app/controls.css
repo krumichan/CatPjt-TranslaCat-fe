@@ -1,0 +1,298 @@
+/* 통합 시안의 일반 동작, 보조 동작, 소형 아이콘은 같은 상태 규칙을 쓴다. */
+:root {
+  --tc-blue: #266bb2;
+  --tc-green: #078465;
+  --tc-weak: #6c8399;
+  --tc-gap: 18px;
+  --tc-pad: clamp(18px, 1.8vw, 28px);
+}
+.dark {
+  --tc-blue: #8db9ff;
+  --tc-green: #8bdfc5;
+  --tc-weak: #98aec2;
+  color-scheme: dark;
+}
+
+:where(.tc-app, .tc-auth, .tc-dialog, [aria-modal="true"], [role="menu"]) :where(button, summary, [role="button"]) {
+  letter-spacing: inherit;
+  transition-property: background-color, border-color, color, box-shadow;
+  transition-duration: .16s;
+}
+:where(.tc-app, .tc-auth, .tc-dialog, [aria-modal="true"]) :is(button, select, input, textarea):disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+:where(.tc-app, .tc-auth, .tc-dialog, [aria-modal="true"]) :is(button, a, select, input, textarea, [tabindex]):focus-visible {
+  outline: 3px solid var(--tc-blue);
+  outline-offset: 2px;
+}
+.tc-btn, .tc-icon, .tc-mini {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border: 1px solid var(--tc-ocean-border);
+  border-radius: 11px;
+  background: var(--tc-panel);
+  box-shadow: var(--tc-shadow);
+  color: var(--foreground);
+  font-size: .9rem;
+  font-weight: 650;
+  line-height: 1.4;
+  padding: 6px 14px;
+  min-height: 41px;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+.tc-btn > svg, .tc-icon > svg, .tc-mini > svg { flex-shrink: 0; }
+.tc-icon, .tc-mini, .tc-btn:has(> svg:only-child):is(.size-11, .size-10) {
+  width: 41px;
+  padding: 0;
+  flex: none;
+}
+.tc-mini {
+  min-height: 32px;
+  width: 32px;
+  border: 0;
+  border-radius: 8px;
+  color: var(--tc-weak);
+  background: transparent;
+  box-shadow: none;
+}
+:is(.tc-btn, .tc-icon, .tc-mini):enabled:hover,
+:is(a, label).tc-btn:hover {
+  background: var(--tc-soft);
+  border-color: #9eb8cd;
+  color: var(--tc-primary);
+}
+.tc-btn.tc-fill {
+  background: var(--tc-action);
+  border-color: var(--tc-action);
+  color: #fff;
+}
+.tc-btn.tc-fill:not(:disabled):hover {
+  background: #1b5091;
+  border-color: #1b5091;
+  color: #fff;
+}
+.tc-btn.tc-danger { background: #bb344a; border-color: #bb344a; color: #fff; }
+.tc-btn.tc-danger:enabled:hover { background: #97283b; border-color: #97283b; color: #fff; }
+
+/* 각 서비스의 탭은 실제 선택 속성을 따르고 좁을 때 그룹 안에서만 스크롤한다. */
+.tc-tabs, [role="tablist"] {
+  display: flex;
+  align-items: stretch;
+  gap: 4px;
+  padding: 4px;
+  min-width: 0;
+  max-width: 100%;
+  border-radius: 12px;
+  border: 0;
+  background: var(--tc-soft);
+  overflow-x: auto;
+  scrollbar-width: thin;
+  box-shadow: none;
+}
+:is(.tc-tabs, [role="tablist"]) > :is(button, a, [role="tab"]) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1 0 auto;
+  gap: 7px;
+  padding: 0 16px;
+  min-height: 34px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--tc-muted);
+  font-size: .9rem;
+  font-weight: 650;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+:is(.tc-tabs, [role="tablist"]) > :is(button, a):hover { color: var(--tc-primary); }
+:is(.tc-tabs, [role="tablist"]) > :is([aria-selected="true"], [aria-pressed="true"], [aria-current="page"], [aria-checked="true"]) {
+  background: var(--tc-panel);
+  color: var(--tc-primary);
+  box-shadow: 0 2px 5px #0d233815;
+}
+:is(.tc-tabs, [role="tablist"]) > :focus-visible { outline-offset: -2px; }
+.tc-count { background: var(--tc-action); color: white; border-radius: 1em; }
+
+/* 편집기, 파일 입력, 숨겨진 접근성 입력과 색·범위 선택은 고유 동작을 보존한다. */
+:where(.tc-app, .tc-auth, .tc-dialog, [aria-modal="true"]) select option { color: var(--foreground); background: var(--tc-ocean-shell); }
+:where(.tc-app, .tc-auth, .tc-dialog, [aria-modal="true"])
+  :is(input, select, textarea):where(.border, .border-2):not([type="file"], [type="range"], [type="checkbox"], [type="radio"], [type="hidden"], .sr-only) {
+  color: var(--foreground);
+  background-color: var(--tc-ocean-shell);
+  border-color: var(--tc-ocean-border);
+  border-radius: 12px;
+  font-weight: 500;
+}
+:where(.tc-app, .tc-auth, .tc-dialog, [aria-modal="true"]) select.border {
+  min-height: 41px;
+  padding-block: 8px;
+  font-size: .97rem;
+}
+:where(.tc-app, .tc-auth, .tc-dialog, [aria-modal="true"]) input { accent-color: var(--tc-blue); }
+:where(.tc-app, .tc-auth, .tc-dialog, [aria-modal="true"]) :is(input, textarea, select)[aria-invalid="true"] {
+  border-color: var(--color-red-500);
+}
+
+.tc-panel, .tc-app :where(section, form, aside, article).border.bg-white:is(.rounded-2xl, .rounded-3xl) {
+  min-width: 0;
+  background-color: var(--tc-panel);
+  border: 1px solid var(--tc-ocean-border);
+  border-radius: 20px;
+  box-shadow: var(--tc-shadow);
+}
+.tc-panel { padding: var(--tc-pad); }
+.tc-split {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: var(--tc-gap);
+}
+.tc-split > * { min-width: 0; }
+.tc-split > :only-child { grid-column: 1 / -1; }
+.tc-drop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 102px;
+  width: 100%;
+  padding: 22px 10px;
+  border: 1.5px dashed color-mix(in srgb, var(--tc-primary) 46%, var(--tc-ocean-border));
+  border-radius: 15px;
+  color: var(--tc-primary);
+  background: var(--background);
+  text-align: center;
+  font-size: 1.03rem;
+  font-weight: 650;
+}
+.tc-drop:hover { background: var(--tc-soft); }
+.tc-drop:focus-within { outline: 3px solid var(--tc-blue); outline-offset: 2px; }
+.tc-pick {
+  width: 100%;
+  min-width: 0;
+  min-height: 49px;
+  padding: 11px 15px;
+  border: 1px solid var(--tc-ocean-border);
+  border-radius: 13px;
+  color: var(--foreground);
+  background: var(--tc-panel);
+  text-align: left;
+  font-size: .95rem;
+  font-weight: 580;
+}
+.tc-pick:enabled:hover { background: var(--background); border-color: var(--tc-blue); }
+.tc-pick:is([aria-pressed="true"], [aria-checked="true"]) {
+  border-color: color-mix(in srgb, var(--tc-blue) 79%, var(--tc-ocean-border));
+  color: var(--tc-primary);
+  background: color-mix(in srgb, var(--tc-blue) 8%, var(--tc-panel));
+  font-weight: 720;
+}
+@media (max-width: 860px) {
+  :is(.tc-tabs, [role="tablist"]) > :is(button, a, [role="tab"]) { padding-inline: 9px; }
+  .tc-btn { padding-inline: 11px; font-size: .86rem; }
+}
+@media (max-width: 740px) {
+  :root { --tc-gap: 14px; --tc-pad: 16px; }
+  .tc-split { grid-template-columns: minmax(0, 1fr); }
+  .tc-panel { border-radius: 16px; }
+  :is(.tc-tabs, [role="tablist"]) > :is(button, a, [role="tab"]) { padding-inline: 7px; font-size: .81rem; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  :is(.tc-btn, .tc-mini, .tc-icon):not(:disabled):active { transform: translateY(1px); }
+}
+
+@media (min-width: 768px) {
+  .tc-tabs.tc-support-tabs { flex-direction: column; }
+  .tc-tabs.tc-support-tabs > button { justify-content: start; white-space: normal; padding: 8px; }
+}
+@media (min-width: 861px) {
+  .tc-split.tc-photo { grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); }
+}
+
+/* 각 기능이 직접 렌더링하는 동작도 같은 규격을 쓴다. 카드, 도구 손잡이, 스위치와 도형 버튼은 제외한다. */
+:where(.tc-app, .tc-dialog, .tc-auth)
+  :where(button, a):is(.rounded-lg, .rounded-xl, .rounded-2xl, .rounded-md)
+  :where(svg) { flex-shrink: 0; }
+
+:where(.tc-app, .tc-dialog, .tc-auth)
+  :is(button, a):where(.rounded-lg, .rounded-xl, .rounded-2xl, .rounded-md)
+  :where(svg.lucide) { stroke-width: 1.9; }
+:where(.tc-app, .tc-dialog, .tc-auth)
+  :is(button, a):where(.px-3, .px-4, .px-5, .px-6, .px-8):where(.py-2, .py-2\.5, .py-3, .min-h-11, .min-h-12):not(:where(.tc-btn, .tc-pick, .text-left, .rounded-full, .absolute, .fixed, [role], [aria-pressed], [aria-current], .tc-tabs > *)) {
+  border-radius: 11px;
+  font-size: .9rem;
+  font-weight: 650;
+  line-height: 1.4;
+  min-height: 41px;
+  padding: 6px 14px;
+  gap: 7px;
+  box-shadow: var(--tc-shadow);
+}
+:where(.tc-app, .tc-dialog, .tc-auth)
+  :is(button, a):where(.bg-blue-500, .bg-blue-600, .bg-blue-700, .bg-orange-500, .bg-orange-600, .bg-violet-600, .bg-indigo-600, .bg-sky-600, .bg-emerald-600, .bg-slate-900, .bg-zinc-900):where(.text-white, .text-slate-50):not(:where([role], [aria-pressed], [aria-current], .tc-tabs > *, .absolute, .fixed, .rounded-full)) {
+  color: white;
+  background-color: var(--tc-action);
+  border-color: var(--tc-action);
+  box-shadow: var(--tc-shadow);
+}
+:where(.tc-app, .tc-dialog, .tc-auth)
+  :is(button, a):where(.bg-blue-500, .bg-blue-600, .bg-blue-700, .bg-orange-500, .bg-orange-600, .bg-violet-600, .bg-indigo-600, .bg-sky-600, .bg-emerald-600, .bg-slate-900, .bg-zinc-900):where(.text-white, .text-slate-50):not(:where([role], [aria-pressed], [aria-current], .tc-tabs > *, .absolute, .fixed, .rounded-full)):not(:disabled):hover {
+  background-color: #1b5091;
+}
+:where(.tc-app, .tc-dialog, .tc-auth)
+  :is(button, a).border:where(.border-slate-200, .border-slate-300, .border-zinc-200, .border-zinc-300, .border-gray-300):not(:where([role], [aria-pressed], [aria-current], .text-left, .rounded-full, .tc-tabs > *)) {
+  color: var(--foreground);
+  background-color: var(--tc-panel);
+  border-color: var(--tc-ocean-border);
+}
+:where(.tc-app, .tc-dialog, .tc-auth) button.border:not(:disabled):where(.border-slate-200, .border-slate-300, .border-zinc-300):hover {
+  background-color: var(--tc-soft);
+  border-color: #9eb8cd;
+}
+.tc-pick-active, [data-learning-nav] a[aria-current="page"] {
+  color: var(--tc-primary);
+  background-color: var(--tc-soft);
+  border-radius: 11px;
+}
+
+.tc-document { padding-top: 8px; }
+.tc-document .tc-drop { margin-block: 12px 16px; min-height: 210px; }
+.tc-language-rows label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-block: 13px;
+  font-size: 1rem;
+  flex-wrap: wrap;
+}
+.tc-language-rows label + label { border-top: 1px solid var(--tc-ocean-border); }
+.tc-language-rows select.border {
+  width: auto;
+  max-width: 100%;
+  min-height: 37px;
+  font-size: .9rem;
+  font-weight: 650;
+  padding-block: 6px;
+  color: var(--tc-primary);
+}
+.tc-note {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  background: var(--background);
+  color: var(--tc-muted);
+  padding: 13px 15px;
+  border-radius: 12px;
+  font-size: .88rem;
+  line-height: 1.6;
+}
+.tc-note > svg { flex: none; }

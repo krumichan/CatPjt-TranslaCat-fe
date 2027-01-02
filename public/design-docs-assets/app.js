@@ -168,10 +168,11 @@ const productionNotes = [{
     },
 }, {
     id: 'deployment-strategy',
+    translations: { ja: 'deployment-strategy-ja', en: 'deployment-strategy-en' },
     title: {
         ko: 'TranslaCat의 배포 전략을 다시 잡다',
-        ja: 'TranslaCatのデプロイ戦略を見直す（韓国語）',
-        en: 'Rethinking how we deploy TranslaCat (Korean)',
+        ja: 'TranslaCatのデプロイ戦略を見直す',
+        en: 'Rethinking how we deploy TranslaCat',
     },
     summary: {
         ko: '짧은 중단을 허용하고 빠르게 복구하기 위해 Core, 공용 AI, Content의 배포 방식을 나눈 이유',

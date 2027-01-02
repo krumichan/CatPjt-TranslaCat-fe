@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Choice } from "@/components/common/Choice";
 import { ServiceHeading } from "@/components/service-select/ServiceHeading";
 import { useLocale, useTranslations } from "next-intl";
 import {
-    ArrowRight, Crop, ImagePlus, LockKeyhole, Maximize2, Minimize2, Monitor, Pause, Play, Settings2, Square,
+    ArrowRight, Crop, ImagePlus, LockKeyhole, Maximize2, Minimize2, Monitor, Pause, Play, Server, Settings2, Square, X,
 } from "lucide-react";
 
 import { AdminModelPanel } from "./AdminModelPanel";
@@ -22,7 +22,8 @@ import { useLibrary } from "./useLibrary";
 import { useTranslationsQueue, type LoadedModel } from "./useTranslationsQueue";
 
 // 운영에서 각 서버 경로를 준비한 뒤 빌드 설정으로 따로 노출한다.
-const areaAiAvailable = process.env.NEXT_PUBLIC_SCREEN_AREA_AI_ENABLED === "true";
+const areaAiEnabled = process.env.NEXT_PUBLIC_SCREEN_AREA_AI_ENABLED === "true";
+const areaAiAdminOnly = process.env.NEXT_PUBLIC_SCREEN_AREA_AI_ADMIN_ONLY !== "false";
 const adminCpuAvailable = process.env.NEXT_PUBLIC_SCREEN_ADMIN_CPU_ENABLED === "true";
 
 // 문서마다 고정된 전체 화면 지원 여부를 초기 서버 마크업과 분리한다.
@@ -48,6 +49,9 @@ export function ScreenDesk({ account, login, admin, settings }: Props) {
     const capture = useCapture(preferences.whole, sourceLanguage);
     const target = sourceLanguage === "auto" ? targetLanguage : "opposite";
     const [frame, setFrame] = useState<Source | null>(null);
+
+    // 서버의 시범 공개 범위와 맞춰 일반 회원의 패널 및 사용량 조회를 함께 끈다.
+    const areaAiAvailable = areaAiEnabled && !!login && (admin || !areaAiAdminOnly);
     const ai = useAreaAi({
         login, session: capture.session,
         selected: areaAiAvailable && !!capture.area,
@@ -75,6 +79,8 @@ export function ScreenDesk({ account, login, admin, settings }: Props) {
     const nav = useTranslations("Navigation.panel");
     const [guided, setGuided] = useState(false);
     const [full, setFull] = useState(false);
+    const options = useRef<HTMLDialogElement>(null);
+    const [tab, setTab] = useState<"model" | "display" | "ai">("model");
     const immersive = useSyncExternalStore(subscribe, fullscreenEnabled, () => false);
     const quick = !model && library.isolated && library.saved.includes(preferences.model);
     const status = queue.report;
@@ -88,6 +94,7 @@ export function ScreenDesk({ account, login, admin, settings }: Props) {
         setServer(null);
         queue.reset(next);
         setModel(next);
+        if (next) options.current?.close();
     }
 
     useEffect(() => {
@@ -104,6 +111,35 @@ export function ScreenDesk({ account, login, admin, settings }: Props) {
             window.removeEventListener("pagehide", hide);
         };
     }, []);
+
+    // 읽기 화면만 뷰포트에 고정한다. 종료할 때 앱이 쓰던 스크롤 상태와 위치를 복구한다.
+    useLayoutEffect(() => {
+        const desk = container.current;
+        if (!active || !desk) return;
+        const html = document.documentElement;
+        const body = document.body;
+        const previous = [html.style.overflow, body.style.overflow];
+        html.style.overflow = body.style.overflow = "hidden";
+        const header = document.querySelector(".tc-top");
+
+        // 기존 앱 헤더는 일반 모드에만 남긴다. 전체 화면 전환과 창 크기 변경 모두 다시 측정한다.
+        const measure = () => {
+            const bottom = header?.getBoundingClientRect().bottom ?? 68;
+            const top = full ? 0 : Math.max(0, Math.min(bottom, 96));
+            desk.style.setProperty("--screen-top", top + "px");
+        };
+        measure();
+        const observer = new ResizeObserver(measure);
+        if (header) observer.observe(header);
+        window.addEventListener("resize", measure);
+        return () => {
+            observer.disconnect();
+            window.removeEventListener("resize", measure);
+            html.style.overflow = previous[0];
+            body.style.overflow = previous[1];
+            desk.style.removeProperty("--screen-top");
+        };
+    }, [active, full]);
 
     // 영역 선택 도중 브라우저에서 공유가 끝나면 정지 영상도 버린다.
     if (!active && frame) setFrame(null);
@@ -179,34 +215,153 @@ export function ScreenDesk({ account, login, admin, settings }: Props) {
     );
     const controls = <ModelPanel library={library} settings={settings} loaded={!!model} release={() => load(null)} text={text} />;
 
+    // 로그인 권한, 영역 선택 및 전송 동의는 탭을 닫아도 같은 캡처 세션 안에서만 유효하다.
+    function show(tabName: typeof tab) {
+        setTab(tabName);
+        options.current?.showModal();
+    }
+
+    const focusButton = !settings && immersive && (
+        <button className={button + " px-3! text-sm"} onClick={() => void toggleFullscreen()}
+            aria-label={text(full ? "exit" : "full")} title={text(full ? "exit" : "full")}>
+            {full ? <Minimize2 size={16} /> : <Maximize2 size={16} />}
+            <span className="hidden lg:inline">{text(full ? "exit" : "full")}</span>
+        </button>
+    );
+    const privacy = (
+        <footer className={muted + " flex flex-wrap justify-between gap-3"}>
+            {text(adminCpuAvailable && admin ? "serverPrivacy" : areaAiAvailable ? "privacy" : "localPrivacy")}
+            <a className={link} target="_blank" rel="noreferrer" href={`${WORKER_PATH}/licenses/components.txt`}>
+                {text("notices")}
+            </a>
+        </footer>
+    );
+
+    // 화면 공유 중에는 자주 쓰는 조작과 번역 상태만 도구 모음에 남긴다.
+    if (active) {
+        const idle = !execution && !ai.enabled && library.progress === null;
+        const stop = text(capture.type === "image" ? "clear" : "close");
+        const appearance = button + " min-h-9! px-2! text-sm";
+        const state = library.progress !== null ? library.model.name + " · " + library.progress + "%"
+            : failed ? text("change") : idle ? text("readingOnly")
+            : current ? text(serverLabel) : ai.enabled ? text("aiLive") : execution?.name;
+        return (
+            <div ref={container} data-screen-live="" className="b-screen fixed inset-x-0 bottom-0 z-40 flex min-h-0 min-w-0 flex-col gap-2 overflow-hidden bg-slate-50 p-2 text-slate-900 accent-teal-700 dark:bg-slate-950 dark:text-slate-100 sm:px-3"
+                style={{ top: "var(--screen-top, 0px)" }}>
+                <header data-screen-toolbar="" className="flex shrink-0 flex-wrap items-center gap-1.5">
+                    <h1 className="sr-only">{text("title")}</h1>
+                    <button className={appearance} onClick={capture.stop} title={stop} aria-label={stop}>
+                        <Square size={14} /><span className="hidden xl:inline">{stop}</span>
+                    </button>
+                    {capture.type === "stream" && (
+                        <button className={appearance} onClick={capture.togglePause}
+                            aria-label={text(capture.paused ? "resume" : "pause")} title={text(capture.paused ? "resume" : "pause")}>
+                            {capture.paused ? <Play size={16} /> : <Pause size={16} />}
+                            <span className="hidden xl:inline">{text(capture.paused ? "resume" : "pause")}</span>
+                        </button>
+                    )}
+                    <button className={primary + " min-h-9! px-3! text-sm"} onClick={() => setFrame(capture.source.current)}
+                        title={text("step3")} aria-label={text("step3")}>
+                        <Crop size={16} /><span className="hidden md:inline">{text("step3")}</span>
+                    </button>
+                    {capture.area && <button className={appearance} onClick={() => capture.crop(null)}>{text("remove")}</button>}
+
+                    <button data-engine="" className={appearance + (idle || failed ? " text-amber-800! dark:text-amber-200!" : "")}
+                        title={idle ? text("engineHint") : text(status.status)} onClick={() => show("model")}>
+                        {!current && !ai.enabled && <LockKeyhole size={14} />}{state}
+                        {!idle && !failed && !ai.enabled && !current && <span>{text(status.status)}</span>}
+                    </button>
+                    {allowServer && !current && (
+                        <button className={appearance} onClick={() => show("model")}>
+                            <Server size={15} />{text("serverChoice")}
+                        </button>
+                    )}
+                    {areaAiAvailable && capture.area && (
+                        <button className={ai.enabled ? primary : appearance} onClick={() => show("ai")} aria-pressed={ai.enabled}>
+                            {text("aiTitle")}
+                        </button>
+                    )}
+                    <div className="ml-auto flex items-center gap-1.5">
+                        <button className={appearance} onClick={() => show("display")}
+                            aria-label={text("readOptions")} title={text("readOptions")}>
+                            <Settings2 size={16} /><span className="hidden lg:inline">{text("readOptions")}</span>
+                        </button>
+                        {focusButton}
+                    </div>
+                </header>
+                {(failed || capture.error || library.error || ai.issue) && (
+                    <p role="alert" className="text-sm text-rose-700 dark:text-rose-300">
+                        {text(capture.error || library.error || ai.issue || status.status)}
+                    </p>
+                )}
+
+                {capture.phrases.length ? (
+                    <ReadingBoard key={capture.session} phrases={capture.phrases} answers={queue.answers}
+                        areaAnswers={ai.enabled ? ai.answers : undefined} target={target} preferences={preferences} text={text} />
+                ) : <p role="status" className={panel + " grid min-h-0 flex-1 place-items-center text-center"}>
+                    {text(capture.paused ? "paused" : capture.waiting ? "reading" : "empty")}
+                </p>}
+
+                {/* 설정과 모델 변경은 읽기 보드를 밀어내지 않는 기본 모달에서 수행한다. */}
+                <dialog ref={options} aria-labelledby="screen-options" className="m-auto space-y-3 p-4 backdrop:bg-black/50"
+                    style={{ width: "min(56rem, 96dvw)", maxHeight: "94dvh" }}>
+                    <div className="flex items-center justify-between gap-2">
+                        <h2 className="text-lg font-bold" id="screen-options">
+                            {text(tab === "display" ? "readOptions" : tab === "ai" ? "aiTitle" : "choose")}
+                        </h2>
+                        <button aria-label={text("doneOptions")} className={appearance} onClick={() => options.current?.close()}>
+                            <X size={16} />{text("doneOptions")}
+                        </button>
+                    </div>
+                    {tab === "display" ? <>
+                        {languageControls}
+                        {display}
+                        <p className={muted}>{text("fitHint")}</p>
+                        <p className={muted}>{text("dragAdjust")}</p>
+                    </> : tab === "ai" && areaAiAvailable && capture.area ? (
+                        <AreaAiPanel ai={ai} settings={false} paused={capture.paused} text={text} />
+                    ) : <>
+                        {idle && <p className={muted}>{text("engineHint")}</p>}
+                        {allowServer && (
+                            <AdminModelPanel current={current} scope={scope} login={login} description={description}
+                                blocked={capture.paused || !!frame || library.progress !== null || status.status === "loading"}
+                                change={next => { setServer(next); options.current?.close(); }} text={text} />
+                        )}
+                        {controls}
+                        <p className={muted} role="status">
+                            {execution && execution.name + " · "}{text(status.status)}
+                            {status.layers && ` · ${status.layers}`}
+                            {status.ms !== undefined && ` · ${status.ms} ms`}
+                        </p>
+                    </>}
+                    {privacy}
+                </dialog>
+                {frame && (
+                    <CropDialog frame={frame} selection={capture.area} text={text} onClose={() => setFrame(null)}
+                        onSelect={box => { setFrame(null); capture.crop(box); }} />
+                )}
+            </div>
+        );
+    }
+
     return (
         <div ref={container} className={`b-screen mx-auto flex w-full flex-col gap-4 bg-slate-50 px-4 pb-10 text-slate-900 accent-teal-700 dark:bg-slate-950 dark:text-slate-100 sm:px-7 ${full ? "h-dvh overflow-y-auto pt-5" : "max-w-7xl pt-24"}`}>
-            {!active && <ServiceHeading title={text(settings ? "settings" : "title")} art="tm-toon"
-                description={text("intro")} />}
+            <ServiceHeading title={text(settings ? "settings" : "title")} art="tm-toon"
+                description={text("intro")} />
             <header className="flex flex-wrap items-center justify-between gap-3">
-                {active && <div>
-                    <h1 className="flex items-center gap-3 text-2xl font-black tracking-tight">
-                        <Monitor className="text-teal-700 dark:text-teal-300" />
-                        {text(settings ? "settings" : "title")}
-                    </h1>
-                </div>}
                 <div className="flex flex-wrap items-center gap-3">
                     <span className="tc-screen-badge flex items-center gap-2 rounded-full bg-teal-100 px-3 py-1.5 text-xs font-bold text-teal-900 dark:bg-teal-900 dark:text-teal-100">
                         {!ai.enabled && !current && <LockKeyhole size={13} />}
                         {text(current ? serverLabel : ai.enabled ? "aiLive" : "local")}
                     </span>
-                    {!active && <a className={link + " flex items-center gap-1"} href={`/${locale}${settings ? "/settings" : SCREEN_SETTINGS}`}>
+                    <a className={link + " flex items-center gap-1"} href={`/${locale}${settings ? "/settings" : SCREEN_SETTINGS}`}>
                         <Settings2 size={16} />{text(settings ? "back" : "settings")}
-                    </a>}
-                    {!settings && immersive && (
-                        <button className={button} onClick={() => void toggleFullscreen()}>
-                            {full ? <Minimize2 size={15} /> : <Maximize2 size={15} />}{text(full ? "exit" : "full")}
-                        </button>
-                    )}
+                    </a>
+                    {focusButton}
                 </div>
             </header>
 
-            {!active && !settings && (
+            {!settings && (
                 <div className="tc-tabs">
                     <button type="button" aria-pressed={!guided} onClick={() => setGuided(false)}>{nav("quick")}</button>
                     <button type="button" aria-pressed={guided} onClick={() => setGuided(true)}>{nav("steps")}</button>
@@ -224,7 +379,7 @@ export function ScreenDesk({ account, login, admin, settings }: Props) {
                 </section>
                 <a href={`/${locale}${SCREEN_PATH}`} className={primary + " self-start"}>{text("enter")}</a>
             </> : <>
-                {quick && !guided && !active && (
+                {quick && !guided && (
                     <section className={panel + " flex flex-wrap items-center justify-between gap-3"}>
                         <div><h2 className="font-bold">{library.model.name} · {preferences.device.toUpperCase()}</h2>
                             <p className={muted}>{text("returnHint")}</p></div>
@@ -234,14 +389,14 @@ export function ScreenDesk({ account, login, admin, settings }: Props) {
                         </button>
                     </section>
                 )}
-                {!active && guided && (
+                {guided && (
                     <ol className="b-steps">
                         <li>01 · {nav("configure")}</li>
                         <li>02 · {nav("screen")}</li>
                         <li>03 · {nav("area")}</li>
                     </ol>
                 )}
-                {active || (!guided && quick) ? (
+                {!guided && quick ? (
                     <details>
                         <summary className="cursor-pointer text-sm font-bold">
                             {execution?.name ?? nav("configure")} · {text("change")}
@@ -252,36 +407,23 @@ export function ScreenDesk({ account, login, admin, settings }: Props) {
                 ) : controls}
 
                 <section className={panel + " space-y-4"}>
-                    {!active && <div>
+                    <div>
                         <h2 className="font-bold">02 · {text("step2")}</h2>
                         <p className={muted}>{text("startHint")}</p>
-                    </div>}
+                        {adminCpuAvailable && admin && !!login && <p className={muted}>{text("serverHint")}</p>}
+                    </div>
                     <div className="flex flex-wrap items-center gap-2">
-                        {active ? <>
-                            <button className={button} onClick={capture.stop}>
-                                <Square size={14} />{text(capture.type === "image" ? "clear" : "close")}
-                            </button>
-                            {capture.type === "stream" && <button className={button} onClick={capture.togglePause}>
-                                {capture.paused ? <Play size={16} /> : <Pause size={16} />}
-                                {text(capture.paused ? "resume" : "pause")}
-                            </button>}
-                            <button className={primary} onClick={() => setFrame(capture.source.current)}>
-                                <Crop size={16} />{text("step3")}
-                            </button>
-                            {capture.area && <button className={button} onClick={() => capture.crop(null)}>{text("remove")}</button>}
-                        </> : <>
-                            <button className={primary} disabled={capture.choosing || !initialized} onClick={() => void capture.start()}>
-                                <Monitor size={18} />{text("open")}
-                            </button>
-                            <button className={button} disabled={capture.choosing || !initialized} onClick={() => image.current?.click()}>
-                                <ImagePlus size={17} />{text("file")}
-                            </button>
-                            <input type="file" accept="image/*" ref={image} hidden onChange={event => {
-                                const file = event.target.files?.[0];
-                                event.target.value = "";
-                                if (file) void capture.start(file);
-                            }} />
-                        </>}
+                        <button className={primary} disabled={capture.choosing || !initialized} onClick={() => void capture.start()}>
+                            <Monitor size={18} />{text("open")}
+                        </button>
+                        <button className={button} disabled={capture.choosing || !initialized} onClick={() => image.current?.click()}>
+                            <ImagePlus size={17} />{text("file")}
+                        </button>
+                        <input type="file" accept="image/*" ref={image} hidden onChange={event => {
+                            const file = event.target.files?.[0];
+                            event.target.value = "";
+                            if (file) void capture.start(file);
+                        }} />
                     </div>
                     {languageControls}
                     {display}
@@ -292,28 +434,12 @@ export function ScreenDesk({ account, login, admin, settings }: Props) {
                     </p>
                     {capture.error && <p role="alert" className="text-sm text-rose-600 dark:text-rose-300">{text(capture.error)}</p>}
                 </section>
-                {allowServer && <AdminModelPanel current={current} scope={scope} login={login} description={description}
-                    blocked={capture.paused || !!frame || library.progress !== null || status.status === "loading"}
-                    change={setServer} text={text} />}
-                {areaAiAvailable && capture.area && <AreaAiPanel ai={ai} settings={false} paused={capture.paused} text={text} />}
-                {!active ? <section className={panel}>
+                <section className={panel}>
                     <h2 className="font-bold">03 · {text("step3")}</h2>
                     <p className={muted}>{text("cropHint")}</p>
-                </section> : capture.phrases.length ? (
-                    <ReadingBoard phrases={capture.phrases} answers={queue.answers} areaAnswers={ai.enabled ? ai.answers : undefined}
-                        target={target} preferences={preferences} text={text} />
-                ) : <p role="status" className={panel + " py-14 text-center"}>{text(capture.paused ? "paused" : capture.waiting ? "reading" : "empty")}</p>}
-                {frame && active && (
-                    <CropDialog frame={frame} selection={capture.area} text={text} onClose={() => setFrame(null)}
-                        onSelect={box => { setFrame(null); capture.crop(box); }} />
-                )}
+                </section>
             </>}
-            <footer className={muted + " flex flex-wrap justify-between gap-3"}>
-                {text(adminCpuAvailable && admin ? "serverPrivacy" : areaAiAvailable ? "privacy" : "localPrivacy")}
-                <a className={link} target="_blank" rel="noreferrer" href={`${WORKER_PATH}/licenses/components.txt`}>
-                    {text("notices")}
-                </a>
-            </footer>
+            {privacy}
         </div>
     );
 }

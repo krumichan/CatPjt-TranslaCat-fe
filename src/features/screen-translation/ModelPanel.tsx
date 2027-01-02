@@ -94,7 +94,7 @@ export function ModelPanel({ library, settings, loaded, release, text }: Props) 
                             : (!settings || !available) && (
                                 <button disabled={!canUse} className={primary}
                                     onClick={() => void library.run(available ? "open" : "download")}>
-                                    {!available && <Download size={16} />}{text(action)}
+                                    {!available && <Download size={16} />}{text(!settings && action === "install" ? "getAndUse" : !settings && action === "use" ? "startSaved" : action)}
                                 </button>
                             )}
                         {!settings && <>

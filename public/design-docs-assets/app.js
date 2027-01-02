@@ -348,6 +348,19 @@ const productionNotes = [{
         ja: '3.76秒のテスト信号でFFmpegの設定を4通り比べたよ。',
         en: 'Four FFmpeg configurations, one 3.76-second signal, and a surprisingly useful decision to change nothing.',
     },
+}, {
+    id: 'queue-reconnect',
+    translations: { ja: 'queue-reconnect-ja', en: 'queue-reconnect-en' },
+    title: {
+        ko: '연결이 끊겼는데 왜 ‘다시 실행’을 안 눌렀을까?',
+        ja: '接続が切れたのに、どうして「再実行」を押さなかったの？',
+        en: 'Why I left the Run Again button alone',
+    },
+    summary: {
+        ko: '제작 노트 화면 90개를 확인하려던 밤, 맥미니가 대답을 멈췄어.',
+        ja: '制作ノートの画面を90通り確かめようとした夜、Mac miniから返事が来なくなった。',
+        en: 'I had 90 views of the notes to check. Then the Mac mini went quiet.',
+    },
 }];
 const notesLabels = {
     ko: ['제작 노트', '전체 글', '만든 과정, 비용, 실험과 시행착오'],

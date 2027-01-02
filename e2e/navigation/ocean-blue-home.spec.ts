@@ -68,20 +68,23 @@ test("홈 카드와 왼쪽 메뉴에서 각 서비스로 바로 이동한다", a
     );
     expect(backgroundColor).toBe("#0e1824");
 
+    // 통합 B안에서는 서비스별 상단 띠 없이 패널과 동일한 테두리를 사용한다.
     const supportAppearance = await page
         .getByTestId("service-card-support")
         .evaluate((card) => {
             const style = getComputedStyle(card);
             return {
                 background: style.backgroundColor,
-                accent: style.borderTopColor,
-                accentWidth: style.borderTopWidth,
+                border: style.borderTopColor,
+                radius: style.borderRadius,
+                borderWidth: style.borderTopWidth,
             };
         });
     expect(supportAppearance).toEqual({
-        background: "rgb(25, 44, 63)",
-        accent: "rgb(127, 213, 230)",
-        accentWidth: "3px",
+        background: "rgb(21, 38, 57)",
+        border: "rgb(48, 70, 90)",
+        radius: "18px",
+        borderWidth: "1px",
     });
 
     await page.screenshot({

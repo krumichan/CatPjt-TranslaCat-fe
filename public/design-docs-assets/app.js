@@ -270,6 +270,19 @@ const productionNotes = [{
         ja: '漫画12枚で、台詞と効果音を分けて採点してみたよ。',
         en: 'I scored dialogue and sound effects separately across 12 comic pages.',
     },
+}, {
+    id: 'spreadsheet-meaning',
+    translations: { ja: 'spreadsheet-meaning-ja', en: 'spreadsheet-meaning-en' },
+    title: {
+        ko: '엑셀 수식 200개가 멀쩡해도 번역 검수는 끝나지 않는다',
+        ja: 'Excelの数式が200個無事でも、翻訳チェックは終わらない',
+        en: 'All 200 Excel formulas survived. Was the translation right?',
+    },
+    summary: {
+        ko: '같은 문장이 반복되는 시트를 펼쳤더니 원문에 없던 지시가 두 군데 보였어.',
+        ja: '繰り返し出てくる文を並べたら、原文にない指示が2か所見つかったよ。',
+        en: 'Lining up repeated phrases revealed two instructions the source never gave.',
+    },
 }];
 const notesLabels = {
     ko: ['제작 노트', '전체 글', '만든 과정, 비용, 실험과 시행착오'],

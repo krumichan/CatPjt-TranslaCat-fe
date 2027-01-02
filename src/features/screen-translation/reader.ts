@@ -1,3 +1,4 @@
+import { CaptionStability, changedPixels } from "./captionStability";
 import { groupLines, LocalWorker, type Line, type Phrase, type Token } from "./engine";
 import { WORKER_PATH, type Region, type SourceLanguage } from "./model";
 
@@ -18,13 +19,7 @@ function frameChanged(canvas: HTMLCanvasElement, source: Source, clip: number[],
     context.drawImage(source, x, y, w, h, 0, 0, canvas.width, canvas.height);
     const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data;
 
-    if (!previous) return pixels;
-    let count = 0;
-    for (let index = 1; index < pixels.length; index += 4) {
-        const diff = Math.abs(previous[index] - pixels[index]);
-        if (diff > 64 || (diff > 18 && ++count > 3)) return pixels;
-    }
-    return previous;
+    return !previous || changedPixels(previous, pixels) ? pixels : previous;
 }
 
 // 기본 사전의 읽기만 사용한다. 번역 결과를 특정 게임의 고정 번역으로 대체하지 않는다.
@@ -127,6 +122,7 @@ export class Reader {
         let pixels: Uint8ClampedArray | undefined;
         let last = -Infinity;
         let previous = "";
+        const stability = region && this.source instanceof HTMLVideoElement ? new CaptionStability() : null;
         const active = () => current === this.generation && !this.controller.signal.aborted;
         const fail = () => { if (active()) this.onError(); };
 
@@ -141,7 +137,7 @@ export class Reader {
             const clip = [left, top, Math.floor((box.x + box.w) * width) - left, Math.floor((box.y + box.h) * height) - top];
             if (clip[2] < 1 || clip[3] < 1) return;
             const next = frameChanged(canvas, this.source, clip, pixels);
-            if (pixels === next && performance.now() - last < (region ? 4500 : 10000)) return;
+            if (!stability?.recheck && pixels === next && performance.now() - last < (region ? 4500 : 10000)) return;
             pixels = next;
             last = performance.now();
             const [x, y, w, h] = clip;
@@ -154,6 +150,7 @@ export class Reader {
             // 문구가 같으면 후리가나와 번역을 다시 요청하지 않는다.
             const result = await worker.call<{ lines: Line[] }>("read", { im, full: !region, skip, generation: current }, [im]);
             if (!active()) return;
+            if (stability && !stability.accept(result.lines)) return;
             const lines = groupLines(result.lines, !!region);
             const key = JSON.stringify(lines);
             if (key === previous) return;

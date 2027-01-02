@@ -1,6 +1,6 @@
 // 일본어와 한국어는 같은 검출 결과를 사용한다. 픽셀은 해당 워커 밖으로 전송하지 않는다.
 import * as ort from "./assets/ort.wasm.min.mjs";
-import { chooseReading } from "./language.mjs";
+import { chooseReading, clearerReading } from "./language.mjs";
 
 ort.env.wasm.wasmPaths = new URL("./assets/", self.location.href).href;
 ort.env.wasm.numThreads = crossOriginIsolated ? 2 : 1;
@@ -115,12 +115,13 @@ function decode(output, vocab, lang) {
 }
 
 // 두 모델의 결과 텐서를 동시에 유지하지 않는다.
-async function recognize(im, box, full) {
+async function recognize(im, box, full, language) {
     const width = Math.max(16, Math.min(1800, Math.ceil(48 * box.w / box.h)));
     const input = tensor(im, box.x, box.y, box.w, box.h, width, 48, Math.max(320, width));
     const candidates = {};
     try {
         for (const { lang, model, vocab } of recognizers) {
+            if (language && language !== lang) continue;
             const result = await infer(model, input, false);
             try {
                 candidates[lang] = decode(result, vocab, lang);
@@ -145,30 +146,70 @@ function signature(im,b){
   return b.w+':'+b.h+':'+a+':'+c
 }
 
-// 지정 영역과 중복되는 글자는 전체 화면 인식에서 제외한다.
-async function scan({ im, full, skip, generation }) {
-    const start = performance.now();
-    const W = im.width, H = im.height;
-    const scale = !full && W < 710 && H < 420 ? Math.min(3, 1120 / W, 770 / H) : Math.min(1, 1920 / Math.max(W, H));
-    const w = Math.max(32, Math.round(W * scale / 32) * 32);
-    const h = Math.max(32, Math.round(H * scale / 32) * 32);
-    const prediction = await infer(detector, tensor(im, 0, 0, W, H, w, h));
-    const lines = boxes(prediction.data, prediction.dims[3], prediction.dims[2], W, H);
-    prediction.dispose();
+// 원본 픽셀 좌표로 검출하며 메모리 반환은 예외가 난 경우에도 보장한다.
+async function detect(im, scale) {
+    const w = Math.max(32, Math.round(im.width * scale / 32) * 32);
+    const h = Math.max(32, Math.round(im.height * scale / 32) * 32);
+    const prediction = await infer(detector, tensor(im, 0, 0, im.width, im.height, w, h));
+    try {
+        return boxes(prediction.data, prediction.dims[3], prediction.dims[2], im.width, im.height);
+    } finally {
+        prediction.dispose();
+    }
+}
 
-    // 인식하지 못한 숫자·기호도 같은 화면에서 반복 추론하지 않는다.
+// 저해상도 메뉴에서 테두리를 잘못 잡았을 때 같은 언어 인식기로 여백을 바꿔 다시 읽는다.
+async function refine(im, box, full, first) {
+    let best = first;
+    for (const inset of [1, -1]) {
+        const x = Math.max(0, box.x + inset);
+        const y = Math.max(0, box.y + inset);
+        const w = Math.min(im.width, box.x + box.w - inset) - x;
+        const h = Math.min(im.height, box.y + box.h - inset) - y;
+        if (w < 5 || h < 5) continue;
+        const candidate = await recognize(im, { x, y, w, h }, full, first.language);
+        const better = clearerReading(first, candidate);
+        if (better.score > best.score) best = better;
+    }
+    return best;
+}
+
+// 지정 영역 경계에 걸친 글자가 전체 화면 번역으로도 전달되지 않게 한다.
+async function readBoxes(im, lines, full, skip, generation) {
     const out = [];
+    let retries = 3;
     for (const box of lines) {
-        if (skip && box.cx >= skip.x && box.cx <= skip.x + skip.w &&
-            box.cy >= skip.y && box.cy <= skip.y + skip.h) continue;
+        if (skip && box.x - 1 < (skip.x + skip.w) * im.width && box.x + box.w + 1 > skip.x * im.width &&
+            box.y - 1 < (skip.y + skip.h) * im.height && box.y + box.h + 1 > skip.y * im.height) continue;
+
         // 같은 지문이라도 영역을 교체한 뒤에는 이전 캐시에서 원문을 가져오지 않는다.
         const hash = generation + (full ? ":full:" : ":focus:") + signature(im, box);
         if (!cache.has(hash)) {
-            cache.set(hash, await recognize(im, box, full));
+            let result = await recognize(im, box, full);
+            if (result && result.score < 0.95 && box.h <= 28 && result.text.length <= 8 && retries > 0) {
+                retries--;
+                result = await refine(im, box, full, result);
+            }
+            cache.set(hash, result);
             if (cache.size > 400) cache.delete(cache.keys().next().value);
         }
         const word = cache.get(hash);
         if (word) out.push({ ...box, ...word });
+    }
+    return out;
+}
+
+// 고해상도 전체 화면은 기존 상한을 유지하고 저해상도에서 검출이 전부 빠졌을 때만 확대한다.
+async function scan({ im, full, skip, generation }) {
+    const start = performance.now();
+    const W = im.width, H = im.height;
+    const scale = !full && W < 710 && H < 420 ? Math.min(3, 1120 / W, 770 / H) : Math.min(1, 1920 / Math.max(W, H));
+    const lines = await detect(im, scale);
+    let out = await readBoxes(im, lines, full, skip, generation);
+
+    // 작은 메뉴가 한두 개뿐인 화면에서만 검출 재시도를 허용한다.
+    if (full && !skip && !out.length && lines.length <= 2 && W <= 960 && H <= 600) {
+        out = await readBoxes(im, await detect(im, 1.5), full, skip, generation);
     }
     return { lines: out, ms: performance.now() - start, w: W, h: H };
 }

@@ -11,7 +11,7 @@ export type EngineState = {
 };
 export type Answer = EngineState & { answer: string; ms: number };
 export type Token = [string, string];
-export type Line = { language: Language; text: string; cx: number; cy: number; x: number; y: number; h: number };
+export type Line = { language: Language; text: string; cx: number; cy: number; x: number; y: number; h: number; score?: number };
 export type Zone = "focus" | "chat" | "quest" | "center" | "other";
 export type Translation = { text: string; ruby: Token[] };
 export type Phrase = Translation & { zone: Zone; language: Language };
@@ -95,47 +95,73 @@ function zoneFor({ cx, cy }: Line): Zone {
     return "other";
 }
 
-/** 인접한 대사 줄만 합치고 같은 구역에 반복된 문구는 한 번만 표시한다. */
+// 이미 마친 대사나 다음 화자의 이름표를 줄바꿈으로 이어 붙이지 않는다.
+function continues(previous: Line, next: Line, zone: Zone) {
+    if (zone !== "focus" && zone !== "center") return false;
+    if (previous.language !== next.language || previous.text === next.text) return false;
+    if (/[。！？」』…!?.:：]$/u.test(previous.text) || /^[「『【〔\[]/u.test(next.text)) return false;
+
+    // 이름이나 작은 후리가나와 본문을 구분하고 같은 열에서 이어지는 행만 허용한다.
+    const scale = next.h / previous.h;
+    const dy = (next.y - previous.y) / previous.h;
+    if (scale < 0.68 || scale > 1.48 || dy < 0.5 || dy > 1.84) return false;
+    if (Math.abs(next.x - previous.x) >= Math.max(next.h * 2, 30)) return false;
+    return previous.text.length >= 13 || (previous.language === "ja"
+        ? /[、のはにがるとをてでへも]$/u.test(previous.text)
+        : /(?:[,，]|[을를은는에와과]|에서|하고|지만|면서|해서|에게)$/u.test(previous.text));
+}
+
+/** 줄바꿈을 먼저 복원한 뒤 같은 구역에서 한 문장이 두 번 표시되는 경우만 제거한다. */
 export function groupLines(lines: Line[], focus: boolean) {
-    const output: Array<Pick<Phrase, "zone" | "text" | "language">> = [];
+    const grouped: Array<Pick<Phrase, "zone" | "text" | "language">> = [];
     let previous: Line | undefined;
     for (const line of lines) {
         const zone = focus ? "focus" : zoneFor(line);
-        const last = output.at(-1);
-        const adjacent = previous && last?.zone === zone && last.language === line.language &&
-            (focus || zone === "center") &&
-            line.y > previous.y + previous.h * 0.44 && line.y < previous.y + previous.h * 1.84 &&
-            Math.abs(line.x - previous.x) < Math.max(line.h * 2, 30);
-        const wrapped = previous && !/[。！？」…!?.]$/u.test(previous.text) &&
-            (previous.text.length >= 13 || /[、のはにがるとをてでへも]$/u.test(previous.text));
-
-        // 한국어 줄바꿈은 단어 경계를 보존하고, 인접한 다른 언어는 별도 번역 요청으로 남긴다.
-        if (last && adjacent && wrapped) {
+        const last = grouped.at(-1);
+        if (last && last.zone === zone && previous && continues(previous, line, zone)) {
             last.text += (line.language === "ko" ? " " : "") + line.text;
-        } else if (!output.some(item => item.zone === zone && phraseKey(item) === phraseKey(line))) {
-            output.push({ zone, text: line.text, language: line.language });
+        } else {
+            grouped.push({ zone, text: line.text, language: line.language });
         }
         previous = line;
     }
-    return output;
+
+    // 중복 행을 먼저 버리면 그 행의 뒷부분이 무관한 앞 문장과 합쳐질 수 있다.
+    const seen = new Set<string>();
+    return grouped.filter(item => {
+        const key = item.zone + ":" + phraseKey(item);
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+    });
 }
 
-/** 모델의 문맥을 넘을 수 있는 긴 도움말은 문장 경계를 우선해 분리한다. */
-export function splitText(text: string, limit = 360) {
-    if (!Number.isInteger(limit) || limit < 1) throw RangeError("Invalid limit");
-    const chunks: string[] = [];
-    let chunk = "";
-    for (const unit of text.split(/(?<=[。！？])/u)) {
-        const points = Array.from(unit);
-        if (chunk && Array.from(chunk).length + points.length > limit) {
-            chunks.push(chunk);
-            chunk = "";
-        }
-        for (let pos = 0; pos < points.length; pos += limit) {
-            if (pos + limit < points.length) chunks.push(points.slice(pos, pos + limit).join(""));
-            else chunk += points.slice(pos).join("");
+// 소수점과 진행 수치 내부는 피하고 종결 기호, 쉼표, 띄어쓰기 순으로 절단점을 고른다.
+function boundary(points: string[], start: number, end: number) {
+    const middle = start + Math.floor((end - start) / 2);
+    let soft = 0;
+    let space = 0;
+    for (let pos = end; pos > start; pos--) {
+        const char = points[pos - 1];
+        if (/[。！？!?…]/u.test(char) || (char === "." && !/\d/u.test(points[pos]))) return pos;
+        if (pos > middle) {
+            if (!soft && /[、,，]/u.test(char) && !/\d/u.test(points[pos])) soft = pos;
+            if (!space && /\s/u.test(char)) space = pos;
         }
     }
-    if (chunk) chunks.push(chunk);
+    return soft || space || end;
+}
+
+/** 긴 도움말은 한일 문장 경계를 우선하며 모든 코드 포인트를 원래 순서대로 보존한다. */
+export function splitText(text: string, limit = 360) {
+    if (!Number.isInteger(limit) || limit < 1) throw RangeError("Invalid limit");
+    const points = Array.from(text);
+    const chunks: string[] = [];
+    let start = 0;
+    while (start < points.length) {
+        const end = start + limit < points.length ? boundary(points, start, start + limit) : points.length;
+        chunks.push(points.slice(start, end).join(""));
+        start = end;
+    }
     return chunks;
 }

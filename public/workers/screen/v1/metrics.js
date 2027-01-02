@@ -1,26 +1,30 @@
+import { translationHints } from "./context.mjs";
+
 // 認識文字を変えてしまう制御用区切りだけを無害化する。
 function plain(text) {
   return text.replaceAll('<｜','＜｜').replaceAll('<|','＜|')
     .replace(/<(end_of_turn|start_of_turn|eos|bos|\/s)>/g, '＜$1＞');
 }
 
-/** 日韓どちらの方向でも本文を一度だけ渡し、翻訳先の文体指定のみを適用する。 */
-export function requestFor(id, { text, language = "ja", terms = [], tone = "" }) {
+/** 注釈や用語は現在の原文だけから作る。出力先と異なる言語の文体は指定しない。 */
+export function requestFor(id, { text, language = "ja", terms, tone }) {
   if (language !== "ja" && language !== "ko") throw Error("Unsupported source language");
   const from = language === "ko" ? "Korean" : "Japanese";
   const to = language === "ko" ? "Japanese" : "Korean";
   const source = plain(text);
-  const useTone = language === "ja" && tone;
+  const hints = translationHints(id, source, language);
+  const pairs = terms ?? hints.pairs;
+  const register = language === "ja" && tone ? tone : hints.style;
   const options = {
     temperature: 0, top_k: 1,
     max_tokens: Math.min(512, Math.max(96, [...source].length * 3)),
   };
 
-  // Anyder の翻訳先ラベル末尾には空白や改行を追加しない。
+  // Anyder は訳文ラベルの直後から生成する。
   if (id === "game") {
-    const style = useTone ? "Style: " + tone + "\n" : "";
-    const glossary = terms.length
-      ? "Glossary:\n" + terms.map(([a, b]) => a + " => " + b).join("\n") + "\n\n"
+    const style = register ? "Style: " + register + "\n" : "";
+    const glossary = pairs.length
+      ? "Glossary:\n" + pairs.map(([a, b]) => a + " => " + b).join("\n") + "\n\n"
       : "";
     return {
       ...options, top_p: 1, repeat_penalty: 1, frequency_penalty: 0.30, repeat_last_n: 16,
@@ -29,13 +33,17 @@ export function requestFor(id, { text, language = "ja", terms = [], tone = "" })
     };
   }
 
-  // Hy-MT3 は GGUF のテンプレートを使い、出力言語だけを切り替える。
-  const hint = terms.length
-    ? "Use the following terminology:\n" + terms.map(([a, b]) => a + " = " + b).join("\n") + "\n\n"
+  // Hy-MT3 は用語指定と文体指定を区別して、短い UI ラベルに会話文を要求しない。
+  const hint = pairs.length
+    ? "Reference the following translations:\n" + pairs.map(([a, b]) => a + " translates to " + b).join("\n") + "\n"
     : "";
-  const register = useTone ? "Use the Korean speech style " + tone + ". " : "";
-  const content = hint + register +
-    `Translate the following text into ${to}. Output only the translation without any explanation:\n${source}`;
+  let instruction = `Translate the following text into ${to}. Output only the translation without any explanation:`;
+  if (register) {
+    instruction = `Please translate the following text into ${to}. Note that the translation style must strictly conform to [${register}]:`;
+  } else if (pairs.length) {
+    instruction = `Translate the following text into ${to}. Note that you must ONLY output the translated result without any additional explanation:`;
+  }
+  const content = hint + instruction + "\n" + source;
   return { ...options, repeat_penalty: 1.05, messages: [{ role: "user", content }] };
 }
 

@@ -296,6 +296,19 @@ const productionNotes = [{
         ja: '同じ読解問題でも、解答の提出前と提出後で見せ方を変えたよ。',
         en: 'The same Japanese passage serves two different purposes on either side of the Submit button.',
     },
+}, {
+    id: 'clickable-guides',
+    translations: { ja: 'clickable-guides-ja', en: 'clickable-guides-en' },
+    title: {
+        ko: '사용 설명서 속 버튼을 직접 누르게 만들었다',
+        ja: '使い方ガイドの写真の中に、押せるボタンを作った',
+        en: 'What if you could click the buttons in the manual?',
+    },
+    summary: {
+        ko: '일본어 작문 세 문제를 예약하는 예시에서 시작해 사진 따라 하기 99개를 만들었어.',
+        ja: '日本語の作文を3問予約する例から、99通りの操作ガイドができるまで。',
+        en: 'How an example about scheduling three Japanese writing exercises grew into 99 walkthroughs.',
+    },
 }];
 const notesLabels = {
     ko: ['제작 노트', '전체 글', '만든 과정, 비용, 실험과 시행착오'],

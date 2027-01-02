@@ -33,8 +33,8 @@ export function Browse({ catalog, section, entries, history, choose, browse, t, 
     const groups = (["podcast", "listeningShorts", "radio"] as const).filter((kind) =>
         catalog.some((episode) => category(episode) === kind));
     const personal = section === "saved" || section === "rewind" || section === "history";
-    const tabs: Section[] = personal ? ["discover", "saved", "rewind", "history"]
-        : ["discover", ...groups.filter((key) => groups.length > 1 || key !== "radio"), "saved"];
+    // 실제 콘텐츠가 있는 분류와 개인 목록은 어느 탭에서든 바로 전환한다.
+    const tabs: Section[] = ["discover", ...groups, "rewind", "saved", "history"];
     const featured = history[0] ?? { episode: catalog[0], line: 0 };
     const { episode, line } = featured;
     const elapsed = line ? episode.lines[line].startMs : 0;

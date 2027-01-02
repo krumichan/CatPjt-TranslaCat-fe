@@ -1,5 +1,6 @@
 "use client";
 
+import { ask } from "@/components/common/PromptHost";
 import {
     AlertTriangle,
     Ban,
@@ -45,13 +46,13 @@ export function SpeakingTurnCard({
 
     /** 利用者の確認を受けた場合だけ、現在の発話を評価から外す。 */
     const excludeFromEvaluation = async () => {
-        if (!window.confirm(t("excludeConfirm"))) return;
+        if (!await ask(t("excludeConfirm"))) return;
         await controller.excludeTurn(turn.id);
     };
 
     /** 現在の発話を評価対象から外せた場合に、会話の録音をやり直せる状態へ進める。 */
     const prepareRerecord = async () => {
-        if (!window.confirm(t("rerecordConfirm"))) return;
+        if (!await ask(t("rerecordConfirm"))) return;
 
         if (!turn.excludedFromEvaluation) {
             const excluded = await controller.excludeTurn(turn.id);
@@ -151,8 +152,8 @@ export function SpeakingTurnCard({
                         )}
                         <button
                             type="button"
-                            onClick={() => {
-                                if (!window.confirm(t("rerecordReplaceConfirm"))) return;
+                            onClick={async () => {
+                                if (!await ask(t("rerecordReplaceConfirm"))) return;
                                 controller.prepareRerecord(turn);
                             }}
                             disabled={actionDisabled}

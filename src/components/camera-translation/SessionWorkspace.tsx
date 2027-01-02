@@ -1,5 +1,8 @@
 "use client";
 
+import { Pencil } from "lucide-react";
+import { Surface } from "@/components/common/Surface";
+import { Choice } from "@/components/common/Choice";
 import { ServiceHeading } from "@/components/service-select/ServiceHeading";
 
 import { BookOpen, Camera, ImagePlus } from "lucide-react";
@@ -26,7 +29,7 @@ export function SessionWorkspace({ sessionId }: { sessionId: string }) {
     const flow = useCameraTranslation(sessionId, copy);
     const { videoRef, status: cameraStatus, ready, setReady, closeCamera, openCamera } = useStillCamera();
     const [cameraError, setCameraError] = useState(false);
-    const [editing, setEditing] = useState(false);
+    const [editing, setEditing] = useState<string | null>(null);
     const [inputError, setInputError] = useState("");
     const busy = flow.busy !== null;
     const progress = {
@@ -188,7 +191,7 @@ export function SessionWorkspace({ sessionId }: { sessionId: string }) {
                         <div className="flex flex-wrap items-end gap-3">
                             <label className="flex grow flex-col gap-1 text-sm font-medium">
                                 {copy.language}
-                                <select
+                                <Choice
                                     className="min-h-11 rounded-xl border border-slate-300 bg-transparent px-2 dark:border-slate-600"
                                     value={flow.pair.sourceLanguage}
                                     disabled={busy}
@@ -204,7 +207,7 @@ export function SessionWorkspace({ sessionId }: { sessionId: string }) {
                                             {languages.of(sourceLanguage)} → {languages.of(targetLanguage)}
                                         </option>
                                     ))}
-                                </select>
+                                </Choice>
                             </label>
                             <button type="button" className={button} disabled={!flow.photo || busy}
                                 onClick={() => { closeCamera(); void flow.recognize(); }}>
@@ -229,8 +232,8 @@ export function SessionWorkspace({ sessionId }: { sessionId: string }) {
                             <>
                                 <div className="flex flex-wrap items-center justify-between gap-2">
                                     <p className="text-sm text-slate-600 dark:text-slate-300">{copy.selection}</p>
-                                    <button type="button" className={button} onClick={() => setEditing(!editing)} disabled={busy}>
-                                        {editing ? copy.done : copy.edit}
+                                    <button type="button" className={button} onClick={() => setEditing(String(flow.segments?.[0]?.id))} disabled={busy}>
+                                        {copy.edit}
                                     </button>
                                     <button type="button" className={action} disabled={!flow.canTranslate || busy}
                                         onClick={() => void flow.translate()}>
@@ -251,7 +254,12 @@ export function SessionWorkspace({ sessionId }: { sessionId: string }) {
                                                         onChange={(event) => flow.setSelected(segment.id, event.currentTarget.checked)} />
                                                     <span className="break-words">{segment.text}</span>
                                                 </label>
-                                                {editing && (
+                                                <button className="tc-mini" type="button" aria-label={`${copy.edit} · ${segment.text}`} disabled={busy}
+                                                    onClick={() => setEditing(String(segment.id))}>
+                                                    <Pencil size={16} aria-hidden />
+                                                </button>
+                                                {editing === String(segment.id) && (
+                                                    <Surface title={copy.edit} onDismiss={() => setEditing(null)}>
                                                     <div className="grid gap-2 sm:grid-cols-2">
                                                         {canFocus && (
                                                             <div className="flex flex-wrap items-center gap-2 sm:col-span-2">
@@ -278,6 +286,12 @@ export function SessionWorkspace({ sessionId }: { sessionId: string }) {
                                                             aria-label={copy.translated} disabled={busy} value={result?.text ?? ""}
                                                             onChange={event => flow.edit(segment.id, false, event.target.value)} />
                                                     </div>
+                                                    <footer className="tc-dialog-actions mt-4">
+                                                        <button type="button" className="tc-btn tc-fill" onClick={() => setEditing(null)}>
+                                                            {copy.done}
+                                                        </button>
+                                                    </footer>
+                                                    </Surface>
                                                 )}
                                                 {result && (
                                                     <div className="space-y-2 pl-6 text-sm" aria-label={copy.translated}>

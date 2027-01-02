@@ -1,5 +1,6 @@
 "use client";
 
+import { ask } from "@/components/common/PromptHost";
 import { useTranslations } from "next-intl";
 
 import { GenerationProgress } from "@/components/language-learning/common/GenerationProgress";
@@ -169,8 +170,8 @@ export function ListeningSessionPage({ sessionId }: { sessionId: number }) {
                             </>
                         ) : (
                             <>
-                                <button type="button" onClick={() => {
-                                    if (window.confirm(t("session.skipConfirm"))) void controller.skip();
+                                <button type="button" onClick={async () => {
+                                    if (await ask(t("session.skipConfirm"))) void controller.skip();
                                 }} className="rounded-xl px-4 py-2.5 text-sm font-black text-slate-500 hover:bg-slate-100 dark:hover:bg-white/5">
                                     {t("session.skip")}
                                 </button>

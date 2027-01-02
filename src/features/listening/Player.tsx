@@ -1,3 +1,4 @@
+import { Choice } from "@/components/common/Choice";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Bookmark, Pause, Play, Repeat1, RotateCcw, SkipBack, SkipForward } from "lucide-react";
 
@@ -223,29 +224,29 @@ export function Player({
                 </div>
                 <div className={styles.settings}>
                     <label>{t("captions")}
-                        <select value={caption} onChange={(e) => {
+                        <Choice value={caption} onChange={(e) => {
                             setRevealed(null);
                             setDelayed(null);
                             setCaption(e.target.value as Caption);
                         }}>
                             {(["ja", "dual", "delay", "tap", "off"] as const).map((k) =>
                                 <option value={k} key={k}>{t(k)}</option>)}
-                        </select>
+                        </Choice>
                     </label>
                     <label>{t("speed")}
-                        <select value={speed} onChange={(e) => setSpeed(Number(e.target.value))}>
+                        <Choice value={speed} onChange={(e) => setSpeed(Number(e.target.value))}>
                             {[0.65, 0.8, 1, 1.15, 1.3].map((rate) => <option key={rate} value={rate}>{rate}×</option>)}
-                        </select>
+                        </Choice>
                     </label>
                     <label>{t("mode")}
-                        <select value={mode} onChange={(e) => {
+                        <Choice value={mode} onChange={(e) => {
                             const value = e.target.value as Mode;
                             if (value === "repeat") setLoopEpisode(false);
                             setMode(value);
                         }}>
                             {(["normal", "repeat", "sandwich", "slow"] as const).map((k) =>
                                 <option key={k} value={k}>{t(k)}</option>)}
-                        </select>
+                        </Choice>
                     </label>
                 </div>
                 {footer}

@@ -1,5 +1,6 @@
 "use client";
 
+import { Mic, Monitor, Users } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { ServiceHeading } from "@/components/service-select/ServiceHeading";
@@ -17,6 +18,8 @@ interface VoiceTranslationViewProps {
 export function VoiceTranslationView({ controller }: VoiceTranslationViewProps) {
     const t = useTranslations("Voice");
     const liveError = controller.live.errorCode;
+    const mode = controller.live.setup.mode;
+    const ModeIcon = { MIC: Mic, MEDIA: Monitor, MEETING: Users }[mode];
 
     return (
         <div className="tc-workspace flex flex-col gap-4">
@@ -39,7 +42,22 @@ export function VoiceTranslationView({ controller }: VoiceTranslationViewProps) 
                         <VoiceSessionSetup controller={controller.live} />
                     )}
 
-                <VoiceSessionHistory controller={controller.history} />
+                <div className="b-records">
+                    {!controller.live.session && (
+                        <section className="tc-panel b-wave">
+                            <ModeIcon size={25} aria-hidden />
+                            <h2>{t(`mode.${mode}.title`)}</h2>
+                            {/* 待機時は音声を収集せず静止した波形を表示する。 */}
+                            <div aria-hidden className="b-bars">
+                                {Array.from({ length: 72 }, (_, i) => (
+                                    <i key={i} style={{ height: 8 + 38 * Math.abs(Math.sin(i * .31) * Math.cos(i * .79)) }} />
+                                ))}
+                            </div>
+                            <p>{t(`mode.${mode}.description`)}</p>
+                        </section>
+                    )}
+                    <VoiceSessionHistory controller={controller.history} />
+                </div>
             </div>
         </div>
     );

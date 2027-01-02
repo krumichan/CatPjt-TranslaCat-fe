@@ -1,8 +1,10 @@
 "use client";
 
+import { ask } from "@/components/common/PromptHost";
 import { ServiceHeading } from "@/components/service-select/ServiceHeading";
 
-import { Camera } from "lucide-react";
+import { Surface } from "@/components/common/Surface";
+import { Camera, Eye, Trash2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 
@@ -20,6 +22,7 @@ export function WordbookWorkspace({ sessionId }: { sessionId: string }) {
     const locale = useLocale();
     const copy = getCameraCopy(locale);
     const active = useRef<AbortController | null>(null);
+    const [review, setReview] = useState<WordbookEntry | null>(null);
     const [page, setPage] = useState<WordbookPage | null>(null);
     const novelTitles = useNovelTitles(page, sessionId);
     const [working, setWorking] = useState(false);
@@ -98,8 +101,8 @@ export function WordbookWorkspace({ sessionId }: { sessionId: string }) {
     }
 
     /** 보이는 표현 한 건을 사용자 확인 뒤에만 삭제한다. */
-    function remove(entry: WordbookEntry) {
-        if (active.current || !window.confirm(copy.confirmRemove)) return;
+    async function remove(entry: WordbookEntry) {
+        if (active.current || !await ask(copy.confirmRemove)) return;
         return run(async (signal) => {
             await deleteWordbookEntry(entry, { sessionId, signal });
             signal.throwIfAborted();
@@ -142,7 +145,7 @@ export function WordbookWorkspace({ sessionId }: { sessionId: string }) {
                         </div>
                     )}
                     {filter && !matches.length && <p role="status">{t("nothing")}</p>}
-                    <ul className="grid gap-3 md:grid-cols-2">
+                    <div className="b-words"><ul className="tc-panel">
                         {matches.map((entry) => (
                             <li key={entry.id}
                                 className="flex flex-wrap items-start justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900">
@@ -166,12 +169,31 @@ export function WordbookWorkspace({ sessionId }: { sessionId: string }) {
                                         </>
                                     )}
                                 </div>
-                                <button type="button" className={button} disabled={working} onClick={() => void remove(entry)}>
-                                    {copy.remove}
+                                <button type="button" className="tc-mini" aria-label={t("panel.review")} onClick={() => setReview(entry)}>
+                                    <Eye size={17} />
+                                </button>
+                                <button type="button" className="tc-mini" aria-label={copy.remove}
+                                    disabled={working} onClick={() => void remove(entry)}>
+                                    <Trash2 size={17} />
                                 </button>
                             </li>
                         ))}
                     </ul>
+                        <aside className="tc-panel b-book-aside">
+                            <Camera size={36} aria-hidden />
+                            <h2>{t("panel.saved")}</h2>
+                            <p>{copy.wordbookDescription}</p>
+                            <Link href={CAMERA_TRANSLATION_PATH} className="tc-btn">{t("cameraTranslation")}</Link>
+                        </aside>
+                    </div>
+                    {review && (
+                        <Surface title={t("panel.review")} onDismiss={() => setReview(null)}>
+                            <strong lang={review.sourceLanguage}>{review.sourceText}</strong>
+                            <p className="b-translation" lang={review.targetLanguage}>{review.targetText}</p>
+                            <p>{review.context}</p>
+                            <NovelOrigin entry={review} titles={novelTitles} />
+                        </Surface>
+                    )}
                     {page.nextCursor && (
                         <button type="button" className={button} disabled={working} onClick={() => void load(page.nextCursor)}>
                             {copy.more}

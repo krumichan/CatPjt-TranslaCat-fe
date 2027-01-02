@@ -4,6 +4,7 @@ import { setRequestLocale } from "next-intl/server";
 import { DocsBody, DocsDescription, DocsPage, DocsTitle } from "fumadocs-ui/page";
 import { Lightbox } from "fumadocs-ui/components/image-zoom";
 
+import { GuideIndex } from "./GuideIndex";
 import { getGuideMDXComponents } from "@/components/docs/mdx";
 import { isGuideLocale } from "@/lib/docs/i18n";
 import { GuideWalkthrough, type GuideTour } from "@/components/docs/GuideWalkthrough";
@@ -81,6 +82,11 @@ export default async function GuidePage({ params }: GuidePageProps) {
             </p>
             <DocsTitle>{page.data.title}</DocsTitle>
             <DocsDescription>{page.data.description}</DocsDescription>
+            {!path && (
+                <GuideIndex locale={locale} items={guideSource.getPages(locale)
+                    .filter((entry) => entry.url !== page.url)
+                    .map(({ data, url }) => ({ title: data.title, description: data.description, url }))} />
+            )}
             {tours?.length ? (
                 <GuideWalkthrough key={locale + "/" + path} locale={locale} tours={tours} />
             ) : null}

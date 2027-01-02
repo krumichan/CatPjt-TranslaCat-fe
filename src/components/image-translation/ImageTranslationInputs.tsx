@@ -1,5 +1,6 @@
 "use client";
 
+import { Choice } from "@/components/common/Choice";
 import { CloudUpload } from "lucide-react";
 import { useId, useState, type FormEvent } from "react";
 
@@ -143,7 +144,7 @@ export function ImageTranslationInputs({ messages, busy, onSubmit }: InputProps)
             <div className="grid gap-4 sm:grid-cols-2">
                 <label className="grid gap-2 font-semibold">
                     {messages.sourceLanguage}
-                    <select
+                    <Choice
                         data-testid="image-translation-source-language"
                         value={source}
                         className={fieldStyle}
@@ -151,11 +152,11 @@ export function ImageTranslationInputs({ messages, busy, onSubmit }: InputProps)
                         onChange={(event) => setSource(event.target.value as ImageLanguage)}
                     >
                         {IMAGE_LANGUAGES.map((language) => <option key={language} value={language}>{messages.languages[language]}</option>)}
-                    </select>
+                    </Choice>
                 </label>
                 <label className="grid gap-2 font-semibold">
                     {messages.targetLanguage}
-                    <select
+                    <Choice
                         data-testid="image-translation-target-language"
                         value={target}
                         className={fieldStyle}
@@ -163,7 +164,7 @@ export function ImageTranslationInputs({ messages, busy, onSubmit }: InputProps)
                         onChange={(event) => setTarget(event.target.value as ImageLanguage)}
                     >
                         {IMAGE_LANGUAGES.map((language) => <option key={language} value={language}>{messages.languages[language]}</option>)}
-                    </select>
+                    </Choice>
                 </label>
             </div>
 

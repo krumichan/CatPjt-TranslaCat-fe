@@ -1,5 +1,6 @@
 "use client";
 
+import { ask } from "@/components/common/PromptHost";
 import { VoiceHistorySegment } from "@/components/voice/history/VoiceHistorySegment";
 import { VoiceMeetingNotesPanel } from "@/components/voice/common/VoiceMeetingNotesPanel";
 import type { VoiceHistoryController } from "@/hooks/voice/useVoiceHistory";
@@ -37,7 +38,7 @@ export function VoiceHistoryItem({
     };
 
     const remove = async () => {
-        if (!window.confirm(t("history.deleteConfirm"))) return;
+        if (!await ask(t("history.deleteConfirm"))) return;
 
         await controller.deleteSession(item.id);
     };

@@ -1,5 +1,6 @@
 "use client";
 
+import { Choice } from "@/components/common/Choice";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 import type { VoiceLanguage } from "@/types/voice";
@@ -39,7 +40,7 @@ export function VoiceMeetingLanguages({
                     checked={enabled}
                     disabled={disabled}
                     onChange={(event) => onChange(event.target.checked ? [target] : [])}
-                    className="size-4 accent-blue-600"
+                    className="b-toggle" role="switch"
                 />
                 {t("meeting.enable")}
             </label>
@@ -88,7 +89,7 @@ export function VoiceMeetingLanguages({
                     {partners.length > 1 && (
                         <label className="mt-3 flex flex-wrap items-center gap-2">
                             {t("meeting.reverseTarget", { language: mainLabel })}
-                            <select
+                            <Choice
                                 value={reverse}
                                 onChange={(event) => selectReverse(event.target.value as VoiceLanguage)}
                                 className="rounded-lg border border-zinc-300 bg-transparent px-2 py-1.5 dark:border-zinc-700"
@@ -96,7 +97,7 @@ export function VoiceMeetingLanguages({
                                 {partners.map((language) => (
                                     <option key={language} value={language}>{t(`language.${language}`)}</option>
                                 ))}
-                            </select>
+                            </Choice>
                         </label>
                     )}
                     <p

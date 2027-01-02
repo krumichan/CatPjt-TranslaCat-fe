@@ -9,7 +9,8 @@ import { useTranslations } from "next-intl";
 import { platformService } from "@/services/platformService";
 import { Genre, genreService } from "@/services/genreService";
 import { useLocalizedName } from "@/hooks/useLocalizedName";
-import SelectionGrid from "@/components/common/SelectionGrid";
+import { Choice } from "@/components/common/Choice";
+import { Link } from "@/navigation";
 import SearchForm from "@/components/common/SearchForm";
 import TagCloud from "@/components/common/TagCloud";
 import { scrollToTop } from "@/utils/scroll";
@@ -99,12 +100,24 @@ export default function PlatformSelectPage() {
         <div ref={topRef} className="tc-workspace flex min-h-screen flex-col gap-4">
             <ServiceHeading art="t-night" title={t('title')} description={t('subTitle')} />
             <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(220px,1fr)]">
-                <SelectionGrid
-                    items={platforms.map(p => ({ ...p, name: ln(p) }))}
-                    selectedId={selectedPlatform?.id}
-                    onSelect={handlePlatformSelect}
-                    isLoading={isLoading}
-                />
+                <section className="tc-panel flex min-w-0 flex-col gap-4 p-5">
+                    <label htmlFor="novel-platform" className="font-bold">{t("title")}</label>
+                    <Choice id="novel-platform" value={selectedPlatform?.code ?? ""}
+                        className="w-full min-w-0 rounded-xl border px-3 py-3"
+                        disabled={isLoading || !platforms.length} aria-busy={isLoading}
+                        onChange={(event) => {
+                            const platform = platforms.find(({ code }) => code === event.target.value);
+                            if (platform) void handlePlatformSelect(platform);
+                        }}>
+                        <option disabled value="">{t("subTitle")}</option>
+                        {platforms.map((platform) => (
+                            <option key={platform.id} value={platform.code}>{ln(platform)}</option>
+                        ))}
+                    </Choice>
+                    {session?.user?.role === "ADMIN" && (
+                        <Link href="/settings/novel" className="tc-btn self-start">{navigation("settings")}</Link>
+                    )}
+                </section>
                 {session?.user?.role === "ADMIN" && (
                     <aside className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 dark:border-white/10 dark:bg-[#192c3f]">
                         <h2 className="mb-3 font-bold">{navigation("sections.recentActivity")}</h2>

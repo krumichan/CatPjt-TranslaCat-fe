@@ -1,5 +1,6 @@
 "use client";
 
+import { ask } from "@/components/common/PromptHost";
 import { useEffect, useRef, useState } from "react";
 
 import { library, save } from "./api";
@@ -46,7 +47,7 @@ export function Studio({ session, t, broadcasts, close }: {
 
     // 같은 대사의 보관과 복습은 독립적으로 변경한다.
     async function toggle(mark?: Mark) {
-        if (writing.current || (!mark && !window.confirm(t("confirm")))) return;
+        if (writing.current || (!mark && !await ask(t("confirm")))) return;
         const remaining = mark ? marks.filter((item) =>
             item.episode !== mark.episode || item.line !== mark.line || item.kind !== mark.kind) : [];
         const enabled = remaining.length === marks.length;

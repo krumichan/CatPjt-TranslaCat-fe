@@ -1,5 +1,6 @@
 "use client";
 
+import { Choice } from "@/components/common/Choice";
 import { Mic, Monitor, Users } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useSyncExternalStore, type ChangeEvent } from "react";
@@ -7,7 +8,7 @@ import { GuideHelpLink } from "@/components/common/GuideHelpLink";
 import { VoiceMeetingLanguages } from "@/components/voice/setup/VoiceMeetingLanguages";
 
 import type { VoiceLiveSessionController } from "@/hooks/voice/useVoiceLiveSession";
-import { cn } from "@/lib/utils";
+
 import type { VoiceChannel, VoiceLanguage, VoiceMode, VoiceProcessingMode } from "@/types/voice";
 
 const MODES: { value: VoiceMode; icon: typeof Mic }[] = [
@@ -41,8 +42,8 @@ export function VoiceSessionSetup({ controller }: VoiceSessionSetupProps) {
         (mode === "MIC" || display) && (mode === "MEDIA" || microphone);
 
     return (
-        <section className="tc-panel rounded-[18px] border border-[var(--tc-ocean-border)] bg-[var(--tc-panel)] p-4 sm:p-6">
-            <div className="mb-6">
+        <section className="b-voice tc-panel rounded-[18px] border border-[var(--tc-ocean-border)] bg-[var(--tc-panel)] p-4 sm:p-6">
+            <div className="b-voice-title">
                 <div className="flex items-center gap-1">
                     <h2 className="text-lg font-bold">{t("setup.title")}</h2>
                     <GuideHelpLink topic="voice/input-modes" />
@@ -53,15 +54,15 @@ export function VoiceSessionSetup({ controller }: VoiceSessionSetupProps) {
             </div>
 
             {setup.mode !== "MIC" && (
-                <div className="mb-4 rounded-xl bg-blue-50 p-4 text-sm leading-relaxed text-blue-900 dark:bg-blue-950/30 dark:text-blue-200">
-                    <p className="font-semibold">{t("setup.shareAudioTitle")}</p>
+                <details className="b-notice">
+                    <summary>{t("setup.shareAudioTitle")}</summary>
                     <p className="mt-1">{t("setup.shareAudioHelp")}</p>
                     <p className="mt-1">{t("setup.meetingAudioHelp")}</p>
-                </div>
+                </details>
             )}
 
-            <div className="grid gap-2" role="radiogroup" aria-label={t("setup.modeLabel")}>
-                {MODES.map(({ value, icon: Icon }) => {
+            <div className="tc-tabs b-modes" role="radiogroup" aria-label={t("setup.modeLabel")}>
+                {MODES.map(({ value }) => {
                     const selected = setup.mode === value;
                     return (
                         <button
@@ -71,30 +72,21 @@ export function VoiceSessionSetup({ controller }: VoiceSessionSetupProps) {
                             aria-checked={selected}
                             onClick={() => controller.updateSetup("mode", value)}
                             disabled={!supports(value) || controller.isBusy || controller.phase === "STREAMING"}
-                            className={cn(
-                                "tc-pick rounded-2xl border p-3 text-left transition disabled:cursor-not-allowed disabled:bg-slate-500/10",
-                                selected
-                                    ? "border-[var(--tc-service-voice)] bg-orange-50 dark:bg-orange-950/30"
-                                    : "border-zinc-200 hover:border-zinc-400 dark:border-zinc-800",
-                            )}
+                            className="b-mode"
+                            data-on={selected}
+                            title={supports(value) ? t(`mode.${value}.description`) : t("error.MEDIA_DEVICE_UNSUPPORTED")}
                         >
-                            <div className="flex items-center gap-2 font-semibold">
-                                <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
-                                <span>{t(`mode.${value}.title`)}</span>
-                            </div>
-                            <div className="mt-1 text-xs text-zinc-500 dark:text-zinc-400">
-                                {supports(value) ? t(`mode.${value}.description`) : t("error.MEDIA_DEVICE_UNSUPPORTED")}
-                            </div>
+                            {t(`mode.${value}.title`)}
                         </button>
                     );
                 })}
             </div>
 
-            <div className="mt-6 space-y-2 text-sm">
+            <div className="b-line">
                 <label htmlFor="voice-processing-mode" className="block font-medium">
                     {t("processing.label")}
                 </label>
-                <select
+                <Choice
                     id="voice-processing-mode"
                     aria-describedby="voice-processing-description"
                     value={setup.processingMode}
@@ -108,41 +100,35 @@ export function VoiceSessionSetup({ controller }: VoiceSessionSetupProps) {
                             {!controller.processingModes[mode] && ` · ${t(mode === "FREE" ? "processing.unavailable" : "processing.adminOnly")}`}
                         </option>
                     ))}
-                </select>
+                </Choice>
                 <p id="voice-processing-description" className="text-zinc-500 dark:text-zinc-400">
                     {t(`processing.${setup.processingMode}.description`)}
                 </p>
             </div>
 
-            <div className="mt-6 grid gap-5 md:grid-cols-2">
-                <div className="space-y-2 text-sm font-medium">
+            <div className="b-languages">
+                <div className="b-line">
                     <div className="flex items-center gap-1">
-                        <label htmlFor="voice-source-language-mode">{t("setup.sourceLanguageMode")}</label>
+                        <span>{t("setup.sourceLanguageMode")}</span>
                         <GuideHelpLink topic="voice/languages-storage" />
                     </div>
-                    <select
-                        id="voice-source-language-mode"
-                        value={setup.sourceLanguageMode}
-                        onChange={(event: ChangeEvent<HTMLSelectElement>) =>
-                            controller.updateSetup(
-                                "sourceLanguageMode",
-                                event.target.value as "AUTO" | "MANUAL",
-                            )
-                        }
-                        disabled={controller.isBusy || controller.phase === "STREAMING"}
-                        className="w-full rounded-xl border border-zinc-300 bg-transparent px-3 py-2 dark:border-zinc-700"
-                    >
-                        <option value="AUTO">{t("sourceMode.AUTO")}</option>
-                        <option value="MANUAL">{t("sourceMode.MANUAL")}</option>
-                    </select>
+                    <div className="tc-tabs" id="voice-source-language-mode" role="group" aria-label={t("setup.sourceLanguageMode")}>
+                        {(["AUTO", "MANUAL"] as const).map((mode) => (
+                            <button key={mode} type="button" aria-pressed={setup.sourceLanguageMode === mode}
+                                disabled={controller.isBusy || controller.phase === "STREAMING"}
+                                onClick={() => controller.updateSetup("sourceLanguageMode", mode)}>
+                                {t(`sourceMode.${mode}`)}
+                            </button>
+                        ))}
+                    </div>
                     {setup.sourceLanguageMode === "AUTO" && (
                         <p className="text-xs font-normal text-zinc-500 dark:text-zinc-400">{t("sourceMode.mixedHelp")}</p>
                     )}
                 </div>
 
-                <label className="space-y-2 text-sm font-medium">
+                <label className="b-line">
                     <span className="flex min-h-11 items-center">{t("setup.targetLanguage")}</span>
-                    <select
+                    <Choice
                         value={setup.targetLanguage}
                         onChange={(event: ChangeEvent<HTMLSelectElement>) =>
                             controller.updateSetup(
@@ -158,7 +144,7 @@ export function VoiceSessionSetup({ controller }: VoiceSessionSetupProps) {
                                 {t(`language.${language}`)}
                             </option>
                         ))}
-                    </select>
+                    </Choice>
                 </label>
             </div>
 
@@ -177,7 +163,7 @@ export function VoiceSessionSetup({ controller }: VoiceSessionSetupProps) {
                     {channels.map((channel: VoiceChannel) => (
                         <label key={channel} className="space-y-2 text-sm font-medium">
                             <span>{t(`channel.${channel}`)}</span>
-                            <select
+                            <Choice
                                 value={setup.manualSourceLanguages[channel] ?? "ja"}
                                 onChange={(event: ChangeEvent<HTMLSelectElement>) =>
                                     controller.setManualSourceLanguage(
@@ -193,13 +179,13 @@ export function VoiceSessionSetup({ controller }: VoiceSessionSetupProps) {
                                         {t(`language.${language}`)}
                                     </option>
                                 ))}
-                            </select>
+                            </Choice>
                         </label>
                     ))}
                 </div>
             )}
 
-            <label className="mt-5 flex items-center gap-3 text-sm">
+            <label className="b-line b-save">
                 <input
                     type="checkbox"
                     checked={setup.saveTranscript}
@@ -207,7 +193,7 @@ export function VoiceSessionSetup({ controller }: VoiceSessionSetupProps) {
                         controller.updateSetup("saveTranscript", event.target.checked)
                     }
                     disabled={controller.isBusy || controller.phase === "STREAMING"}
-                    className="h-4 w-4 rounded"
+                    className="b-toggle" role="switch"
                 />
                 <span>
                     <strong>{t("setup.saveTranscript")}</strong>
@@ -217,7 +203,7 @@ export function VoiceSessionSetup({ controller }: VoiceSessionSetupProps) {
                 </span>
             </label>
 
-            <div className="mt-6 flex justify-end">
+            <div className="b-voice-start">
                 {controller.phase === "PREPARING" && (
                     <button type="button" onClick={() => void controller.reset()} className="tc-btn mr-3">
                         {t("action.cancel")}

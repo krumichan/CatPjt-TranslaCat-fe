@@ -1,5 +1,6 @@
 "use client";
 
+import { ask } from "@/components/common/PromptHost";
 import { Eye, Gauge, Lightbulb, Tags } from "lucide-react";
 import { useTranslations } from "next-intl";
 
@@ -26,8 +27,8 @@ export function ListeningAssistancePanel({ controller }: { controller: Listening
                 <button type="button" onClick={() => void controller.recordAssistance("KEYWORD_HINT")} disabled={controller.isAssistanceBusy || attempt.answerRevealed} className="inline-flex items-center gap-1.5 rounded-xl bg-slate-100 px-3 py-2 text-xs font-black text-slate-700 hover:bg-slate-200 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-white/5 dark:text-slate-200 dark:hover:bg-white/10">
                     <Tags className="h-4 w-4" aria-hidden="true" /> {t("keywordHint")}
                 </button>
-                <button type="button" onClick={() => {
-                    if (window.confirm(t("answerConfirm"))) void controller.revealAnswer();
+                <button type="button" onClick={async () => {
+                    if (await ask(t("answerConfirm"))) void controller.revealAnswer();
                 }} disabled={attempt.answerRevealed || controller.isAssistanceBusy} className="inline-flex items-center gap-1.5 rounded-xl bg-amber-100 px-3 py-2 text-xs font-black text-amber-800 hover:bg-amber-200 disabled:opacity-50 dark:bg-amber-500/10 dark:text-amber-200">
                     <Eye className="h-4 w-4" aria-hidden="true" /> {t("showAnswer")}
                 </button>

@@ -1,5 +1,6 @@
 "use client";
 
+import { ask } from "@/components/common/PromptHost";
 import { AlertTriangle, CheckCircle2, Flag } from "lucide-react";
 import { useTranslations } from "next-intl";
 
@@ -96,8 +97,8 @@ export function SpeakingSessionView({
                                 <button
                                     type="button"
                                     disabled={controller.isBusy || sessionEnded}
-                                    onClick={() => {
-                                        if (window.confirm(t(sessionCoaching ? "finish.confirmCoaching" : "finish.confirmEvaluate"))) {
+                                    onClick={async () => {
+                                        if (await ask(t(sessionCoaching ? "finish.confirmCoaching" : "finish.confirmEvaluate"))) {
                                             void controller.completeSession(false);
                                         }
                                     }}
@@ -131,9 +132,9 @@ export function SpeakingSessionView({
                                     <button
                                         type="button"
                                         disabled={controller.isBusy || sessionEnded}
-                                        onClick={() => {
+                                        onClick={async () => {
                                             if (
-                                                window.confirm(
+                                                await ask(
                                                     t("finish.confirmWithoutEvaluation"),
                                                 )
                                             ) {

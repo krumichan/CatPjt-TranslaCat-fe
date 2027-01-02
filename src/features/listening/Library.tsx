@@ -1,5 +1,7 @@
 "use client";
 
+import { Choice } from "@/components/common/Choice";
+import { ask } from "@/components/common/PromptHost";
 import { useCallback, useState } from "react";
 import { ArrowLeft, Bookmark, History } from "lucide-react";
 import { Mascot } from "@/components/service-select/Mascot";
@@ -113,8 +115,8 @@ export function Library({ admin, scope, session, readingSession, t }: Props) {
                     setLevel={(value) => setFilters((prev) => ({ ...prev, [section]: value }))}
                     entries={entries} history={records.history} choose={choose} />
                 {personal && (records.bookmarks.length > 0 || saved.length > 0 || rewind.length > 0) &&
-                    <button disabled={records.busy} onClick={() => {
-                        if (window.confirm(t("confirm"))) void records.clear();
+                    <button disabled={records.busy} onClick={async () => {
+                        if (await ask(t("confirm"))) void records.clear();
                     }}>{t("clear")}</button>}
                 {section === "history" && records.history.length > 0 &&
                     <button onClick={records.clearHistory}>{t("clearHistory")}</button>}
@@ -130,11 +132,11 @@ export function Library({ admin, scope, session, readingSession, t }: Props) {
                 footer={<div className={styles.voice}>
                     <span>{t("synthetic")} ·</span>
                     {alternate && !playing.single
-                        ? <select aria-label={t("voices")} value={voices(episode)}
+                        ? <Choice aria-label={t("voices")} value={voices(episode)}
                             onChange={() => choose({ episode: alternate, line: 0 })}>
                             {[episode, alternate].map((version: Broadcast) =>
                                 <option key={version.audio}>{voices(version)}</option>)}
-                        </select>
+                        </Choice>
                         : <span>{voices(episode)}</span>}
                     <small>{t(local ? "deviceOnly" : records.canMark(episode) ? "account" : "episodeOnly")}</small>
                 </div>} />}

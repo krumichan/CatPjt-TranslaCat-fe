@@ -1,5 +1,6 @@
 "use client";
 
+import { Choice } from "@/components/common/Choice";
 import { useEffect, useRef } from "react";
 import { ChevronDown, LocateFixed, Square } from "lucide-react";
 import { novelVoice } from "@/features/novel/translationLanguage";
@@ -105,13 +106,13 @@ export default function NovelListeningMode({ controller, snapshot, translated, o
                     {audio.language === "ja" ? (
                         <label className="flex min-h-11 items-center gap-1.5">
                             <span className="sr-only sm:not-sr-only">{labels.originalVoice}</span>
-                            <select aria-label={labels.originalVoice} value={preferences.voice} disabled={!preferences.ready}
+                            <Choice aria-label={labels.originalVoice} value={preferences.voice} disabled={!preferences.ready}
                                 onChange={event => changeVoice(event.target.value)}
                                 className="min-h-11 min-w-0 cursor-pointer rounded-lg bg-transparent px-1 text-base font-semibold dark:[color-scheme:dark]">
                                 <option value="marin">Marin</option>
                                 <option value="qwen-prepared-01">Fish 1</option>
                                 <option value="qwen-prepared-02">Fish 2</option>
-                            </select>
+                            </Choice>
                         </label>
                     ) : <span className="inline-flex min-h-11 items-center">{labels.translatedAudio} · Marin</span>}
                 </div>

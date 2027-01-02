@@ -1,5 +1,6 @@
 "use client";
 
+import { Choice } from "@/components/common/Choice";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { createWritingPreparationService } from "@/services/language-learning/writingPreparationService";
@@ -133,12 +134,12 @@ export function WritingPreparationPanel({
         <h2 className="font-bold">{t("title")}</h2>
         <p className="text-sm">{t("notice")}</p>
         <div className="flex flex-wrap items-end gap-3">
-            <label>{t("band")}<select className="ml-2 rounded border bg-transparent p-2" aria-label={t("band")} disabled={busy || pending} value={band} onChange={(event) => setBand(Number(event.target.value))}>
+            <label>{t("band")}<Choice className="ml-2 rounded border bg-transparent p-2" aria-label={t("band")} disabled={busy || pending} value={band} onChange={(event) => setBand(Number(event.target.value))}>
                 {[1, 2, 3, 4, 5].map((value) => <option key={value} value={value}>B{value}</option>)}
-            </select></label>
-            <label>{t("topic")}<select className="ml-2 max-w-full rounded border bg-transparent p-2" aria-label={t("topic")} disabled={busy || pending} value={topic} onChange={(event) => setTopic(event.target.value)}>
+            </Choice></label>
+            <label>{t("topic")}<Choice className="ml-2 max-w-full rounded border bg-transparent p-2" aria-label={t("topic")} disabled={busy || pending} value={topic} onChange={(event) => setTopic(event.target.value)}>
                 {topics.map((value) => <option key={value} value={value}>{t(`topics.${value}`)}</option>)}
-            </select></label>
+            </Choice></label>
             <button type="button" disabled={busy || pending} className="rounded border px-3 py-2 disabled:opacity-50" onClick={() => void run(async () => {
                 await send({ requestKey: crypto.randomUUID(), writingType, targetBand: band, topicKey: topic });
             })}>{t("prepare")}</button>

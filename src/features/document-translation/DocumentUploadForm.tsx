@@ -1,5 +1,6 @@
 "use client";
 
+import { Choice } from "@/components/common/Choice";
 import { FileText, Info, Languages } from "lucide-react";
 import { useEffect, useId, useRef, useState, type DragEvent, type FormEvent } from "react";
 
@@ -157,7 +158,7 @@ export function DocumentUploadForm({ loginSessionId, copy }: Props) {
                 <div className="tc-language-rows">
                     <label className="grid items-center gap-2 text-sm font-semibold sm:grid-cols-[1fr_minmax(0,60%)]">
                         <span>{copy.sourceLanguage}</span>
-                        <select className={FIELD_CLASS} value={source} onChange={(event) => {
+                        <Choice className={FIELD_CLASS} value={source} onChange={(event) => {
                             changeSelection();
                             setSource(event.target.value as DocumentSourceLanguage);
                         }}>
@@ -165,11 +166,11 @@ export function DocumentUploadForm({ loginSessionId, copy }: Props) {
                             {DOCUMENT_LANGUAGE_OPTIONS.map((language) => (
                                 <option key={language} value={language}>{copy.languages[language]}</option>
                             ))}
-                        </select>
+                        </Choice>
                     </label>
                     <label className="grid items-center gap-2 text-sm font-semibold sm:grid-cols-[1fr_minmax(0,60%)]">
                         <span>{copy.targetLanguage}</span>
-                        <select className={FIELD_CLASS} value={target} onChange={(event) => {
+                        <Choice className={FIELD_CLASS} value={target} onChange={(event) => {
                             changeSelection();
                             setTarget(event.target.value as DocumentLanguage | "");
                         }}>
@@ -177,7 +178,7 @@ export function DocumentUploadForm({ loginSessionId, copy }: Props) {
                             {DOCUMENT_LANGUAGE_OPTIONS.map((language) => (
                                 <option key={language} value={language}>{copy.languages[language]}</option>
                             ))}
-                        </select>
+                        </Choice>
                     </label>
                 </div>
                 <p id={inputId + "-limit"} className="tc-note">

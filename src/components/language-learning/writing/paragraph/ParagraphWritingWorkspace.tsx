@@ -1,5 +1,6 @@
 "use client";
 
+import { ask } from "@/components/common/PromptHost";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { parseParagraphTarget, PARAGRAPH_CONTRACT_ERROR } from "@/features/language-learning/writing/paragraphWritingContract";
@@ -221,8 +222,8 @@ export function ParagraphWritingWorkspace({ owner, loginSessionId }: { owner: st
             {draftUnavailable && <p role="alert">{t("draftUnavailable")}</p>}
             {plan && <>
                 <ParagraphWritingProgress plan={plan} />
-                <button type="button" disabled={busy} className="rounded-lg border border-red-300 px-3 py-2 text-sm text-red-700 disabled:opacity-50" onClick={() => {
-                    if (!window.confirm(t("deleteConfirm"))) return;
+                <button type="button" disabled={busy} className="rounded-lg border border-red-300 px-3 py-2 text-sm text-red-700 disabled:opacity-50" onClick={async () => {
+                    if (!await ask(t("deleteConfirm"))) return;
                     void perform(async () => {
                         await service.delete(plan.dailySetId, plan.planRevision);
                         if (!mounted.current) return;

@@ -49,3 +49,24 @@
         padding-top: 1.75rem;
     }
 }
+
+.tc-guide-index {
+    margin-block: 1.25rem 2rem;
+    color: var(--color-fd-foreground);
+    background: var(--color-fd-card);
+    border: 1px solid var(--color-fd-border);
+    border-radius: 18px;
+    overflow: clip;
+}
+.tc-guide-index :is(label, a) {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 18px;
+}
+.tc-guide-index input { min-width: 0; flex: 1; }
+.tc-guide-index svg { flex-shrink: 0; color: var(--color-fd-primary); }
+.tc-guide-index a { justify-content: space-between; border-top: 1px solid var(--color-fd-border); }
+.tc-guide-index a:is(:hover, :focus-visible) { background: var(--color-fd-accent); }
+.tc-guide-index small { display: block; margin-top: 4px; color: var(--color-fd-muted-foreground); }
+.tc-guide-index p { padding: 18px; }

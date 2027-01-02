@@ -64,10 +64,12 @@ export function CameraPreview({ photo, copy, targetLanguage }: {
         <div className="space-y-3">
             {result && result.painted.length > 0 && (
                 <div className="flex flex-wrap items-center gap-2">
-                    {(["translated", "original", "compare"] as const).map(value => (
+                    <div className="tc-tabs">
+                    {(["original", "translated", "compare"] as const).map(value => (
                         <button type="button" key={value} aria-pressed={mode === value} className={control}
                             onClick={() => setMode(value)}>{copy[value]}</button>
                     ))}
+                    </div>
                     <button className={control + " ml-auto"} type="button"
                         onClick={() => downloadImage(result.blob, "translation.png")}>{copy.download}</button>
                 </div>

@@ -211,12 +211,7 @@ export function ChatRoomInvitationModal({
                 data-testid="chat-room-invitation-modal"
             >
                 <header className="flex items-center justify-between border-b border-slate-200 px-5 py-4 dark:border-white/10">
-                    <div>
-                        <p className="text-xs font-bold uppercase tracking-[0.22em] text-orange-500">
-                            {t(
-                                "invitation.eyebrow",
-                            )}
-                        </p>
+                    <div className="b-invite-heading">
                         <h2
                             id="chat-room-invitation-title"
                             className="mt-1 text-xl font-black text-slate-900 dark:text-white"
@@ -229,7 +224,7 @@ export function ChatRoomInvitationModal({
                                     "invitation.groupTitle",
                                 )}
                         </h2>
-                        <GuideHelpLink topic="chat/direct-groups" variant="text" className="mt-1" />
+                        <GuideHelpLink topic="chat/direct-groups" />
                     </div>
 
                     <button
@@ -249,15 +244,15 @@ export function ChatRoomInvitationModal({
                     </button>
                 </header>
 
-                <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5">
+                <div className="b-invite-content">
                     {isDirectConversion && (
-                        <section className="rounded-3xl border border-orange-200 bg-orange-50/80 p-4 dark:border-orange-400/30 dark:bg-orange-500/10">
-                            <p className="text-sm font-black text-orange-700 dark:text-orange-200">
+                        <section className="b-invite-group">
+                            <p className="text-sm font-bold">
                                 {t(
                                     "invitation.directNotice.title",
                                 )}
                             </p>
-                            <p className="mt-2 text-sm leading-6 text-orange-700/80 dark:text-orange-100/80">
+                            <p className="mt-2 text-sm text-[var(--tc-muted)]">
                                 {t(
                                     "invitation.directNotice.description",
                                 )}
@@ -270,7 +265,7 @@ export function ChatRoomInvitationModal({
                                             "invitation.fields.groupName",
                                         )}
                                         <span
-                                            className="ml-1 text-orange-500"
+                                            className="ml-1 text-[var(--tc-blue)]"
                                             aria-hidden="true"
                                         >
                                             *
@@ -290,7 +285,7 @@ export function ChatRoomInvitationModal({
                                                     .value,
                                             )
                                         }
-                                        className="mt-2 w-full rounded-2xl border border-orange-200 bg-white px-4 py-3 text-sm font-bold text-slate-900 outline-none transition focus:border-orange-400 focus:ring-4 focus:ring-orange-100 disabled:cursor-not-allowed disabled:opacity-60 dark:border-orange-400/30 dark:bg-slate-900 dark:text-white dark:focus:ring-orange-500/10"
+                                        className="mt-2 w-full b-invite-field"
                                         placeholder={t(
                                             "invitation.placeholders.groupName",
                                         )}
@@ -319,7 +314,7 @@ export function ChatRoomInvitationModal({
                                                     .value,
                                             )
                                         }
-                                        className="mt-2 w-full resize-y rounded-2xl border border-orange-200 bg-white px-4 py-3 text-sm font-bold text-slate-900 outline-none transition focus:border-orange-400 focus:ring-4 focus:ring-orange-100 disabled:cursor-not-allowed disabled:opacity-60 dark:border-orange-400/30 dark:bg-slate-900 dark:text-white dark:focus:ring-orange-500/10"
+                                        className="mt-2 w-full resize-y b-invite-field"
                                         placeholder={t(
                                             "invitation.placeholders.groupDescription",
                                         )}
@@ -344,7 +339,7 @@ export function ChatRoomInvitationModal({
                                 </p>
                             </div>
 
-                            <span className="rounded-full bg-orange-100 px-3 py-1 text-xs font-black text-orange-600 dark:bg-orange-500/10 dark:text-orange-200">
+                            <span className="b-invite-total">
                                 {t(
                                     "invitation.selectedCount",
                                     {
@@ -371,7 +366,7 @@ export function ChatRoomInvitationModal({
                                 placeholder={t(
                                     "invitation.friends.searchPlaceholder",
                                 )}
-                                className="w-full rounded-2xl border border-slate-200 bg-white py-3 pl-11 pr-4 text-sm font-bold text-slate-900 outline-none transition focus:border-orange-400 focus:ring-4 focus:ring-orange-100 dark:border-white/10 dark:bg-slate-900 dark:text-white dark:focus:ring-orange-500/10"
+                                className="w-full b-invite-field b-invite-search"
                             />
                         </div>
 
@@ -421,7 +416,7 @@ export function ChatRoomInvitationModal({
                                 )}
                             </div>
                         ) : (
-                            <div className="mt-4 grid max-h-64 gap-2 overflow-y-auto pr-1 sm:grid-cols-2">
+                            <div className="b-invite-friends">
                                 {filteredFriends.map(
                                     (friend) => {
                                         const checked =
@@ -434,10 +429,7 @@ export function ChatRoomInvitationModal({
                                                 key={
                                                     friend.friendUserId
                                                 }
-                                                className={`flex cursor-pointer items-center gap-3 rounded-2xl border p-3 transition ${checked
-                                                        ? "border-orange-400 bg-orange-50 dark:border-orange-400 dark:bg-orange-500/10"
-                                                        : "border-slate-200 bg-white hover:border-orange-200 dark:border-white/10 dark:bg-white/5 dark:hover:border-orange-400/30"
-                                                    }`}
+                                                className="b-invite-friend"
                                             >
                                                 <input
                                                     type="checkbox"
@@ -452,7 +444,7 @@ export function ChatRoomInvitationModal({
                                                             friend.friendUserId,
                                                         )
                                                     }
-                                                    className="h-4 w-4 rounded border-slate-300 text-orange-500 focus:ring-orange-500"
+                                                    className="shrink-0"
                                                 />
 
                                                 <div className="min-w-0 flex-1">
@@ -487,7 +479,7 @@ export function ChatRoomInvitationModal({
                             )}
                         </p>
 
-                        <div className="mt-4 flex flex-col gap-2 sm:flex-row">
+                        <div className="b-invite-id">
                             <input
                                 type="text"
                                 value={publicIdInput}
@@ -503,13 +495,13 @@ export function ChatRoomInvitationModal({
                                 placeholder={t(
                                     "invitation.placeholders.publicId",
                                 )}
-                                className="min-w-0 flex-1 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-sm font-bold uppercase text-slate-900 outline-none transition focus:border-orange-400 focus:ring-4 focus:ring-orange-100 dark:border-white/10 dark:bg-slate-900 dark:text-white dark:focus:ring-orange-500/10"
+                                className="min-w-0 flex-1 uppercase b-invite-field"
                             />
                             <button
                                 type="button"
                                 onClick={onAddPublicId}
                                 disabled={isSubmitting}
-                                className="inline-flex items-center justify-center gap-2 rounded-2xl border border-orange-300 px-4 py-3 text-sm font-black text-orange-600 transition hover:bg-orange-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-orange-400/40 dark:text-orange-200 dark:hover:bg-orange-500/10"
+                                className="tc-btn"
                             >
                                 <Plus
                                     className="h-4 w-4"
@@ -577,7 +569,7 @@ export function ChatRoomInvitationModal({
                         )}
                 </div>
 
-                <footer className="flex flex-col-reverse gap-3 border-t border-slate-200 px-5 py-4 sm:flex-row sm:justify-end dark:border-white/10">
+                <footer className="tc-dialog-actions">
                     <button
                         type="button"
                         onClick={onClose}

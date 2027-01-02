@@ -30,6 +30,7 @@ import {
     useTranslations,
 } from "next-intl";
 
+import { ServiceArt } from "@/components/service-select/ServiceArt";
 import { ChatAiPolicyNotice } from "@/components/chat/ai/ChatAiPolicyNotice";
 import { GuideHelpLink } from "@/components/common/GuideHelpLink";
 import { ChatPresenceIndicator } from "@/components/chat/common/ChatPresenceIndicator";
@@ -283,14 +284,11 @@ export function ChatRoomMenuDrawer({
                             <dt className="sr-only">
                                 {t("menu.fields.name")}
                             </dt>
-                            <dd className="min-w-0 truncate text-right font-bold text-slate-700 dark:text-slate-200">
-                                {room.name ||
-                                    t(
-                                        "header.untitledRoom",
-                                        {
-                                            id: room.id,
-                                        },
-                                    )}
+                            <dd className="b-room-identity">
+                                <ServiceArt name="tc-friends" className="b-menu-cat" />
+                                <span>
+                                    {room.name || t("header.untitledRoom", { id: room.id })}
+                                </span>
                             </dd>
 
                             <dt className="sr-only">
@@ -412,7 +410,7 @@ export function ChatRoomMenuDrawer({
                                 type="button"
                                 data-testid="chat-ai-settings-button"
                                 onClick={onOpenAiSettings}
-                                className="tc-btn mt-2 w-full"
+                                className="tc-btn b-room-settings mt-2 w-full"
                             >
                                 <Bot className="h-4 w-4" aria-hidden="true" />
                                 {t(canManageAi ? "ai.menu.manage" : "ai.menu.view")}

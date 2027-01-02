@@ -44,6 +44,18 @@ for (const [width, theme] of [[390, "dark"], [1280, "light"]] as const) {
             getComputedStyle(form).gridTemplateColumns.split(" ").length,
         );
         expect(columns).toEqual(width > 740 ? 2 : 1);
+        // 언어 선택과 취소가 원래 폼 상태와 제출 가능 여부를 바꾸지 않는지 확인한다.
+        const language = page.locator("form.tc-split select").first();
+        const original = await language.inputValue();
+        await language.click();
+        const rows = page.locator("dialog.tc-options .b-row");
+        await expect(rows).toHaveCount(4);
+        await expect(rows.first()).toHaveCSS("border-radius", "13px");
+        await expect(rows.first()).toHaveCSS("height", "49px");
+        await page.keyboard.press("Escape");
+        await expect(rows).toHaveCount(0);
+        await expect(language).toHaveValue(original);
+        await expect(start).toBeDisabled();
         await page.screenshot({ path: info.outputPath(`doc-${theme}.png`), fullPage: true });
     });
 }

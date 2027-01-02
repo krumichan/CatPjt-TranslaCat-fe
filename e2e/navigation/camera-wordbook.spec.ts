@@ -90,13 +90,13 @@ test("홈과 왼쪽 메뉴에서 사진 번역과 개인 단어장을 사용한�
     await sidebar.getByRole("link", { name: "단어장", exact: true }).click();
     await expect(page.getByRole("main").getByText("출구", { exact: true })).toBeVisible();
     // 뜻을 가리면 본문과 문맥을 함께 숨기고, 원하는 표현만 다시 열 수 있다.
-    await page.getByRole("button", { name: "뜻 가리기" }).click();
+    await page.getByRole("switch", { name: "뜻 가리기" }).check();
     await expect(page.getByText("출구", { exact: true })).toHaveCount(0);
     await page.getByRole("listitem").getByRole("button", { name: "뜻 보기" }).click();
     await expect(page.getByText("출구", { exact: true })).toBeVisible();
 
-    page.once("dialog", (dialog) => void dialog.accept());
     await page.getByRole("button", { name: "삭제", exact: true }).click();
+    await page.locator("dialog[open]").getByRole("button", { name: "확인", exact: true }).click();
     await expect(page.getByText("아직 저장한 표현이 없습니다.")).toBeVisible();
 });
 

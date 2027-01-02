@@ -49,6 +49,39 @@ test.describe("FRIEND GROUP create", () => {
         await mockFriends(page);
     });
 
+    test("채팅의 생성 창에서 선택한 친구만 기존 그룹 요청에 보낸다", async ({ page }) => {
+        // 친구 두 명 중 하나만 선택하고 실제 서버 대신 현재 요청 형식을 확인한다.
+        await mockIdleWebSocket(page);
+        await mockChatRoomBase(page, {
+            room: makeRoom({ id: 903, name: "주말 그룹", roomType: "GROUP", sourceType: "FRIEND" }),
+            messages: [],
+        });
+        await mockFriends(page);
+        const posts: unknown[] = [];
+        await page.route("**/chat/friends/group-rooms", route => {
+            posts.push(requestBody(route));
+            return fulfillApiJson(route, responseDto({ id: 903, name: "주말 그룹" }));
+        });
+
+        await page.goto("/ko/chat");
+        await page.locator('.b-chat-actions a[href*="select=group"]').click();
+        const dialog = page.locator("dialog.b-group-dialog");
+        const submit = dialog.locator("button[type=submit]");
+        await expect(submit).toBeDisabled();
+        await dialog.locator('input[type="text"]').fill("주말 그룹");
+        await dialog.locator("textarea").fill("일본어 연습");
+        await dialog.getByRole("checkbox").first().check();
+        await submit.click();
+
+        // 요청 성공 뒤 기존 방 주소로 이동하고 본문이나 수신자가 중복되지 않아야 한다.
+        await expect(page).toHaveURL(/\/chat\/rooms\/903$/);
+        expect(posts).toEqual([{
+            name: "주말 그룹",
+            description: "일본어 연습",
+            memberUserIds: [TEST_USERS.B.userId],
+        }]);
+    });
+
     test("GROUP-04 선택 멤버를 생성 페이지에 표시한다", async ({ page }) => {
         await seed(page);
         await page.goto("/friends/group/new");

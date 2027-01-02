@@ -1,0 +1,161 @@
+import { groupLines, LocalWorker, type Line, type Phrase, type Token } from "./engine";
+import { WORKER_PATH, type Region } from "./model";
+
+export type Source = HTMLVideoElement | ImageBitmap;
+
+/** 동영상이 아직 준비되지 않은 동안은 0 크기로 보고 캡처를 보류한다. */
+export function dimensions(source: Source) {
+    return source instanceof HTMLVideoElement
+        ? [source.videoWidth, source.videoHeight]
+        : [source.width, source.height];
+}
+
+// 변화가 없는 프레임은 건너뛰고 작은 글자 변화 누락을 막기 위해 주기적으로 재검사한다.
+function frameChanged(canvas: HTMLCanvasElement, source: Source, clip: number[], previous?: Uint8ClampedArray) {
+    const context = canvas.getContext("2d", { willReadFrequently: true });
+    if (!context) throw Error("Canvas");
+    const [x, y, w, h] = clip;
+    context.drawImage(source, x, y, w, h, 0, 0, canvas.width, canvas.height);
+    const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data;
+
+    if (!previous) return pixels;
+    let count = 0;
+    for (let index = 1; index < pixels.length; index += 4) {
+        const diff = Math.abs(previous[index] - pixels[index]);
+        if (diff > 64 || (diff > 18 && ++count > 3)) return pixels;
+    }
+    return previous;
+}
+
+// 기본 사전의 읽기만 사용한다. 번역 결과를 특정 게임의 고정 번역으로 대체하지 않는다.
+async function prepareDictionary(worker: LocalWorker, signal: AbortSignal) {
+    const response = await fetch(`${WORKER_PATH}/assets/defaults.tsv`, { signal });
+    if (!response.ok) throw Error("Dictionary");
+    const entries: string[][] = [];
+    for (const line of (await response.text()).split(/\r?\n/)) {
+        const [word, reading] = line.split("\t");
+        if (word && reading && !word.startsWith("#")) entries.push([word, reading]);
+    }
+    if (!entries.length) throw Error("Dictionary");
+    await worker.call("init", entries);
+}
+
+/** 한 공유 세션 안에서 지정 영역과 전체 화면의 OCR을 따로 예약한다. */
+export class Reader {
+    private readonly controller = new AbortController();
+    private readonly ruby = new LocalWorker("ruby");
+    private readonly ocr = [new LocalWorker("ocr")];
+    private readonly pending = new Set<ReturnType<typeof setTimeout>>();
+    private generation = 0;
+    private secondary?: Promise<unknown>;
+    private readonly ready = Promise.all([
+        this.ocr[0].call("init"),
+        prepareDictionary(this.ruby, this.controller.signal),
+    ]);
+
+    constructor(
+        private readonly source: Source,
+        private readonly update: (focus: boolean, items: Phrase[]) => void,
+        private readonly onError: () => void,
+    ) {}
+
+    /** 새 영역의 결과에 이전 캡처가 섞이지 않도록 예약과 현재 세대를 무효화한다. */
+    pause() {
+        this.generation++;
+        for (const timer of this.pending) clearTimeout(timer);
+        this.pending.clear();
+    }
+
+    /** 지정 영역이 없을 때는 전체 화면을, 둘 다 사용할 때만 두 번째 워커를 준비한다. */
+    scan(region: Region | null, whole: boolean) {
+        this.pause();
+        const current = this.generation;
+        if (region && whole && !this.secondary) {
+            this.ocr[1] = new LocalWorker("ocr");
+            this.secondary = this.ocr[1].call("init");
+        } else if ((!region || !whole) && this.secondary) {
+            this.ocr.pop()?.close();
+            this.secondary = undefined;
+        }
+
+        // 준비 직후 일시 정지되거나 공유가 종료된 경우 스캔을 재개하지 않는다.
+        if (region) this.lane(current, region, null, this.ocr[0], this.ready);
+        if (!region || whole) {
+            this.lane(current, null, region, this.ocr[1] ?? this.ocr[0],
+                this.secondary ? Promise.all([this.ready, this.secondary]) : this.ready);
+        }
+    }
+
+    // 한 경로에서는 읽기 작업이 끝난 다음에만 다음 프레임을 예약한다.
+    private lane(
+        current: number,
+        region: Region | null,
+        skip: Region | null,
+        worker: LocalWorker,
+        ready: Promise<unknown>,
+    ) {
+        const canvas = document.createElement("canvas");
+        canvas.width = 208;
+        canvas.height = 56;
+        let pixels: Uint8ClampedArray | undefined;
+        let last = -Infinity;
+        let previous = "";
+        const active = () => current === this.generation && !this.controller.signal.aborted;
+        const fail = () => { if (active()) this.onError(); };
+
+        // OCR에 실제로 필요한 픽셀만 전달하고, 이전 영상에서 온 비트맵은 즉시 닫는다.
+        const read = async () => {
+            const [width, height] = dimensions(this.source);
+            if (!width || !height) return;
+            const box = region ?? { x: 0, y: 0, w: 1, h: 1 };
+            const clip = [box.x * width, box.y * height, box.w * width, box.h * height].map(Math.floor);
+            const next = frameChanged(canvas, this.source, clip, pixels);
+            if (pixels === next && performance.now() - last < (region ? 4500 : 10000)) return;
+            pixels = next;
+            last = performance.now();
+            const [x, y, w, h] = clip;
+            const im = await createImageBitmap(this.source, x, y, w, h);
+            if (!active()) {
+                im.close();
+                return;
+            }
+
+            // 문구가 같으면 후리가나와 번역을 다시 요청하지 않는다.
+            const result = await worker.call<{ lines: Line[] }>("read", { im, full: !region, skip }, [im]);
+            if (!active()) return;
+            const lines = groupLines(result.lines, !!region);
+            const key = JSON.stringify(lines);
+            if (key === previous) return;
+            const tokens = await this.ruby.call<Token[][]>("read", lines.map(item => item.text));
+            if (!active()) return;
+            previous = key;
+            this.update(!!region, lines.map((item, i) => ({ ...item, ruby: tokens[i] })));
+        };
+
+        // 고정 이미지는 한 번만 처리한다. 동영상은 인식 시간을 뺀 만큼만 기다린다.
+        const tick = async () => {
+            if (!active()) return;
+            const started = performance.now();
+            try {
+                await read();
+                if (!active() || !(this.source instanceof HTMLVideoElement)) return;
+                const timer = setTimeout(() => {
+                    this.pending.delete(timer);
+                    void tick();
+                }, Math.max(40, (region ? 240 : 2100) - (performance.now() - started)));
+                this.pending.add(timer);
+            } catch {
+                fail();
+            }
+        };
+        void ready.then(tick, fail);
+    }
+
+    /** 인식 캐시와 공유 영상은 세션 밖에 남기지 않는다. */
+    close() {
+        this.pause();
+        this.controller.abort();
+        this.ruby.close();
+        for (const worker of this.ocr) worker.close();
+    }
+}

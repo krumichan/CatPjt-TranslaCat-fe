@@ -3,6 +3,7 @@
 import { BookMarked, Camera, ListOrdered, Mic, SlidersHorizontal } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 
+import { SCREEN_PATH } from "@/features/screen-translation/model";
 import { Link } from "@/navigation";
 import { artwork } from "./homeModel";
 import { useHome } from "./useHome";
@@ -45,12 +46,17 @@ export function ServiceSelectPage() {
             {recent.length > 0 && (
                 <section data-testid="recent-services" aria-label={t("recentServices")} className={styles.recent}>
                     <h2>{t("recentServices")}</h2>
-                    {recent.map(({ key: id, href }) => (
-                        <Link key={id} href={href}>
-                            <ServiceArt name={`tc-${artwork[id]}`} className="size-8 shrink-0" />
-                            {t(id)}
-                        </Link>
-                    ))}
+                    {recent.map(({ key: id, href }) => {
+                        const isolated = href === SCREEN_PATH;
+                        const Destination = isolated ? "a" : Link;
+
+                        return (
+                            <Destination key={id} href={isolated ? `/${locale}${href}` : href}>
+                                <ServiceArt name={`tc-${artwork[id]}`} className="size-8 shrink-0" />
+                                {t(id)}
+                            </Destination>
+                        );
+                    })}
                 </section>
             )}
 
@@ -87,12 +93,15 @@ export function ServiceSelectPage() {
                 </div>
                 <div className={styles.tiles}>
                     {[...primary, ...community].map(({ key: id, href }) => {
+                        // 화면 번역은 공유 메모리 격리 정책이 적용되는 새 문서로 연다.
+                        const isolated = href === SCREEN_PATH;
+                        const Destination = isolated ? "a" : Link;
                         const title = id === "platform" ? service("novelTitle") : t(id);
 
                         return (
-                            <Link
+                            <Destination
                                 key={id}
-                                href={href}
+                                href={isolated ? `/${locale}${href}` : href}
                                 data-testid={`service-card-${id === "platform" ? "novel" : id}`}
                                 data-service={id}
                                 className="tc-service-accent tc-service-card"
@@ -100,7 +109,7 @@ export function ServiceSelectPage() {
                             >
                                 <ServiceArt name={`tc-${artwork[id]}`} />
                                 <span><strong>{title}</strong><small>{t(`hints.${id}`)}</small></span>
-                            </Link>
+                            </Destination>
                         );
                     })}
                     <Link href="/guides" locale={locale === "learning" ? "ja" : locale}

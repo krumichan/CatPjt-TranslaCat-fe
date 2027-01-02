@@ -1,6 +1,7 @@
 import { Link } from "@/navigation";
 import { ChevronRight } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
+import { SCREEN_SETTINGS } from "@/features/screen-translation/model";
 import { SettingCard } from "@/components/settings/settingCards";
 
 type SettingsCardProps = {
@@ -11,6 +12,7 @@ type SettingsCardProps = {
 export default function SettingsCard({ card }: SettingsCardProps) {
     const t = useTranslations("Settings");
 
+    const locale = useLocale();
     const Icon = card.icon;
     const isEnabled = card.enabled ?? false;
 
@@ -72,5 +74,5 @@ export default function SettingsCard({ card }: SettingsCardProps) {
         return <div>{content}</div>;
     }
 
-    return <Link href={card.href}>{content}</Link>;
+    return <Link href={card.href === SCREEN_SETTINGS ? `/${locale}${card.href}` : card.href}>{content}</Link>;
 }

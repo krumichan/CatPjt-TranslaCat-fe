@@ -1,0 +1,29 @@
+[
+  {
+    "id": "basic",
+    "name": "Hy-MT3 1.8B",
+    "label": "기본",
+    "repo": "tencent/Hy-MT3-1.8B-GGUF",
+    "file": "Hy-MT3-1.8B-Q4_K_M.gguf",
+    "size": 1.35,
+    "sha256": "bae6e591103654ff43ef0de7d1492f6e6df1f955505f6bb2cc52e86fc399a942"
+  },
+  {
+    "id": "game",
+    "name": "Anyder E2B",
+    "label": "게임·회화",
+    "repo": "sappho192/anyder-e2b-v0.1",
+    "file": "anyder-e2b-v0.1.Q5_K_M.gguf",
+    "size": 3.01,
+    "sha256": "85c827ba8e36d4c7a2be12ce37d63084031af6232b69a8d84fe52cf26874cc31"
+  },
+  {
+    "id": "quality",
+    "name": "Hy-MT3 7B",
+    "label": "고품질",
+    "repo": "tencent/Hy-MT3-7B-GGUF",
+    "file": "Hy-MT3-7B-Q4_K_M.gguf",
+    "size": 5.15,
+    "sha256": "e08a5098918c6615e1a84fbe714637237bfdc832e17761bdde4bb65878eb17c9"
+  }
+]

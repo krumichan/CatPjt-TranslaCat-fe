@@ -2,7 +2,7 @@ import type { AppNavigationItem } from "@/components/navigation/app/appNavigatio
 import type { ListeningActiveSession } from "@/types/language-learning/listening";
 
 export const shortcuts = [
-    "content", "cameraTranslation", "voice", "documentTranslation", "imageTranslation",
+    "content", "cameraTranslation", "screenTranslation", "voice", "documentTranslation", "imageTranslation",
     "accountBook", "wordbook", "platform", "languageLearning", "listening",
 ] as const;
 
@@ -26,6 +26,7 @@ export const artwork: Record<AppNavigationItem["key"], string> = {
     support: "support",
     content: "doc",
     cameraTranslation: "camera",
+    screenTranslation: "comic",
     voice: "voice",
     documentTranslation: "doc",
     imageTranslation: "comic",

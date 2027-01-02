@@ -13,6 +13,7 @@ import {
     Home,
     MessageCircle,
     Mic,
+    Monitor,
     WalletCards,
 } from "lucide-react";
 
@@ -26,6 +27,7 @@ import { CAMERA_TRANSLATION_PATH, WORDBOOK_PATH } from "@/features/camera-transl
 import { CONTENT_ENABLED, CONTENT_PATH } from "@/features/content/model";
 import { DOCUMENT_TRANSLATION_PATH } from "@/features/document-translation/model";
 import { IMAGE_TRANSLATION_ENABLED, IMAGE_TRANSLATION_PATH } from "@/features/image-translation/model";
+import { SCREEN_PATH } from "@/features/screen-translation/model";
 
 const contentItem: AppNavigationItem = {
     key: "content",
@@ -108,6 +110,13 @@ export const APP_NAVIGATION_SECTIONS: AppNavigationSection[] = [
         items: [
             ...(CONTENT_ENABLED ? [contentItem] : []),
             cameraTranslationItem,
+            {
+                key: "screenTranslation",
+                href: SCREEN_PATH,
+                labelKey: "screenTranslation",
+                icon: Monitor,
+                matchPaths: [SCREEN_PATH],
+            },
             {
                 key: "voice",
                 href: ROUTES.VOICE_SELECT,

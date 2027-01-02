@@ -1,5 +1,9 @@
 {
   "Settings": {
+    "screenTranslation": {
+      "title": "Screen translation",
+      "description": "Manage local translation models, processing device and text display."
+    },
     "common": {
       "back": "Back",
       "backToSettings": "Back to settings"

@@ -37,6 +37,7 @@
     "invitation": "What would you like to explore today?",
     "hints": {
       "home": "All services",
+      "screenTranslation": "Read Korean and Japanese on screen",
       "cameraTranslation": "Text in photos",
       "voice": "Live conversations",
       "content": "Translate passages",
@@ -92,6 +93,7 @@
     "platform": "Web novels",
     "voice": "Voice translation",
     "cameraTranslation": "Photo",
+    "screenTranslation": "Screen translation",
     "wordbook": "Wordbook",
     "accountBook": "Account books",
     "settings": "Settings",

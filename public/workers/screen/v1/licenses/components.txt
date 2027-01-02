@@ -1,0 +1,12 @@
+TranslaCat Screen Translation — browser components from KanaView Web 0.2
+ONNX Runtime Web 1.31.1 (WASM/SIMD), MIT. See onnxruntime.txt and onnx-third-party.txt.
+PP-OCRv6 small detector and recognizer (RapidOCR 3.10.1), Apache-2.0.
+See LICENSE and MODEL_LICENSES.md. vocab.json is derived from the recognition character metadata.
+Kuromoji.js 0.1.2 and dictionary data. See kuromoji.txt and kuromoji-notice.md.
+Wllama 4.1.0, MIT (wllama.txt), based on llama.cpp (llama-cpp.txt).
+The JS wrapper includes KanaView instrumentation for adapter preference, submissions,
+dispatch counts and GPU buffer requests. The WASM is unmodified.
+Translation weights are not distributed in this application.
+https://huggingface.co/tencent/Hy-MT3-1.8B-GGUF
+https://huggingface.co/tencent/Hy-MT3-7B-GGUF
+https://huggingface.co/sappho192/anyder-e2b-v0.1

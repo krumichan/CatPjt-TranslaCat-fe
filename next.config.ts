@@ -71,6 +71,23 @@ const nextConfig: NextConfig = {
     // developer server cannot leave this suite attached to an old process/lock.
     distDir: process.env.NEXT_DIST_DIR ?? '.next',
     reactCompiler: true,
+    /** 화면 번역 문서와 전용 워커에만 공유 메모리를 위한 격리 정책을 적용한다. */
+    async headers() {
+        const isolation = [
+            { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
+            { key: "Cross-Origin-Embedder-Policy", value: "require-corp" },
+        ];
+        return [
+            { source: "/:locale(ko|ja|en|learning)/screen-translation", headers: isolation },
+            {
+                source: "/workers/screen/:path*",
+                headers: [
+                    ...isolation,
+                    { key: "Cross-Origin-Resource-Policy", value: "same-origin" },
+                ],
+            },
+        ];
+    },
     async rewrites() {
         // 공개 설계 문서의 주소와 URL 해시를 유지하면서 정적 HTML을 제공한다.
         return {

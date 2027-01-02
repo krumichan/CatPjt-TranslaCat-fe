@@ -1,12 +1,13 @@
 "use client";
 
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 
 import { AppNavigationTooltip } from "@/components/navigation/app/AppNavigationTooltip";
 import type { AppNavigationItem } from "@/components/navigation/app/appNavigationTypes";
 import { ServiceArt } from "@/components/service-select/ServiceArt";
 import { artwork } from "@/components/service-select/homeModel";
-import { Link } from "@/navigation";
+import { SCREEN_PATH } from "@/features/screen-translation/model";
+import { Link, usePathname } from "@/navigation";
 
 interface AppSidebarItemProps {
     item: AppNavigationItem;
@@ -23,6 +24,11 @@ export function AppSidebarItem({
     onNavigate,
 }: AppSidebarItemProps) {
     const t = useTranslations("Navigation");
+    // 画面翻訳との境界を越えるときはブラウザーに新しい文書を読み込ませる。
+    const locale = useLocale();
+    const pathname = usePathname();
+    const reload = item.href === SCREEN_PATH || pathname === SCREEN_PATH;
+    const Destination = reload ? "a" : Link;
     const Icon = item.icon;
     const art = artwork[item.key];
     const label = t(item.labelKey);
@@ -78,8 +84,8 @@ export function AppSidebarItem({
     }
 
     return (
-        <Link
-            href={item.href}
+        <Destination
+            href={reload ? `/${locale}${item.href}` : item.href}
             aria-current={isActive ? "page" : undefined}
             aria-label={label}
             data-service={item.key}
@@ -103,6 +109,6 @@ export function AppSidebarItem({
                     {label}
                 </AppNavigationTooltip>
             )}
-        </Link>
+        </Destination>
     );
 }

@@ -3,10 +3,12 @@
 import { MobileDock } from "@/components/service-select/MobileDock";
 import {
     useCallback,
+    useEffect,
     useState,
 } from "react";
 
 import { useServiceHistory } from "@/components/service-select/useHome";
+import { SCREEN_PATH } from "@/features/screen-translation/model";
 import Header from "@/components/layout/Header";
 import { AppMobileNavigationDrawer } from "@/components/navigation/app/AppMobileNavigationDrawer";
 import { AppSidebar } from "@/components/navigation/app/AppSidebar";
@@ -25,6 +27,14 @@ export default function AppShell({
     // 현재 경로로 공통 탐색 표시와 채팅방의 스크롤 범위를 결정한다.
     useServiceHistory();
     const pathname = usePathname();
+    const screenDocument = pathname === SCREEN_PATH;
+    const [initialScreenDocument] = useState(screenDocument);
+
+    // 헤더, 뒤로 가기 등 클라이언트 라우팅이 격리 경계를 넘은 경우에도 문서 정책을 교체한다.
+    useEffect(() => {
+        if (initialScreenDocument !== screenDocument) window.location.reload();
+    }, [initialScreenDocument, screenDocument]);
+
     const isLoginPage = pathname === "/login";
     const isChatRoomPage = /^\/chat\/rooms\/[^/]+\/?$/.test(pathname);
 

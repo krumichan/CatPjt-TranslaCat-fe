@@ -1,5 +1,9 @@
 {
   "Settings": {
+    "screenTranslation": {
+      "title": "화면 번역",
+      "description": "이 기기의 번역 모델, 실행 장치와 글자 표시를 관리합니다."
+    },
     "common": {
       "back": "뒤로가기",
       "backToSettings": "설정으로 돌아가기"

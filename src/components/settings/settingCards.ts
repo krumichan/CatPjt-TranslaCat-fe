@@ -7,12 +7,14 @@ import {
     Languages,
     MessageCircle,
     Mic,
+    Monitor,
     ScanText,
     Settings,
     ShieldCheck,
     WalletCards,
 } from "lucide-react";
 
+import { SCREEN_SETTINGS } from "@/features/screen-translation/model";
 import { ROUTES } from "@/constants/routes";
 
 export type SettingCard = {
@@ -32,6 +34,14 @@ export const settingCards: SettingCard[] = [
         descriptionKey: "general.description",
         statusKey: "status.available",
         icon: Settings,
+        enabled: true,
+    },
+    {
+        href: SCREEN_SETTINGS,
+        titleKey: "screenTranslation.title",
+        descriptionKey: "screenTranslation.description",
+        statusKey: "status.available",
+        icon: Monitor,
         enabled: true,
     },
     {

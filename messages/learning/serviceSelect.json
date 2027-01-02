@@ -1,5 +1,6 @@
 {
   "ServiceSelect": {
+    "screenTranslationDesc": "共有した画面の日本語にふりがなと韓国語訳を表示します。",
     "boardsTitle": "掲示板",
     "boardsDesc": "投稿を読み、コメントで意見を交わします。",
     "title": "すべてのサービス",

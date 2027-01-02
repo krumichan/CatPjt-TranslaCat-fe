@@ -43,7 +43,7 @@ export default function FixedCostListItem({
         >
             <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
-                    <p className="truncate text-sm font-bold text-slate-900 dark:text-white">
+                    <p className="[overflow-wrap:anywhere] text-sm font-bold text-slate-900 dark:text-white">
                         {fixedCost.title}
                     </p>
 
@@ -69,7 +69,7 @@ export default function FixedCostListItem({
                     )}
                 </div>
 
-                <p className="mt-1 truncate text-xs text-slate-500 dark:text-slate-400">
+                <p className="mt-1 [overflow-wrap:anywhere] text-xs text-slate-500 dark:text-slate-400">
                     {t("paymentDay", { day: fixedCost.paymentDay })}
                     {fixedCost.storeName ? ` · ${fixedCost.storeName}` : ""}
                     {" · "}

@@ -54,7 +54,7 @@ export default function ExpenseGoalListModal({
     const errorMessage = isError ? t("messages.loadFailed") : null;
 
     return createPortal(
-        <div className="tc-modal-root fixed inset-0 z-9999 overflow-y-auto overscroll-contain px-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-4 sm:py-10">
+        <div className="tc-modal-root b-book-modal fixed inset-0 z-9999 overflow-y-auto overscroll-contain px-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-4 sm:py-10">
             <button
                 type="button"
                 aria-label={t("actions.close")}
@@ -62,7 +62,7 @@ export default function ExpenseGoalListModal({
                 className="tc-shade fixed inset-0 bg-black/50 backdrop-blur-sm"
             />
 
-            <div className="tc-dialog tc-editor overflow-y-auto relative z-10 mx-auto w-full max-w-4xl rounded-3xl border border-slate-200 bg-white p-4 sm:p-6 shadow-2xl dark:border-white/10 dark:bg-zinc-900">
+            <div role="dialog" aria-modal="true" aria-label={t("title")} className="tc-dialog b-book-panel overflow-y-auto relative z-10 mx-auto w-full max-w-4xl rounded-3xl border border-slate-200 bg-white p-4 sm:p-6 shadow-2xl dark:border-white/10 dark:bg-zinc-900">
                 <div className="mb-6 flex items-start justify-between gap-4">
                     <div>
                         <h2 className="text-xl font-bold text-slate-900 dark:text-white">
@@ -105,7 +105,7 @@ export default function ExpenseGoalListModal({
                 ) : (
                     <div className="overflow-hidden rounded-2xl border border-slate-200 dark:border-white/10">
                         <div className="max-w-full overflow-x-auto overscroll-x-contain">
-                            <table className="min-w-200 w-full border-collapse text-sm">
+                            <table className="b-month-goals w-full border-collapse text-sm">
                                 <thead className="bg-slate-100 text-xs text-slate-500 dark:bg-white/5 dark:text-slate-400">
                                 <tr>
                                     <th className="px-4 py-3 text-left font-semibold">
@@ -135,28 +135,28 @@ export default function ExpenseGoalListModal({
                                         key={monthlyGoal.id}
                                         className="transition hover:bg-orange-50/70 dark:hover:bg-white/5"
                                     >
-                                        <td className="whitespace-nowrap px-4 py-3 font-semibold text-slate-700 dark:text-slate-200">
+                                        <td data-label={t("table.month")} className="whitespace-nowrap px-4 py-3 font-semibold text-slate-700 dark:text-slate-200">
                                             {formatYearMonth(
                                                 monthlyGoal.year,
                                                 monthlyGoal.month
                                             )}
                                         </td>
 
-                                        <td className="whitespace-nowrap px-4 py-3 text-right font-bold text-slate-900 dark:text-white">
+                                        <td data-label={t("table.goalAmount")} className="whitespace-nowrap px-4 py-3 text-right font-bold text-slate-900 dark:text-white">
                                             {formatAmount(
                                                 monthlyGoal.goalAmount,
                                                 currencyCode
                                             )}
                                         </td>
 
-                                        <td className="whitespace-nowrap px-4 py-3 text-right font-bold text-red-500 dark:text-red-400">
+                                        <td data-label={t("table.expenseAmount")} className="whitespace-nowrap px-4 py-3 text-right font-bold text-red-500 dark:text-red-400">
                                             {formatAmount(
                                                 monthlyGoal.expenseAmount,
                                                 currencyCode
                                             )}
                                         </td>
 
-                                        <td
+                                        <td data-label={t("table.remainingAmount")}
                                             className={`whitespace-nowrap px-4 py-3 text-right font-bold ${
                                                 monthlyGoal.exceeded
                                                     ? "text-red-500 dark:text-red-400"
@@ -169,7 +169,7 @@ export default function ExpenseGoalListModal({
                                             )}
                                         </td>
 
-                                        <td
+                                        <td data-label={t("table.usageRate")}
                                             className={`whitespace-nowrap px-4 py-3 text-right font-bold ${
                                                 monthlyGoal.exceeded
                                                     ? "text-red-500 dark:text-red-400"
@@ -179,7 +179,7 @@ export default function ExpenseGoalListModal({
                                             {monthlyGoal.usageRate}%
                                         </td>
 
-                                        <td className="whitespace-nowrap px-4 py-3 text-right">
+                                        <td data-label={t("table.manage")} className="whitespace-nowrap px-4 py-3 text-right">
                                             <button
                                                 type="button"
                                                 disabled={isSubmitting}

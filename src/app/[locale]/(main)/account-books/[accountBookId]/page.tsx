@@ -21,6 +21,7 @@ import AccountBookLeaveSmartAction from "@/components/account-book/detail/leave/
  */
 export default function AccountBookDetailPage() {
     const t = useTranslations("AccountBook.detail");
+    const sections = useTranslations("AccountBook.sections");
     const params = useParams<{ accountBookId: string }>();
 
     // URL の識別子を数値に変換し、有限の値が得られた場合だけ取得キーを作る。
@@ -83,28 +84,43 @@ export default function AccountBookDetailPage() {
 
                     {isValidAccountBookId && accountBookDetail && (
                         <>
+                            <nav className="tc-tabs b-book-links mb-4" aria-label={accountBookDetail.name}>
+                                {(["transactions", "fixed", "charts", "analysis"] as const).map((id) => (
+                                    <a key={id} href={`#book-${id}`}>{sections(id)}</a>
+                                ))}
+                                {canManageMembers && (
+                                    <button type="button" onClick={() => setIsMemberModalOpen(true)}>
+                                        {sections("members")}
+                                    </button>
+                                )}
+                            </nav>
+
                             <AccountBookDetailSummarySmartSection
                                 accountBookId={accountBookId}
                                 selectedMonth={selectedMonth}
                                 fallbackCurrencyCode={currencyCode}
                             />
 
-                            <AccountBookFixedCostSmartSection
-                                accountBookId={accountBookId}
-                                selectedMonth={selectedMonth}
-                                currencyCode={currencyCode}
-                            />
+                            <div id="book-fixed" className="b-book-section">
+                                <AccountBookFixedCostSmartSection
+                                    accountBookId={accountBookId}
+                                    selectedMonth={selectedMonth}
+                                    currencyCode={currencyCode}
+                                />
+                            </div>
 
-                            <AccountBookTransactionSmartSection
-                                accountBookId={accountBookId}
-                                selectedMonth={selectedMonth}
-                                currencyCode={currencyCode}
-                                isCreateModalOpen={isCreateTransactionModalOpen}
-                                onCloseCreateModal={() =>
-                                    setIsCreateTransactionModalOpen(false)
-                                }
-                                onChangeSelectedMonth={setSelectedMonth}
-                            />
+                            <div id="book-transactions" className="b-book-section">
+                                <AccountBookTransactionSmartSection
+                                    accountBookId={accountBookId}
+                                    selectedMonth={selectedMonth}
+                                    currencyCode={currencyCode}
+                                    isCreateModalOpen={isCreateTransactionModalOpen}
+                                    onCloseCreateModal={() =>
+                                        setIsCreateTransactionModalOpen(false)
+                                    }
+                                    onChangeSelectedMonth={setSelectedMonth}
+                                />
+                            </div>
                         </>
                     )}
                 </div>

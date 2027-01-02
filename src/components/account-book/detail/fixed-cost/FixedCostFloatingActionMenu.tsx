@@ -67,11 +67,8 @@ export default function FixedCostFloatingActionMenu({
     };
 
     return (
-        <div ref={menuRef} className="relative">
-            <div
-                className={`absolute bottom-full right-0 z-30 mb-2 flex flex-col items-center gap-2 transition ${isOpen ? "pointer-events-auto" : "pointer-events-none"
-                    }`}
-            >
+        <div ref={menuRef} className="flex max-w-full flex-wrap items-center justify-end gap-1">
+            {isOpen && <div className="flex flex-wrap items-center justify-end gap-1">
                 <FloatingActionButton
                     icon={<Eye size={16} />}
                     label={t("actions.detail")}
@@ -114,7 +111,7 @@ export default function FixedCostFloatingActionMenu({
                     variant="danger"
                     onClick={() => handleClickAction(onClickDelete)}
                 />
-            </div>
+            </div>}
 
             <button
                 type="button"

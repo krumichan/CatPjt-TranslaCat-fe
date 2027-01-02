@@ -38,7 +38,7 @@ export default function FixedCostDetailModal({
             : t("ongoing");
 
     return createPortal(
-        <div className="tc-modal-root fixed inset-0 z-9999 overflow-y-auto overscroll-contain px-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-4 sm:py-10">
+        <div className="tc-modal-root b-book-modal fixed inset-0 z-9999 overflow-y-auto overscroll-contain px-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-4 sm:py-10">
             <button
                 type="button"
                 aria-label={t("detail.actions.close")}
@@ -46,10 +46,10 @@ export default function FixedCostDetailModal({
                 className="tc-shade fixed inset-0 bg-black/50 backdrop-blur-sm"
             />
 
-            <div className="tc-dialog overflow-y-auto relative z-10 mx-auto w-full max-w-lg rounded-2xl border border-slate-200 bg-white/95 p-4 sm:p-6 shadow-[0_20px_60px_rgba(15,23,42,0.25)] backdrop-blur-md dark:border-white/10 dark:bg-zinc-900/95">
+            <div role="dialog" aria-modal="true" aria-label={fixedCost.title} className="tc-dialog b-book-panel overflow-y-auto relative z-10 mx-auto w-full max-w-lg rounded-2xl border border-slate-200 bg-white/95 p-4 sm:p-6 shadow-[0_20px_60px_rgba(15,23,42,0.25)] backdrop-blur-md dark:border-white/10 dark:bg-zinc-900/95">
                 <div className="mb-5 flex items-start justify-between gap-4">
                     <div>
-                        <p className="mb-1 text-sm font-medium text-orange-500">
+                        <p className="mb-1 text-xs font-bold text-[var(--tc-blue)]">
                             Fixed Cost Detail
                         </p>
                         <h2 className="text-xl font-bold text-gray-900 dark:text-white">

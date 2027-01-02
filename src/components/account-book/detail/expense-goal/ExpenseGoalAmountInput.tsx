@@ -17,7 +17,7 @@ export default function ExpenseGoalAmountInput({
 }: ExpenseGoalAmountInputProps) {
     return (
         <div className="flex overflow-hidden rounded-xl border border-slate-300 bg-slate-50 focus-within:border-orange-400 focus-within:ring-2 focus-within:ring-orange-200 dark:border-white/10 dark:bg-black/30 dark:focus-within:ring-orange-500/20">
-            <div className="flex items-center border-r border-slate-300 px-4 text-sm font-bold text-slate-500 dark:border-white/10 dark:text-slate-300">
+            <div className="flex shrink-0 items-center whitespace-nowrap border-r border-slate-300 px-4 text-sm font-bold text-slate-500 dark:border-white/10 dark:text-slate-300">
                 {currencyCode}
             </div>
 
@@ -29,7 +29,7 @@ export default function ExpenseGoalAmountInput({
                     onChange(formatDecimalInput(event.target.value));
                 }}
                 placeholder={placeholder}
-                className="min-w-0 w-full bg-transparent px-4 py-3 text-sm text-slate-900 outline-none placeholder:text-slate-400 dark:text-white"
+                className="min-w-0 flex-1 bg-transparent px-4 py-3 text-sm text-slate-900 outline-none placeholder:text-slate-400 dark:text-white"
             />
         </div>
     );

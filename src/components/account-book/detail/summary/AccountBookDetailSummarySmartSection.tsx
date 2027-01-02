@@ -71,11 +71,13 @@ export default function AccountBookDetailSummarySmartSection({
                 onSaveGoalAmount={handleSaveExpenseGoalAmount}
             />
 
-            <MonthlyExpenseChart
-                chartItems={monthlyChart?.months ?? []}
-                currencyCode={currencyCode}
-                isLoading={isMonthlyChartLoading}
-            />
+            <div id="book-charts" className="b-book-section">
+                <MonthlyExpenseChart
+                    chartItems={monthlyChart?.months ?? []}
+                    currencyCode={currencyCode}
+                    isLoading={isMonthlyChartLoading}
+                />
+            </div>
 
             <div className="mt-6 mb-6 grid gap-6 lg:grid-cols-2">
                 <ExpenseRankingChart
@@ -96,10 +98,12 @@ export default function AccountBookDetailSummarySmartSection({
                     isLoading={isStoreChartLoading}
                 />
             </div>
-            <Suspense>
-                <AccountBookSpendingAnalysisSmartSection key={accountBookId} accountBookId={accountBookId}
-                    selectedMonth={selectedMonth} currencyCode={currencyCode} />
-            </Suspense>
+            <div id="book-analysis" className="b-book-section">
+                <Suspense>
+                    <AccountBookSpendingAnalysisSmartSection key={accountBookId} accountBookId={accountBookId}
+                        selectedMonth={selectedMonth} currencyCode={currencyCode} />
+                </Suspense>
+            </div>
         </>
     );
 }

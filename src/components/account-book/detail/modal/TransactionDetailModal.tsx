@@ -42,7 +42,7 @@ export default function TransactionDetailModal({
         transaction.purchaseTotal != null ||
         transaction.receiptAnalysisRevision != null;
     return createPortal(
-        <div className="tc-modal-root fixed inset-0 z-10000 overflow-y-auto px-2 py-3 sm:px-4 sm:py-12">
+        <div className="tc-modal-root b-book-modal fixed inset-0 z-10000 overflow-y-auto px-2 py-3 sm:px-4 sm:py-12">
             <button
                 type="button"
                 aria-label={t("close")}
@@ -54,7 +54,7 @@ export default function TransactionDetailModal({
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby="transaction-detail-title"
-                className="tc-dialog tc-wide relative z-10 mx-auto max-h-[calc(100dvh-1.5rem)] w-full max-w-2xl overflow-y-auto rounded-2xl border border-slate-200 bg-white p-4 shadow-2xl sm:max-h-[calc(100dvh-6rem)] sm:p-6 dark:border-white/10 dark:bg-zinc-900"
+                className="tc-dialog b-book-panel relative z-10 mx-auto max-h-[calc(100dvh-1.5rem)] w-full max-w-2xl overflow-y-auto rounded-2xl border border-slate-200 bg-white p-4 shadow-2xl sm:max-h-[calc(100dvh-6rem)] sm:p-6 dark:border-white/10 dark:bg-zinc-900"
             >
                 <header className="flex items-start justify-between gap-3">
                     <div>

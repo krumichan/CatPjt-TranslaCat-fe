@@ -1,5 +1,12 @@
 {
   "AccountBook": {
+    "sections": {
+      "transactions": "Transactions",
+      "fixed": "Recurring",
+      "charts": "Charts",
+      "analysis": "Spending",
+      "members": "Members"
+    },
     "eyebrow": "Account Book",
     "title": "Account books",
     "description": "Manage account books by category and review your income and expenses.",
@@ -127,6 +134,7 @@
         "invite": "Invite",
         "inviting": "Inviting...",
         "remove": "Delete",
+        "removeMemberAria": "Remove {name} from this account book",
         "cancelInvitationAria": "Cancel invitation for {name}"
       },
       "messages": {
@@ -243,7 +251,7 @@
         "memoBadge": "Memo",
         "deleteConfirm": {
           "title": "Delete recurring expense?",
-          "description": "The recurring expense '{title}' will be removed from the list.\nExisting transactions will not be deleted.",
+          "description": "The recurring expense “{title}” will be removed from the list.\nExisting transactions will not be deleted.",
           "confirm": "Delete"
         },
         "detail": {
@@ -551,8 +559,8 @@
         "deleteConfirm": {
           "title": "Delete transaction?",
           "fixedCostTitle": "Delete this recurring expense transaction?",
-          "description": "The transaction '{title}' will be deleted.",
-          "fixedCostDescription": "The transaction '{title}' will be deleted.\nBecause it was created from a recurring expense, it may appear again among the recurring expenses available to record for that month.",
+          "description": "The transaction “{title}” will be deleted.",
+          "fixedCostDescription": "The transaction “{title}” will be deleted.\nBecause it was created from a recurring expense, it may appear again among the recurring expenses available to record for that month.",
           "confirm": "Delete"
         },
         "messages": {

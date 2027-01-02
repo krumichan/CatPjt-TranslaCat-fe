@@ -1,5 +1,12 @@
 {
   "AccountBook": {
+    "sections": {
+      "transactions": "取引",
+      "fixed": "固定費",
+      "charts": "グラフ",
+      "analysis": "支出分析",
+      "members": "メンバー"
+    },
     "eyebrow": "Account Book",
     "title": "家計簿",
     "description": "カテゴリ別に家計簿を管理し、支出・収入の履歴を確認します。",
@@ -127,6 +134,7 @@
         "invite": "招待",
         "inviting": "招待中...",
         "remove": "削除",
+        "removeMemberAria": "{name}をメンバーから削除",
         "cancelInvitationAria": "{name}さんへの招待をキャンセル"
       },
       "messages": {

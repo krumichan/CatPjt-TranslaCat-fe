@@ -34,24 +34,24 @@ export default function AccountBookDetailHeader({
         <div className="mb-6">
             <Link
                 href="/account-books"
-                className="mb-5 inline-flex items-center gap-2 text-sm font-semibold text-slate-500 transition hover:text-orange-500 dark:text-slate-400 dark:hover:text-orange-400"
+                className="mb-5 inline-flex items-center gap-2 text-sm font-semibold text-slate-500 transition dark:text-slate-400 hover:text-[var(--tc-blue)]"
             >
                 <ArrowLeft size={18} />
                 {t("backToList")}
             </Link>
 
-            <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
-                <div className="min-w-0">
-                    <p className="mb-2 text-sm font-semibold text-orange-700 dark:text-orange-300">
+            <div className="flex flex-wrap items-end justify-between gap-4">
+                <div className="min-w-0 flex-[1_1_26rem]">
+                    <p className="mb-2 text-sm font-semibold text-[var(--tc-blue)]">
                         {t("eyebrow")}
                     </p>
 
                     <div className="flex flex-wrap items-center gap-3">
-                        <h1 className="min-w-0 break-all text-2xl font-bold sm:text-3xl tracking-tight text-gray-900 dark:text-white">
+                        <h1 className="min-w-0 [overflow-wrap:anywhere] text-balance text-xl font-extrabold sm:text-2xl tracking-tight text-[var(--foreground)]">
                             {accountBook.name}
                         </h1>
 
-                        <span className="rounded-full bg-orange-100 px-3 py-1 text-xs font-semibold text-orange-600 dark:bg-orange-500/10 dark:text-orange-400">
+                        <span className="rounded-full bg-[var(--tc-soft)] px-3 py-1 text-xs font-semibold text-[var(--tc-blue)]">
                             {accountBook.currencyCode}
                         </span>
                         <GuideHelpLink topic="account-books" variant="text" />
@@ -64,7 +64,7 @@ export default function AccountBookDetailHeader({
                     )}
                 </div>
 
-                <div className="flex min-w-0 flex-wrap items-center justify-end gap-2">
+                <div className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-2 [&_button]:whitespace-nowrap">
                     {actionSlot}
 
                     <button

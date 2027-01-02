@@ -1,5 +1,12 @@
 {
   "AccountBook": {
+    "sections": {
+      "transactions": "거래",
+      "fixed": "고정비",
+      "charts": "차트",
+      "analysis": "지출 분석",
+      "members": "멤버"
+    },
     "eyebrow": "Account Book",
     "title": "가계부",
     "description": "수입과 지출을 기록해요.",
@@ -127,6 +134,7 @@
         "invite": "초대",
         "inviting": "초대 중...",
         "remove": "삭제",
+        "removeMemberAria": "{name} 멤버 삭제",
         "cancelInvitationAria": "{name}님 초대 취소"
       },
       "messages": {
@@ -243,7 +251,7 @@
         "memoBadge": "메모",
         "deleteConfirm": {
           "title": "고정비를 삭제할까요?",
-          "description": "'{title}' 고정비가 목록에서 삭제됩니다.\n이미 생성된 거래 내역은 삭제되지 않습니다.",
+          "description": "“{title}” 고정비가 목록에서 삭제됩니다.\n이미 생성된 거래 내역은 삭제되지 않습니다.",
           "confirm": "삭제"
         },
         "detail": {
@@ -551,8 +559,8 @@
         "deleteConfirm": {
           "title": "거래를 삭제할까요?",
           "fixedCostTitle": "고정비로 생성된 거래를 삭제할까요?",
-          "description": "'{title}' 거래가 삭제됩니다.",
-          "fixedCostDescription": "'{title}' 거래가 삭제됩니다.\n고정비로 생성된 거래이므로, 삭제 후 해당 월의 고정비 반영 대상에 다시 표시될 수 있습니다.",
+          "description": "“{title}” 거래가 삭제됩니다.",
+          "fixedCostDescription": "“{title}” 거래가 삭제됩니다.\n고정비로 생성된 거래이므로, 삭제 후 해당 월의 고정비 반영 대상에 다시 표시될 수 있습니다.",
           "confirm": "삭제"
         },
         "messages": {

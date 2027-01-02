@@ -61,7 +61,7 @@ export default function AccountBookSummaryCards({
     ];
 
     return (
-        <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <div className={`b-amounts mb-6 grid gap-3 ${items.some(({ value }) => String(value).length > 12) ? "grid-cols-1 md:grid-cols-2" : "grid-cols-2 lg:grid-cols-4"}`}>
             {items.map((item) => (
                 <div
                     key={item.label}
@@ -75,7 +75,7 @@ export default function AccountBookSummaryCards({
                     </div>
 
                     <p
-                        className={`break-all text-lg font-bold tabular-nums lg:text-xl ${isLoading ? "animate-pulse text-slate-300" : item.valueClassName
+                        className={`[overflow-wrap:anywhere] text-lg font-bold tabular-nums lg:text-xl ${isLoading ? "animate-pulse text-slate-300" : item.valueClassName
                             }`}
                     >
                         {isLoading ? "..." : item.value}

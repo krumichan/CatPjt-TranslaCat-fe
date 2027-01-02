@@ -92,7 +92,7 @@ export default function ExpenseGoalEditModal({
     };
 
     return createPortal(
-        <div className="tc-modal-root fixed inset-0 z-9999 overflow-y-auto overscroll-contain px-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-4 sm:py-10">
+        <div className="tc-modal-root b-book-modal fixed inset-0 z-9999 overflow-y-auto overscroll-contain px-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-4 sm:py-10">
             <button
                 type="button"
                 aria-label={t("actions.close")}
@@ -100,7 +100,7 @@ export default function ExpenseGoalEditModal({
                 className="tc-shade fixed inset-0 bg-black/50 backdrop-blur-sm"
             />
 
-            <div className="tc-dialog overflow-y-auto relative z-10 mx-auto w-full max-w-md rounded-3xl border border-slate-200 bg-white p-4 sm:p-6 shadow-2xl dark:border-white/10 dark:bg-zinc-900">
+            <div role="dialog" aria-modal="true" aria-label={t("title")} className="tc-dialog b-book-panel overflow-y-auto relative z-10 mx-auto w-full max-w-md rounded-3xl border border-slate-200 bg-white p-4 sm:p-6 shadow-2xl dark:border-white/10 dark:bg-zinc-900">
                 <div className="mb-6 flex items-start justify-between gap-4">
                     <div>
                         <div className="flex items-center gap-1">
@@ -156,12 +156,12 @@ export default function ExpenseGoalEditModal({
                         />
                     </div>
 
-                    <div className="flex gap-3 pt-2">
+                    <div className="flex justify-end gap-2 pt-2">
                         <button
                             type="button"
                             onClick={onClose}
                             disabled={isSubmitting}
-                            className="tc-btn flex-1"
+                            className="tc-btn"
                         >
                             {t("actions.cancel")}
                         </button>
@@ -169,7 +169,7 @@ export default function ExpenseGoalEditModal({
                         <button
                             type="submit"
                             disabled={isSubmitting}
-                            className="tc-btn tc-fill flex-1"
+                            className="tc-btn tc-fill"
                         >
                             {isSubmitting
                                 ? t("actions.saving")

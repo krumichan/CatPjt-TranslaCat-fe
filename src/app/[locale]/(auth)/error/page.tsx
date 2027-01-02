@@ -1,27 +1,24 @@
 "use client";
 
-import FullPageError from "@/components/common/FullPageError";
-import { useRouter } from "@/navigation";
+import { AuthPageFrame } from "@/components/auth/AuthPageFrame";
+import { Link } from "@/navigation";
+import { ArrowLeft, RotateCw } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 
+/** 認証失敗の種類に合わせて再試行とホームへの導線を表示する。 */
 export default function AuthErrorPage() {
-    const searchParams = useSearchParams();
-    const router = useRouter();
-
-    const error = searchParams.get("error");
-
-    let errorMessage = "An error occurred during authentication.";
-    if (error === "AccessDenied") {
-        errorMessage = "Your email is not registered in the access list. Please contact the administrator.";
-    } else if (error === "Verification") {
-        errorMessage = "The verification link is no longer valid or has already been used.";
-    }
+    const t = useTranslations("Auth.failure");
+    const error = useSearchParams().get("error");
+    const message = error === "AccessDenied" ? t("denied")
+        : error === "Verification" ? t("verification") : t("generic");
 
     return (
-        <FullPageError
-            message={errorMessage}
-            onRetry={() => router.push("/login")}
-            onListPath="/"
-        />
+        <AuthPageFrame title={t("title")} description={message}>
+            <div className="flex flex-wrap justify-end gap-2">
+                <Link className="tc-btn" href="/"><ArrowLeft size={16} />{t("home")}</Link>
+                <Link className="tc-btn tc-fill" href="/login"><RotateCw size={16} />{t("retry")}</Link>
+            </div>
+        </AuthPageFrame>
     );
 }

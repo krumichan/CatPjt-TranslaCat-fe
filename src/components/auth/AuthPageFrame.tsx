@@ -14,7 +14,7 @@ export function AuthPageFrame({ title, description, children, tab }: {
     const navigation = useTranslations("Navigation");
 
     return (
-        <main data-auth-tab={tab} className="tc-auth grid min-h-dvh place-items-center px-4 py-8">
+        <main data-auth-tab={tab ?? "notice"} className="tc-auth grid min-h-dvh place-items-center px-4 py-8">
             <div className="auth-frame">
                 {/* 인증 화면도 앱 헤더와 같은 고양이 워드마크를 사용합니다. */}
                 <div className="auth-cover">

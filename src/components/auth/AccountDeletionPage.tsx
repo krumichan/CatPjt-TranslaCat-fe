@@ -5,6 +5,7 @@ import { signIn, signOut, useSession } from "next-auth/react";
 import { useLocale, useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 
+import BrandWordmark from "@/components/layout/BrandWordmark";
 import { Link } from "@/navigation";
 import { identityErrorCode } from "@/services/identityClient";
 import type { AccountAuthentication } from "@/types/auth";
@@ -13,8 +14,8 @@ import type { DeletionReceipt, DeletionStatus } from "@/features/account-deletio
 
 import { deletionRequest } from "@/features/account-deletion/request";
 
-const button = "min-h-12 rounded-xl bg-orange-500 px-5 py-3 font-bold text-white disabled:cursor-not-allowed disabled:opacity-40";
-const secondary = "min-h-12 rounded-xl border border-slate-300 px-5 py-3 font-bold disabled:opacity-40 dark:border-white/20";
+const button = "tc-btn tc-fill disabled:cursor-not-allowed disabled:opacity-40";
+const secondary = "tc-btn disabled:opacity-40";
 const card = "space-y-4 rounded-3xl border border-slate-200 bg-white p-5 dark:border-white/10 dark:bg-slate-900";
 
 // 서버 응답은 허용한 사전 키로 제한한다. 원문이나 쿼리 값은 표시하지 않는다.
@@ -221,7 +222,7 @@ export default function AccountDeletionPage() {
     const googleResult = query.get("google");
 
     return <main className="mx-auto max-w-2xl space-y-6 px-4 py-12 text-slate-800 dark:text-slate-100">
-        <p className="font-black text-orange-500">TranslaCat</p>
+        <BrandWordmark alt="TranslaCat" className="w-[min(50vw,180px)]" priority />
         <h1 className="text-3xl font-black">{t("title")}</h1>
         <section className={card}>
             <h2 className="text-lg font-bold">{t("removedTitle")}</h2>

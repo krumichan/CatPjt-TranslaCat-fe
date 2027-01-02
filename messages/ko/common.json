@@ -1,5 +1,12 @@
 {
   "Common": {
+    "reader": {
+      "list": "목록",
+      "add": "단어 등록",
+      "prev": "이전",
+      "open": "메뉴",
+      "next": "다음"
+    },
     "languages": {
       "ko": "한국어",
       "ja": "일본어",

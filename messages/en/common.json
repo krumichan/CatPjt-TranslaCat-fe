@@ -1,5 +1,12 @@
 {
   "Common": {
+    "reader": {
+      "list": "List",
+      "add": "Add word",
+      "prev": "Prev",
+      "open": "Menu",
+      "next": "Next"
+    },
     "languages": {
       "ko": "Korean",
       "ja": "Japanese",

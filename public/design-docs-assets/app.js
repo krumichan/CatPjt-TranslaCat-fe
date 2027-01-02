@@ -413,6 +413,19 @@ const productionNotes = [{
         ja: 'コードができた日、GitHubにはまだ三つのイシューが残っていた。',
         en: 'Three GitHub issues stayed open the day the code was ready for review.',
     },
+}, {
+    id: 'readme-diagrams',
+    translations: { ja: 'readme-diagrams-ja', en: 'readme-diagrams-en' },
+    title: {
+        ko: '저장소 13곳에 왜 그림을 두 장씩 넣었을까?',
+        ja: '13のリポジトリに、どうして図を2枚ずつ入れたの？',
+        en: 'Why I drew two diagrams for each of 13 repositories',
+    },
+    summary: {
+        ko: '“어디에 있어?”와 “그다음엔?”에 답하다 보니 그림이 26장이 됐어.',
+        ja: '「どこにある？」と「その次は？」に答えていたら26枚になったよ。',
+        en: '“Where is it?” and “What happens next?” took 26 drawings to answer.',
+    },
 }];
 const notesLabels = {
     ko: ['제작 노트', '전체 글', '만든 과정, 비용, 실험과 시행착오'],

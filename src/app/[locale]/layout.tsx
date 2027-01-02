@@ -4,6 +4,9 @@ import "@fontsource/noto-sans-jp/400.css";
 import "@fontsource/noto-sans-jp/500.css";
 import "@fontsource/noto-sans-jp/700.css";
 import "../globals.css";
+// 画面とポータルの共通スタイルをレイアウトの依存関係として明示する。
+import "../controls.css";
+import "../dialogs.css";
 import AuthContext from "@/components/auth/AuthContext";
 import React from "react";
 import { getMessages } from "next-intl/server";

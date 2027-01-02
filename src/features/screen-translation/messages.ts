@@ -1,6 +1,7 @@
 const labels = {
     title: ["화면 번역","画面翻訳","Screen translation"],
     intro: ["한국어와 일본어를 문구별로 구분하고 일본어에는 후리가나를 표시합니다.","韓国語と日本語を行ごとに判別し、日本語にはふりがなを表示します。","Detect Korean and Japanese by line and show furigana for Japanese."],
+    localPrivacy: ["화면 이미지와 인식 문구는 이 기기에서만 처리합니다.","画面の画像と認識したテキストはこの端末でのみ処理します。","Screen images and recognized text stay on this device."],
     serverPrivacy: ["이미지와 후리가나는 이 기기에서 처리합니다. 영역 AI나 관리자 서버 번역을 켜면 안내한 범위의 인식 문구가 서버로 전송됩니다.","画像とふりがなは端末内で処理します。範囲 AI または管理者サーバー翻訳の使用中は表示された範囲のテキストを送信します。","Images and furigana stay on the device. Area AI and admin server translation send recognized text from the indicated areas."],
     serverTitle: ["관리자 서버 번역","管理者サーバー翻訳","Admin server translation"],
     serverAll: ["전체 화면에서 번역할 문구를 서버 CPU로 보냅니다.","画面全体の翻訳対象テキストをサーバー CPU に送信します。","Text for translation from the entire screen will be sent to the server CPU."],

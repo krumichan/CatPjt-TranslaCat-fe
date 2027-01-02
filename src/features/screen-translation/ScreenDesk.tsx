@@ -19,6 +19,10 @@ import { useCapture } from "./useCapture";
 import { useLibrary } from "./useLibrary";
 import { useTranslationsQueue, type LoadedModel } from "./useTranslationsQueue";
 
+// 운영에서 각 서버 경로를 준비한 뒤 빌드 설정으로 따로 노출한다.
+const areaAiAvailable = process.env.NEXT_PUBLIC_SCREEN_AREA_AI_ENABLED === "true";
+const adminCpuAvailable = process.env.NEXT_PUBLIC_SCREEN_ADMIN_CPU_ENABLED === "true";
+
 // 문서마다 고정된 전체 화면 지원 여부를 초기 서버 마크업과 분리한다.
 const subscribe = () => () => undefined;
 const fullscreenEnabled = () => Boolean(document.fullscreenEnabled);
@@ -43,7 +47,9 @@ export function ScreenDesk({ account, login, admin, settings }: Props) {
     const target = sourceLanguage === "auto" ? targetLanguage : "opposite";
     const [frame, setFrame] = useState<Source | null>(null);
     const ai = useAreaAi({
-        login, session: capture.session, selected: !!capture.area, settings,
+        login, session: capture.session,
+        selected: areaAiAvailable && !!capture.area,
+        settings: areaAiAvailable && settings,
         paused: capture.paused || !!frame, focus: capture.focus, target, readJapanese: capture.readJapanese, text,
     });
 
@@ -51,7 +57,8 @@ export function ScreenDesk({ account, login, admin, settings }: Props) {
     const eligible = capture.phrases.filter(phrase =>
         (!ai.enabled || phrase.zone !== "focus") && translationTarget(phrase.language, target));
     const active = !!capture.type;
-    const allowServer = admin && !!login && active && !(ai.enabled && !preferences.whole);
+    const allowServer = adminCpuAvailable && admin && !!login && active &&
+        !(ai.enabled && !preferences.whole);
     const scope = [capture.session, target, ai.enabled, preferences.whole].join(":");
     const description = ai.enabled ? "serverOutside" : capture.area && !preferences.whole ? "serverArea" : "serverAll";
 
@@ -196,7 +203,7 @@ export function ScreenDesk({ account, login, admin, settings }: Props) {
 
             {settings ? <>
                 {controls}
-                <AreaAiPanel ai={ai} settings paused={false} text={text} />
+                {areaAiAvailable && <AreaAiPanel ai={ai} settings paused={false} text={text} />}
                 <section className={panel + " space-y-4"}>{languageControls}{display}</section>
                 <a href={`/${locale}${SCREEN_PATH}`} className={primary + " self-start"}>{text("enter")}</a>
             </> : <>
@@ -264,7 +271,7 @@ export function ScreenDesk({ account, login, admin, settings }: Props) {
                 {allowServer && <AdminModelPanel current={current} scope={scope} login={login} description={description}
                     blocked={capture.paused || !!frame || library.progress !== null || status.status === "loading"}
                     change={setServer} text={text} />}
-                {capture.area && <AreaAiPanel ai={ai} settings={false} paused={capture.paused} text={text} />}
+                {areaAiAvailable && capture.area && <AreaAiPanel ai={ai} settings={false} paused={capture.paused} text={text} />}
                 {!active ? <section className={panel}>
                     <h2 className="font-bold">03 · {text("step3")}</h2>
                     <p className={muted}>{text("cropHint")}</p>
@@ -278,7 +285,7 @@ export function ScreenDesk({ account, login, admin, settings }: Props) {
                 )}
             </>}
             <footer className={muted + " flex flex-wrap justify-between gap-3"}>
-                {text(admin ? "serverPrivacy" : "privacy")}
+                {text(adminCpuAvailable && admin ? "serverPrivacy" : areaAiAvailable ? "privacy" : "localPrivacy")}
                 <a className={link} target="_blank" rel="noreferrer" href={`${WORKER_PATH}/licenses/components.txt`}>
                     {text("notices")}
                 </a>

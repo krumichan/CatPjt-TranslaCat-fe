@@ -257,6 +257,19 @@ const productionNotes = [{
         ja: 'ゲームの台詞を二つ並べて、慣用句の意味と登場人物の口調を別々に確かめたよ。',
         en: 'Two lines of game dialogue helped me check meaning and character voice separately.',
     },
+}, {
+    id: 'webtoon-sounds',
+    translations: { ja: 'webtoon-sounds-ja', en: 'webtoon-sounds-en' },
+    title: {
+        ko: '말풍선 밖의 효과음을 읽으려면 몇 초가 더 필요할까?',
+        ja: '吹き出しの外の効果音を読むのに、あと何秒かかる？',
+        en: 'How much longer does it take to read sound effects outside speech bubbles?',
+    },
+    summary: {
+        ko: '웹툰 12장으로 대사와 효과음을 따로 채점한 이야기야.',
+        ja: '漫画12枚で、台詞と効果音を分けて採点してみたよ。',
+        en: 'I scored dialogue and sound effects separately across 12 comic pages.',
+    },
 }];
 const notesLabels = {
     ko: ['제작 노트', '전체 글', '만든 과정, 비용, 실험과 시행착오'],

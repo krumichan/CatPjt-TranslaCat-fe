@@ -1,6 +1,7 @@
 @import "tailwindcss";
 @import "fumadocs-ui/css/neutral.css";
 @import "fumadocs-ui/css/preset.css";
+@import "./integrated-b.css";
 
 @variant dark (&:where(.dark, .dark *));
 
@@ -18,6 +19,9 @@
   --tc-service-boards: #6640ae;
   --tc-service-support: #087d94;
   --font-translacat-sans:
+    "TC Latin",
+    "TC Korean",
+    "TC Japanese",
     "Noto Sans JP",
     "Hiragino Sans",
     "Yu Gothic",
@@ -83,14 +87,7 @@
   --color-blue-400: #8db9ff;
   --color-blue-500: #3677b8;
   --color-blue-600: #285f99;
-  --font-sans:
-    "Noto Sans JP",
-    "Hiragino Sans",
-    "Yu Gothic",
-    "Meiryo",
-    "Apple SD Gothic Neo",
-    "Malgun Gothic",
-    sans-serif;
+  --font-sans: var(--font-translacat-sans);
 }
 
 /* 서비스별 색은 공통 표면 위의 아이콘, 선택 표시, 주요 동작에만 사용합니다. */
@@ -103,23 +100,6 @@
 .tc-service-accent[data-service="languageLearning"] { --tc-service-color: var(--tc-service-languageLearning); }
 .tc-service-accent[data-service="boards"] { --tc-service-color: var(--tc-service-boards); }
 .tc-service-accent[data-service="support"] { --tc-service-color: var(--tc-service-support); }
-
-.tc-nav-item { border-left: 3px solid transparent; }
-.tc-nav-item .tc-nav-icon { color: var(--tc-service-color); }
-.tc-nav-item[data-active="true"] {
-  border-left-color: var(--tc-service-color);
-  background: color-mix(in srgb, var(--tc-service-color) 14%, transparent);
-  color: var(--foreground);
-}
-
-.tc-service-card { border-top: 3px solid var(--tc-service-color); }
-.tc-service-card:hover,
-.tc-service-card:focus-visible { border-color: var(--tc-service-color); }
-.tc-service-card .tc-service-icon-wrap {
-  background: color-mix(in srgb, var(--tc-service-color) 15%, transparent);
-}
-.tc-service-card .tc-service-icon,
-.tc-service-card .tc-service-action { color: var(--tc-service-color); }
 
 html,
 body {
@@ -135,6 +115,8 @@ body {
 
 .font-ja {
   font-family:
+    "TC Latin",
+    "TC Japanese",
     "Noto Sans JP",
     "Hiragino Sans",
     "Yu Gothic",
@@ -209,12 +191,12 @@ body[data-menu-visible="false"] .bg-layer-instance {
 
 /* 스크롤바 핸들(움직이는 부분) - 오렌지 포인트나 연한 그레이 */
 .custom-scroll::-webkit-scrollbar-thumb {
-  background-color: rgba(249, 115, 22, 0.2); /* 은은한 오렌지색 */
+  background-color: color-mix(in srgb, var(--tc-muted) 24%, transparent); /* 은은한 오렌지색 */
   border-radius: 20px;
 }
 
 .custom-scroll::-webkit-scrollbar-thumb:hover {
-  background: rgba(249, 115, 22, 0.5); /* 호버 시 좀 더 진하게 */
+  background: color-mix(in srgb, var(--tc-muted) 50%, transparent); /* 호버 시 좀 더 진하게 */
 }
 
 /* Chrome, Safari, Edge */

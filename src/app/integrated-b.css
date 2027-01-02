@@ -1,0 +1,175 @@
+/* 원본 서체가 지원하는 글자에만 적용하고, 소설 전용 서체는 본문 설정에 맡긴다. */
+@font-face {
+  font-family: "TC Latin";
+  src: url("/images/integrated-b/latin.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+  unicode-range: U+0000-024F;
+}
+@font-face {
+  font-family: "TC Korean";
+  src: url("/images/integrated-b/kr.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+  unicode-range: U+1100-11FF, U+3130-318F, U+AC00-D7AF;
+}
+@font-face {
+  font-family: "TC Japanese";
+  src: url("/images/integrated-b/jp.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+  unicode-range: U+3000-30FF, U+3400-9FFF, U+FF00-FFEF;
+}
+
+:root {
+  --tc-panel: #fff;
+  --tc-muted: #536b81;
+  --tc-soft: #eaf1f8;
+  --tc-primary: #285f99;
+  --tc-shadow: 0 2px 4px rgb(37 66 94 / 3.5%);
+  --tc-action: #2866b1;
+  --tc-mint: #008577;
+  --tc-gold: #99600e;
+  --tc-plum: #824a9b;
+  --tc-indigo: #4e58ad;
+  --tc-rose: #ab4160;
+}
+.dark {
+  --tc-panel: #152639;
+  --tc-muted: #c2d2e0;
+  --tc-soft: #20354a;
+  --tc-primary: #9ac5ff;
+  --tc-shadow: 0 2px 5px rgb(0 0 0 / 10%);
+  --tc-mint: #70dfc9;
+  --tc-gold: #ffca78;
+  --tc-plum: #d5a9eb;
+  --tc-indigo: #a8b7ff;
+  --tc-rose: #ffaac0;
+}
+.tc-service-accent[data-service="cameraTranslation"] { --tc-service-color: var(--tc-mint); }
+.tc-service-accent[data-service="documentTranslation"] { --tc-service-color: var(--tc-primary); }
+.tc-service-accent[data-service="imageTranslation"] { --tc-service-color: var(--tc-plum); }
+.tc-service-accent[data-service="wordbook"] { --tc-service-color: var(--tc-gold); }
+.tc-service-accent[data-service="listening"] { --tc-service-color: var(--tc-indigo); }
+.tc-service-accent[data-service="friendsTab"] { --tc-service-color: var(--tc-rose); }
+.tc-service-accent[data-service="guide"] { --tc-service-color: var(--tc-service-home); }
+
+/* 헤더 높이와 본문 스크롤 기준은 채팅 및 리더에서 사용하므로 유지한다. */
+.tc-app, .tc-auth { letter-spacing: -.018em; }
+.tc-app :where(a, button, select, summary, [tabindex]):focus-visible,
+.tc-auth :where(a, button):focus-visible {
+  outline: 3px solid var(--tc-primary);
+  outline-offset: 2px;
+}
+.tc-app :where(h1, h2, h3):lang(ko) { word-break: keep-all; overflow-wrap: anywhere; }
+.tc-top, .tc-side {
+  background-color: var(--tc-ocean-shell);
+  border-color: var(--tc-ocean-border);
+  box-shadow: var(--tc-shadow);
+}
+.tc-top > div > button, .tc-theme {
+  border: 1px solid var(--tc-ocean-border);
+  border-radius: 13px;
+  color: var(--tc-muted);
+  background: var(--tc-ocean-shell);
+}
+.tc-theme { display: grid; width: 40px; height: 40px; place-items: center; }
+.tc-top > div > button:hover, .tc-theme:hover { background: var(--tc-soft); }
+.tc-profile {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 4px;
+  border-radius: 22px;
+  border: 1px solid var(--tc-ocean-border);
+  background: var(--tc-panel);
+}
+.tc-profile > span:first-child {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  color: var(--tc-primary);
+  background: var(--tc-soft);
+  font-weight: 750;
+}
+.tc-profile:hover, .tc-profile[aria-expanded="true"] { border-color: var(--tc-primary); }
+.tc-nav-item {
+  color: var(--tc-muted);
+  gap: 10px;
+  border: 1px solid transparent;
+  box-shadow: none;
+}
+.tc-nav-item .tc-nav-icon { color: var(--tc-service-color); }
+.tc-nav-item[data-active="true"], .tc-nav-item:not(:disabled):hover {
+  background: color-mix(in srgb, var(--tc-service-color) 10%, var(--tc-ocean-shell));
+  color: var(--tc-service-color);
+}
+.tc-nav-item[data-active="true"] {
+  border-color: color-mix(in srgb, var(--tc-service-color) 24%, var(--tc-ocean-shell));
+}
+.tc-nav-item[data-active="true"]::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  position: absolute;
+  right: 6px;
+}
+.tc-dock { background: var(--tc-ocean-shell); border-color: var(--tc-ocean-border); }
+.tc-dock a[aria-current="page"] { background: var(--tc-soft); color: var(--tc-primary); }
+
+/* 데이터 입력 영역에만 표면을 적용한다. 이미지 편집기와 리더의 고유 배경은 그대로 둔다. */
+.tc-app :where(input:not([type]), input[type="text"], input[type="search"], textarea, select):focus-visible {
+  outline: 2px solid var(--tc-primary);
+  outline-offset: 1px;
+}
+.tc-app :where(section, article, form, aside, [role="dialog"]).bg-white.border.rounded-2xl,
+.tc-app :where(section, article, form, aside, [role="dialog"]).bg-white.border.rounded-3xl {
+  background-color: var(--tc-panel);
+  border-color: var(--tc-ocean-border);
+  box-shadow: var(--tc-shadow);
+}
+.tc-app :where(button, a).bg-blue-600.text-white, .tc-auth .bg-blue-600 {
+  background-color: var(--tc-action);
+}
+.tc-app :where(button, a).bg-blue-600.text-white:hover, .tc-auth .bg-blue-600:hover {
+  background-color: #215593;
+}
+.tc-auth { background: var(--background); }
+.tc-auth section { background-color: var(--tc-panel); border-color: var(--tc-ocean-border); box-shadow: var(--tc-shadow); }
+
+@media (prefers-reduced-motion: reduce) {
+  .tc-app :is(.tc-nav-item, .tc-service-card, .tc-theme, .tc-profile) { transition: none; }
+}
+
+/* 각 페이지는 내부 컨트롤과 스크롤 방식을 유지하고 읽기 폭과 바깥 여백만 공유한다. */
+.tc-workspace {
+  width: 100%;
+  max-width: 1256px;
+  margin-inline: auto;
+  padding: 78px clamp(16px, 2vw, 28px) 48px;
+  overflow-wrap: anywhere;
+}
+.tc-panel { box-shadow: var(--tc-shadow); }
+.tc-workspace > :is(header, section, form, article, div) { min-width: 0; }
+.tc-workspace > header h1 { color: var(--foreground); }
+.tc-workspace :where(input, select, textarea) { border-color: var(--tc-ocean-border); }
+.tc-workspace :where(input, select, textarea)[aria-invalid="true"] { border-color: var(--color-red-500); }
+@media (max-width: 639px) {
+  .tc-workspace { padding: 72px 12px 32px; }
+  .tc-top > div:first-child { flex: 1; }
+  .tc-top > div:first-child > div { max-width: calc(100% - 52px); }
+  .tc-top a[aria-label="TranslaCat"] { max-width: 100%; }
+  .tc-top a[aria-label="TranslaCat"] > span { max-width: 100%; }
+}
+
+/* 좁은 화면에서 업로드 안내와 소개 문장이 한 글자만 남기지 않도록 한다. */
+.tc-workspace :where(header, label, p):lang(ko) {
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+.tc-workspace label.cursor-pointer.flex-col:lang(ko) { text-wrap: balance; }

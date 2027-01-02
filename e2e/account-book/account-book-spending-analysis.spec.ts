@@ -163,6 +163,7 @@ async function mockAnalysisBook(page: Page) {
 /** 지정한 언어의 장부에서 분석 모달을 열고 검증 데이터와 같은 월을 설정한 뒤 모달을 반환한다. */
 async function openAnalysis(page: Page, locale = "ko") {
     await page.goto(`/${locale}/account-books/1`, { waitUntil: "domcontentloaded" });
+    await page.locator('a[href="#book-analysis"]').click();
     await page.getByTestId("spending-analysis-open").click();
     const card = page.getByTestId("spending-analysis-dialog");
     await expect(card).toBeVisible();
@@ -267,20 +268,16 @@ test("ACCOUNT-ANALYSIS displays 24 monthly suggestions as collapsed rows and exp
     expect(state.calls).toHaveLength(1);
 });
 
-test("ACCOUNT-ANALYSIS manually analyzes below graphs and opens exact read-only supporting transactions", async ({ page }, testInfo) => {
+test("ACCOUNT-ANALYSIS manually analyzes in the analysis tab and opens exact read-only supporting transactions", async ({ page }, testInfo) => {
     test.setTimeout(300_000);
 
     // 준비: 메타데이터 조회와 실제 AI 분석 요청을 구분한다.
     const state = await mockAnalysisBook(page);
     const card = await openAnalysis(page);
     await expect(card).toContainText("선택 기간 지출");
-    await expect(page.getByTestId("ranking-store-item")).toBeVisible();
+    await expect(page.locator('a[href="#book-analysis"]')).toHaveAttribute("aria-current", "page");
+    await expect(page.getByTestId("ranking-store-item")).toBeHidden();
     expect(state.calls).toHaveLength(0);
-    const positions = await page.evaluate(() => ({
-        ai: document.querySelector('[data-testid="spending-analysis"]')!.getBoundingClientRect().top,
-        store: document.querySelector('[data-testid="ranking-store-item"]')!.getBoundingClientRect().bottom
-    }));
-    expect(positions.ai).toBeGreaterThan(positions.store);
 
     // 실행: 코멘트 없이 명시적으로 분석하고 원본 거래 카드와 표를 확인한다.
     await card.getByTestId("spending-analysis-run").click();
@@ -314,7 +311,12 @@ test("ACCOUNT-ANALYSIS manually analyzes below graphs and opens exact read-only 
     await page.keyboard.press("Escape");
     await expect(card).toBeHidden();
     await expect(page.getByTestId("spending-analysis-open")).toBeFocused();
+    // 차트와 거래 탭을 오가도 분석 결과와 원본 기간을 보존한다.
+    await page.locator('a[href="#book-charts"]').click();
+    await expect(page.getByTestId("ranking-store-item")).toBeVisible();
+    await page.locator('a[href="#book-transactions"]').click();
     await page.locator('select').filter({ has: page.locator('option[value="2026-09"]') }).selectOption("2026-09");
+    await page.locator('a[href="#book-analysis"]').click();
     await page.getByTestId("spending-analysis-open").click();
     await expect(card.getByTestId("spending-analysis-period-input")).toHaveValue("2026-10");
     await card.screenshot({ path: testInfo.outputPath("analysis-monthly.png") });

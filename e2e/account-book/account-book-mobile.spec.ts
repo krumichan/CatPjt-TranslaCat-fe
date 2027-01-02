@@ -641,6 +641,8 @@ for (const width of [320, 375, 390, 430, 768, 1024]) {
         await expectNoPageOverflow(page);
         await page.getByRole("button", { name: "취소", exact: true }).click();
 
+        await page.locator('a[href="#book-fixed"]').click();
+        await expect(page.getByTestId("account-book-transactions")).toBeHidden();
         await page.getByRole("button", { name: "고정비 등록", exact: true }).click();
         await expect(page.getByRole("button", { name: "취소", exact: true })).toBeVisible();
         await expectNoPageOverflow(page);

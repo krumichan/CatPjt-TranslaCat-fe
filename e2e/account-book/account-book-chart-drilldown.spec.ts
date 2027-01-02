@@ -150,6 +150,7 @@ test("ACCOUNT-CHART category drilldown keeps period, pagination and read-only ca
     await expect(mainList.getByRole("button", { name: "거래 삭제", exact: true })).toBeVisible();
     const month = page.locator('select').filter({ has: page.locator('option[value="2026-09"]') });
     await month.selectOption("2026-09");
+    await page.locator('a[href="#book-charts"]').click();
     const trigger = page.getByTestId("ranking-category-item").first();
 
     // 실행: 선택 월의 생활 지출을 카드에서 확인하고 두 번째 페이지까지 이동한다.
@@ -196,6 +197,7 @@ test("ACCOUNT-CHART uses normalized store key and distinguishes real other from 
     // 준비: 동일 이름의 실제 기타와 3개 원래 키를 합친 기타가 동시에 존재한다.
     const fixture = await mockCharts(page);
     await openBook(page);
+    await page.locator('a[href="#book-charts"]').click();
 
     // 실행: 매장 표시명 대신 정규화 집계 키를 전달하고 두 지점 거래를 확인한다.
     await page.getByTestId("ranking-store-item").first().click();
@@ -224,6 +226,7 @@ test("ACCOUNT-CHART retries a failed request and fits a 320px screen", async ({ 
     await page.setViewportSize({ width: 320, height: 760 });
     const fixture = await mockCharts(page, { failFirstChartRequest: true });
     await openBook(page);
+    await page.locator('a[href="#book-charts"]').click();
     const trigger = page.getByTestId("ranking-category-item").first();
     await trigger.click();
     const modal = page.getByTestId("ranking-transactions-modal");

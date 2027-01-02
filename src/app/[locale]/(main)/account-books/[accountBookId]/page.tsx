@@ -1,7 +1,8 @@
 "use client";
 
 import { AccountBookCurrencyProvider } from "@/components/account-book/AccountBookCurrencyProvider";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { ServiceHeading } from "@/components/service-select/ServiceHeading";
 import { useParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import AccountBookDetailHeader from "@/components/account-book/detail/AccountBookDetailHeader";
@@ -16,17 +17,47 @@ import { getCurrentMonthValue } from "@/utils/account-book/detail/month";
 import { canManageAccountBookMembers } from "@/utils/account-book/accountBookPermission";
 import AccountBookLeaveSmartAction from "@/components/account-book/detail/leave/AccountBookLeaveSmartAction";
 
+const bookTabs = ["transactions", "fixed", "charts", "analysis"] as const;
+
+// 通知から開く場合は、既存の分析ダイアログと同じパネルを表示する。
+function readBookTab() {
+    const hash = window.location.hash;
+    const tab = bookTabs.find(id => hash === `#book-${id}`);
+    if (tab) return tab;
+
+    return new URLSearchParams(window.location.search).has("spendingAnalysisJob")
+        ? "analysis"
+        : "transactions";
+}
+
 /** URL の家計簿を読み込み、月別の集計・固定費・明細を同じ通貨設定で表示する。
  * 取得していない家計簿については明細を描画せず、管理操作の表示は取得した権限に従う。
  */
 export default function AccountBookDetailPage() {
     const t = useTranslations("AccountBook.detail");
+    const book = useTranslations("AccountBook");
     const sections = useTranslations("AccountBook.sections");
     const params = useParams<{ accountBookId: string }>();
 
     // URL の識別子を数値に変換し、有限の値が得られた場合だけ取得キーを作る。
     const accountBookId = Number(params.accountBookId);
     const isValidAccountBookId = Number.isFinite(accountBookId);
+
+    const [active, setActive] = useState<(typeof bookTabs)[number]>("transactions");
+
+    // 戻る・進むと初回リンクに追従し、分析通知を既読にした後も選択中のタブを維持する。
+    useEffect(() => {
+        const refresh = () => setActive(readBookTab());
+        const firstPaint = window.requestAnimationFrame(refresh);
+        window.addEventListener("hashchange", refresh);
+        window.addEventListener("popstate", refresh);
+
+        return () => {
+            window.cancelAnimationFrame(firstPaint);
+            window.removeEventListener("hashchange", refresh);
+            window.removeEventListener("popstate", refresh);
+        };
+    }, [accountBookId]);
 
     const [selectedMonth, setSelectedMonth] = useState(getCurrentMonthValue);
     const [isCreateTransactionModalOpen, setIsCreateTransactionModalOpen] =
@@ -54,8 +85,9 @@ export default function AccountBookDetailPage() {
 
     return (
         <AccountBookCurrencyProvider currencyCode={currencyCode} decimalPlaces={accountBookDetail?.currencyDecimalPlaces}>
-            <main className="min-h-[calc(100vh-60px)] px-4 pt-24 pb-12 text-gray-800 dark:text-white sm:px-6 lg:px-8">
-                <div className="mx-auto max-w-5xl">
+            <main className="b-book-page min-h-[calc(100vh-60px)] px-3 pt-[72px] pb-12 text-gray-800 dark:text-white sm:px-6 lg:px-8">
+                <div className="mx-auto max-w-6xl">
+                    <ServiceHeading art="tc-money" title={book("title")} description={book("description")} />
                     {isAccountBookDetailLoading ? (
                         <div className="mb-6 rounded-2xl border border-white/70 bg-white/80 p-6 text-sm font-semibold text-slate-500 shadow-lg dark:border-white/10 dark:bg-slate-950/60 dark:text-slate-300">
                             {t("messages.loading")}
@@ -63,9 +95,10 @@ export default function AccountBookDetailPage() {
                     ) : accountBookDetail ? (
                         <AccountBookDetailHeader
                             accountBook={accountBookDetail}
-                            onClickCreateTransaction={() =>
-                                setIsCreateTransactionModalOpen(true)
-                            }
+                            onClickCreateTransaction={() => {
+                                if (active !== "transactions") window.location.hash = "book-transactions";
+                                setIsCreateTransactionModalOpen(true);
+                            }}
                             canManageMembers={canManageMembers}
                             onClickManageMembers={() => setIsMemberModalOpen(true)}
                             actionSlot={
@@ -85,23 +118,28 @@ export default function AccountBookDetailPage() {
                     {isValidAccountBookId && accountBookDetail && (
                         <>
                             <nav className="tc-tabs b-book-links mb-4" aria-label={accountBookDetail.name}>
-                                {(["transactions", "fixed", "charts", "analysis"] as const).map((id) => (
-                                    <a key={id} href={`#book-${id}`}>{sections(id)}</a>
+                                {bookTabs.map((id) => (
+                                    <a key={id} href={`#book-${id}`}
+                                        aria-current={!isMemberModalOpen && active === id ? "page" : undefined}>
+                                        {sections(id)}
+                                    </a>
                                 ))}
                                 {canManageMembers && (
-                                    <button type="button" onClick={() => setIsMemberModalOpen(true)}>
+                                    <button type="button" aria-haspopup="dialog" aria-expanded={isMemberModalOpen} onClick={() => setIsMemberModalOpen(true)}>
                                         {sections("members")}
                                     </button>
                                 )}
                             </nav>
 
+                            {/* パネル切替時にも編集中の値、選択月と取得済みデータを保持する。 */}
                             <AccountBookDetailSummarySmartSection
+                                active={active}
                                 accountBookId={accountBookId}
                                 selectedMonth={selectedMonth}
                                 fallbackCurrencyCode={currencyCode}
                             />
 
-                            <div id="book-fixed" className="b-book-section">
+                            <div hidden={active !== "fixed"} className="b-book-section">
                                 <AccountBookFixedCostSmartSection
                                     accountBookId={accountBookId}
                                     selectedMonth={selectedMonth}
@@ -109,7 +147,7 @@ export default function AccountBookDetailPage() {
                                 />
                             </div>
 
-                            <div id="book-transactions" className="b-book-section">
+                            <div hidden={active !== "transactions" && !isCreateTransactionModalOpen} className="b-book-section">
                                 <AccountBookTransactionSmartSection
                                     accountBookId={accountBookId}
                                     selectedMonth={selectedMonth}

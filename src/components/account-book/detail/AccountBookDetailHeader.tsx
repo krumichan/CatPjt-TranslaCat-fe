@@ -31,25 +31,25 @@ export default function AccountBookDetailHeader({
     const t = useTranslations("AccountBook.detail.header");
 
     return (
-        <div className="mb-6">
+        <div className="b-book-title">
             <Link
                 href="/account-books"
-                className="mb-5 inline-flex items-center gap-2 text-sm font-semibold text-slate-500 transition dark:text-slate-400 hover:text-[var(--tc-blue)]"
+                className="inline-flex items-center gap-2 text-sm font-semibold text-slate-500 transition dark:text-slate-400 hover:text-[var(--tc-blue)]"
             >
                 <ArrowLeft size={18} />
                 {t("backToList")}
             </Link>
 
-            <div className="flex flex-wrap items-end justify-between gap-4">
-                <div className="min-w-0 flex-[1_1_26rem]">
-                    <p className="mb-2 text-sm font-semibold text-[var(--tc-blue)]">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="min-w-0 flex-[1_1_14rem]">
+                    <p className="sr-only">
                         {t("eyebrow")}
                     </p>
 
                     <div className="flex flex-wrap items-center gap-3">
-                        <h1 className="min-w-0 [overflow-wrap:anywhere] text-balance text-xl font-extrabold sm:text-2xl tracking-tight text-[var(--foreground)]">
+                        <h2 className="min-w-0 [overflow-wrap:anywhere] text-base font-extrabold sm:text-xl tracking-tight text-[var(--foreground)]">
                             {accountBook.name}
-                        </h1>
+                        </h2>
 
                         <span className="rounded-full bg-[var(--tc-soft)] px-3 py-1 text-xs font-semibold text-[var(--tc-blue)]">
                             {accountBook.currencyCode}

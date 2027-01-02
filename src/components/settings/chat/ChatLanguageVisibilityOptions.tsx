@@ -17,7 +17,7 @@ export default function ChatLanguageVisibilityOptions({
 }: ChatLanguageVisibilityOptionsProps) {
     return (
         <div className="grid gap-3 rounded-2xl bg-slate-50 p-4 dark:bg-slate-950 md:grid-cols-2">
-            <label className="flex items-center gap-3 text-sm font-bold text-slate-700 dark:text-slate-200">
+            <label className="flex flex-row-reverse justify-between items-center gap-3 text-sm font-bold text-slate-700 dark:text-slate-200">
                 <input
                     type="checkbox"
                     checked={showOriginal}
@@ -29,7 +29,7 @@ export default function ChatLanguageVisibilityOptions({
                 {showOriginalLabel}
             </label>
 
-            <label className="flex items-center gap-3 text-sm font-bold text-slate-700 dark:text-slate-200">
+            <label className="flex flex-row-reverse justify-between items-center gap-3 text-sm font-bold text-slate-700 dark:text-slate-200">
                 <input
                     type="checkbox"
                     checked={showTranslation}

@@ -207,7 +207,7 @@ export function ChatRoomInvitationModal({
                 onMouseDown={(event) =>
                     event.stopPropagation()
                 }
-                className="tc-dialog tc-wide flex max-h-[calc(100vh-2rem)] w-full max-w-3xl flex-col overflow-hidden rounded-3xl border border-white/15 bg-white shadow-2xl dark:bg-slate-950"
+                className="tc-dialog b-room-invite flex max-h-[calc(100vh-2rem)] w-full max-w-3xl flex-col overflow-hidden rounded-3xl border border-white/15 bg-white shadow-2xl dark:bg-slate-950"
                 data-testid="chat-room-invitation-modal"
             >
                 <header className="flex items-center justify-between border-b border-slate-200 px-5 py-4 dark:border-white/10">

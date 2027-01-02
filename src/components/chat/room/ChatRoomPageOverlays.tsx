@@ -68,6 +68,7 @@ export function ChatRoomPageOverlays({
                 successCode={roomInvitation.successCode}
                 onClose={roomMenu.closeMenu}
                 onRetry={roomMenu.reloadMembers}
+                onOpenLanguageSettings={controller.openLanguageSettings}
                 onOpenMemberProfile={
                     controller.openMemberProfileFromMenu
                 }

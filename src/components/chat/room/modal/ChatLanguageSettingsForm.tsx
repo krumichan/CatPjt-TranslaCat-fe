@@ -1,5 +1,6 @@
 "use client";
 
+import { Check } from "lucide-react";
 import { Choice } from "@/components/common/Choice";
 import { useTranslations } from "next-intl";
 
@@ -59,11 +60,11 @@ export function ChatLanguageSettingsForm({
 
     return (
         <>
-            <div className="space-y-5 p-5">
-                <div className="rounded-2xl border border-orange-200 bg-orange-50 p-4 text-sm leading-relaxed text-orange-900 dark:border-orange-400/30 dark:bg-orange-500/10 dark:text-orange-100">
+            <div className="space-y-3 p-4">
+                <div className="rounded-xl bg-[var(--tc-soft)] p-3 text-sm leading-relaxed">
                     <p className="font-black">{t("scopeTitle")}</p>
                     <p className="mt-1">{t("scopeDescription")}</p>
-                    <p className="mt-3 text-xs font-bold uppercase tracking-[0.18em] text-orange-600 dark:text-orange-200">
+                    <p className="mt-3 text-xs font-bold uppercase tracking-[0.18em] text-[var(--tc-primary)]">
                         {sourceLabel}
                     </p>
                 </div>
@@ -113,7 +114,7 @@ export function ChatLanguageSettingsForm({
                 </label>
 
                 <div className="space-y-3 rounded-xl bg-slate-50 p-4 dark:bg-slate-950">
-                    <label className="flex items-center gap-3 text-sm text-slate-700 dark:text-slate-200">
+                    <label className="flex flex-row-reverse justify-between items-center gap-3 text-sm text-slate-700 dark:text-slate-200">
                         <input
                             type="checkbox"
                             checked={form.showOriginal}
@@ -125,7 +126,7 @@ export function ChatLanguageSettingsForm({
                         {t("showOriginal")}
                     </label>
 
-                    <label className="flex items-center gap-3 text-sm text-slate-700 dark:text-slate-200">
+                    <label className="flex flex-row-reverse justify-between items-center gap-3 text-sm text-slate-700 dark:text-slate-200">
                         <input
                             type="checkbox"
                             checked={form.showTranslation}
@@ -145,11 +146,11 @@ export function ChatLanguageSettingsForm({
                 )}
             </div>
 
-            <div className="flex justify-end gap-2 border-t border-slate-200 p-5 dark:border-slate-800">
+            <div className="flex justify-end gap-2 border-t border-slate-200 p-4 dark:border-slate-800">
                 <button
                     type="button"
                     onClick={onClose}
-                    className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-600 transition hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+                    className="tc-btn"
                 >
                     {t("cancel")}
                 </button>
@@ -157,8 +158,9 @@ export function ChatLanguageSettingsForm({
                     type="button"
                     onClick={() => void handleSubmit()}
                     disabled={isSaving}
-                    className="rounded-xl bg-blue-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
+                    className="tc-btn tc-fill"
                 >
+                    <Check size={16} aria-hidden="true" />
                     {isSaving ? t("saving") : t("save")}
                 </button>
             </div>

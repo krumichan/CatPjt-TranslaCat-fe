@@ -8,6 +8,7 @@ import {
     Crown,
     Hash,
     Info,
+    Languages,
     Link2,
     Loader2,
     LogOut,
@@ -65,6 +66,7 @@ interface ChatRoomMenuDrawerProps {
     | null;
     onClose: () => void;
     onRetry: () => Promise<void>;
+    onOpenLanguageSettings?: () => void;
     onOpenMemberProfile: (
         userId: number,
     ) => void;
@@ -108,6 +110,7 @@ export function ChatRoomMenuDrawer({
     successCode,
     onClose,
     onRetry,
+    onOpenLanguageSettings,
     onOpenMemberProfile,
     onOpenOpenMemberProfile,
     onOpenAiMemberProfile,
@@ -206,7 +209,7 @@ export function ChatRoomMenuDrawer({
 
     return createPortal(
         <div
-            className="fixed inset-0 z-1100 flex justify-end bg-slate-950/60 backdrop-blur-sm"
+            className="tc-backdrop fixed inset-0 z-1100 flex items-center justify-center p-3 bg-slate-950/60 backdrop-blur-sm"
             onMouseDown={onClose}
             data-testid="chat-room-menu-overlay"
         >
@@ -214,7 +217,7 @@ export function ChatRoomMenuDrawer({
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby="chat-room-menu-title"
-                className="flex h-full w-full max-w-md flex-col border-l border-white/10 bg-white shadow-2xl dark:bg-slate-950"
+                className="tc-dialog b-room-menu flex w-full flex-col overflow-hidden"
                 onMouseDown={(event) =>
                     event.stopPropagation()
                 }
@@ -252,7 +255,7 @@ export function ChatRoomMenuDrawer({
                     </button>
                 </header>
 
-                <div className="min-h-0 flex-1 overflow-y-auto px-5 py-5">
+                <div className="min-h-0 overflow-y-auto p-4">
                     {successCode && (
                         <div
                             role="status"
@@ -277,6 +280,20 @@ export function ChatRoomMenuDrawer({
                                 />
                             </button>
                         </div>
+                    )}
+
+                    {onOpenLanguageSettings && (
+                        <button
+                            type="button"
+                            className="tc-btn mb-3 w-full"
+                            onClick={() => {
+                                onClose();
+                                onOpenLanguageSettings();
+                            }}
+                        >
+                            <Languages size={18} aria-hidden="true" />
+                            {t("header.language.button")}
+                        </button>
                     )}
 
                     <section className="rounded-3xl border border-slate-200 bg-slate-50/70 p-4 dark:border-white/10 dark:bg-white/5">
@@ -331,7 +348,7 @@ export function ChatRoomMenuDrawer({
                                 data-testid="open-chat-edit-my-profile-button"
                                 disabled={!canEditMyOpenProfile}
                                 onClick={onOpenMyOpenProfile}
-                                className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-orange-500 px-4 py-3 text-sm font-black text-white transition hover:bg-orange-600 disabled:cursor-not-allowed disabled:bg-slate-300 dark:bg-orange-400 dark:text-slate-950 dark:hover:bg-orange-300 dark:disabled:bg-slate-700 dark:disabled:text-slate-300"
+                                className="tc-btn tc-fill mt-3 w-full"
                             >
                                 <Pencil className="h-4 w-4" aria-hidden="true" />
                                 {t("openProfile.menu.editMyProfile")}
@@ -352,7 +369,7 @@ export function ChatRoomMenuDrawer({
                                         console.error("Failed to copy OPEN chat share link.", error);
                                     }
                                 }}
-                                className="mt-2 inline-flex w-full items-center justify-center gap-2 rounded-2xl border border-slate-200 px-4 py-3 text-sm font-black text-slate-600 transition hover:border-orange-300 hover:text-orange-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 dark:border-white/10 dark:text-slate-200"
+                                className="tc-btn mt-2 w-full"
                             >
                                 {isLinkCopied ? (
                                     <Check className="h-4 w-4" aria-hidden="true" />
@@ -384,7 +401,7 @@ export function ChatRoomMenuDrawer({
                                 type="button"
                                 data-testid="chat-ai-settings-button"
                                 onClick={onOpenAiSettings}
-                                className="mt-2 inline-flex w-full items-center justify-center gap-2 rounded-2xl border border-violet-200 px-4 py-3 text-sm font-black text-violet-600 transition hover:bg-violet-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 dark:border-violet-400/30 dark:text-violet-200 dark:hover:bg-violet-500/10"
+                                className="tc-btn mt-2 w-full"
                             >
                                 <Bot className="h-4 w-4" aria-hidden="true" />
                                 {t(canManageAi ? "ai.menu.manage" : "ai.menu.view")}
@@ -396,7 +413,7 @@ export function ChatRoomMenuDrawer({
                                 type="button"
                                 data-testid="open-chat-blacklist-button"
                                 onClick={onOpenBlacklist}
-                                className="mt-2 inline-flex w-full items-center justify-center gap-2 rounded-2xl border border-violet-200 px-4 py-3 text-sm font-black text-violet-600 transition hover:bg-violet-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-violet-500 dark:border-violet-400/30 dark:text-violet-200 dark:hover:bg-violet-500/10"
+                                className="tc-btn mt-2 w-full"
                             >
                                 <ShieldAlert className="h-4 w-4" aria-hidden="true" />
                                 {t("openModeration.blacklistMenu")}
@@ -453,7 +470,7 @@ export function ChatRoomMenuDrawer({
                                     type="button"
                                     data-testid="chat-room-invite-button"
                                     onClick={onOpenInvitation}
-                                    className="inline-flex items-center gap-2 rounded-xl bg-orange-500 px-3 py-2 text-xs font-black text-white transition hover:bg-orange-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-500 focus-visible:ring-offset-2 dark:bg-orange-400 dark:text-slate-950 dark:hover:bg-orange-300"
+                                    className="tc-btn tc-fill"
                                 >
                                     <UserPlus
                                         className="h-4 w-4"

@@ -64,7 +64,7 @@ export function ChatLanguageSettingsModal({
 
     return (
         <div className="tc-backdrop fixed inset-0 z-50 flex items-center justify-center bg-slate-950/40 px-4">
-            <div className="tc-dialog max-h-[calc(100vh-2rem)] w-full max-w-lg overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl dark:border-slate-800 dark:bg-slate-900">
+            <div role="dialog" aria-modal="true" aria-label={t("title")} className="tc-dialog flex flex-col max-h-[calc(100vh-2rem)] w-full max-w-lg overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl dark:border-slate-800 dark:bg-slate-900">
                 <div className="flex items-start justify-between border-b border-slate-200 p-5 dark:border-slate-800">
                     <div>
                         <div className="flex flex-wrap items-center gap-1">
@@ -87,7 +87,7 @@ export function ChatLanguageSettingsModal({
                     </button>
                 </div>
 
-                <div className="custom-scroll max-h-[calc(100vh-10rem)] overflow-y-auto">
+                <div className="custom-scroll min-h-0 overflow-y-auto">
                     {isLoading && (
                         <div className="p-5 text-sm text-slate-500 dark:text-slate-400">
                             {t("loading")}

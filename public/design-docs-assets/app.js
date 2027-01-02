@@ -387,6 +387,19 @@ const productionNotes = [{
         ja: '近道を教えたはずなのに、ツールの一つが遠回りしてたんだ。',
         en: 'I gave the tools a shortcut. One of them still took the long way round.',
     },
+}, {
+    id: 'project-cleanup',
+    translations: { ja: 'project-cleanup-ja', en: 'project-cleanup-en' },
+    title: {
+        ko: '폴더를 싹 정리했는데 왜 여유 공간은 그대로일까?',
+        ja: '片づけたのに空き容量が増えないのはなぜ？',
+        en: 'I tidied the project. Where’s the extra space?',
+    },
+    summary: {
+        ko: '문서 57개와 검증 자료 약 2GB가 어디로 갔는지 따라가 봤어.',
+        ja: '文書57件と約2GBの検証資料の引っ越し先を追ってみたよ。',
+        en: 'Following 57 documents and about 2GB of test material to their new homes.',
+    },
 }];
 const notesLabels = {
     ko: ['제작 노트', '전체 글', '만든 과정, 비용, 실험과 시행착오'],

@@ -13,16 +13,17 @@ import { APP_NAVIGATION_SECTIONS } from "@/components/navigation/app/appNavigati
 // 네 모드의 메뉴, 홈 설명, 설정 카드에 필요한 문구가 있는지 검사한다.
 test("the protected screen service is discoverable in every locale", async () => {
     // 준비
-    const services = APP_NAVIGATION_SECTIONS.find(section => section.key === "services");
-    const entry = services.items.filter(item => item.key === "screenTranslation");
+    const entries = APP_NAVIGATION_SECTIONS.flatMap(section =>
+        section.items.filter(item => item.key === "screenTranslation")
+            .map(item => ({ section: section.key, href: item.href })));
 
     // 실행·검증
-    assert.equal(entry.length, 1);
-    assert.equal(entry[0].href, "/screen-translation");
+    assert.deepEqual(entries, [{ section: "translations", href: "/screen-translation" }]);
     for (const locale of ["ko", "en", "ja", "learning"]) {
         const messages = await Promise.all(["navigation", "serviceSelect", "settings"].map(async name =>
             JSON.parse(await readFile(new URL(`../../messages/${locale}/${name}.json`, import.meta.url), "utf8"))));
         assert.ok(messages[0].Navigation.screenTranslation);
+        assert.ok(messages[0].Navigation.hints.screenTranslation);
         assert.ok(messages[1].ServiceSelect.screenTranslationDesc);
         assert.ok(messages[2].Settings.screenTranslation.description);
     }

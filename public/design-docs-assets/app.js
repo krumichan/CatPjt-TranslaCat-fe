@@ -309,6 +309,19 @@ const productionNotes = [{
         ja: '日本語の作文を3問予約する例から、99通りの操作ガイドができるまで。',
         en: 'How an example about scheduling three Japanese writing exercises grew into 99 walkthroughs.',
     },
+}, {
+    id: 'design-details',
+    translations: { ja: 'design-details-ja', en: 'design-details-en' },
+    title: {
+        ko: '시안과 똑같이 만들었다고 생각했는데 버튼이 달랐다',
+        ja: 'デザイン案どおりのはずが、ボタンの大きさが違った',
+        en: 'I thought I’d matched the mockup. Then I zoomed in on a button.',
+    },
+    summary: {
+        ko: '버튼 426건을 비교하면서 끝까지 고정할 치수와 달라져야 할 치수를 골랐어.',
+        ja: 'ボタンを426件比べて、そろえる寸法と内容に合わせる寸法を考えたよ。',
+        en: 'After 426 button comparisons, I had a better idea of which dimensions should stay flexible.',
+    },
 }];
 const notesLabels = {
     ko: ['제작 노트', '전체 글', '만든 과정, 비용, 실험과 시행착오'],

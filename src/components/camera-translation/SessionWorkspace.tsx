@@ -127,6 +127,41 @@ export function SessionWorkspace({ sessionId }: { sessionId: string }) {
                 </Link>
             </div>
 
+            <div className="b-camera-tools flex flex-wrap items-center gap-2">
+                <label title={copy.chooseFile} className={`tc-btn b-small gap-2 cursor-pointer focus-within:outline-2 ${busy ? "opacity-50" : ""}`}>
+                    <ImagePlus className="size-4" aria-hidden="true" /> {nav("choosePhoto")}
+                    <input
+                        className="sr-only"
+                        type="file" multiple aria-label={copy.chooseFile}
+                        accept="image/jpeg,image/png,image/webp"
+                        disabled={busy}
+                        onChange={(event) => {
+                            const files = Array.from(event.currentTarget.files ?? []);
+                            event.currentTarget.value = "";
+                            importFiles(files);
+                        }}
+                    />
+                </label>
+                <button type="button" className="tc-btn b-small" disabled={busy} onClick={() => void pasteImage()}>
+                    <ClipboardList size={16} aria-hidden /> {copy.paste}
+                </button>
+                {cameraStatus === "closed" ? (
+                    <button type="button" className="tc-btn b-small" disabled={busy} onClick={() => void startCamera()}>
+                        <Camera className="size-4" aria-hidden="true" /> {copy.openCamera}
+                    </button>
+                ) : (
+                    <>
+                        <button type="button" className={button} onClick={closeCamera}>
+                            {copy.closeCamera}
+                        </button>
+                        <button type="button" className={button} disabled={busy || !ready}
+                            onClick={() => void takePhoto()}>
+                            {copy.capture}
+                        </button>
+                    </>
+                )}
+            </div>
+
             <div className="tc-split tc-photo"
                 onDragOver={event => event.preventDefault()}
                 onDrop={event => {
@@ -134,40 +169,6 @@ export function SessionWorkspace({ sessionId }: { sessionId: string }) {
                     importFiles(Array.from(event.dataTransfer.files));
                 }}>
                 <section className={`${panel} space-y-4`} aria-label={copy.preview}>
-                    <div className="b-camera-tools flex flex-wrap items-center gap-2">
-                        <label title={copy.chooseFile} className={`tc-btn b-small gap-2 cursor-pointer focus-within:outline-2 ${busy ? "opacity-50" : ""}`}>
-                            <ImagePlus className="size-4" aria-hidden="true" /> {nav("choosePhoto")}
-                            <input
-                                className="sr-only"
-                                type="file" multiple aria-label={copy.chooseFile}
-                                accept="image/jpeg,image/png,image/webp"
-                                disabled={busy}
-                                onChange={(event) => {
-                                    const files = Array.from(event.currentTarget.files ?? []);
-                                    event.currentTarget.value = "";
-                                    importFiles(files);
-                                }}
-                            />
-                        </label>
-                        <button type="button" className="tc-btn b-small" disabled={busy} onClick={() => void pasteImage()}>
-                            <ClipboardList size={16} aria-hidden /> {copy.paste}
-                        </button>
-                        {cameraStatus === "closed" ? (
-                            <button type="button" className="tc-btn b-small" disabled={busy} onClick={() => void startCamera()}>
-                                <Camera className="size-4" aria-hidden="true" /> {copy.openCamera}
-                            </button>
-                        ) : (
-                            <>
-                                <button type="button" className={button} onClick={closeCamera}>
-                                    {copy.closeCamera}
-                                </button>
-                                <button type="button" className={button} disabled={busy || !ready}
-                                    onClick={() => void takePhoto()}>
-                                    {copy.capture}
-                                </button>
-                            </>
-                        )}
-                    </div>
                     {!flow.photo && cameraStatus === "closed" && (
                         <div className="tc-drop rounded-2xl border-2 border-dashed border-[var(--tc-ocean-border)] bg-[var(--tc-soft)] px-4 py-10 text-center">
                             <ImagePlus className="mx-auto mb-2 size-10 text-[var(--tc-mint)]" aria-hidden="true" />

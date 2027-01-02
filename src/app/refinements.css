@@ -410,3 +410,149 @@
 .b-chart-view { display: flex; flex-direction: column; min-width: 0; }
 .b-chart-view > .b-monthly-chart { order: -2; }
 .b-chart-view > .b-monthly-chart + div { order: -1; }
+
+/* 화면 선택 전 설정은 한 카드에서 읽고, 빠른 시작과 기기 선택은 계속 사용할 수 있다. */
+.b-screen-start .b-screen-tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.b-screen-tools .tc-tabs { width: auto; flex: 0 1 auto; }
+.b-screen-tools .tc-tabs button { min-width: 0; }
+.b-screen-start .b-flow-steps { padding-block: 6px; gap: 16px; }
+.b-screen-start .b-flow-steps li { font-size: 1rem; gap: 10px; }
+.b-screen-start .b-flow-steps span { width: 32px; height: 32px; }
+.b-flow-steps li + li::before {
+  content: ""; height: 2px; width: clamp(16px, 6vw, 82px);
+  background: var(--tc-ocean-border); margin-right: 6px;
+}
+.tc-app .b-screen-start .b-setup-card { padding: 24px 30px; }
+.b-setup-card .b-screen-pair { padding-bottom: 22px; border-bottom: 1px solid var(--tc-ocean-border); margin-bottom: 18px; }
+.b-setup-card .b-screen-pair label { position: relative; font-size: 1.1rem; font-weight: 800; gap: 10px; }
+.b-pair-symbol { display: none; }
+.b-screen-start .b-screen-pair .b-pair-symbol {
+  display: block; position: absolute; left: 14px; bottom: 18px; color: var(--tc-blue);
+  pointer-events: none; z-index: 1;
+}
+.tc-app .b-setup-card .b-screen-pair select {
+  width: 100%; height: 54px; text-align: left; padding: 0 28px 0 40px;
+  border-radius: 12px; font-size: 1rem; font-weight: 650; background: var(--tc-panel);
+}
+.tc-app .b-setup-card .b-screen-pair select:disabled { background: var(--tc-soft); }
+.tc-app .b-screen-start .b-setup-card .b-models {
+  padding: 0; background: transparent; border: none; border-radius: 0; box-shadow: none;
+}
+.b-model-title h2 { font-weight: 800; font-size: 1.1rem; }
+.b-screen-start .b-model-title button { padding: 4px 9px; font-size: .84rem; height: auto; min-height: 32px; }
+.b-model-list .b-model-choice { grid-template-rows: auto 1fr auto; gap: 10px; padding: 15px; min-width: 0; }
+.b-model-list .b-model-name { gap: 10px; }
+.b-model-list .b-model-art { display: block; flex: none; width: 36px; height: 36px; }
+.b-model-copy { display: grid; gap: 1px; min-width: 0; overflow-wrap: anywhere; }
+.b-model-copy > span { font-weight: 550; font-size: .82rem; color: var(--tc-muted); }
+.b-model-list .b-radio { margin-left: auto; }
+.b-model-hint { font-weight: 550; line-height: 1.55; }
+.b-model-size {
+  grid-row: 3; display: flex; align-items: center; flex-wrap: wrap; gap: 6px;
+  font-size: .8rem; font-weight: 750; color: var(--tc-blue);
+}
+.b-model-size > span { color: var(--tc-muted); font-weight: 500; }
+.b-model-actions { padding-top: 14px; border-top: 1px solid var(--tc-ocean-border); }
+.b-model-actions button.tc-fill { min-height: 46px; }
+
+/* 사진 선택은 미리보기의 크기나 파일 유무에 관계없이 동일한 위치에 둔다. */
+.tc-workspace .b-file-heading:has(+ .b-camera-tools) { margin-bottom: 0; }
+.tc-workspace .b-camera-tools { margin-block: 8px; }
+.tc-workspace .b-camera-tools + .tc-photo { margin-top: 0; }
+
+/* 장부의 거래 탭은 집계 및 거래 내역을 나란히 두고 좁은 폭에서 같은 순서로 쌓는다. */
+.b-ledger-columns { display: grid; grid-template-columns: minmax(0,1fr); align-items: start; gap: 16px; }
+.b-ledger-columns > [hidden] { display: none; }
+.b-ledger-summary { display: flex; flex-direction: column; min-width: 0; gap: 16px; }
+.b-ledger-columns .b-ledger-summary > :is(.b-amounts,.b-ledger-goal,.b-ledger-ranking) {
+  grid-template-columns: minmax(0,1fr); margin: 0; min-width: 0;
+}
+.b-ledger-summary .b-amounts { order: 2; }
+.b-ledger-goal > div:first-child { gap: 8px; margin-bottom: 10px; }
+.b-ledger-goal > div:first-child > div:first-child { min-width: 0; flex: 1 1 160px; }
+.b-ledger-goal > div:first-child button { flex-shrink: 0; }
+.b-ledger-goal > div:first-child button.rounded-full { border-radius: 10px; padding: 8px; }
+.b-ledger-goal > div:first-child p.text-2xl { font-size: 1.1rem; color: var(--foreground); }
+.b-ledger-goal .b-ledger-totals { grid-template-columns: minmax(0, 1fr); gap: 0; }
+.b-ledger-goal .b-ledger-totals > div {
+  display: flex; align-items: center; justify-content: space-between;
+  flex-wrap: wrap; gap: 4px; background: transparent; padding: 10px 0; border-radius: 0;
+}
+.b-ledger-goal .b-ledger-totals > div + div { border-top: 1px solid var(--tc-ocean-border); }
+.b-ledger-goal .b-ledger-totals p { margin: 0; max-width: 100%; }
+.b-ledger-goal .b-ledger-totals p:first-child { font-size: .94rem; color: var(--foreground); }
+.b-ledger-ranking section > .grid { grid-template-columns: minmax(0, 1fr); }
+.b-ledger-summary .b-ledger-ranking > section { padding: 16px; }
+.b-ledger-ranking .relative.h-64 { height: 224px; }
+.b-ledger-columns .b-transactions {
+  padding: 16px; border-radius: 18px;
+  border: 1px solid var(--tc-ocean-border); background: var(--tc-panel);
+}
+.tc-app .b-ledger-columns .b-ledger-filters { background: transparent; border: 0; box-shadow: none; padding: 0; margin-bottom: 16px; }
+.b-ledger-filters > div {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px;
+}
+.b-ledger-filters > div > div:first-child { grid-column: 1 / -1; width: 100%; }
+.b-ledger-filters > div > div.grid { width: 100%; min-width: 0; }
+.b-ledger-filters .grid button { min-height: 38px; padding: 5px; }
+.b-ledger-filters select { width: 100%; min-width: 0; }
+@media (min-width: 1180px) {
+  .b-ledger-columns { grid-template-columns: minmax(0, 2fr) minmax(0, 2.9fr); gap: 18px; }
+  .b-ledger-columns .b-transactions { padding: 22px; }
+}
+@media (max-width: 740px) {
+  .b-screen-tools, .b-screen-tools > header { width: 100%; }
+  .b-screen-tools > header > div { gap: 6px; }
+  .b-screen-start .b-screen-tools .tc-tabs { width: 100%; }
+  .b-screen-start .b-flow-steps { padding: 0; gap: 5px; }
+  .b-screen-start .b-flow-steps li { font-size: .77rem; gap: 4px; }
+  .b-screen-start .b-flow-steps span { width: 23px; height: 23px; }
+  .b-flow-steps li + li::before { width: 10px; margin: 0; }
+  .tc-app .b-screen-start .b-setup-card { padding: 14px 12px; }
+  .b-setup-card .b-screen-pair { padding-bottom: 14px; margin-bottom: 12px; }
+  .b-setup-card .b-screen-pair label { font-size: .96rem; }
+  .tc-app .b-setup-card .b-screen-pair select { height: 44px; padding: 0 16px 0 6px; font-size: .84rem; }
+  .b-screen-start .b-screen-pair .b-pair-symbol { display: none; }
+  .b-model-list .b-model-choice { padding: 11px; gap: 5px; }
+  .b-model-list .b-model-art { width: 30px; height: 30px; }
+  .b-model-list .b-model-hint { font-size: .83rem; }
+  .b-ledger-filters > div { grid-template-columns: minmax(0,1fr); }
+}
+
+/* 운영 설정은 실제 도움말을 보존하고, 긴 폼 아래에서도 같은 위치에 작업을 제공한다. */
+/* 스크롤 영역의 하단 여백을 고정 푸터 안에 두어 아래로 입력란이 비치지 않게 한다. */
+dialog.b-surface.b-admin-edit .b-body:has(.b-admin-actions) {
+  padding-bottom: 0;
+  scroll-padding-bottom: 92px;
+}
+dialog.b-surface.b-admin-edit .b-body > section:has(.b-admin-actions) {
+  margin: 0; padding: 0; background: transparent; border: none; box-shadow: none;
+}
+.b-admin-edit .b-body > section:has(.b-admin-actions) > div.grid {
+  grid-template-columns: minmax(0,1fr);
+  gap: 16px;
+}
+.b-admin-edit .b-body > section:has(.b-admin-actions) label {
+  min-width: 0; padding: 0; border: 0; background: transparent;
+}
+.b-admin-edit .b-body > section:has(.b-admin-actions) label > :is(input[type=number],input[type=time]) {
+  display: block; min-height: 48px; width: 100%; margin-top: 7px; padding: 10px 12px;
+  border: 1px solid var(--tc-ocean-border); background: var(--tc-soft);
+  border-radius: 12px; color: var(--foreground); font-size: .94rem;
+}
+.b-admin-edit .b-body > section:has(.b-admin-actions) label input[type=checkbox] {
+  width: 21px; height: 21px; flex: none; accent-color: var(--tc-action);
+}
+.b-admin-edit .b-admin-actions {
+  position: sticky; bottom: 0; z-index: 2; display: flex;
+  flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 8px;
+  padding: 14px 0 18px; margin-top: 18px;
+  background: var(--tc-panel); border-top: 1px solid var(--tc-ocean-border);
+}
+.b-admin-edit .b-admin-actions button { min-height: 41px; }

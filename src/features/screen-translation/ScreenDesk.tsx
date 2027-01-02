@@ -3,7 +3,7 @@ import { Choice } from "@/components/common/Choice";
 import { ServiceHeading } from "@/components/service-select/ServiceHeading";
 import { useLocale, useTranslations } from "next-intl";
 import {
-    ArrowRight, Crop, ImagePlus, LockKeyhole, Maximize2, Minimize2, Monitor, Pause, Play, Server, Settings2, Square, X,
+    ArrowRight, Crop, Globe, ImagePlus, ScanText, LockKeyhole, Maximize2, Minimize2, Monitor, Pause, Play, Server, Settings2, Square, X,
 } from "lucide-react";
 
 import { AdminModelPanel } from "./AdminModelPanel";
@@ -180,6 +180,7 @@ export function ScreenDesk({ account, login, admin, settings }: Props) {
             <div className="flex flex-wrap items-end gap-2">
                 <label className="grid gap-1 text-sm font-semibold">
                     {text("sourceLanguage")}
+                    <ScanText size={18} className="b-pair-symbol" aria-hidden />
                     <Choice className={button} value={sourceLanguage} disabled={!initialized || capture.choosing}
                         onChange={event => {
                             const next = event.target.value as SourceLanguage;
@@ -194,6 +195,7 @@ export function ScreenDesk({ account, login, admin, settings }: Props) {
                 <ArrowRight size={16} className="mb-3 text-teal-600" aria-hidden="true" />
                 <label className="grid gap-1 text-sm font-semibold">
                     {text("targetLanguage")}
+                    <Globe size={18} className="b-pair-symbol" aria-hidden />
                     <Choice className={button}
                         value={sourceLanguage === "auto" ? targetLanguage : sourceLanguage === "ja" ? "ko" : "ja"}
                         disabled={!initialized || sourceLanguage !== "auto"}
@@ -412,25 +414,27 @@ export function ScreenDesk({ account, login, admin, settings }: Props) {
         <div ref={container} className={`b-screen b-screen-start mx-auto flex w-full flex-col gap-4 bg-slate-50 px-4 pb-10 text-slate-900 accent-teal-700 dark:bg-slate-950 dark:text-slate-100 sm:px-7 ${full ? "h-dvh overflow-y-auto pt-5" : "max-w-7xl pt-24"}`}>
             <ServiceHeading title={text(settings ? "settings" : "title")} art="tc-book"
                 description={settings ? text("intro") : nav("screenHint")} />
-            <header className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex flex-wrap items-center gap-3">
-                    <span className="tc-screen-badge flex items-center gap-2 rounded-full bg-teal-100 px-3 py-1.5 text-xs font-bold text-teal-900 dark:bg-teal-900 dark:text-teal-100">
-                        {!ai.enabled && !current && <LockKeyhole size={13} />}
-                        {text(current ? serverLabel : ai.enabled ? "aiLive" : "local")}
-                    </span>
-                    <a className={link + " flex items-center gap-1"} href={`/${locale}${settings ? "/settings" : SCREEN_SETTINGS}`}>
-                        <Settings2 size={16} />{text(settings ? "back" : "settings")}
-                    </a>
-                    {focusButton}
-                </div>
-            </header>
+            <div className="b-screen-tools">
+                <header className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex flex-wrap items-center gap-3">
+                        <span className="tc-screen-badge flex items-center gap-2 rounded-full bg-teal-100 px-3 py-1.5 text-xs font-bold text-teal-900 dark:bg-teal-900 dark:text-teal-100">
+                            {!ai.enabled && !current && <LockKeyhole size={13} />}
+                            {text(current ? serverLabel : ai.enabled ? "aiLive" : "local")}
+                        </span>
+                        <a className={link + " flex items-center gap-1"} href={`/${locale}${settings ? "/settings" : SCREEN_SETTINGS}`}>
+                            <Settings2 size={16} />{text(settings ? "back" : "settings")}
+                        </a>
+                        {focusButton}
+                    </div>
+                </header>
 
-            {!settings && (
-                <div className="tc-tabs">
-                    <button type="button" aria-pressed={!guided} onClick={() => setGuided(false)}>{nav("quick")}</button>
-                    <button type="button" aria-pressed={guided} onClick={() => setGuided(true)}>{nav("steps")}</button>
-                </div>
-            )}
+                {!settings && (
+                    <div className="tc-tabs">
+                        <button type="button" aria-pressed={!guided} onClick={() => setGuided(false)}>{nav("quick")}</button>
+                        <button type="button" aria-pressed={guided} onClick={() => setGuided(true)}>{nav("steps")}</button>
+                    </div>
+                )}
+            </div>
             {settings ? <>
                 {controls}
                 {areaAiAvailable && <AreaAiPanel ai={ai} settings paused={false} text={text} />}
@@ -458,18 +462,20 @@ export function ScreenDesk({ account, login, admin, settings }: Props) {
                     <li aria-current={model ? "step" : undefined}><span>2</span>{nav("screen")}</li>
                     <li><span>3</span>{nav("area")}</li>
                 </ol>
-                <section className={panel + " b-screen-pair"}>
-                    {languageControls}
+                <section className="tc-panel b-setup-card">
+                    <div className="b-screen-pair">
+                        {languageControls}
+                    </div>
+                    {!guided && quick ? (
+                        <details>
+                            <summary className="cursor-pointer text-sm font-bold">
+                                {execution?.name ?? nav("configure")} · {text("change")}
+                                {library.progress !== null && ` · ${library.progress}%`}
+                            </summary>
+                            <div className="mt-3">{controls}</div>
+                        </details>
+                    ) : controls}
                 </section>
-                {!guided && quick ? (
-                    <details>
-                        <summary className="cursor-pointer text-sm font-bold">
-                            {execution?.name ?? nav("configure")} · {text("change")}
-                            {library.progress !== null && ` · ${library.progress}%`}
-                        </summary>
-                        <div className="mt-3">{controls}</div>
-                    </details>
-                ) : controls}
 
                 <section className={panel + " space-y-4"}>
                     <div>

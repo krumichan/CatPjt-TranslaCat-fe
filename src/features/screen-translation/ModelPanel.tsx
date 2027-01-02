@@ -1,4 +1,5 @@
 import { useRef } from "react";
+import { ServiceArt } from "@/components/service-select/ServiceArt";
 import { useTranslations } from "next-intl";
 import { Download, FolderOpen, HardDrive, Trash2 } from "lucide-react";
 
@@ -38,9 +39,9 @@ export function ModelPanel({ library, settings, loaded, release, text }: Props) 
 
     return (
         <section className={panel + " b-models"}>
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <div className="b-model-title mb-4 flex flex-wrap items-center justify-between gap-3">
                 <h2 className="flex items-center gap-2 font-bold">
-                    <HardDrive size={18} />{settings ? text("choose") : "01 · " + text("step1")}
+                    {settings ? text("choose") : text("step1")}
                 </h2>
                 <div className="flex items-center gap-2 text-sm" role="group" aria-label={text("device")}>
                     <span className={muted}>{text("device")}</span>
@@ -59,19 +60,24 @@ export function ModelPanel({ library, settings, loaded, release, text }: Props) 
                         className="b-model-choice"
                         onClick={() => { if (item.id !== model.id) change({ model: item.id }); }}>
                         <span className="b-model-name">
-                            <svg width="26" height="26" aria-hidden>
-                                <use href="/images/service-art.svg#tc-book" width="26" height="26" />
-                            </svg>
-                            {nav(item.id === "basic" ? "standard" : item.id === "game" ? "game" : "quality")}
-                            <small>{item.size.toFixed(2)} GB</small>
+                            <ServiceArt
+                                name={item.id === "basic" ? "t-market" : item.id === "game" ? "tm-speak" : "tc-book"}
+                                className="b-model-art"
+                            />
+                            <span className="b-model-copy">
+                                <strong>{nav(item.id === "basic" ? "standard" : item.id === "game" ? "game" : "quality")}</strong>
+                                <span>{item.name}</span>
+                            </span>
                             <span className="b-radio" aria-hidden />
                         </span>
-                        <span className={muted}>
-                            {item.name} · {item.id === "game" ? "Q5_K_M" : "Q4_K_M"}
+                        <span className="b-model-size">
+                            <HardDrive size={14} aria-hidden />
+                            {item.size.toFixed(2)} GB
+                            <span>· {item.id === "game" ? "Q5_K_M" : "Q4_K_M"}</span>
                             {saved.includes(item.id) && " · " + text("done")}
                             {!!library.items[item.id]?.current && !saved.includes(item.id) && " · " + text("partial")}
                         </span>
-                        <span>{nav(item.id === "basic" ? "standardHint" : item.id === "game" ? "gameHint" : "qualityHint")}</span>
+                        <span className="b-model-hint">{nav(item.id === "basic" ? "standardHint" : item.id === "game" ? "gameHint" : "qualityHint")}</span>
                     </button>
                 ))}
             </div>
@@ -86,7 +92,7 @@ export function ModelPanel({ library, settings, loaded, release, text }: Props) 
                 </>}
                 {busy && library.downloading && <span>{text("checkpoint")}</span>}
             </div>}
-            <div className="mt-4 flex flex-wrap items-center gap-2">
+            <div className="b-model-actions mt-4 flex flex-wrap items-center gap-2">
                 {busy && library.removing ? <span role="status" className={muted}>{text("removing")}</span> : busy ? (
                     <>
                         <span role="status" className={muted}>

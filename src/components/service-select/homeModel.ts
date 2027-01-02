@@ -26,7 +26,7 @@ export const artwork: Record<AppNavigationItem["key"], string> = {
     support: "support",
     content: "doc",
     cameraTranslation: "camera",
-    screenTranslation: "comic",
+    screenTranslation: "book",
     voice: "voice",
     documentTranslation: "doc",
     imageTranslation: "comic",

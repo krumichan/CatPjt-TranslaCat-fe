@@ -179,5 +179,7 @@
     border-radius: 30px;
 }
 @media (max-width: 740px) {
-    .banner > button { width: 85px; height: 85px; }
+    .banner > button { width: 85px; height: 85px; top: 50%; }
+    .banner h1 { font-size: 1.52rem; line-height: 1.25; text-wrap: balance; }
+    .banner p { font-size: .875rem; text-wrap: balance; }
 }

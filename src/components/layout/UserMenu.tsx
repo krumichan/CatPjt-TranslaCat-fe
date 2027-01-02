@@ -7,6 +7,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 
 import LanguageSwitcher from "./LanguageSwitcher";
+import { ServiceArt } from "@/components/service-select/ServiceArt";
 import { Surface } from "@/components/common/Surface";
 import { Link } from "@/navigation";
 import { notifyAuthSignOutStarted } from "@/lib/authEvents";
@@ -21,7 +22,7 @@ export default function UserMenu({ onNotifications }: { onNotifications?: () => 
     const [isOpen, setIsOpen] = useState(false);
     const close = () => setIsOpen(false);
     const links = [
-        ["/settings/profile", "profile", UserRound],
+        ["/settings/profile", "profile", CircleUserRound],
         ["/settings", "settings", Settings],
         ["/settings/account", "panel.account", Shield],
         ["/support", "support", Headset],
@@ -48,7 +49,7 @@ export default function UserMenu({ onNotifications }: { onNotifications?: () => 
                         {status === "authenticated" ? (
                             <>
                                 <div className="b-account">
-                                    <CircleUserRound size={32} aria-hidden="true" />
+                                    <ServiceArt name="tc-home" className="b-menu-cat" />
                                     <div>
                                         <strong>{session?.user?.name ?? session?.user?.email}</strong>
                                         {session?.user?.publicId && <small>{session.user.publicId}</small>}

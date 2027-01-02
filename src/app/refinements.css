@@ -42,7 +42,10 @@
   background: var(--tc-soft);
 }
 .b-room-menu .b-room-card dd { font-size: .86rem; color: var(--tc-muted); white-space: normal; }
-.b-room-menu .b-room-card dd:first-of-type { flex: 1 1 100px; color: var(--foreground); text-align: left; font-size: 1rem; }
+.b-room-menu .b-room-card .b-room-identity {
+  display: flex; align-items: center; gap: 8px; min-width: 0; flex: 1 1 104px;
+  color: var(--foreground); text-align: start; font-size: 1rem; font-weight: 750;
+}
 .b-room-menu .b-room-card dd:last-of-type { color: var(--tc-blue); }
 .b-room-menu .b-room-row {
   display: grid;
@@ -240,7 +243,10 @@
 }
 .b-user-sheet .b-body .b-account { margin: 0; min-height: 76px; }
 .b-account > div { min-width: 0; }
-.b-account > svg { padding: 7px; background: var(--tc-soft); border-radius: 50%; width: 46px; height: 46px; }
+.b-menu-cat {
+  width: 48px; height: 48px; flex: none; padding: 4px;
+  background: var(--tc-soft); border-radius: 50%;
+}
 .b-account .b-role {
   display: inline-flex;
   align-items: center;
@@ -556,3 +562,73 @@ dialog.b-surface.b-admin-edit .b-body > section:has(.b-admin-actions) {
   background: var(--tc-panel); border-top: 1px solid var(--tc-ocean-border);
 }
 .b-admin-edit .b-admin-actions button { min-height: 41px; }
+
+/* 계정과 대화방 메뉴는 아이콘 사이에 같은 간격을 둔다. */
+.b-user-sheet .b-account strong, .b-room-menu .b-room-row, .b-user-sheet [role=menu] .b-row {
+  color: var(--foreground); font-weight: 730; font-size: .9375rem;
+}
+.b-user-sheet [role=menu] .b-row { gap: 8px; }
+.b-room-menu .b-room-row {
+  grid-template-columns: 32px minmax(0, 1fr) 18px;
+  gap: 8px; padding-inline: 0;
+}
+.b-room-menu .b-room-row.b-invite-row { color: var(--tc-blue); }
+/* 방 설정이 있는 경우 첫 화면의 버튼 아래 여백을 보장한다. */
+.tc-dialog.b-room-menu:has(.b-room-settings):not(:has(.b-room-open)) {
+  height: min(428px, 93dvh);
+}
+.b-room-menu .b-room-row:enabled:is(:hover, :focus-visible),
+.b-user-sheet [role=menu] .b-row:is(:hover, :focus-visible) {
+  color: var(--tc-primary); background: var(--tc-soft);
+}
+
+/* 초대 대상과 직접 입력은 같은 본문에서 스크롤하며 제출 동작은 하단에 둔다. */
+.b-invite-heading { display: flex; align-items: center; gap: 5px; min-width: 0; }
+.b-room-invite .b-invite-heading h2 { margin: 0; }
+.b-invite-content, .b-transaction-data {
+  flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+  padding: 20px 23px 14px;
+}
+.b-room-invite .b-invite-content h3 { font-size: 1rem; font-weight: 750; }
+.b-invite-group > p:first-child { color: var(--foreground); }
+.b-invite-total {
+  align-self: flex-start; flex: none; border-radius: 8px; padding: 4px 8px;
+  color: var(--tc-blue); background: var(--tc-soft); font-size: .8125rem; font-weight: 750;
+}
+.b-room-invite .b-invite-field, .b-transaction-data > dl dd {
+  display: block; min-height: 48px; padding: 11px 12px; border-radius: 12px;
+  border: 1px solid var(--tc-ocean-border); background: var(--tc-soft);
+  color: var(--foreground); font-size: .9rem; font-weight: 600; line-height: 1.55;
+}
+.b-room-invite .b-invite-search { padding-inline-start: 42px; }
+.b-invite-id { display: flex; align-items: stretch; margin-top: 14px; gap: 8px; }
+.b-invite-id .tc-btn { flex: none; }
+.b-invite-friends { margin-top: 12px; }
+.b-invite-friend {
+  display: flex; align-items: center; min-height: 56px; padding: 10px 2px;
+  border-bottom: 1px solid var(--tc-ocean-border); gap: 10px; cursor: pointer;
+}
+.b-invite-friend input { order: 1; width: 22px; height: 22px; margin-inline-start: auto; }
+.b-invite-friend:has(:disabled) { cursor: not-allowed; }
+.b-invite-friend:focus-within { background: var(--tc-soft); }
+.b-room-invite .tc-dialog-actions, .b-transaction-view .tc-dialog-actions {
+  flex: none; padding: 12px 23px 20px; border-top: 1px solid var(--tc-ocean-border);
+}
+:is(.b-room-invite, .b-transaction-view) .tc-dialog-actions .tc-btn { min-height: 41px; }
+
+/* 거래명은 본문에서 한 번만 전부 보여 주고 금액·영수증을 포함한 상세 내역만 스크롤한다. */
+.tc-dialog.b-transaction-view { display: flex; flex-direction: column; padding: 0; overflow: hidden; }
+.tc-dialog.b-transaction-view > header { align-items: center; }
+.b-transaction-view .b-transaction-data dt { font-size: .875rem; font-weight: 700; color: var(--tc-muted); }
+.b-transaction-data > dl dd { margin: 7px 0 0; }
+.b-transaction-receipt {
+  margin-top: 20px; border: 1px solid var(--tc-ocean-border);
+  background: var(--tc-soft); padding: 14px; border-radius: 14px;
+}
+
+@media (max-width: 740px) {
+  dialog.b-user-sheet.tc-dialog > header { min-height: 55px; padding-block: 10px; }
+  .tc-dialog.b-room-menu:has(.b-room-settings):not(:has(.b-room-open)) { height: min(389px, 93dvh); }
+  .b-invite-content, .b-transaction-data { padding: 16px; }
+  .b-room-invite .tc-dialog-actions, .b-transaction-view .tc-dialog-actions { padding: 12px 16px 18px; }
+}

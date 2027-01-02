@@ -64,6 +64,8 @@
 
 @media (max-width: 639px) {
     .paper { border-radius: 18px; }
+    .paper h1 { font-size: 1.52rem; line-height: 1.25; letter-spacing: -.045em; }
+    .paper h1 + div { font-weight: 650; line-height: 1.45; text-wrap: balance; }
     .paper::before { background-size: auto 95px; }
-    .corner { width: 29%; right: 1%; }
+    .corner { width: 25%; right: 2%; height: 78%; top: 11%; }
 }

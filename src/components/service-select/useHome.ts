@@ -54,6 +54,7 @@ export function useHome() {
 
     return {
         key,
+        displayName: user?.name?.trim(),
         items,
         prefs,
         order: prefs.order.filter((id) => items.some((item) => item.key === id)),

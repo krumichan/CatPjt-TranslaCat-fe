@@ -8,86 +8,101 @@ import { artwork } from "./homeModel";
 import { useHome } from "./useHome";
 import { ContinueCard } from "./ContinueCard";
 import { ServiceArt } from "./ServiceArt";
+import { Mascot } from "./Mascot";
+import catStyles from "./mascot.module.css";
 import styles from "./home.module.css";
 
-/** 홈과 전체 메뉴에서 같은 서비스 목록을 사용하고, 휴대폰에서는 최근 활동을 바로가기 아래로 옮긴다. */
+/** 사용자 순서와 공개 범위를 유지하면서 현재 계정이 열 수 있는 서비스만 표시한다. */
 export function ServiceSelectPage() {
     const t = useTranslations("Navigation");
     const service = useTranslations("ServiceSelect");
     const locale = useLocale();
-    const { key, items, order, prefs } = useHome();
-    const focus = prefs.mode === "translate";
+    const { key, items, order, prefs, displayName } = useHome();
+
+    // 최근 메뉴는 저장된 키를 현재 권한으로 다시 확인한다. 경로나 본문을 저장하지 않는다.
     const recent = items.filter((item) => prefs.recent.includes(item.key) && item.key !== "home")
         .sort((a, b) => prefs.recent.indexOf(a.key) - prefs.recent.indexOf(b.key));
-
-    // 번역 중심 모드에서는 상단 두 동작을 아래 목록에 중복 배치하지 않는다.
-    const featured = ["cameraTranslation", "voice"] as const;
-    const visible = order.filter((id) => !focus || (id !== "cameraTranslation" && id !== "voice"));
+    const focus = prefs.mode === "translate";
+    const featured = (["cameraTranslation", "voice"] as const)
+        .flatMap((id) => items.filter((item) => item.key === id));
+    const visible = order.filter((id) => !focus || !featured.some((item) => item.key === id));
+    const primary = visible.flatMap((id) => items.filter((item) => item.key === id));
+    const community = items.filter((item) => ["chat", "friendsTab", "boards", "support"].includes(item.key));
 
     return (
-        <div className={styles.home}>
-            <div className={styles.heading}>
-                <h1>{t("home")}</h1>
-                <Link href="/settings/general">
-                    <SlidersHorizontal size={16} />{t("prefs")}
-                </Link>
+        <div className={styles.home} data-testid="service-home">
+            <div className={`${styles.banner} ${catStyles.paper}`}>
+                <h1>{displayName ? t("greeting", { name: displayName }) : t("welcomeHome")}</h1>
+                <p>{t("invitation")}</p>
+                <Mascot scene="home" interactive className={catStyles.corner} />
             </div>
-            <div className={styles.layout} data-empty={!recent.length}>
-                {focus ? (
-                    <div className={styles.focus}>
-                        {featured.map((id, i) => (
-                            <Link key={id} href={items.find((item) => item.key === id)!.href}
-                                data-testid={`service-card-${id}`}>
-                                <strong>{t(id)}</strong>
-                                <ServiceArt name={i ? "focus-audio" : "focus-photo"} />
-                                <span>{t(i ? "conversation" : "photos")} <ChevronRight size={16} /></span>
-                            </Link>
-                        ))}
-                    </div>
-                ) : <ContinueCard key={key} enabled={Boolean(key)} />}
 
-                <section className={styles.quick}>
-                    <div className={styles.row}>
-                        <h2>{t("quick")}</h2>
-                        <Link href="/settings/general#order">{t("edit")}</Link>
-                    </div>
-                    <div className={styles.tiles} data-focus={focus}>
-                        {visible.map((id) => (
-                            <Link key={id} href={items.find((item) => item.key === id)!.href}
+            <div className={styles.row}>
+                <h2>{focus ? t("focus") : t("quick")}</h2>
+                <Link href="/settings/general"><SlidersHorizontal aria-hidden size={16} />{t("prefs")}</Link>
+            </div>
+            <div className={styles.features}>
+                {!focus && <ContinueCard key={key} enabled={Boolean(key)} />}
+                {featured.map(({ key: id, href }) => (
+                    <Link
+                        key={id}
+                        href={href}
+                        className={styles.feature}
+                        data-testid={focus ? `service-card-${id}` : undefined}
+                        data-service={id}
+                    >
+                        <span className={styles.caption}>{t(id === "voice" ? "conversation" : "photos")}</span>
+                        <strong>{t(id)}</strong>
+                        <span className={styles.action}>{service("start")} <ChevronRight size={15} /></span>
+                        <ServiceArt name={`tc-${artwork[id]}`} className={styles.featureArt} />
+                    </Link>
+                ))}
+            </div>
+
+            <section>
+                <div className={styles.row}>
+                    <h2>{service("title")}</h2>
+                    <Link href="/settings/general#order">{t("edit")}</Link>
+                </div>
+                <div className={styles.tiles}>
+                    {[...primary, ...community].map(({ key: id, href }) => {
+                        const title = id === "platform" ? service("novelTitle") : t(id);
+
+                        return (
+                            <Link
+                                key={id}
+                                href={href}
                                 data-testid={`service-card-${id === "platform" ? "novel" : id}`}
-                                aria-label={id === "platform" ? service("novelTitle") : t(id)}>
+                                data-service={id}
+                                className="tc-service-accent tc-service-card"
+                                aria-label={title}
+                            >
                                 <ServiceArt name={`tc-${artwork[id]}`} />
-                                <span>{id === "platform" ? service("novelTitle") : t(id)}</span>
+                                <span><strong>{title}</strong><small>{t(`hints.${id}`)}</small></span>
+                            </Link>
+                        );
+                    })}
+                    <Link href="/guides" locale={locale === "learning" ? "ja" : locale}
+                        data-testid="service-guide-link" data-service="guide" className="tc-service-accent tc-service-card">
+                        <ServiceArt name="tm-guide" />
+                        <span><strong>{service("guideLink")}</strong><small>{t("hints.guide")}</small></span>
+                    </Link>
+                </div>
+            </section>
+
+            {recent.length > 0 && (
+                <section>
+                    <div className={styles.row}><h2>{t("recentServices")}</h2></div>
+                    <div className={styles.recent}>
+                        {recent.map(({ key: id, href }) => (
+                            <Link key={id} href={href}>
+                                <ServiceArt name={`tc-${artwork[id]}`} className="size-9 shrink-0" />
+                                {t(id)} <ChevronRight className="ml-auto" size={16} />
                             </Link>
                         ))}
                     </div>
                 </section>
-
-                {recent.length > 0 && (
-                    <section className={styles.recent}>
-                        <h2>{t("recentServices")}</h2>
-                        {recent.map(({ key: id, href }) => (
-                            <Link key={id} href={href}>
-                                <ServiceArt name={`tc-${artwork[id]}`} className="size-8 shrink-0" />
-                                {t(id)} <ChevronRight className="ml-auto" size={16} />
-                            </Link>
-                        ))}
-                    </section>
-                )}
-            </div>
-
-            <div className={styles.more}>
-                {items.filter(({ key }) => ["chat", "boards", "support"].includes(key))
-                    .map(({ key, href }) => (
-                        <Link key={key} href={href} data-testid={`service-card-${key}`} data-service={key}
-                            className="tc-service-accent tc-service-card">
-                            <ServiceArt name={`tc-${artwork[key]}`} className="size-10" />{t(key)}
-                        </Link>
-                    ))}
-                <Link href="/guides" locale={locale === "learning" ? "ja" : locale} data-testid="service-guide-link">
-                    <ServiceArt name="tm-guide" className="size-10" />{service("guideLink")}
-                </Link>
-            </div>
+            )}
         </div>
     );
 }

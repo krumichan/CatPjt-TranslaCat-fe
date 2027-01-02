@@ -65,7 +65,7 @@ export default function AppShell({
 
     return (
         <div
-            className="relative flex h-dvh w-full flex-col overflow-hidden"
+            className="tc-app relative flex h-dvh w-full flex-col overflow-hidden"
         >
             <div className="fixed inset-0 z-0 bg-slate-50 dark:bg-slate-950" />
 

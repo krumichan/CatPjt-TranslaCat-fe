@@ -1,5 +1,26 @@
 {
   "Navigation": {
+    "greeting": "Welcome, {name}!",
+    "welcomeHome": "Welcome!",
+    "invitation": "What would you like to explore today?",
+    "hints": {
+      "home": "All services",
+      "cameraTranslation": "Text in photos",
+      "voice": "Live conversations",
+      "content": "Translate passages",
+      "documentTranslation": "Translate a file",
+      "imageTranslation": "Panels and captions",
+      "accountBook": "Income and expenses",
+      "wordbook": "Review saved phrases",
+      "platform": "Read with translation",
+      "languageLearning": "Writing and feedback",
+      "listening": "Listening practice",
+      "chat": "Chat in your language",
+      "friendsTab": "Contacts and requests",
+      "boards": "Posts and replies",
+      "support": "Questions and replies",
+      "guide": "Step-by-step help"
+    },
     "content": "Text translation",
     "documentTranslation": "Documents",
     "imageTranslation": "Comics",

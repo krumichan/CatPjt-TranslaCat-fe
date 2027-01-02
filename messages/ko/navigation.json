@@ -1,5 +1,26 @@
 {
   "Navigation": {
+    "greeting": "반가워요, {name}님!",
+    "welcomeHome": "반가워요!",
+    "invitation": "오늘은 어떤 이야기를 만나 볼까요?",
+    "hints": {
+      "home": "전체 서비스",
+      "cameraTranslation": "사진 속 글자 읽기",
+      "voice": "실시간 대화와 회의",
+      "content": "문장과 문단 번역",
+      "documentTranslation": "파일을 올려 번역",
+      "imageTranslation": "말풍선과 자막 번역",
+      "accountBook": "수입과 지출 관리",
+      "wordbook": "저장한 표현 복습",
+      "platform": "번역하며 읽기",
+      "languageLearning": "작문 연습과 피드백",
+      "listening": "일본어로 듣고 이해하기",
+      "chat": "내 언어로 대화하기",
+      "friendsTab": "친구 목록과 요청",
+      "boards": "게시글과 댓글",
+      "support": "문의하기와 답변 확인",
+      "guide": "기능별 사용 방법"
+    },
     "content": "텍스트 번역",
     "documentTranslation": "문서 번역",
     "imageTranslation": "웹툰 번역",

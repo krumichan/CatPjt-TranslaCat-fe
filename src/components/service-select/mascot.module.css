@@ -12,17 +12,32 @@
 }
 :global(.dark) .frame { background-image: var(--ink-dark, none); }
 .paper {
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    border: 1px solid var(--tc-ocean-border);
+    border-radius: 24px;
     --cream: #fbf8ef;
     --sea: #dbf4f8;
     --wave: #98dfeb;
     background: radial-gradient(ellipse at 88% 98%, var(--sea), transparent 74%), var(--cream);
 }
+.paper::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: url("/images/integrated-b/coast.svg") right bottom / auto min(100%, 160px) no-repeat;
+    mask-image: linear-gradient(90deg, transparent 44%, black 82%);
+    pointer-events: none;
+}
+:global(.dark) .paper::before { filter: saturate(.73) brightness(.72) hue-rotate(20deg); }
 :global(.dark) .paper {
     --cream: #182331;
     --sea: #17445a;
     --wave: #367b97;
 }
-.paper h1, .paper strong {
+.paper h1 {
     text-decoration: underline;
     text-decoration-color: var(--wave);
     text-decoration-thickness: .18em;
@@ -35,5 +50,11 @@
     top: 5%;
     width: 27%;
     height: 90%;
-    max-width: 210px;
+    max-width: 235px;
+}
+
+@media (max-width: 639px) {
+    .paper { border-radius: 18px; }
+    .paper::before { background-size: auto 95px; }
+    .corner { width: 29%; right: 1%; }
 }

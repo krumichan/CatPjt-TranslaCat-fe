@@ -2,6 +2,7 @@ import { useTheme } from "next-themes";
 import { useEffect, useState } from "react";
 import { Moon, Sun } from "lucide-react";
 
+/** 테마 전환은 기존 설정을 유지하고 아이콘만 표시한다. */
 export default function ThemeSwitcher() {
     const [mounted, setMounted] = useState(false);
     const { theme, setTheme } = useTheme();
@@ -18,7 +19,8 @@ export default function ThemeSwitcher() {
     return (
         <button
             onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
-            className="p-2.5 rounded-xl bg-black/5 dark:bg-white/10 border border-black/5 dark:border-white/10 hover:bg-black/10 dark:hover:bg-white/20 transition-all active:scale-95 group"
+            type="button"
+            className="tc-theme transition-colors active:scale-95 group"
             aria-label="Toggle Theme"
         >
             {theme === "dark" ? (

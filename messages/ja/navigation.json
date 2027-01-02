@@ -1,5 +1,26 @@
 {
   "Navigation": {
+    "greeting": "{name}さん、こんにちは！",
+    "welcomeHome": "こんにちは！",
+    "invitation": "今日はどんな物語に出会いましょうか？",
+    "hints": {
+      "home": "サービス一覧",
+      "cameraTranslation": "写真の文字を読む",
+      "voice": "会話や会議を通訳",
+      "content": "文章を翻訳",
+      "documentTranslation": "ファイルを翻訳",
+      "imageTranslation": "吹き出しと字幕を翻訳",
+      "accountBook": "収支の管理",
+      "wordbook": "保存した表現を復習",
+      "platform": "訳文と一緒に読む",
+      "languageLearning": "作文練習と添削",
+      "listening": "聞き取り練習",
+      "chat": "自分の言葉で話す",
+      "friendsTab": "友だちと申請",
+      "boards": "投稿とコメント",
+      "support": "お問い合わせと回答",
+      "guide": "機能ごとの使い方"
+    },
     "content": "テキスト翻訳",
     "documentTranslation": "文書翻訳",
     "imageTranslation": "漫画翻訳",

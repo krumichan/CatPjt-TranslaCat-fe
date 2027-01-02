@@ -81,6 +81,8 @@ export default function UserMenu() {
         });
     };
 
+    // ヘッダーには表示名だけを使い、メールへのフォールバックはメニュー内に限定する。
+    const displayName = session?.user?.name?.trim();
     const userName =
         session?.user?.name ??
         session?.user?.email ??
@@ -95,12 +97,16 @@ export default function UserMenu() {
                 aria-expanded={isOpen}
                 aria-label={t("userMenu")}
                 data-testid="user-menu-toggle"
-                className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-500 transition hover:bg-slate-100 hover:text-slate-950 active:scale-95 dark:border-white/10 dark:bg-white/5 dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-white"
+                className="tc-profile"
             >
-                <CircleUserRound
-                    className="h-5 w-5"
-                    aria-hidden="true"
-                />
+                <span aria-hidden="true">
+                    {displayName ? Array.from(displayName)[0] : <CircleUserRound className="h-5 w-5" />}
+                </span>
+                {displayName && (
+                    <span className="hidden max-w-32 truncate pr-2 text-sm font-semibold md:block">
+                        {displayName}
+                    </span>
+                )}
             </button>
 
             {isOpen && (

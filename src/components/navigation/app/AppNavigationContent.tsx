@@ -35,12 +35,12 @@ export function AppNavigationContent({
         <div className="flex min-h-0 flex-1 flex-col">
             <nav
                 aria-label={t("primaryNavigation")}
-                className="space-y-5 px-2"
+                className="space-y-4 px-2.5"
             >
                 {APP_NAVIGATION_SECTIONS.map((section) => (
                     <section key={section.key}>
                         {!isCollapsed && (
-                            <h2 className="mb-2 px-3 text-[11px] font-black uppercase tracking-[0.2em] text-slate-400">
+                            <h2 className="mb-1.5 px-3 text-xs font-bold uppercase tracking-[0.09em] text-slate-500 dark:text-slate-400">
                                 {t(
                                     section.labelKey === "translations" ? "translations" : `sections.${section.labelKey}`,
                                 )}

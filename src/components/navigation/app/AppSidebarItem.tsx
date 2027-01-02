@@ -87,11 +87,11 @@ export function AppSidebarItem({
             onClick={onNavigate}
             className={commonClassName}
         >
-            <ServiceArt name={`tc-${art}`} className="size-7 shrink-0" />
+            <ServiceArt name={`tc-${art}`} className="size-8 shrink-0" />
 
             {!isCollapsed && (
                 <>
-                    <span className="min-w-0 flex-1 truncate text-sm font-bold">
+                    <span className="min-w-0 flex-1 truncate text-sm font-semibold">
                         {label}
                     </span>
                     {badge}

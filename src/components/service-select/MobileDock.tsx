@@ -29,7 +29,7 @@ export function MobileDock() {
 
     return (
         <nav aria-label={t("primaryNavigation")} data-testid="mobile-dock"
-            className="relative z-20 mx-3 mb-[max(.5rem,env(safe-area-inset-bottom))] flex shrink-0 rounded-3xl border border-slate-200 bg-white p-1 shadow-sm lg:hidden dark:border-white/10 dark:bg-[#192c3f]">
+            className="tc-dock relative z-20 mx-3 mb-[max(.5rem,env(safe-area-inset-bottom))] flex shrink-0 rounded-3xl border border-slate-200 bg-white p-1 shadow-sm lg:hidden dark:border-white/10 dark:bg-[#192c3f]">
             {destinations.map(([href, label, Icon]) => (
                 <Link key={href} href={href} aria-current={path === href ? "page" : undefined}
                     className="flex min-h-12 min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-2xl text-xs font-semibold text-slate-600 aria-[current=page]:bg-indigo-50 aria-[current=page]:text-indigo-700 dark:text-slate-300 dark:aria-[current=page]:bg-white/10 dark:aria-[current=page]:text-blue-200">

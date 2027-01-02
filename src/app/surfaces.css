@@ -1,0 +1,268 @@
+/* B안 공통 표면. 포털 바깥에서도 루트 테마 변수를 사용한다. */
+dialog.b-surface[open] {
+  display: flex;
+  flex-direction: column;
+  margin: auto;
+  padding: 0;
+  max-width: calc(100vw - 24px);
+  overflow: hidden;
+  font-size: 1rem;
+}
+body:has(dialog.b-surface[open]) { overflow: hidden; }
+.tc-dialog.b-surface > header {
+  min-height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.b-body {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 16px 23px 22px;
+  line-height: 1.55;
+}
+.b-body .b-row, .b-row {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  width: 100%;
+  min-height: 66px;
+  padding-block: 10px;
+  font-weight: 650;
+  text-align: start;
+}
+.b-body .b-row + .b-row { border-top: 1px solid var(--tc-ocean-border); }
+.b-body .b-row > span, .b-row > strong { flex: 1; min-width: 0; }
+.b-row > svg:first-child, .b-wave > svg {
+  background: var(--tc-soft);
+  color: var(--tc-blue);
+  width: 41px;
+  height: 41px;
+  padding: 11px;
+  border-radius: 12px;
+  flex: none;
+}
+.b-row > svg:last-child { color: var(--tc-muted); }
+.b-body .b-row:enabled:hover, .b-body a.b-row:hover,
+.b-body .b-row[aria-pressed=true] { color: var(--tc-primary); background: var(--tc-soft); }
+.b-account, .b-translation, .b-notice {
+  border-radius: 12px;
+  background: var(--tc-soft);
+  color: var(--tc-muted);
+  padding: 12px 15px;
+  font-size: .875rem;
+}
+.b-translation { color: var(--tc-primary); margin-block: 10px; font-size: 1rem; }
+.tc-top .tc-profile.b-profile {
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  justify-content: center;
+  border-radius: 11px;
+}
+.tc-dialog .b-body :is(select, input:not([type]), input[type=text], textarea) {
+  border-radius: 11px;
+  border: 1px solid var(--tc-ocean-border);
+  background: var(--tc-panel);
+  color: var(--foreground);
+  max-width: 100%;
+}
+.b-body form { min-width: 0; }
+.b-body form.space-y-4.rounded-2xl { border: none; padding: 0; }
+.b-body :is(button, a):focus-visible { outline-offset: -3px; }
+html input.b-toggle {
+  appearance: none;
+  border-radius: 30px;
+  cursor: pointer;
+  width: 35px;
+  height: 20px;
+  padding: 3px;
+  border: none;
+  background: var(--tc-weak);
+  margin-inline-start: auto;
+  flex: none;
+}
+html input.b-toggle::before {
+  content: "";
+  display: block;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: white;
+}
+html input.b-toggle:checked { background: var(--tc-action); }
+html input.b-toggle:checked::before { transform: translateX(15px); }
+.b-progress { width: 38%; height: 6px; accent-color: var(--tc-blue); border-radius: 8px; overflow: hidden; }
+.b-progress::-webkit-progress-bar { background: var(--tc-ocean-border); }
+.b-progress::-webkit-progress-value { background: var(--tc-blue); }
+
+/* 음성 입력 전에 녹음 없이 표시하는 선택 영역과 정지 파형 */
+.tc-app .b-voice { align-self: start; min-width: 0; }
+.b-voice-title { margin-bottom: 10px; }
+.b-voice-title > p, .b-save > span > span, .b-languages .b-line > p {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+.b-voice .b-modes { margin: 8px 0 14px; }
+.b-voice .b-modes .b-mode { padding: 0 8px; }
+.b-line, .b-voice > div:has(> label > input[type=checkbox]) > label {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  justify-content: space-between;
+  align-items: center;
+  min-height: 63px;
+  padding-block: 11px;
+  font-weight: 650;
+}
+.b-line, .b-voice > div:has(> label > input[type=checkbox]) {
+  border-bottom: 1px solid var(--tc-ocean-border);
+}
+.b-voice > div:has(> label > input[type=checkbox]) { margin-top: 0; }
+.b-voice > div:has(> label > input[type=checkbox]) > label {
+  flex-direction: row-reverse;
+  width: 100%;
+}
+.b-voice .b-line > select[data-b-choice] {
+  width: auto;
+  max-width: 60%;
+  min-height: 37px;
+  height: 37px;
+  border-radius: 10px;
+  font-size: .9rem;
+  font-weight: 650;
+  color: var(--tc-primary);
+  padding-block: 4px;
+}
+.b-voice .b-line label { font-size: inherit; }
+.b-voice .b-line > p { width: 100%; font-size: .8rem; font-weight: 500; margin: 0; }
+.b-voice .b-line .tc-tabs > button { padding-inline: 10px; }
+.b-line.b-save { flex-direction: row-reverse; cursor: pointer; border: none; }
+.b-voice-start { display: flex; gap: 8px; justify-content: end; padding-top: 10px; }
+.b-records { display: grid; gap: 18px; min-width: 0; align-content: start; }
+.b-wave { display: grid; text-align: center; justify-items: center; gap: 16px; }
+.b-wave > svg { width: 72px; height: 72px; border-radius: 50%; padding: 21px; margin-top: 12px; }
+.b-wave h2, .b-book-aside h2 { font-size: 1.12rem; font-weight: 750; }
+.b-wave p, .b-book-aside p { font-size: .86rem; color: var(--tc-muted); }
+.b-bars { height: 54px; width: 100%; display: flex; align-items: center; justify-content: space-between; }
+.b-bars i { background: var(--tc-ocean-border); width: 3px; border-radius: 3px; }
+.b-notice summary { cursor: pointer; font-weight: 650; }
+
+/* 홈, 채팅, 커뮤니티 및 설정의 공통 탐색 */
+.tc-app .b-hub-switch:not(:focus-within) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.b-room-create .b-body main { padding: 0; min-height: 0; color: inherit; background: inherit; }
+.b-room-create main > div { padding: 0; }
+.b-room-create main > div > .grid { display: flex; flex-direction: column; align-items: stretch; }
+.b-room-create main section { max-width: 100%; padding: 12px; }
+.tc-app .b-support { flex-direction: column; background: transparent; border: 0; box-shadow: none; overflow: visible; }
+.tc-app .b-support > aside { width: auto; padding: 0; border: 0; }
+.b-support > aside > div { display: none; }
+.b-support > aside > p { margin: 10px 0; color: var(--tc-muted); }
+.b-support aside .tc-support-tabs { display: flex; flex-direction: row; width: 100%; }
+.b-support aside .tc-support-tabs > button { justify-content: center; }
+.b-support > section { border-radius: 20px; border: 1px solid var(--tc-ocean-border); background: var(--tc-panel); }
+.b-study-tabs {
+  display: flex;
+  align-items: stretch;
+  flex-wrap: wrap;
+  gap: 4px;
+  background: var(--tc-soft);
+  padding: 4px;
+  border-radius: 12px;
+}
+.b-study-tabs > :is(a,details) { flex: 1 0 auto; }
+.b-study-tabs > a, .b-study-tabs > details > summary {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  min-height: 34px;
+  gap: 5px;
+  font-size: .9rem;
+  font-weight: 650;
+  border-radius: 9px;
+  padding: 4px 8px;
+}
+.b-study-tabs > a[aria-current=page] { background: var(--tc-panel); color: var(--tc-primary); }
+.b-words { display: grid; gap: 18px; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); }
+.b-words ul > li { border-radius: 0; padding: 15px 0; border: 0; background: none; }
+.b-words li + li { border-top: 1px solid var(--tc-ocean-border); }
+.b-book-aside { display: grid; place-items: center; text-align: center; gap: 14px; align-self: start; }
+#transaction-form-dialog[data-receipt=false] { width: min(468px,94vw); }
+#transaction-form-dialog[data-receipt=false] form .grid { grid-template-columns: minmax(0,1fr); }
+#transaction-form-dialog[data-receipt=false] form .grid > * { grid-column: auto; }
+.tc-app .tc-dock { margin: 18px 0 0; }
+.tc-auth[data-auth-tab] > div { display: block; max-width: 500px; }
+.tc-auth[data-auth-tab] > div > div:first-child { flex-direction: row; padding: 16px; min-height: 115px; margin-bottom: 16px; }
+.tc-auth[data-auth-tab] > div > div:first-child > :last-child { width: 90px; height: 90px; }
+.tc-auth[data-auth-tab] section { background: var(--tc-panel); color: var(--foreground); border-color: var(--tc-ocean-border); box-shadow: var(--tc-shadow); }
+.tc-auth[data-auth-tab] section h1 { color: inherit; }
+.tc-auth[data-auth-tab] section p { color: var(--tc-muted); }
+
+@media (max-width: 740px) {
+  .b-body { padding: 12px 16px 18px; }
+  .b-words { grid-template-columns: minmax(0, 1fr); }
+  .b-modes .b-mode { font-size: .82rem; }
+  .b-line { min-height: 58px; font-size: .875rem; gap: 4px; }
+  .b-line .tc-tabs > button { font-size: .82rem; }
+  .b-voice .b-line > select[data-b-choice] { max-width: 62%; font-size: .82rem; }
+  .b-study-tabs > a, .b-study-tabs > details > summary { padding: 4px 6px; font-size: .8rem; }
+  .b-study-tabs > a > svg, .b-study-tabs > details > summary > svg { display: none; }
+  .tc-top .tc-profile.b-profile { width: 38px; height: 38px; }
+  .b-support aside .tc-support-tabs > button { padding-inline: 9px; }
+}
+
+.b-requests > .space-y-4 > .rounded-2xl:has(.overflow-x-auto) { display: none; }
+.tc-app .b-chat-head .tc-tabs > a { justify-content: center; }
+.tc-app .b-chat-head .tc-tabs > a svg { display: none; }
+.b-voice .b-mode[aria-checked=true] { background: var(--tc-panel); color: var(--tc-primary); }
+.b-voice .b-voice-start button { min-width: 105px; }
+.b-voice .b-line.b-save > input { margin-inline-start: 0; }
+.b-voice input.b-toggle { margin-inline-start: 0; }
+
+.b-settings { display: grid; align-items: start; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: 18px; }
+.b-settings > section:first-child > div { flex-direction: column; }
+.b-settings > section:first-child { background: var(--tc-panel); border-radius: 20px; border-color: var(--tc-ocean-border); }
+.b-settings .b-settings-list { display: grid; padding-block: 6px; }
+.b-settings-list a + a { border-top: 1px solid var(--tc-ocean-border); }
+.b-settings-list a article { border: 0; padding: 15px 0; background: transparent; box-shadow: none; }
+.b-settings-list a article p { margin-top: 3px; }
+.b-settings-list a:hover article { background: var(--tc-soft); }
+.b-room-create .b-body main form { display: flex; flex-direction: column; gap: 12px; }
+.b-room-create .b-body main form > * { width: 100%; }
+@media (max-width: 740px) {
+  .b-settings { grid-template-columns: minmax(0,1fr); }
+  .tc-top .tc-theme { width: 36px; height: 36px; }
+}
+
+/* 작은 화면에서도 선택창과 입력창의 좌우 여백을 같게 맞춘다. */
+.tc-dialog.b-surface[open], .tc-dialog.tc-notifications {
+  max-width: calc(100vw - clamp(24px, 10vw, 38px));
+}
+.tc-dialog.b-surface > header h2 { margin: 0; }
+.b-support-editor .b-body form > div:last-child { padding-top: 12px; }
+.b-support-editor .b-body textarea { min-height: 120px; resize: vertical; }
+.b-book-create .b-body textarea { min-height: 70px; }
+.b-book-create .b-body label > div input { border: 0; background: transparent; }
+.b-book-create .b-body label > span { margin-bottom: 5px; }
+.b-book-create .b-body form > div:last-child { padding-top: 4px; }
+.b-chat-rooms { display: grid; gap: 12px; padding: 14px; }
+.b-chat-rooms > label { display: flex; align-items: center; gap: 10px; border: 1px solid var(--tc-ocean-border); background: var(--background); border-radius: 12px; padding: 11px 14px; }
+.b-chat-rooms > label input { min-width: 0; flex: 1; color: var(--foreground); }
+.b-chat-rooms > section > a { border-radius: 14px; }
+@media (max-width: 600px) {
+  .b-chat-head .b-chat-actions .tc-btn { font-size: .8125rem; padding-inline: 8px; }
+  .b-chat-head .b-chat-actions { gap: 4px; }
+  .b-chat-head .b-chat-actions .tc-btn svg { display: none; }
+}

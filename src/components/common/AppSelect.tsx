@@ -1,5 +1,6 @@
 "use client";
 
+import { Choice } from "@/components/common/Choice";
 import { forwardRef } from "react";
 import type { SelectHTMLAttributes } from "react";
 
@@ -33,7 +34,7 @@ export const AppSelect = forwardRef<HTMLSelectElement, AppSelectProps>(
         ref,
     ) {
         return (
-            <select
+            <Choice
                 {...props}
                 ref={ref}
                 className={cn(
@@ -48,7 +49,7 @@ export const AppSelect = forwardRef<HTMLSelectElement, AppSelectProps>(
                 )}
             >
                 {children}
-            </select>
+            </Choice>
         );
     },
 );

@@ -7,6 +7,8 @@ import "../globals.css";
 // 画面とポータルの共通スタイルをレイアウトの依存関係として明示する。
 import "../controls.css";
 import "../dialogs.css";
+import "../surfaces.css";
+import { PromptHost } from "@/components/common/PromptHost";
 import AuthContext from "@/components/auth/AuthContext";
 import React from "react";
 import { getMessages } from "next-intl/server";
@@ -61,6 +63,7 @@ export default async function RootLayout(props: {
                     {/* 공개 문서와 인증 화면 사이를 이동해도 테마 공급자는 유지한다. */}
                     <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
                         <AuthContext>
+                            <PromptHost />
                             <main>{props.children}</main>
                         </AuthContext>
                     </ThemeProvider>

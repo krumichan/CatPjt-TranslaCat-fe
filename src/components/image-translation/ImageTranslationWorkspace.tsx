@@ -58,7 +58,7 @@ export function ImageTranslationWorkspace({ initialJobId, sessionId }: { initial
         && [404, 410].includes(readFailure.error.status);
 
     return (
-        <main className="mx-auto min-h-screen max-w-4xl space-y-5 px-4 pb-14 pt-20 text-slate-900 dark:text-slate-100 sm:px-6">
+        <main className="tc-workspace min-h-screen space-y-4">
             <ServiceHeading art="tm-toon" title={messages.title}
                 description={jobId ? undefined : messages.description} />
 

@@ -7,7 +7,7 @@ type SettingsCardGridProps = {
 
 export default function SettingsCardGrid({ cards }: SettingsCardGridProps) {
     return (
-        <section className="grid gap-4 md:grid-cols-2">
+        <section className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
             {cards.map((card) => (
                 <SettingsCard key={card.href} card={card} />
             ))}

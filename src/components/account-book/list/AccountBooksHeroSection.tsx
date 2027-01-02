@@ -33,7 +33,7 @@ export default function AccountBooksHeroSection({
                 <button
                     type="button"
                     onClick={onOpenCreateModal}
-                    className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#c2410c] px-4 py-2 text-sm font-bold text-white transition-colors hover:bg-orange-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-700 dark:bg-[#fdba74] dark:text-[#10182b] dark:hover:bg-orange-200"
+                    className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl bg-[#876000] px-4 py-2 text-sm font-bold text-white transition-colors hover:bg-[#714f00] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--tc-service-accountBook)] dark:bg-[#f1cb7a] dark:text-[#10182b] dark:hover:bg-orange-200"
                 >
                     <Plus className="h-4 w-4" />
                     {t("actions.create")}

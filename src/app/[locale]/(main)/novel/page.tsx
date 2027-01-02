@@ -96,9 +96,9 @@ export default function PlatformSelectPage() {
     };
 
     return (
-        <div ref={topRef} className="mx-auto flex min-h-screen max-w-6xl flex-col gap-6 px-4 py-20 sm:px-7">
+        <div ref={topRef} className="tc-workspace flex min-h-screen flex-col gap-4">
             <ServiceHeading art="t-night" title={t('title')} description={t('subTitle')} />
-            <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(220px,1fr)]">
+            <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(220px,1fr)]">
                 <SelectionGrid
                     items={platforms.map(p => ({ ...p, name: ln(p) }))}
                     selectedId={selectedPlatform?.id}

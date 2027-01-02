@@ -15,12 +15,12 @@ import {
 } from "@/features/image-translation/model";
 import type { ImageTranslationMessages } from "@/features/image-translation/messages";
 
-export const panelStyle = "rounded-2xl border border-slate-200 bg-white p-4 dark:border-slate-700 dark:bg-slate-900 sm:p-5";
+export const panelStyle = "tc-panel rounded-[18px] border border-[var(--tc-ocean-border)] bg-[var(--tc-panel)] p-4 sm:p-6";
 
 export const actionButton = cn(
-    "inline-flex min-h-11 items-center justify-center rounded-xl bg-blue-700 px-4 py-2",
-    "font-semibold text-white transition hover:bg-blue-600 focus-visible:outline-2 focus-visible:outline-offset-2",
-    "focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-blue-600 dark:hover:bg-blue-500",
+    "inline-flex min-h-11 items-center justify-center rounded-xl bg-[#824a9b] px-4 py-2",
+    "font-semibold text-white transition hover:bg-[#653578] focus-visible:outline-2 focus-visible:outline-offset-2",
+    "focus-visible:outline-blue-600 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-[#d5a9eb] dark:text-slate-950 dark:hover:bg-[#e8caf6]",
 );
 export const quietButton = cn(
     "inline-flex min-h-10 items-center justify-center rounded-lg border border-slate-300 px-3 py-2",

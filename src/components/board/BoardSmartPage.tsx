@@ -65,7 +65,7 @@ export function BoardSmartPage() {
     const waiting = status === "loading" || authenticated && (!forums || (legacyPost !== null && !location));
 
     return (
-        <div className="mx-auto max-w-6xl space-y-5 px-4 pb-12 pt-20 sm:px-6">
+        <div className="tc-workspace space-y-4">
             {!showingForum && (
                 <ServiceHeading art="tm-post" title={t("title")}>
                     {authenticated && isAdmin && (

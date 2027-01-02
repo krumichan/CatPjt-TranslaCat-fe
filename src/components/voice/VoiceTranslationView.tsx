@@ -19,7 +19,7 @@ export function VoiceTranslationView({ controller }: VoiceTranslationViewProps) 
     const liveError = controller.live.errorCode;
 
     return (
-        <div className="mx-auto flex max-w-6xl flex-col gap-6 px-4 pb-12 pt-20">
+        <div className="tc-workspace flex flex-col gap-4">
             <ServiceHeading title={t("title")} art="tm-sound"
                 description={controller.live.session ? undefined : t("description")}>
                 <GuideHelpLink topic="voice" variant="text" />

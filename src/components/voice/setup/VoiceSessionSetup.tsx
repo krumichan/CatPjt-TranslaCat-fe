@@ -41,7 +41,7 @@ export function VoiceSessionSetup({ controller }: VoiceSessionSetupProps) {
         (mode === "MIC" || display) && (mode === "MEDIA" || microphone);
 
     return (
-        <section className="rounded-3xl border border-zinc-200 bg-white p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-950">
+        <section className="tc-panel rounded-[18px] border border-[var(--tc-ocean-border)] bg-[var(--tc-panel)] p-4 sm:p-6">
             <div className="mb-6">
                 <div className="flex items-center gap-1">
                     <h2 className="text-lg font-bold">{t("setup.title")}</h2>
@@ -74,7 +74,7 @@ export function VoiceSessionSetup({ controller }: VoiceSessionSetupProps) {
                             className={cn(
                                 "rounded-2xl border p-3 text-left transition disabled:cursor-not-allowed disabled:bg-slate-500/10",
                                 selected
-                                    ? "border-blue-500 bg-blue-50 dark:bg-blue-950/30"
+                                    ? "border-[var(--tc-service-voice)] bg-orange-50 dark:bg-orange-950/30"
                                     : "border-zinc-200 hover:border-zinc-400 dark:border-zinc-800",
                             )}
                         >
@@ -227,7 +227,7 @@ export function VoiceSessionSetup({ controller }: VoiceSessionSetupProps) {
                     type="button"
                     onClick={() => void controller.start()}
                     disabled={!supports(setup.mode) || !controller.canStart || controller.isBusy}
-                    className="w-full rounded-2xl bg-blue-700 px-6 sm:w-auto py-3 font-semibold text-white transition hover:bg-blue-500 disabled:cursor-not-allowed disabled:opacity-50"
+                    className="w-full rounded-xl bg-[#a84f2d] px-6 sm:w-auto py-3 font-semibold text-white transition hover:bg-[#8f4225] disabled:cursor-not-allowed disabled:opacity-50"
                 >
                     {controller.phase === "PREPARING"
                         ? t("action.preparing")

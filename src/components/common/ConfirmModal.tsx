@@ -128,13 +128,13 @@ export default function ConfirmModal({
             <section
                 role="dialog"
                 aria-modal="true"
-                className="w-full max-w-lg overflow-hidden rounded-4xl border border-slate-200 bg-white text-slate-950 shadow-2xl dark:border-white/10 dark:bg-slate-950 dark:text-white"
+                className="max-h-[calc(100dvh-3rem)] w-full max-w-lg overflow-y-auto rounded-[22px] border border-[var(--tc-ocean-border)] bg-[var(--tc-panel)] text-[var(--foreground)] shadow-xl"
                 onMouseDown={(event) => event.stopPropagation()}
                 onClick={(event) => event.stopPropagation()}
             >
                 <header className="flex items-start justify-between gap-4 p-5">
                     <div className="min-w-0">
-                        <h2 className="text-xl font-black text-slate-950 dark:text-white">
+                        <h2 className="text-lg font-extrabold tracking-tight">
                             {title}
                         </h2>
 

@@ -20,7 +20,7 @@ export default function SettingsPage() {
     );
 
     return (
-        <div className="mx-auto flex w-full max-w-6xl flex-col gap-5 px-4 pt-20 pb-10 sm:px-6 lg:px-8">
+        <div className="tc-workspace flex flex-col gap-4">
             <SettingsHeader />
 
             <AccountInfoCard

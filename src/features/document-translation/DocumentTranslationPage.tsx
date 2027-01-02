@@ -24,7 +24,7 @@ export function DocumentTranslationPage({ jobId }: { jobId?: string }) {
 
     // 소유 세션이 바뀌면 하위 화면의 파일, 요청 및 작업 상태도 초기화한다.
     return (
-        <section className="mx-auto grid w-full max-w-3xl items-start gap-5 px-4 pb-14 pt-20 sm:px-8 xl:max-w-5xl xl:grid-cols-[0.85fr_1.15fr]">
+        <section className="tc-workspace grid grid-cols-1 items-start gap-4">
             <ServiceHeading art="tm-paper" title={copy.title}
                 description={jobId ? undefined : copy.description} />
 

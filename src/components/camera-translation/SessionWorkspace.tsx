@@ -14,9 +14,9 @@ import { useCameraTranslation } from "@/features/camera-translation/useCameraTra
 import { useStillCamera } from "@/features/camera-translation/useStillCamera";
 import { Link } from "@/navigation";
 
-const panel = "rounded-2xl border border-slate-200 bg-white p-5 dark:border-slate-700 dark:bg-slate-900";
+const panel = "tc-panel rounded-[18px] border border-[var(--tc-ocean-border)] bg-[var(--tc-panel)] p-4 sm:p-6";
 const button = "inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-slate-300 px-3 py-2 text-sm font-semibold disabled:opacity-50 dark:border-slate-600";
-const action = "inline-flex min-h-11 items-center justify-center rounded-xl bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800 disabled:opacity-50";
+const action = "inline-flex min-h-11 items-center justify-center rounded-xl bg-[#147568] px-4 py-2 text-sm font-semibold text-white hover:bg-[#0d6358] disabled:opacity-50";
 
 /** 로그인 계정이 바뀌면 미리보기와 편집 상태도 함께 폐기한다. */
 export function SessionWorkspace({ sessionId }: { sessionId: string }) {
@@ -102,14 +102,14 @@ export function SessionWorkspace({ sessionId }: { sessionId: string }) {
     });
 
     return (
-        <main className="mx-auto w-full max-w-6xl space-y-6 px-5 pb-12 pt-20 sm:px-8">
+        <main className="tc-workspace space-y-4">
             <ServiceHeading art="tm-photo" title={copy.cameraTitle} description={copy.cameraDescription}>
                 <Link href={WORDBOOK_PATH} className={button}>
                     <BookOpen className="size-4" aria-hidden="true" /> {copy.wordbookTitle}
                 </Link>
             </ServiceHeading>
 
-            <div className="mx-auto max-w-4xl space-y-5"
+            <div className="mx-auto max-w-5xl space-y-4"
                 onDragOver={event => event.preventDefault()}
                 onDrop={event => {
                     event.preventDefault();
@@ -151,8 +151,8 @@ export function SessionWorkspace({ sessionId }: { sessionId: string }) {
                         )}
                     </div>
                     {!flow.photo && cameraStatus === "closed" && (
-                        <div className="rounded-2xl border-2 border-dashed border-indigo-200 bg-indigo-50/40 p-5 text-center dark:border-slate-600">
-                            <ImagePlus className="mx-auto mb-2 size-9 text-indigo-500" aria-hidden="true" />
+                        <div className="rounded-2xl border-2 border-dashed border-[var(--tc-ocean-border)] bg-[var(--tc-soft)] px-4 py-10 text-center">
+                            <ImagePlus className="mx-auto mb-2 size-10 text-[var(--tc-mint)]" aria-hidden="true" />
                             <p className="text-sm font-semibold">{copy.hint}</p>
                             <span className="text-xs">JPEG · PNG · WebP · {copy.fileLimit}</span>
                         </div>

@@ -123,7 +123,7 @@ export function DocumentUploadForm({ loginSessionId, copy }: Props) {
                         htmlFor={inputId}
                         onDragOver={(event) => event.preventDefault()}
                         onDrop={handleDrop}
-                        className="flex min-h-35 cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-blue-300 bg-blue-50/70 px-4 py-5 text-center font-semibold text-blue-800 hover:bg-blue-50 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-blue-600 dark:border-blue-800 dark:bg-blue-950/50 dark:text-blue-200"
+                        className="flex min-h-44 cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-blue-300 bg-[var(--tc-soft)] px-4 py-5 text-center font-semibold text-blue-800 hover:bg-blue-50 focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-blue-600 dark:border-blue-800 dark:bg-blue-950/50 dark:text-blue-200"
                     >
                         <UploadCloud className="size-6" aria-hidden="true" />
                         {copy.chooseFile}

@@ -21,7 +21,7 @@ export function SupportView({ controller }: { controller: SupportController }) {
 
     // 조회 상태와 개별 작업 오류를 나누고, 인증과 조회가 준비된 경우에만 현재 화면을 연다.
     return (
-        <div className="mx-auto max-w-6xl space-y-6 px-4 pb-12 pt-20">
+        <div className="tc-workspace space-y-4">
             <ServiceHeading art={controller.isAdmin ? "tm-admin" : "tm-help"}
                 title={t(controller.isAdmin ? "adminTitle" : "title")}>
                 <GuideHelpLink topic="support" variant="text" />
@@ -33,7 +33,7 @@ export function SupportView({ controller }: { controller: SupportController }) {
                 <section
                     aria-label={t("contentRegion")}
                     aria-busy={isLoading || controller.isBusy}
-                    className="min-w-0 flex-1 p-5 sm:p-8"
+                    className="min-w-0 flex-1 p-4 sm:p-6"
                 >
                     {!isComposing && controller.authStatus === "authenticated" && (
                         <button
@@ -41,7 +41,7 @@ export function SupportView({ controller }: { controller: SupportController }) {
                             disabled={isLoading || controller.isBusy}
                             onClick={controller.reload}
                             aria-label={t("refresh")}
-                            className="float-right ml-3 rounded-lg p-2 text-slate-400 hover:bg-slate-50 hover:text-violet-600 disabled:opacity-50 dark:hover:bg-white/5"
+                            className="float-right ml-3 rounded-lg p-2 text-slate-400 hover:bg-slate-50 hover:text-[var(--tc-service-support)] disabled:opacity-50 dark:hover:bg-white/5"
                         >
                             <RefreshCw className="h-4 w-4" aria-hidden="true" />
                         </button>
@@ -51,7 +51,7 @@ export function SupportView({ controller }: { controller: SupportController }) {
                             type="button"
                             disabled={controller.isBusy}
                             onClick={() => controller.navigate(tab)}
-                            className="mb-7 inline-flex min-h-9 items-center gap-2 text-sm text-slate-500 hover:text-violet-600 disabled:opacity-50 dark:text-slate-400"
+                            className="mb-7 inline-flex min-h-9 items-center gap-2 text-sm text-slate-500 hover:text-[var(--tc-service-support)] disabled:opacity-50 dark:text-slate-400"
                         >
                             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
                             {t("backToList")}

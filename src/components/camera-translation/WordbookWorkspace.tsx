@@ -111,7 +111,7 @@ export function WordbookWorkspace({ sessionId }: { sessionId: string }) {
     }
 
     return (
-        <main className="mx-auto w-full max-w-4xl space-y-6 px-5 pb-12 pt-20 sm:px-8">
+        <main className="tc-workspace space-y-4">
             <ServiceHeading art="tm-cards" title={copy.wordbookTitle} description={copy.wordbookDescription}>
                 <Link href={CAMERA_TRANSLATION_PATH} className={button}>
                     <Camera className="size-4" aria-hidden="true" /> {copy.cameraTitle}

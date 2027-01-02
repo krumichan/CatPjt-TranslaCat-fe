@@ -102,7 +102,7 @@ export function ChatHubTabs({
         <div
             role="tablist"
             aria-label={t("ariaLabel")}
-            className="grid grid-cols-2 gap-2 rounded-2xl border border-slate-200 bg-white p-1.5 shadow-sm dark:border-slate-800 dark:bg-slate-900"
+            className="grid grid-cols-2 gap-1 rounded-2xl border border-[var(--tc-ocean-border)] bg-[var(--tc-soft)] p-1"
         >
             <button
                 id={TAB_BUTTON_IDS.chat}
@@ -116,7 +116,7 @@ export function ChatHubTabs({
                     handleKeyDown(event, "chat")
                 }
                 className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold transition ${activeTab === "chat"
-                        ? "bg-blue-600 text-white shadow-sm"
+                        ? "bg-[var(--tc-panel)] text-[var(--tc-service-chat)] shadow-sm"
                         : "text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white"
                     }`}
             >
@@ -139,7 +139,7 @@ export function ChatHubTabs({
                     handleKeyDown(event, "friends")
                 }
                 className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold transition ${activeTab === "friends"
-                        ? "bg-orange-500 text-white shadow-sm dark:bg-orange-400 dark:text-slate-950"
+                        ? "bg-[var(--tc-panel)] text-[var(--tc-rose)] shadow-sm"
                         : "text-slate-500 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-white"
                     }`}
             >

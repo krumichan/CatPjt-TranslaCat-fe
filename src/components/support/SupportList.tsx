@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { Choice } from "@/components/common/Choice";
 import { ChevronLeft, ChevronRight, Plus, Search } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -12,6 +13,8 @@ import type { SupportController } from "@/hooks/support/useSupportController";
 /** 현재 고객지원 탭의 목록과 페이지 조작을 표시한다. 문의 검색·상태 필터를 이동 요청에 보존하고 생성 가능한 경우에만 작성 화면을 연다. */
 export function SupportList({ controller }: { controller: SupportController }) {
     const t = useTranslations("Support");
+    const nav = useTranslations("Navigation.panel");
+    const [filter, setFilter] = useState("");
     const { tab, isAdmin, items, navigate, page, totalPages, status, search } = controller;
 
     // 공지는 공통 제목을 사용하고, 문의와 쪽지는 관리자 여부에 맞는 제목을 고른다.
@@ -23,6 +26,10 @@ export function SupportList({ controller }: { controller: SupportController }) {
         : tab === "inquiries" && isAdmin
             ? "inquiries.adminEmpty"
             : `${tab}.empty`;
+
+    const matches = tab === "inquiries" ? items : items.filter((item) =>
+        item.title.toLocaleLowerCase().includes(filter.trim().toLocaleLowerCase()),
+    );
 
     return (
         <div>
@@ -47,6 +54,12 @@ export function SupportList({ controller }: { controller: SupportController }) {
                 )}
             </div>
 
+            {tab !== "inquiries" && (
+                <label className="b-post-search">
+                    <input type="search" placeholder={nav("filter")} aria-label={nav("filter")}
+                        value={filter} onChange={event => setFilter(event.target.value)} />
+                </label>
+            )}
             {tab === "inquiries" && (
                 <form
                     key={`${status ?? ""}:${search}`}
@@ -90,9 +103,9 @@ export function SupportList({ controller }: { controller: SupportController }) {
             )}
 
             <div className="border-t border-slate-200 dark:border-white/10">
-                {items.length === 0 ? (
+                {matches.length === 0 ? (
                     <p className="py-20 text-center text-sm leading-6 text-slate-500 dark:text-slate-400">{t(emptyKey)}</p>
-                ) : items.map((item) => (
+                ) : matches.map((item) => (
                     <SupportListRow
                         key={item.id}
                         item={item}

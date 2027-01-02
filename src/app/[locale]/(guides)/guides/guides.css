@@ -70,3 +70,21 @@
 .tc-guide-index a:is(:hover, :focus-visible) { background: var(--color-fd-accent); }
 .tc-guide-index small { display: block; margin-top: 4px; color: var(--color-fd-muted-foreground); }
 .tc-guide-index p { padding: 18px; }
+
+/* 문서별 영구 주소와 목차를 유지하면서 시작 페이지의 탐색 영역을 서비스 목록으로 표시한다. */
+.tc-docs #nd-page:has(.tc-guide-index) > h1 {
+    font-size: clamp(1.35rem, 3vw, 1.91rem);
+    font-weight: 780;
+    letter-spacing: -.035em;
+}
+.tc-guide-index { padding: 16px; border-radius: 20px; }
+.tc-guide-index label {
+    background: var(--background);
+    border: 1px solid var(--tc-ocean-border);
+    border-radius: 12px;
+    margin-bottom: 12px;
+}
+.tc-guide-index a { min-height: 70px; padding-inline: 8px; border-radius: 10px; }
+.tc-guide-index a > span { min-width: 0; overflow-wrap: anywhere; }
+.tc-guide-index a strong { font-size: 1rem; }
+.tc-guide-index a small { font-size: .86rem; line-height: 1.55; }

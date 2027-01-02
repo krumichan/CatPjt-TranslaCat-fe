@@ -28,7 +28,8 @@ export function useSupportController() {
     const { data: session, status: authStatus } = useSession();
     const router = useRouter();
     const params = useSearchParams();
-    const tab = parseSupportTab(params.get("tab"));
+    // 주소가 없는 첫 진입만 공지로 열고 알림·문의 링크의 기존 해석을 유지한다.
+    const tab = params.toString() ? parseSupportTab(params.get("tab")) : "notices";
     const id = parseSupportId(params.get("id"));
     const replyId = parseSupportId(params.get("replyId"));
     const notificationId = parseSupportId(params.get("notificationId"));

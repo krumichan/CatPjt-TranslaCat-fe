@@ -93,7 +93,7 @@ export function SupportView({ controller }: { controller: SupportController }) {
                             <SupportContentDetail item={detail} controller={controller} />
                         )
                     ) : (
-                        <SupportList controller={controller} />
+                        <SupportList key={tab} controller={controller} />
                     )}
                 </section>
             </div>

@@ -26,7 +26,7 @@ export function BoardDirectory({ forums, group }: {
     const categories = forums.filter((forum) => forum.type === group);
 
     return (
-        <div className="space-y-4">
+        <div className="b-directory tc-panel space-y-4">
             <nav aria-label={t("boardGroups")} className="tc-tabs">
                 {BOARD_TOPIC_TYPES.map((type) => {
                     const Icon = GROUP_ICONS[type];
@@ -67,11 +67,12 @@ export function BoardDirectory({ forums, group }: {
                 {t("categoriesFor", { group: label[group] })}<ChevronDown size={16} aria-hidden />
             </button>
             {open && (
-                <Surface title={t("boardGroups")} onDismiss={() => setOpen(false)} className="tc-options">
+                <Surface title={t("boardGroups")} onDismiss={() => setOpen(false)} className="tc-options b-board-picker">
                     {categories.map((forum) => (
                         <Link key={forum.id} href={boardPath(forum.id)} className="b-row"
                             onClick={() => setOpen(false)}>
-                            {forum.name ?? (forum.type === "MEMBER" ? t("generalForum") : t(forum.type))}
+                            <ClipboardList size={18} aria-hidden />
+                            <span>{forum.name ?? (forum.type === "MEMBER" ? t("generalForum") : t(forum.type))}</span>
                             <ChevronRight size={16} aria-hidden />
                         </Link>
                     ))}

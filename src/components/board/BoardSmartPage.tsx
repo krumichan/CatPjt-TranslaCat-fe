@@ -93,6 +93,7 @@ export function BoardSmartPage() {
                 <p role="alert" className={boardErrorStyle}>{t("accessError")}</p>
             ) : (
                 <>
+                    <div className={showingForum ? "contents" : "b-forums"}>
                     {!showingForum && <BoardDirectory forums={forums} group={group} />}
                     {forum && (
                         // 게시판을 전환하면 현재 글·댓글·잠금 해제 캐시를 분리한다.
@@ -103,6 +104,7 @@ export function BoardSmartPage() {
                             <BoardWorkspace embedded={!showingForum} forum={forum} post={post} language={language} login={login} sort={sort} />
                         </SWRConfig>
                     )}
+                    </div>
                 </>
             )}
         </div>

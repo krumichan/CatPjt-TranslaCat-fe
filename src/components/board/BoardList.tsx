@@ -32,6 +32,7 @@ export function BoardList({ forum, locale, login, api, sort }: {
     const router = useRouter();
     const [page, setPage] = useState(0);
     const [composing, setComposing] = useState(false);
+    const [query, setQuery] = useState("");
     const [originals, setOriginals] = useState(false);
 
     // 요청 범위별로 목록을 나누고 번역 대기 중인 항목이 있을 때 목록을 갱신한다.
@@ -45,10 +46,17 @@ export function BoardList({ forum, locale, login, api, sort }: {
     );
     const dateFormat = useMemo(() => new Intl.DateTimeFormat(locale), [locale]);
 
+    // 현재 페이지에 표시할 수 있는 제목과 작성자만 검색하며 잠긴 글의 원문은 제외한다.
+    const filter = query.trim().toLocaleLowerCase();
+    const matches = data?.items.filter((entry) => {
+        const title = entry.locked ? t("secretPost") : (!originals && entry.translatedTitle) || entry.title;
+        return [title, entry.author ?? t("anonymousAuthor")].join(" ").toLocaleLowerCase().includes(filter);
+    }) ?? [];
+
     return (
         <>
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-4 py-3 sm:px-5 dark:border-white/10">
-                <nav aria-label={t("sort")} className="tc-tabs">
+                <nav aria-label={t("sort")} className="tc-tabs b-sort">
                     {(["LATEST", "POPULAR"] as const).map((order) => (
                         <Link
                             key={order}
@@ -73,8 +81,8 @@ export function BoardList({ forum, locale, login, api, sort }: {
                         <Languages className="size-4" aria-hidden="true" />
                         {t(originals ? "showTranslation" : "showOriginal")}
                     </button>
-                    <button type="button" className={boardPrimaryButton} onClick={() => setComposing(true)}>
-                        <PencilLine className="size-4" aria-hidden="true" />
+                    <button type="button" className={cn(boardPrimaryButton, "b-compose")} onClick={() => setComposing(true)}>
+                        <PencilLine size={19} aria-hidden="true" />
                         {t("newPost")}
                     </button>
                 </div>
@@ -95,13 +103,17 @@ export function BoardList({ forum, locale, login, api, sort }: {
                     />
                 </Surface>
             )}
+            <label className="b-post-search">
+                <input type="search" value={query} onChange={(event) => setQuery(event.target.value)}
+                    placeholder={t("postTitle") + " · " + t("author")} aria-label={t("postTitle") + " · " + t("author")} />
+            </label>
             {error ? (
                 <p role="alert" className={cn(boardErrorStyle, "m-4 sm:mx-5")}>{t(boardError(error))}</p>
             ) : isLoading ? (
                 <p role="status" className="border-t border-slate-200 px-4 py-10 text-center text-sm dark:border-white/10">
                     {t("loading")}
                 </p>
-            ) : data?.items.length ? (
+            ) : matches.length ? (
                 <>
                     <div
                         aria-hidden="true"
@@ -118,7 +130,7 @@ export function BoardList({ forum, locale, login, api, sort }: {
                     </div>
                     {/* 모바일에서는 제목 아래에 작성자와 날짜를 배치하고 제목 전체를 읽을 수 있게 줄바꿈한다. */}
                     <ul className="divide-y divide-slate-100 dark:divide-white/10">
-                        {data.items.map((entry) => (
+                        {matches.map((entry) => (
                             <li key={entry.id}>
                                 <Link
                                     href={boardPath(forum.id, sort, entry.id)}

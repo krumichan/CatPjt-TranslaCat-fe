@@ -1,3 +1,4 @@
+import { Check } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useTranslations } from "next-intl";
 import { boardError, BOARD_FILE_LIMIT, BOARD_R2_LIMIT, type BoardApi } from "@/services/board/boardService";
@@ -162,12 +163,13 @@ export function BoardComposer({ board, api, post, initial, save, close }: {
                 </div>
             )}
             {error && <p role="alert" className={boardErrorStyle}>{t(error)}</p>}
-            <div className="flex flex-wrap gap-2">
-                <button type="submit" className={boardPrimaryButton} disabled={busy}>
-                    {t(busy ? "saving" : "save")}
-                </button>
+            <div className="tc-dialog-actions">
                 <button type="button" className={boardSecondaryButton} disabled={busy} onClick={close}>
                     {t("cancel")}
+                </button>
+                <button type="submit" className={boardPrimaryButton} disabled={busy}>
+                    <Check size={19} aria-hidden />
+                    {t(busy ? "saving" : "save")}
                 </button>
             </div>
         </form>

@@ -49,7 +49,7 @@ export function SupportComposerView({ controller, composer }: { controller: Supp
             {tab === "inquiries" && (
                 <label className={supportLabel}>
                     {t("form.category")}
-                    <Choice
+                    <Choice data-support-category=""
                         value={draft.category}
                         onChange={(event) => updateDraft("category", event.target.value as SupportCategory)}
                         disabled={isBusy}

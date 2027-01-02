@@ -9,7 +9,6 @@ import type { useCameraTranslation } from "@/features/camera-translation/useCame
 
 type Photo = ReturnType<typeof useCameraTranslation>["photo"];
 type Output = Awaited<ReturnType<typeof composeImage>> & { url: string; page: RenderInput };
-const control = "min-h-10 rounded-xl border border-slate-300 px-3 text-sm font-semibold aria-pressed:bg-blue-700 aria-pressed:text-white";
 
 type RenderInput = Pick<Photo, "blob" | "width" | "height" | "lines" | "translations">;
 
@@ -62,22 +61,6 @@ export function CameraPreview({ photo, copy, targetLanguage }: {
 
     return (
         <div className="space-y-3">
-            {result && result.painted.length > 0 && (
-                <div className="flex flex-wrap items-center gap-2">
-                    <div className="tc-tabs">
-                    {(["original", "translated", "compare"] as const).map(value => (
-                        <button type="button" key={value} aria-pressed={mode === value} className={control}
-                            onClick={() => setMode(value)}>{copy[value]}</button>
-                    ))}
-                    </div>
-                    <button className={control + " ml-auto"} type="button"
-                        onClick={() => downloadImage(result.blob, "translation.png")}>{copy.download}</button>
-                </div>
-            )}
-            {result && mode === "compare" && (
-                <input type="range" min={0} max={100} value={ratio} className="w-full" aria-label={copy.compare}
-                    onChange={e => setRatio(Number(e.target.value))} />
-            )}
             <div className="max-h-[68vh] overflow-auto rounded-xl bg-slate-100 dark:bg-slate-950">
                 <div className="relative mx-auto" style={{ maxWidth: photo.width }}>
                     <Image src={photo.url} width={photo.width} height={photo.height} alt={copy.preview}
@@ -89,6 +72,22 @@ export function CameraPreview({ photo, copy, targetLanguage }: {
                     )}
                 </div>
             </div>
+            {result && result.painted.length > 0 && (
+                <div className="flex flex-wrap items-center gap-2">
+                    <div className="tc-tabs">
+                    {(["original", "translated", "compare"] as const).map(value => (
+                        <button type="button" key={value} aria-pressed={mode === value} 
+                            onClick={() => setMode(value)}>{copy[value]}</button>
+                    ))}
+                    </div>
+                    <button className="tc-btn b-small ml-auto" type="button"
+                        onClick={() => downloadImage(result.blob, "translation.png")}>{copy.download}</button>
+                </div>
+            )}
+            {result && mode === "compare" && (
+                <input type="range" min={0} max={100} value={ratio} className="w-full" aria-label={copy.compare}
+                    onChange={e => setRatio(Number(e.target.value))} />
+            )}
             {result && result.skipped.length > 0 && <p role="status">{copy.skipped} ({result.skipped.length})</p>}
             {failed === page && <p role="alert">{copy.layoutError}</p>}
         </div>

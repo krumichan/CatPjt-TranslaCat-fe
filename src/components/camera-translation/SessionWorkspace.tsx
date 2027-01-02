@@ -1,13 +1,12 @@
 "use client";
 
-import { Pencil } from "lucide-react";
 import { Surface } from "@/components/common/Surface";
 import { Choice } from "@/components/common/Choice";
 import { ServiceHeading } from "@/components/service-select/ServiceHeading";
 
-import { BookOpen, Camera, ImagePlus } from "lucide-react";
+import { BookOpen, Camera, Check, ClipboardList, ImagePlus, Languages, Pencil } from "lucide-react";
 import { CameraPreview } from "./CameraPreview";
-import { useLocale } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 
 import { getCameraCopy } from "@/features/camera-translation/messages";
@@ -29,7 +28,20 @@ export function SessionWorkspace({ sessionId }: { sessionId: string }) {
     const flow = useCameraTranslation(sessionId, copy);
     const { videoRef, status: cameraStatus, ready, setReady, closeCamera, openCamera } = useStillCamera();
     const [cameraError, setCameraError] = useState(false);
-    const [editing, setEditing] = useState<string | null>(null);
+    const nav = useTranslations("Navigation.panel");
+    const [editing, setEditing] = useState<{ id: string; source: string; translation: string } | null>(null);
+
+    // 취소할 때 원래 번역과 저장 상태를 보존하기 위해 명시적으로 적용할 때만 페이지를 갱신한다.
+    function openEditor(id?: string) {
+        const line = flow.segments?.find((item) => item.id === id);
+        if (!line) return;
+        setEditing({
+            id: line.id,
+            source: line.text,
+            translation: flow.photo.translations.get(line.id)?.text ?? "",
+        });
+    }
+
     const [inputError, setInputError] = useState("");
     const busy = flow.busy !== null;
     const progress = {
@@ -119,7 +131,7 @@ export function SessionWorkspace({ sessionId }: { sessionId: string }) {
                     importFiles(Array.from(event.dataTransfer.files));
                 }}>
                 <section className={`${panel} space-y-4`} aria-label={copy.preview}>
-                    <div className="flex flex-wrap gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
                         <label className={`${action} gap-2 cursor-pointer focus-within:outline-2 ${busy ? "opacity-50" : ""}`}>
                             <ImagePlus className="size-4" aria-hidden="true" /> {copy.chooseFile}
                             <input
@@ -134,11 +146,11 @@ export function SessionWorkspace({ sessionId }: { sessionId: string }) {
                                 }}
                             />
                         </label>
-                        <button type="button" className={button} disabled={busy} onClick={() => void pasteImage()}>
-                            {copy.paste}
+                        <button type="button" className="tc-btn b-small" disabled={busy} onClick={() => void pasteImage()}>
+                            <ClipboardList size={16} aria-hidden /> {copy.paste}
                         </button>
                         {cameraStatus === "closed" ? (
-                            <button type="button" className={button} disabled={busy} onClick={() => void startCamera()}>
+                            <button type="button" className="tc-btn b-small" disabled={busy} onClick={() => void startCamera()}>
                                 <Camera className="size-4" aria-hidden="true" /> {copy.openCamera}
                             </button>
                         ) : (
@@ -232,12 +244,12 @@ export function SessionWorkspace({ sessionId }: { sessionId: string }) {
                             <>
                                 <div className="flex flex-wrap items-center justify-between gap-2">
                                     <p className="text-sm text-slate-600 dark:text-slate-300">{copy.selection}</p>
-                                    <button type="button" className={button} onClick={() => setEditing(String(flow.segments?.[0]?.id))} disabled={busy}>
+                                    <button type="button" className={button} onClick={() => openEditor(flow.segments?.[0]?.id)} disabled={busy}>
                                         {copy.edit}
                                     </button>
                                     <button type="button" className={action} disabled={!flow.canTranslate || busy}
                                         onClick={() => void flow.translate()}>
-                                        {copy.translate}
+                                        <Languages size={19} aria-hidden /> {copy.translate}
                                     </button>
                                 </div>
                                 <ul className="max-h-[32rem] space-y-3 overflow-y-auto">
@@ -255,42 +267,57 @@ export function SessionWorkspace({ sessionId }: { sessionId: string }) {
                                                     <span className="break-words">{segment.text}</span>
                                                 </label>
                                                 <button className="tc-mini" type="button" aria-label={`${copy.edit} · ${segment.text}`} disabled={busy}
-                                                    onClick={() => setEditing(String(segment.id))}>
+                                                    onClick={() => openEditor(segment.id)}>
                                                     <Pencil size={16} aria-hidden />
                                                 </button>
-                                                {editing === String(segment.id) && (
-                                                    <Surface title={copy.edit} onDismiss={() => setEditing(null)}>
-                                                    <div className="grid gap-2 sm:grid-cols-2">
-                                                        {canFocus && (
-                                                            <div className="flex flex-wrap items-center gap-2 sm:col-span-2">
-                                                                <button type="button" className={button}
-                                                                    disabled={busy || suggestion?.id === segment.id}
-                                                                    onClick={() => void flow.reread(segment)}>
-                                                                    {copy.focus}
-                                                                </button>
-                                                                {suggestion?.id === segment.id && (
-                                                                    <>
-                                                                        <span className="break-all">{suggestion.text}</span>
-                                                                        <button type="button" className={button} disabled={busy}
-                                                                            onClick={() => flow.edit(segment.id, true, suggestion.text)}>
-                                                                            {copy.apply}
-                                                                        </button>
-                                                                    </>
-                                                                )}
-                                                            </div>
-                                                        )}
-                                                        <textarea className="rounded-lg border bg-transparent p-2"
-                                                            aria-label={copy.original} disabled={busy} value={segment.text}
-                                                            onChange={event => flow.edit(segment.id, true, event.target.value)} />
-                                                        <textarea className="rounded-lg border bg-transparent p-2"
-                                                            aria-label={copy.translated} disabled={busy} value={result?.text ?? ""}
-                                                            onChange={event => flow.edit(segment.id, false, event.target.value)} />
-                                                    </div>
-                                                    <footer className="tc-dialog-actions mt-4">
-                                                        <button type="button" className="tc-btn tc-fill" onClick={() => setEditing(null)}>
-                                                            {copy.done}
-                                                        </button>
-                                                    </footer>
+                                                {editing?.id === segment.id && (
+                                                    <Surface className="b-photo-editor" title={copy.edit} onDismiss={() => setEditing(null)}>
+                                                        <div className="grid gap-4">
+                                                            {canFocus && (
+                                                                <div className="flex flex-wrap items-center gap-2">
+                                                                    <button type="button" className={button}
+                                                                        disabled={busy || suggestion?.id === segment.id}
+                                                                        onClick={() => void flow.reread(segment)}>
+                                                                        {copy.focus}
+                                                                    </button>
+                                                                    {suggestion?.id === segment.id && (
+                                                                        <>
+                                                                            <span className="break-all">{suggestion.text}</span>
+                                                                            <button type="button" className={button} disabled={busy}
+                                                                                onClick={() => setEditing({ ...editing, source: suggestion.text, translation: "" })}>
+                                                                                {copy.apply}
+                                                                            </button>
+                                                                        </>
+                                                                    )}
+                                                                </div>
+                                                            )}
+                                                            <label>{copy.original}
+                                                                <textarea aria-label={copy.original} disabled={busy} value={editing.source}
+                                                                    onChange={(event) => setEditing({
+                                                                        ...editing, source: event.target.value, translation: "",
+                                                                    })} />
+                                                            </label>
+                                                            <label>{copy.translated}
+                                                                <textarea aria-label={copy.translated} disabled={busy} value={editing.translation}
+                                                                    onChange={(event) => setEditing({ ...editing, translation: event.target.value })} />
+                                                            </label>
+                                                        </div>
+                                                        <footer className="tc-dialog-actions mt-4">
+                                                            <button type="button" className="tc-btn" onClick={() => setEditing(null)}>
+                                                                {nav("abort")}
+                                                            </button>
+                                                            <button type="button" className="tc-btn tc-fill" disabled={busy} onClick={() => {
+                                                                // 원문이 바뀌면 이전 번역을 폐기한 뒤 새 번역만 연결한다.
+                                                                const changed = editing.source !== segment.text;
+                                                                if (changed) flow.edit(segment.id, true, editing.source);
+                                                                if (editing.translation !== (changed ? "" : result?.text ?? "")) {
+                                                                    flow.edit(segment.id, false, editing.translation);
+                                                                }
+                                                                setEditing(null);
+                                                            }}>
+                                                                <Check size={19} aria-hidden /> {copy.apply}
+                                                            </button>
+                                                        </footer>
                                                     </Surface>
                                                 )}
                                                 {result && (

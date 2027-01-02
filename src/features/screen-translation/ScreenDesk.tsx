@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { useLocale } from "next-intl";
+import { Choice } from "@/components/common/Choice";
+import { ServiceHeading } from "@/components/service-select/ServiceHeading";
+import { useLocale, useTranslations } from "next-intl";
 import {
     ArrowRight, Crop, ImagePlus, LockKeyhole, Maximize2, Minimize2, Monitor, Pause, Play, Settings2, Square,
 } from "lucide-react";
@@ -70,6 +72,8 @@ export function ScreenDesk({ account, login, admin, settings }: Props) {
         capture.paused || (!!current && !!frame), capture.readJapanese);
     const container = useRef<HTMLDivElement>(null);
     const image = useRef<HTMLInputElement>(null);
+    const nav = useTranslations("Navigation.panel");
+    const [guided, setGuided] = useState(false);
     const [full, setFull] = useState(false);
     const immersive = useSyncExternalStore(subscribe, fullscreenEnabled, () => false);
     const quick = !model && library.isolated && library.saved.includes(preferences.model);
@@ -120,7 +124,7 @@ export function ScreenDesk({ account, login, admin, settings }: Props) {
             <div className="flex flex-wrap items-end gap-2">
                 <label className="grid gap-1 text-sm font-semibold">
                     {text("sourceLanguage")}
-                    <select className={button} value={sourceLanguage} disabled={!initialized || capture.choosing}
+                    <Choice className={button} value={sourceLanguage} disabled={!initialized || capture.choosing}
                         onChange={event => {
                             const next = event.target.value as SourceLanguage;
                             change({ sourceLanguage: next });
@@ -129,19 +133,19 @@ export function ScreenDesk({ account, login, admin, settings }: Props) {
                         <option value="auto">{text("auto")}</option>
                         <option value="ko">{text("ko")}</option>
                         <option value="ja">{text("ja")}</option>
-                    </select>
+                    </Choice>
                 </label>
                 <ArrowRight size={16} className="mb-3 text-teal-600" aria-hidden="true" />
                 <label className="grid gap-1 text-sm font-semibold">
                     {text("targetLanguage")}
-                    <select className={button}
+                    <Choice className={button}
                         value={sourceLanguage === "auto" ? targetLanguage : sourceLanguage === "ja" ? "ko" : "ja"}
                         disabled={!initialized || sourceLanguage !== "auto"}
                         onChange={event => change({ targetLanguage: event.target.value as TargetLanguage })}>
                         <option value="opposite">{text("opposite")}</option>
                         <option value="ko">{text("ko")}</option>
                         <option value="ja">{text("ja")}</option>
-                    </select>
+                    </Choice>
                 </label>
             </div>
             <p className={muted}>
@@ -176,17 +180,18 @@ export function ScreenDesk({ account, login, admin, settings }: Props) {
     const controls = <ModelPanel library={library} settings={settings} loaded={!!model} release={() => load(null)} text={text} />;
 
     return (
-        <div ref={container} className={`mx-auto flex w-full flex-col gap-4 bg-slate-50 px-4 pb-10 text-slate-900 accent-teal-700 dark:bg-slate-950 dark:text-slate-100 sm:px-7 ${full ? "h-dvh overflow-y-auto pt-5" : "max-w-7xl pt-24"}`}>
+        <div ref={container} className={`b-screen mx-auto flex w-full flex-col gap-4 bg-slate-50 px-4 pb-10 text-slate-900 accent-teal-700 dark:bg-slate-950 dark:text-slate-100 sm:px-7 ${full ? "h-dvh overflow-y-auto pt-5" : "max-w-7xl pt-24"}`}>
+            {!active && <ServiceHeading title={text(settings ? "settings" : "title")} art="tm-toon"
+                description={text("intro")} />}
             <header className="flex flex-wrap items-center justify-between gap-3">
-                <div>
+                {active && <div>
                     <h1 className="flex items-center gap-3 text-2xl font-black tracking-tight">
                         <Monitor className="text-teal-700 dark:text-teal-300" />
                         {text(settings ? "settings" : "title")}
                     </h1>
-                    {!settings && !active && <p className={muted + " mt-1"}>{text("intro")}</p>}
-                </div>
+                </div>}
                 <div className="flex flex-wrap items-center gap-3">
-                    <span className="flex items-center gap-2 rounded-full bg-teal-100 px-3 py-1.5 text-xs font-bold text-teal-900 dark:bg-teal-900 dark:text-teal-100">
+                    <span className="tc-screen-badge flex items-center gap-2 rounded-full bg-teal-100 px-3 py-1.5 text-xs font-bold text-teal-900 dark:bg-teal-900 dark:text-teal-100">
                         {!ai.enabled && !current && <LockKeyhole size={13} />}
                         {text(current ? serverLabel : ai.enabled ? "aiLive" : "local")}
                     </span>
@@ -201,13 +206,25 @@ export function ScreenDesk({ account, login, admin, settings }: Props) {
                 </div>
             </header>
 
+            {!active && !settings && (
+                <div className="tc-tabs">
+                    <button type="button" aria-pressed={!guided} onClick={() => setGuided(false)}>{nav("quick")}</button>
+                    <button type="button" aria-pressed={guided} onClick={() => setGuided(true)}>{nav("steps")}</button>
+                </div>
+            )}
             {settings ? <>
                 {controls}
                 {areaAiAvailable && <AreaAiPanel ai={ai} settings paused={false} text={text} />}
-                <section className={panel + " space-y-4"}>{languageControls}{display}</section>
+                <section className={panel + " space-y-4"}>
+                    {languageControls}
+                    {display}
+                    <div className="b-sample" lang="ja" style={{ fontSize: preferences.fontSize }}>
+                        {preferences.showRuby ? <><ruby>駅<rt>えき</rt></ruby>の<ruby>東口<rt>ひがしぐち</rt></ruby>で</> : "駅の東口で"}会いましょう。
+                    </div>
+                </section>
                 <a href={`/${locale}${SCREEN_PATH}`} className={primary + " self-start"}>{text("enter")}</a>
             </> : <>
-                {quick && !active && (
+                {quick && !guided && !active && (
                     <section className={panel + " flex flex-wrap items-center justify-between gap-3"}>
                         <div><h2 className="font-bold">{library.model.name} · {preferences.device.toUpperCase()}</h2>
                             <p className={muted}>{text("returnHint")}</p></div>
@@ -217,10 +234,17 @@ export function ScreenDesk({ account, login, admin, settings }: Props) {
                         </button>
                     </section>
                 )}
-                {active ? (
+                {!active && guided && (
+                    <ol className="b-steps">
+                        <li>01 · {nav("configure")}</li>
+                        <li>02 · {nav("screen")}</li>
+                        <li>03 · {nav("area")}</li>
+                    </ol>
+                )}
+                {active || (!guided && quick) ? (
                     <details>
                         <summary className="cursor-pointer text-sm font-bold">
-                            {execution?.name ?? text("idle")} · {text("change")}
+                            {execution?.name ?? nav("configure")} · {text("change")}
                             {library.progress !== null && ` · ${library.progress}%`}
                         </summary>
                         <div className="mt-3">{controls}</div>

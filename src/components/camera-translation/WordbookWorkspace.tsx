@@ -4,7 +4,7 @@ import { ask } from "@/components/common/PromptHost";
 import { ServiceHeading } from "@/components/service-select/ServiceHeading";
 
 import { Surface } from "@/components/common/Surface";
-import { Camera, Eye, Trash2 } from "lucide-react";
+import { Camera, Check, Eye, Trash2 } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 
@@ -138,10 +138,11 @@ export function WordbookWorkspace({ sessionId }: { sessionId: string }) {
                             <input type="search" value={query} onChange={(event) => setQuery(event.target.value)}
                                 className="min-h-11 min-w-0 flex-1 rounded-xl border border-slate-300 px-3 dark:border-slate-600"
                                 placeholder={t("searchWords")} aria-label={t("searchWords")} />
-                            <button type="button" className={button} aria-pressed={hidden}
-                                onClick={() => { setHidden(!hidden); setRevealed(new Set()); }}>
-                                {t(hidden ? "show" : "hide")}
-                            </button>
+                            <label className="b-hide-meaning">
+                                {t("hide")}
+                                <input className="b-toggle" type="checkbox" role="switch" checked={hidden}
+                                    onChange={(event) => { setHidden(event.target.checked); setRevealed(new Set()); }} />
+                            </label>
                         </div>
                     )}
                     {filter && !matches.length && <p role="status">{t("nothing")}</p>}
@@ -183,15 +184,22 @@ export function WordbookWorkspace({ sessionId }: { sessionId: string }) {
                             <Camera size={36} aria-hidden />
                             <h2>{t("panel.saved")}</h2>
                             <p>{copy.wordbookDescription}</p>
-                            <Link href={CAMERA_TRANSLATION_PATH} className="tc-btn">{t("cameraTranslation")}</Link>
+                            <Link href={CAMERA_TRANSLATION_PATH} className="tc-btn b-small">
+                                <Camera size={16} aria-hidden /> {t("cameraTranslation")}
+                            </Link>
                         </aside>
                     </div>
                     {review && (
-                        <Surface title={t("panel.review")} onDismiss={() => setReview(null)}>
+                        <Surface className="b-review" title={t("panel.review")} onDismiss={() => setReview(null)}>
                             <strong lang={review.sourceLanguage}>{review.sourceText}</strong>
                             <p className="b-translation" lang={review.targetLanguage}>{review.targetText}</p>
                             <p>{review.context}</p>
                             <NovelOrigin entry={review} titles={novelTitles} />
+                            <footer className="tc-dialog-actions mt-4">
+                                <button type="button" className="tc-btn tc-fill" onClick={() => setReview(null)}>
+                                    <Check size={19} aria-hidden /> {t("panel.okay")}
+                                </button>
+                            </footer>
                         </Surface>
                     )}
                     {page.nextCursor && (

@@ -124,6 +124,50 @@ export function webtoonRegions(segments: ImageSegment[], changes: ReadonlyMap<st
     });
 }
 
+// 잘림 표식이 없는 구 계약에서는 하단의 가로 충격음과 두 종류의 겹침 근거를 모두 요구한다.
+function bottomCaption(regions: ImageSegment[], width: number, height: number) {
+    const last = regions[regions.length - 1];
+    if (!last || last.needsReview || last.writingMode !== "horizontal-ltr"
+        || last.readingOrder !== regions.length - 1 || last.polygon.length !== 4
+        || !/^[ガギグゲゴダヂヅデドバビブベボ][カキクケコタチツテト][ンッ]$/u.test(last.sourceText ?? "")
+        || regions.some((line, i) => i < regions.length - 1 && line.segmentId === last.segmentId)) {
+        return undefined;
+    }
+
+    // 사방이 잘린 말풍선, 기울어진 대사, 오른쪽 끝에 닿은 글자는 기존 식자 대상으로 남긴다.
+    const [[x, y], [r, top], [right, bottom], [left, b]] = last.polygon;
+    const side = Math.min(width, height);
+    const area = (r - x) * (b - y);
+    if (!(0 < x && x === left && r === right && r < width && y > 0 && y === top
+        && b === height && bottom === b && b - y >= side * 0.1 && r - x >= side * 0.3
+        && r - x >= 1.6 * (b - y) && r - x <= 4.5 * (b - y))) return undefined;
+
+    // 판독기의 공간 조건 중 독립된 미세 글자와 가장자리에 걸친 가타카나가 함께 있을 때만 분리한다.
+    let inside = false;
+    let border = false;
+    for (const row of regions.slice(0, -1)) {
+        if (row.polygon.length !== 4) return undefined;
+        const xs = row.polygon.map(p => p[0]);
+        const ys = row.polygon.map(p => p[1]);
+        const l = Math.min(...xs), t = Math.min(...ys), u = Math.max(...xs), v = Math.max(...ys);
+        const overlap = Math.max(0, Math.min(u, r) - Math.max(x, l))
+            * Math.max(0, Math.min(v, b) - Math.max(y, t));
+        if (!overlap) continue;
+        if (row.needsReview || row.writingMode !== "horizontal-ltr") return undefined;
+
+        if (!inside && x < l && u < r && y < t && v < b && overlap < 0.001 * area
+            && Math.max(u - l, v - t) < 0.08 * (b - y) && /^[一-鿿]$/u.test(row.sourceText ?? "")) {
+            inside = true;
+        } else if (!border && overlap <= 0.025 * area && overlap <= 0.15 * (u - l) * (v - t)
+            && /^[ァ-ヺー]{2,5}$/u.test(row.sourceText ?? "")) {
+            border = true;
+        } else {
+            return undefined;
+        }
+    }
+    return inside && border ? last : undefined;
+}
+
 /** 원본 좌표계를 유지하며 화면을 벗어난 작업은 차례가 와도 합성하지 않는다. */
 export function renderWebtoonPage(
     image: HTMLImageElement,
@@ -142,9 +186,12 @@ export function renderWebtoonPage(
         if (image.naturalWidth !== width || image.naturalHeight !== height) {
             throw new Error("IMAGE_DIMENSION_MISMATCH");
         }
+        // 새 자막은 말풍선 판단, 배치와 원화 복원에서 제외한다. 원래 배열과 저장된 행 번호는 그대로 둔다.
+        const bottom = targetLanguage === "ko" ? bottomCaption(regions, width, height) : undefined;
+        const body = bottom ? regions.slice(0, -1) : regions;
         const display = targetLanguage === "ko"
-            ? quotedWebtoonRegions(regions, width, height, (box, pos, count) => closingCorner(image, box, pos, count))
-            : regions;
+            ? quotedWebtoonRegions(body, width, height, (box, pos, count) => closingCorner(image, box, pos, count))
+            : body;
         const marked = artRegions(image, display);
         const result = await composeImage({
             image, width, height, targetLanguage, regions: marked, signal,
@@ -156,7 +203,11 @@ export function renderWebtoonPage(
             "preserveArtwork" in line && line.preserveArtwork && !line.needsReview && line.translatedText?.trim()
             && skipped.has(line.segmentId),
         ).map(line => line.segmentId);
-        return { ...result, captions };
+        if (!bottom) return { ...result, captions };
+
+        // 기존 화면 자막과 PNG 하단 여백에만 반영한다. 비운 번역은 다시 표시하지 않는다.
+        if (bottom.translatedText?.trim()) captions.push(bottom.segmentId);
+        return { ...result, skipped: [...result.skipped, bottom.segmentId], captions };
     });
 
     // 한 장의 실패로 다음 이미지 처리가 막히지 않도록 대기열만 복구한다.
